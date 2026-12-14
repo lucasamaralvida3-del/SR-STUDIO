@@ -50,12 +50,67 @@ _FLAVORS = (
     "GALINHA CAIPIRA", "GALINHA", "FRANGO", "CARNE", "LEGUMES",
     "TOMATE", "QUEIJO", "PIZZA", "BACON", "CHURRASCO", "PIMENTA",
     "CEBOLA E SALSA", "PRESUNTO", "CALABRESA", "DOCE DE LEITE",
-    "LIMONETO",
+    "LIMONETO", "AMORA", "POMELO", "CEREJA", "MIRTILO", "FRAMBOESA",
+    "KIWI", "PITAYA", "LICHIA", "GRAVIOLA", "TAMARINDO", "TUTTI FRUTTI",
+    "FRUTA VERMELHA", "FRUTA VERMELHAS", "MELAO MARACUJA",
+    "MORANGO E PESSEGO", "MORANGO PESSEGO", "CEREJA E FRUTAS VERMELHAS",
+    "CEREJA E FRUTA VERMELHAS", "MELAO E MARACUJA",
+    "WATERMELON", "STRAWBERRY", "PEACH", "MANGO", "PINEAPPLE",
+    "GUAVA", "CHERRY", "BERRY", "BLUEBERRY", "RASPBERRY", "GRAPE",
+    "ORANGE", "LEMON", "LIME", "TROPICAL", "PASSION FRUIT",
 )
+
+
+_ENERGY_BRANDS = (("RED", "BULL"), ("MONSTER",))
+_PACK_TOKEN = re.compile(r"\d+(?:\.\d+)?(?:ML|L|KG|G|MG)")
+
+
+def _energy_signature(tokens):
+    """Known multi-token brands and product lines; never drop unknown descriptors."""
+    if not tokens or tokens[0] != "ENERGETICO":
+        return None
+    brand = next((b for b in _ENERGY_BRANDS if tokens[1:1+len(b)] == b), None)
+    if brand is None:
+        return None
+    tail = list(tokens[1+len(brand):])
+    measures = [t for t in tail if _PACK_TOKEN.fullmatch(t)]
+    if len(measures) != 1:
+        return None
+    measure = measures[0]
+    # LT/LATA are packaging abbreviations, not a flavor. Keep other packaging.
+    rest = [t for t in tail if t != measure and t not in {"LT", "LATA"}]
+    # Retain the formulation and the Monster product line in the identity.
+    markers = (("ZERO", "ACUCAR"), ("SEM", "ACUCAR"), ("SUGAR", "FREE"),
+               ("ZERO",), ("ULTRA",), ("JUICED",), ("REHAB",), ("PUNCH",))
+    line = []
+    i = 0
+    while i < len(rest):
+        hit = next((m for m in markers if tuple(rest[i:i+len(m)]) == m), None)
+        if hit is None:
+            i += 1
+            continue
+        line.extend(hit)
+        del rest[i:i+len(hit)]
+    variant = tuple(rest)
+    known = {tuple(t.split()) for t in _FLAVORS} | {("ORIGINAL",), ("SABORES",)}
+    # Exact CISS spelling reported for Red Bull; interpret only in this family,
+    # never treat beer as a generic flavor for unrelated products.
+    if brand == ("RED", "BULL"):
+        known |= {("CERVEJA", "E", "FRUTA", "VERMELHAS")}
+    if variant not in known:
+        return None
+    return ("SABORES", ("ENERGETICO",) + brand + tuple(line) + (measure,)), variant
 
 
 def _signature(name: str):
     tokens = _tokens(name)
+    energy = _energy_signature(tokens)
+    if energy is not None:
+        return energy
+    # For these known brands an unrecognized variant must remain separate,
+    # rather than falling back to a partial match that drops a brand token.
+    if tokens[:3] == ("ENERGETICO", "RED", "BULL") or tokens[:2] == ("ENERGETICO", "MONSTER"):
+        return None
     families = [
         (tuple(category.split()), label, terms)
         for categories, label, terms in (
@@ -82,7 +137,16 @@ def _signature(name: str):
                 continue
             matches.append((i, hit))
             i += len(hit)
-        # Ambiguous descriptions (multiple independent variant terms) stay separate.
+        # Explicitly connected known flavors count as one variation; unconnected
+        # ambiguous combinations still stay separate.
+        if len(matches) > 1:
+            first_i, first_variant = matches[0]
+            end = first_i + len(first_variant)
+            for next_i, next_variant in matches[1:]:
+                if tokens[end:next_i] not in (("E",), ("COM",)):
+                    return None
+                end = next_i + len(next_variant)
+            matches = [(first_i, tokens[first_i:end])]
         if len(matches) != 1:
             return None
         i, variant = matches[0]
