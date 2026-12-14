@@ -1,0 +1,87 @@
+name: SR Studio catálogo Android Windows preview
+on:
+  push:
+    branches: [build/android-catalogo-cartazes-win64]
+permissions:
+  contents: read
+concurrency:
+  group: android-catalogo-cartazes-win64
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2]"
+      - run: python -m compileall -q src tests
+      - run: python -m ruff check src tests
+      - run: python -m unittest discover -s tools -p test_promote_g2_beta68_launcher.py -v
+      - name: Full regression
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Qt smoke and export
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m srstudio.graphics2.release_smoke --output-dir review/catalog-smoke
+  package:
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2-build,background-removal]" pyinstaller
+      - name: Set preview build identity
+        shell: pwsh
+        run: |
+          @'
+          """SR Studio 5.0 Professional core package."""
+          __version__ = "5.0.0-beta7.post69+catalogo.1"
+          __channel__ = "beta"
+          __release_label__ = "Prévia - Catálogo de cartazes Android"
+          __distribution_version__ = "5.0.0-hybrid.g2beta.69.catalogo.1"
+          '@ | Set-Content -LiteralPath src/srstudio/__init__.py -Encoding utf8
+          python -c "import srstudio; assert srstudio.__distribution_version__ == '5.0.0-hybrid.g2beta.69.catalogo.1'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package Windows shell and Graphics2 host
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name "SR Studio 5" --paths src --collect-all pypdfium2 --collect-all pypdfium2_raw --icon "src/srstudio/assets/brand/SR_Studio.ico" --add-data "src/srstudio/assets/brand;srstudio/assets/brand" --add-data "src/srstudio/assets/poster_templates;srstudio/assets/poster_templates" src/srstudio/app/turbo_posters.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python build/build_graphics2_host.py --output "dist/graphics2-host"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path "dist/SR Studio 5/Graphics2Host" | Out-Null
+          Copy-Item "dist/graphics2-host/SRGraphicsEngine2Host/*" "dist/SR Studio 5/Graphics2Host" -Recurse -Force
+          if (!(Test-Path "dist/SR Studio 5/SR Studio 5.exe")) { throw "Shell ausente" }
+          $desktopModules = pyi-archive_viewer --list --recursive "dist/SR Studio 5/SR Studio 5.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($module in @("srstudio.app.mobile_requests_view", "srstudio.mobile.receiver", "srstudio.mobile.printing", "srstudio.mobile.catalog")) {
+            if (-not ($desktopModules | Select-String -SimpleMatch $module)) { throw "Módulo ausente no executável: $module" }
+          }
+          if (!(Test-Path "dist/SR Studio 5/_internal/srstudio/assets/poster_templates/legacy/models/ATACADO.pptx")) { throw "Modelo Atacado ausente" }
+          python -c "from pathlib import Path; from srstudio.graphics2.host_runtime import validate_runtime_host; r=validate_runtime_host(Path('dist/SR Studio 5/Graphics2Host').resolve(), full=True); assert r.ok, r"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $file = "release/SR_STUDIO_CATALOGO_ANDROID_PREVIA_WIN64.zip"
+          Compress-Archive -Path "dist/SR Studio 5/*" -DestinationPath $file -Force
+          $digest = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "commit=$env:GITHUB_SHA" | Set-Content "release/catalogo-provenance.txt" -Encoding ascii
+          "$digest  SR_STUDIO_CATALOGO_ANDROID_PREVIA_WIN64.zip" | Set-Content "release/SR_STUDIO_CATALOGO_ANDROID_SHA256.txt" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SR-Studio-Catalogo-Android-Windows
+          path: |
+            release/SR_STUDIO_CATALOGO_ANDROID_PREVIA_WIN64.zip
+            release/SR_STUDIO_CATALOGO_ANDROID_SHA256.txt
+            release/catalogo-provenance.txt
+          if-no-files-found: error
