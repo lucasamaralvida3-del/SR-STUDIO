@@ -10,12 +10,18 @@ android {
         applicationId 'br.com.srstudio.solicitacoes'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '2.0-beta1'
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+// Embedded scanner; ZXing core 3.3.0 retains Android 6 compatibility.
+dependencies {
+    implementation('com.journeyapps:zxing-android-embedded:4.3.0') { transitive = false }
+    implementation 'com.google.zxing:core:3.3.0'
 }
