@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from uuid import UUID
+
+from srstudio.core.models import Product
+from srstudio.posters import PosterKind
+
+
+class InvalidRequest(ValueError):
+    pass
+
+
+def _text(data: dict, field: str, label: str, size: int, *, required: bool = False) -> str:
+    value = data.get(field, "")
+    if not isinstance(value, str):
+        raise InvalidRequest(f"Confira o campo {label}.")
+    value = value.strip()
+    if len(value) > size or (required and not value) or not all(c.isprintable() for c in value):
+        raise InvalidRequest(f"Confira o campo {label} (até {size} caracteres).")
+    return value
+
+
+def _price(data: dict, field: str, label: str, *, required: bool = True) -> str:
+    value = _text(data, field, label, 10, required=required)
+    if not value:
+        return ""
+    if not re.fullmatch(r"[0-9]{1,6}([.,][0-9]{1,2})?", value):
+        raise InvalidRequest(f"Informe {label} com até duas casas decimais.")
+    whole, _, cents = value.replace(",", ".").partition(".")
+    if not int(whole) and not int(cents or "0"):
+        raise InvalidRequest(f"Informe {label} maior que zero.")
+    return f"{int(whole)}.{cents.ljust(2, '0')}"
+
+
+@dataclass(frozen=True)
+class PosterRequest:
+    id: str
+    form: dict[str, str]
+
+    @classmethod
+    def parse(cls, data: object) -> PosterRequest:
+        if not isinstance(data, dict):
+            raise InvalidRequest("Envie uma solicitação de cartaz.")
+        try:
+            request_id = str(UUID(_text(data, "id", "identificador", 36, required=True)))
+        except ValueError as exc:
+            raise InvalidRequest("Identificador da solicitação inválido.") from exc
+        kind = _text(data, "kind", "tipo de cartaz", 12, required=True)
+        if kind not in ("promotion", "club", "wholesale"):
+            raise InvalidRequest("Escolha o tipo de cartaz.")
+        unit = _text(data, "unit", "unidade", 2, required=True)
+        if unit not in ("UN", "KG"):
+            raise InvalidRequest("Escolha UN ou KG.")
+        form = {
+            "kind": kind,
+            "unit": unit,
+            "name": _text(data, "name", "produto", 120, required=True),
+            "code": _text(data, "code", "código do produto", 30),
+            "requester": _text(data, "requester", "solicitante", 60, required=True),
+            "price": _price(data, "price", "o preço principal"),
+        }
+        if kind == "wholesale":
+            form["secondary_price"] = _price(data, "secondary_price", "o preço de atacado")
+            quantity = _text(data, "quantity", "quantidade mínima", 6, required=True)
+            pattern = r"[0-9]{1,3}([.,][0-9]{1,2})?" if unit == "KG" else r"[0-9]{1,6}"
+            if not re.fullmatch(pattern, quantity) or not float(quantity.replace(",", ".")):
+                raise InvalidRequest("Informe uma quantidade mínima válida para a unidade escolhida.")
+            form["quantity"] = quantity.replace(".", ",")
+        else:
+            if kind == "promotion":
+                form["secondary_price"] = _price(data, "secondary_price", "o preço Clube", required=False)
+            form["campaign"] = _text(data, "campaign", "campanha", 60)
+            form["validity"] = _text(data, "validity", "validade", 60)
+            form["limit"] = _text(data, "limit", "limite por CPF", 30)
+        return cls(request_id, form)
+
+    @property
+    def kind(self) -> PosterKind:
+        return PosterKind.WHOLESALE if self.form["kind"] == "wholesale" else PosterKind.PROMOTION
+
+    def product(self) -> Product:
+        form = self.form
+        common = dict(id=self.id, original_name=form["name"], code=form["code"], unit=form["unit"], source="android")
+        if self.kind == PosterKind.WHOLESALE:
+            return Product(**common, retail_price=form["price"], wholesale_price=form["secondary_price"],
+                           quantity=form["quantity"])
+        return Product(
+            **common, price=form["price"], app_price=form.get("secondary_price"),
+            campaign=form["campaign"], validity=form["validity"], cpf_limit=form["limit"],
+            metadata={"promotion_type": 3} if form["kind"] == "club" else {},
+        )
+
+
+class RequestStore:
+    def __init__(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        with closing(self._connect()) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS requests (
+                id TEXT PRIMARY KEY,
+                form TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                note TEXT NOT NULL DEFAULT ''
+            )""")
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=3)
+        db.row_factory = sqlite3.Row
+        return db
+
+    def submit(self, request: PosterRequest) -> tuple[str, bool]:
+        form = json.dumps(request.form, ensure_ascii=False, sort_keys=True)
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        with closing(self._connect()) as db, db:
+            result = db.execute(
+                "INSERT INTO requests (id, form, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
+                (request.id, form, now),
+            )
+            row = db.execute("SELECT status, form FROM requests WHERE id = ?", (request.id,)).fetchone()
+            if row["form"] != form:
+                raise InvalidRequest("O protocolo já existe com dados diferentes.")
+            return row["status"], bool(result.rowcount)
+
+    def list(self, *, limit: int = 250) -> list[sqlite3.Row]:
+        with closing(self._connect()) as db:
+            return db.execute(
+                """SELECT * FROM requests
+                   ORDER BY (status IN ('sent', 'rejected')), rowid DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+
+    def approve(self, request_id: str) -> bool:
+        return self._transition(request_id, "pending", "approved")
+
+    def reject(self, request_id: str) -> bool:
+        with closing(self._connect()) as db, db:
+            result = db.execute(
+                "UPDATE requests SET status = 'rejected', note = '' WHERE id = ? AND status IN ('pending', 'approved')",
+                (request_id,),
+            )
+            return bool(result.rowcount)
+
+    def reserve_print(self, request_id: str) -> bool:
+        return self._transition(request_id, "approved", "printing")
+
+    def finish_print(self, request_id: str, *, sent: bool, note: str = "") -> None:
+        self._transition(request_id, "printing", "sent" if sent else "approved", note)
+
+    def _transition(self, request_id: str, before: str, after: str, note: str = "") -> bool:
+        with closing(self._connect()) as db, db:
+            changed = db.execute(
+                "UPDATE requests SET status = ?, note = ? WHERE id = ? AND status = ?",
+                (after, note, request_id, before),
+            )
+            return bool(changed.rowcount)

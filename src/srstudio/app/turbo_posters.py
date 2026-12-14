@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sqlite3
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 import srstudio.app.advanced_posters as advanced
 import srstudio.app.cartazes_productivity as cartazes_productivity
@@ -11,11 +12,14 @@ import srstudio.app.responsive_posters as responsive
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
+from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app.professional import _show_splash
 from srstudio.graphics2.full_studio_bridge import launch_graphics_source, launch_studio_project
 from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_saved_session_merge
 from srstudio.graphics2.studio_bridge import sync_saved_session_to_project
 from srstudio.images.cloud_sync import ImageBankCloudSync
+from srstudio.mobile.receiver import RequestReceiver
+from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
 
 
@@ -23,6 +27,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     """Official SR Studio shell with Studio de Encartes G2 as the only editor route."""
 
     def __init__(self) -> None:
+        self._mobile_receiver = None
+        self._mobile_window = None
         super().__init__()
         self._image_bank_sync_active = False
         self._image_bank_cloud = ImageBankCloudSync(
@@ -30,6 +36,31 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self.data_dir / "image-bank-cloud",
         )
         self.after(900, self._start_image_bank_cloud_sync)
+
+    def _build_topbar(self) -> None:
+        super()._build_topbar()
+        ttk.Button(
+            self.dirty_label.master, text="Solicitações Android", command=self._open_mobile_requests,
+        ).pack(side="left", before=self.dirty_label, padx=(0, 8))
+
+    def _open_mobile_requests(self) -> None:
+        if self._mobile_window is None:
+            directory = self.data_dir / "android-requests"
+            if self._mobile_receiver is None:
+                try:
+                    self._mobile_receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
+                except (OSError, sqlite3.Error) as exc:
+                    messagebox.showerror("Solicitações Android", str(exc), parent=self)
+                    return
+            self._mobile_window = MobileRequestsWindow(self, self._mobile_receiver, directory / "pdf")
+            self._mobile_window.protocol("WM_DELETE_WINDOW", self._mobile_window.withdraw)
+        self._mobile_window.deiconify()
+        self._mobile_window.lift()
+
+    def _close(self) -> None:
+        if self._mobile_receiver is not None:
+            self._mobile_receiver.stop()
+        super()._close()
 
     def _start_image_bank_cloud_sync(self) -> None:
         if self._image_bank_sync_active:

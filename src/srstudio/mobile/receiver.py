@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+import ipaddress
+import json
+import secrets
+import socket
+import sqlite3
+import threading
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from srstudio.mobile.requests import InvalidRequest, PosterRequest, RequestStore
+
+PORT = 8765
+REQUEST_PATH = "/v1/poster-requests"
+MAX_REQUEST = 8192
+PRIVATE_NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
+
+
+def local_addresses() -> tuple[str, ...]:
+    addresses = set(socket.gethostbyname_ex(socket.gethostname())[2])
+    return tuple(sorted(address for address in addresses if is_private_address(address)))
+
+
+def is_private_address(address: str) -> bool:
+    try:
+        ip = ipaddress.IPv4Address(address)
+    except ValueError:
+        return False
+    return any(ip in network for network in PRIVATE_NETWORKS)
+
+
+class RequestServer(HTTPServer):
+    allow_reuse_address = False
+
+    def __init__(self, address: tuple[str, int], store: RequestStore, code: str) -> None:
+        self.store = store
+        self.code = code
+        super().__init__(address, RequestHandler)
+
+    def get_request(self):
+        client, address = super().get_request()
+        client.settimeout(2)
+        return client, address
+
+
+class RequestHandler(BaseHTTPRequestHandler):
+    server: RequestServer
+
+    def do_POST(self) -> None:
+        if self.path != REQUEST_PATH:
+            self._reply(HTTPStatus.NOT_FOUND, error="Endereço de solicitação inválido.")
+            return
+        authorization = self.headers.get("Authorization", "").encode("utf-8")
+        if not secrets.compare_digest(authorization, f"Bearer {self.server.code}".encode("ascii")):
+            self._reply(HTTPStatus.UNAUTHORIZED, error="Código de conexão inválido ou expirado.")
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._reply(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, error="Formato da solicitação inválido.")
+            return
+        lengths = self.headers.get_all("Content-Length", [])
+        length = lengths[0] if len(lengths) == 1 else ""
+        if self.headers.get("Transfer-Encoding") or not length.isascii() or not length.isdecimal() or len(length) > 5:
+            self._reply(HTTPStatus.BAD_REQUEST, error="Tamanho da solicitação inválido.")
+            return
+        size = int(length)
+        if not 0 < size <= MAX_REQUEST:
+            self._reply(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, error="Solicitação muito grande.")
+            return
+        try:
+            raw = self.rfile.read(size)
+            request = PosterRequest.parse(json.loads(raw.decode("utf-8")))
+        except (ValueError, RecursionError, TimeoutError) as exc:
+            error = str(exc) if isinstance(exc, InvalidRequest) else "Dados da solicitação inválidos."
+            self._reply(HTTPStatus.BAD_REQUEST, error=error)
+            return
+        try:
+            status, created = self.server.store.submit(request)
+        except InvalidRequest as exc:
+            self._reply(HTTPStatus.CONFLICT, error=str(exc))
+            return
+        except sqlite3.Error:
+            self._reply(HTTPStatus.SERVICE_UNAVAILABLE, error="Fila temporariamente indisponível. Tente novamente.")
+            return
+        self._reply(HTTPStatus.CREATED if created else HTTPStatus.OK, id=request.id, status=status)
+
+    def _reply(self, http_status: HTTPStatus, **data) -> None:
+        payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        try:
+            self.send_response(http_status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except (OSError, TimeoutError):
+            pass
+
+    def log_message(self, *args) -> None:
+        pass
+
+
+class RequestReceiver:
+    def __init__(self, store: RequestStore) -> None:
+        self.store = store
+        self.server: RequestServer | None = None
+
+    def start(self, address: str) -> str:
+        if self.server is not None:
+            raise ValueError("O recebimento já está ativo.")
+        if not is_private_address(address):
+            raise ValueError("Informe um IPv4 privado do PC conectado à rede da loja.")
+        server = RequestServer((address, PORT), self.store, secrets.token_urlsafe(18))
+        self.server = server
+        threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True).start()
+        return self.connection
+
+    @property
+    def connection(self) -> str:
+        if self.server is None:
+            return ""
+        address, port = self.server.server_address
+        return f"{address}:{port}/{self.server.code}"
+
+    def stop(self) -> None:
+        if self.server is not None:
+            server, self.server = self.server, None
+
+            def close() -> None:
+                server.shutdown()
+                server.server_close()
+
+            threading.Thread(target=close, daemon=True).start()
