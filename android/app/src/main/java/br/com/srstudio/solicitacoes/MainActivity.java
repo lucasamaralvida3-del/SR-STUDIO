@@ -21,6 +21,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
+import org.json.JSONArray;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -30,11 +33,14 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class MainActivity extends Activity {
-    private static final int NAVY = Color.rgb(16, 42, 77);
-    private static final int MUTED = Color.rgb(64, 86, 112);
-    private static final int BLUE = Color.rgb(24, 87, 165);
-    private static final int YELLOW = Color.rgb(255, 218, 66);
-    private static final int BG = Color.rgb(240, 244, 249);
+    private static final int NAVY = Color.rgb(248, 250, 252);
+    private static final int MUTED = Color.rgb(170, 184, 204);
+    private static final int BLUE = Color.rgb(25, 38, 59);
+    private static final int YELLOW = Color.rgb(233, 196, 106);
+    private static final int BG = Color.rgb(16, 26, 45);
+    private static final int INK = Color.rgb(16, 26, 45);
+    private static final int PANEL = Color.rgb(25, 38, 59);
+    private static final int GREEN = Color.rgb(110, 231, 183);
     private static final int CATALOG_REQUEST = 101;
     private static final String[] KINDS = {"promotion", "club", "wholesale"};
     private static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
@@ -51,6 +57,10 @@ public final class MainActivity extends Activity {
     private Button promotionButton;
     private Button wholesaleButton;
     private Button manualButton;
+    private Button clubButton;
+    private Button scanButton;
+    private TextView receiptSummary;
+    private String scanMode = "product";
     private Button submit;
     private Button discard;
     private JSONObject pending;
@@ -62,6 +72,7 @@ public final class MainActivity extends Activity {
         preferences = getSharedPreferences("poster_requests", MODE_PRIVATE);
         pending = readJson(preferences.getString("pending", ""));
         manual = pending != null ? !pending.has("items") : state != null && state.getBoolean("manual");
+        if (state != null) scanMode = state.getString("scan_mode", "product");
         buildView();
         JSONObject draft = pending != null && !pending.has("items")
             ? pending : readJson(state == null ? "" : state.getString("draft"));
@@ -80,10 +91,12 @@ public final class MainActivity extends Activity {
     private void buildView() {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
+        LinearLayout shell = column();
+        shell.setBackgroundColor(BG);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
-            scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            shell.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return insets;
@@ -92,23 +105,24 @@ public final class MainActivity extends Activity {
         LinearLayout page = column();
         page.setPadding(dp(20), dp(20), dp(20), dp(28));
         scroll.addView(page);
-        setContentView(scroll);
+        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(shell);
 
         LinearLayout header = column();
         header.setPadding(dp(20), dp(20), dp(20), dp(19));
-        header.setBackground(surface(NAVY, 18));
+        header.setBackground(surface(PANEL, 24));
         page.addView(header);
-        TextView brand = label("SR STUDIO", 12, YELLOW, true);
+        TextView brand = label("SR STUDIO  /  MOBILE", 13, YELLOW, true);
         brand.setLetterSpacing(.12f);
         header.addView(brand);
-        TextView title = label("Solicitar cartaz", 30, Color.WHITE, true);
+        TextView title = label("Central de operações", 28, Color.WHITE, true);
         add(header, title, 6);
-        TextView subtitle = label("Envie os dados para aprovação e impressão no PC.", 15, Color.rgb(220, 232, 249), false);
+        TextView subtitle = label("Supermercado SR  ·  Cartazes e solicitações", 14, MUTED, false);
         add(header, subtitle, 5);
 
         LinearLayout connection = column();
         connection.setPadding(dp(16), dp(12), dp(16), dp(8));
-        connection.setBackground(surface(Color.WHITE, 14));
+        connection.setBackground(surface(PANEL, 20));
         add(page, connection, 13);
         connectionStatus = label("", 14, MUTED, false);
         connection.addView(connectionStatus);
@@ -116,13 +130,32 @@ public final class MainActivity extends Activity {
         connectionButton.setOnClickListener(view -> configureConnection());
         add(connection, connectionButton, 5);
 
-        promotionButton = button("Cartaz Promoção", YELLOW, NAVY);
+        promotionButton = button("Promoções\nCampanhas ativas", PANEL, NAVY);
         promotionButton.setOnClickListener(view -> openCatalog(false));
-        add(page, promotionButton, 12);
-        wholesaleButton = button("Cartaz Atacado", NAVY, Color.WHITE);
+        receiptSummary = label("", 15, NAVY, true);
+        receiptSummary.setPadding(dp(16), dp(14), dp(16), dp(14));
+        receiptSummary.setBackground(surface(PANEL, 18));
+        receiptSummary.setOnClickListener(v -> openHistory());
+        add(page, receiptSummary, 12);
+        scanButton = button("Escanear produto", YELLOW, INK);
+        scanButton.setOnClickListener(v -> scan("product"));
+        add(page, scanButton, 12);
+        add(page, label("CARTAZES", 13, YELLOW, true), 20);
+        LinearLayout cardRow = new LinearLayout(this);
+        cardRow.setOrientation(LinearLayout.HORIZONTAL);
+        cardRow.addView(promotionButton, new LinearLayout.LayoutParams(0, dp(84), 1));
+        wholesaleButton = button("Atacado\nOfertas por quantidade", PANEL, NAVY);
         wholesaleButton.setOnClickListener(view -> openCatalog(true));
-        add(page, wholesaleButton, 6);
-        manualButton = button("Pedido manual", BG, BLUE);
+        cardRow.addView(wholesaleButton, new LinearLayout.LayoutParams(0, dp(84), 1));
+        add(page, cardRow, 6);
+        clubButton = button("Clube SR  ·  Ofertas exclusivas", PANEL, NAVY);
+        clubButton.setOnClickListener(v -> openCatalog(false, true, ""));
+        add(page, clubButton, 6);
+        add(page, label("OPERAÇÕES DA LOJA", 13, YELLOW, true), 20);
+        Button historyButton = button("Meus pedidos  ·  Protocolos e reimpressão", PANEL, NAVY);
+        historyButton.setOnClickListener(v -> openHistory());
+        add(page, historyButton, 6);
+        manualButton = button("Pedido manual", PANEL, YELLOW);
         manualButton.setOnClickListener(view -> {
             manual = !manual;
             updateState();
@@ -131,7 +164,7 @@ public final class MainActivity extends Activity {
 
         form = column();
         form.setPadding(dp(16), dp(14), dp(16), dp(14));
-        form.setBackground(surface(Color.WHITE, 14));
+        form.setBackground(surface(PANEL, 18));
         add(page, form, 13);
         kind = selection("Tipo de cartaz", new String[]{"Promoção", "Clube Exclusivo", "Atacado"});
         field("requester", "Seu nome", "", TEXT, 60);
@@ -152,10 +185,10 @@ public final class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        submit = button("Enviar solicitação", YELLOW, NAVY);
+        submit = button("Enviar solicitação", YELLOW, INK);
         submit.setOnClickListener(view -> submit());
         add(page, submit, 12);
-        discard = button("Descartar tentativa", BG, BLUE);
+        discard = button("Descartar tentativa", PANEL, YELLOW);
         discard.setOnClickListener(view -> new AlertDialog.Builder(this)
             .setTitle("Descartar tentativa?")
             .setMessage("Se o PC já recebeu o pedido, ele continuará na fila. Confira com o operador antes de criar outro.")
@@ -174,21 +207,78 @@ public final class MainActivity extends Activity {
         add(page, feedback, 12);
         page.setFocusableInTouchMode(true);
         page.requestFocus();
+        LinearLayout nav = new LinearLayout(this);
+        nav.setBackgroundColor(Color.rgb(8, 15, 30));
+        String[] tabs = {"Início", "Produtos", "Pedidos", "Ajustes"};
+        for (int i=0; i<tabs.length; i++) {
+            final int tab = i;
+            Button b = button(tabs[i], Color.rgb(8, 15, 30), i == 0 ? YELLOW : MUTED);
+            b.setTextSize(12);
+            b.setOnClickListener(v -> {
+                if (tab == 0) scroll.smoothScrollTo(0, 0);
+                else if (tab == 1) chooseCatalog("");
+                else if (tab == 2) openHistory();
+                else configureConnection();
+            });
+            nav.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1));
+        }
+        shell.addView(nav);
+    }
+
+    private void openHistory() {
+        startActivity(new Intent(this, HistoryActivity.class));
+    }
+
+    private void chooseCatalog(String query) {
+        if (pending != null) {
+            showMessage("Resolva a solicitação pendente antes de iniciar outra.", true);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Consultar produto")
+            .setItems(new String[]{"Promoções", "Atacado", "Clube SR"}, (d, which) ->
+                openCatalog(which == 1, which == 2, query)).show();
+    }
+
+    private void scan(String mode) {
+        if (pending != null && "product".equals(mode)) return;
+        scanMode = mode;
+        IntentIntegrator scanner = new IntentIntegrator(this);
+        scanner.setDesiredBarcodeFormats("connection".equals(mode)
+            ? java.util.Collections.singletonList("QR_CODE") : IntentIntegrator.ALL_CODE_TYPES);
+        scanner.setPrompt("connection".equals(mode) ? "Escaneie a conexão SR Studio" : "Escaneie o código do produto");
+        scanner.setBeepEnabled(false);
+        scanner.setOrientationLocked(false);
+        scanner.initiateScan();
     }
 
     private void openCatalog(boolean wholesale) {
+        openCatalog(wholesale, false, "");
+    }
+
+    private void openCatalog(boolean wholesale, boolean club, String query) {
+        if (pending != null) return;
         try {
             new PosterApi(preferences.getString("connection", ""));
         } catch (IllegalArgumentException error) {
             configureConnection();
             return;
         }
-        Intent intent = new Intent(this, CatalogActivity.class).putExtra("wholesale", wholesale);
+        Intent intent = new Intent(this, CatalogActivity.class).putExtra("wholesale", wholesale).putExtra("club_only", club).putExtra("initial_search", query);
         startActivityForResult(intent, CATALOG_REQUEST);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {
         super.onActivityResult(requestCode, resultCode, result);
+        IntentResult scanned = IntentIntegrator.parseActivityResult(requestCode, resultCode, result);
+        if (scanned != null) {
+            String value = scanned.getContents();
+            if (value != null) {
+                if ("connection".equals(scanMode)) {
+                    try { saveConnection(value.trim()); } catch (IllegalArgumentException e) { showMessage(e.getMessage(), true); }
+                } else chooseCatalog(value);
+            }
+            return;
+        }
         if (requestCode == CATALOG_REQUEST && resultCode == RESULT_OK && result != null && pending == null) {
             pending = readJson(result.getStringExtra("order"));
             if (pending != null) {
@@ -197,6 +287,16 @@ public final class MainActivity extends Activity {
                 submit();
             }
         }
+    }
+
+    private void saveConnection(String value) {
+        PosterApi next = new PosterApi(value);
+        String destination = preferences.getString("pending_destination", "");
+        if (pending != null && !destination.isEmpty() && !destination.equals(next.destination())) {
+            throw new IllegalArgumentException("Reenvie ou descarte o pedido pendente antes de mudar de destino.");
+        }
+        preferences.edit().putString("connection", value).apply();
+        updateState();
     }
 
     private void configureConnection() {
@@ -215,19 +315,14 @@ public final class MainActivity extends Activity {
             .setMessage("No SR Studio, abra Solicitações Android e copie a conexão do modo HTTPS ou da rede local.")
             .setView(content)
             .setNegativeButton("Cancelar", null)
+            .setNeutralButton("Ler QR", (d, w) -> scan("connection"))
             .setPositiveButton("Salvar", null)
             .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String value = input.getText().toString().trim();
             try {
-                PosterApi next = new PosterApi(value);
-                String destination = preferences.getString("pending_destination", "");
-                if (pending != null && !destination.isEmpty() && !destination.equals(next.destination())) {
-                    throw new IllegalArgumentException("Reenvie ou descarte o pedido pendente antes de mudar de destino.");
-                }
-                preferences.edit().putString("connection", value).apply();
+                saveConnection(value);
                 dialog.dismiss();
-                updateState();
             } catch (IllegalArgumentException error) {
                 input.setError(error.getMessage());
             }
@@ -277,6 +372,7 @@ public final class MainActivity extends Activity {
                 result = new PosterApi.Result(false, false, message);
             }
             PosterApi.Result response = result;
+            if (response.received) ReceiptStore.record(preferences, api.destination(), order, response.message);
             if ((response.received || response.correctForm)
                 && order.toString().equals(preferences.getString("pending", ""))) {
                 preferences.edit().remove("pending").remove("pending_destination").apply();
@@ -331,7 +427,10 @@ public final class MainActivity extends Activity {
             connectionStatus.setText("PC ainda não configurado");
             connectionButton.setText("Configurar conexão");
         }
+        receiptSummary.setText("MEUS PEDIDOS  ·  " + ReceiptStore.count(preferences) + " protocolos neste aparelho\nToque para consultar o histórico");
         connectionButton.setEnabled(!sending);
+        clubButton.setEnabled(pending == null);
+        scanButton.setEnabled(pending == null);
         promotionButton.setEnabled(pending == null);
         wholesaleButton.setEnabled(pending == null);
         manualButton.setEnabled(pending == null);
@@ -372,7 +471,7 @@ public final class MainActivity extends Activity {
 
     private void showMessage(String message, boolean error) {
         feedback.setText(message);
-        feedback.setTextColor(error ? Color.rgb(145, 34, 34) : BLUE);
+        feedback.setTextColor(error ? Color.rgb(252, 165, 165) : GREEN);
         feedback.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
         if (!message.isEmpty()) {
             feedback.post(() -> feedback.requestRectangleOnScreen(new android.graphics.Rect(
@@ -474,7 +573,8 @@ public final class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextColor(foreground);
         button.setMinHeight(dp(48));
-        button.setBackgroundTintList(ColorStateList.valueOf(background));
+        button.setBackground(surface(background, 16));
+        button.setPadding(dp(10), dp(10), dp(10), dp(10));
         return button;
     }
 
