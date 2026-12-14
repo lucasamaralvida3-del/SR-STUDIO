@@ -1,6 +1,8 @@
 from datetime import date
 from http.client import HTTPConnection
 import json
+import sqlite3
+from contextlib import closing
 from threading import Thread
 from uuid import uuid4
 
@@ -129,6 +131,8 @@ def test_catalog_http_batch_keeps_copies_and_rejects_stale_selection_but_accepts
         items = [{"id": item["id"], "copies": copies} for item, copies in zip(body["items"], (2, 3))]
         order = {"id": str(uuid4()), "requester": "Mariana", "items": items}
         assert call("POST", "/v1/poster-requests", order)[0] == 201
+        with closing(sqlite3.connect(store.path)) as previous_beta:
+            assert not previous_beta.execute("SELECT * FROM requests").fetchall()
         row = store.list()[0]
         request = PosterRequest(row["id"], json.loads(row["form"]))
         assert row["status"] == "pending"
