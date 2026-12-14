@@ -416,12 +416,16 @@ class PosterGeneratorView(tk.Frame):
         self.status_label.configure(text="Gerando PDF em alta qualidade...")
         self.update_idletasks()
         try:
-            result = self.service.generate_pdf(products, self._current_template(), path, self._campaign_override())
+            from srstudio.posters.wholesale_management import copies
+            pages = [p for p in products for _ in range(copies(p) if self.is_wholesale else 1)]
+            result = self.service.generate_pdf(pages, self._current_template(), path, self._campaign_override())
         except Exception as exc:
             self.status_label.configure(text="Falha ao gerar PDF.")
             messagebox.showerror("Gerar cartazes", str(exc))
             return
         self._last_pdf = Path(path) if result.files else None
+        if self.is_wholesale and self._last_pdf and result.generated == len(pages) and hasattr(self, '_remember_wholesale_pdf'):
+            self._remember_wholesale_pdf(products, path)
         self.status_label.configure(
             text=f"Concluído: {result.generated} cartaz(es) · {result.skipped} ignorado(s)."
         )
