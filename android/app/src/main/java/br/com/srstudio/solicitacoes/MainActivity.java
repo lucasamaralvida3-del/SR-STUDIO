@@ -35,11 +35,11 @@ import java.util.UUID;
 public final class MainActivity extends Activity {
     private static final int NAVY = Color.rgb(248, 250, 252);
     private static final int MUTED = Color.rgb(170, 184, 204);
-    private static final int BLUE = Color.rgb(25, 38, 59);
-    private static final int YELLOW = Color.rgb(233, 196, 106);
-    private static final int BG = Color.rgb(16, 26, 45);
+    private static final int BLUE = PremiumUi.PANEL;
+    private static final int YELLOW = PremiumUi.GOLD;
+    private static final int BG = PremiumUi.BG;
     private static final int INK = Color.rgb(16, 26, 45);
-    private static final int PANEL = Color.rgb(25, 38, 59);
+    private static final int PANEL = PremiumUi.PANEL;
     private static final int GREEN = Color.rgb(110, 231, 183);
     private static final int CATALOG_REQUEST = 101;
     private static final String[] KINDS = {"promotion", "club", "wholesale"};
@@ -109,59 +109,78 @@ public final class MainActivity extends Activity {
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(shell);
 
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView logo = label("SR", 29, YELLOW, true);
+        logo.setGravity(android.view.Gravity.CENTER);
+        logo.setBackground(PremiumUi.card(this,PANEL,16));
+        brandRow.addView(logo,new LinearLayout.LayoutParams(dp(60),dp(60)));
+        LinearLayout brandText=column();
+        brandText.setPadding(dp(12),0,0,0);
+        brandText.addView(label("SR Studio",25,NAVY,true));
+        TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
+        edition.setLetterSpacing(.08f);brandText.addView(edition);
+        brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView version=label("Beta 3",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
+        page.addView(brandRow);
         LinearLayout header = column();
-        header.setPadding(dp(20), dp(20), dp(20), dp(19));
-        header.setBackground(surface(PANEL, 24));
-        page.addView(header);
-        TextView brand = label("SR STUDIO  /  MOBILE", 13, YELLOW, true);
-        brand.setLetterSpacing(.12f);
-        header.addView(brand);
-        TextView title = label("Central de operações", 28, Color.WHITE, true);
-        add(header, title, 6);
-        TextView subtitle = label("Supermercado SR  ·  Cartazes e solicitações", 14, MUTED, false);
-        add(header, subtitle, 5);
+        header.setPadding(dp(18), dp(18), dp(18), dp(18));
+        GradientDrawable hero=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff1c2b40,0xff101925});
+        hero.setCornerRadius(dp(20));hero.setStroke(dp(1),0xff3d4654);header.setBackground(hero);
+        add(page,header,18);
+        TextView eyebrow=label("CENTRAL DE OPERAÇÕES",11,YELLOW,true);eyebrow.setLetterSpacing(.09f);header.addView(eyebrow);
+        LinearLayout heroRow=new LinearLayout(this);heroRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout heroCopy=column();heroCopy.addView(label("Supermercado SR",24,NAVY,true));add(heroCopy,label("Cartazes, catálogo e solicitações em um só lugar.",13,MUTED,false),5);
+        heroRow.addView(heroCopy,new LinearLayout.LayoutParams(0,-2,1));
+        android.widget.ImageView cart=new android.widget.ImageView(this);cart.setImageDrawable(new PremiumUi.LineIcon("cart",YELLOW));cart.setPadding(dp(9),dp(9),dp(9),dp(9));cart.setContentDescription("Cartazes do supermercado");heroRow.addView(cart,new LinearLayout.LayoutParams(dp(64),dp(64)));add(header,heroRow,6);
 
         LinearLayout connection = column();
-        connection.setPadding(dp(16), dp(12), dp(16), dp(8));
-        connection.setBackground(surface(PANEL, 20));
-        add(page, connection, 13);
-        connectionStatus = label("", 14, MUTED, false);
+        connection.setPadding(dp(14), dp(12), dp(14), dp(12));
+        connection.setBackground(surface(PANEL, 16));
+        add(page, connection, 12);
+        connectionStatus = label("", 13, MUTED, false);
+        PremiumUi.icon(this,connectionStatus,"monitor",YELLOW,20,false);
         connection.addView(connectionStatus);
-        connectionButton = button("Configurar conexão", BLUE, Color.WHITE);
+        connectionButton = button("Configurar conexão", BLUE, YELLOW);
         connectionButton.setOnClickListener(view -> configureConnection());
         add(connection, connectionButton, 5);
 
-        promotionButton = button("Promoções\nCampanhas ativas", PANEL, NAVY);
-        promotionButton.setOnClickListener(view -> openCatalog(false));
-        receiptSummary = label("", 15, NAVY, true);
-        receiptSummary.setPadding(dp(16), dp(14), dp(16), dp(14));
-        receiptSummary.setBackground(surface(PANEL, 18));
-        receiptSummary.setOnClickListener(v -> openHistory());
-        add(page, receiptSummary, 12);
-        scanButton = button("Escanear produto", YELLOW, INK);
+        scanButton=PremiumUi.tile(this,"Escanear produto","scan",true);
+        PremiumUi.icon(this,scanButton,"scan",INK,26,false);
         scanButton.setOnClickListener(v -> scan("product"));
-        add(page, scanButton, 12);
-        add(page, label("CARTAZES", 13, YELLOW, true), 20);
+        add(page,scanButton,14);
+        add(page, label("CARTAZES", 12, YELLOW, true), 20);
         LinearLayout cardRow = new LinearLayout(this);
-        cardRow.setOrientation(LinearLayout.HORIZONTAL);
-        cardRow.addView(promotionButton, new LinearLayout.LayoutParams(0, dp(84), 1));
-        wholesaleButton = button("Atacado\nOfertas por quantidade", PANEL, NAVY);
+        promotionButton=PremiumUi.tile(this,"Promoções","tag",false);
+        promotionButton.setOnClickListener(view -> openCatalog(false));
+        wholesaleButton=PremiumUi.tile(this,"Atacado","box",false);
         wholesaleButton.setOnClickListener(view -> openCatalog(true));
-        cardRow.addView(wholesaleButton, new LinearLayout.LayoutParams(0, dp(84), 1));
-        add(page, cardRow, 6);
-        clubButton = button("Clube SR  ·  Ofertas exclusivas", PANEL, NAVY);
+        clubButton=PremiumUi.tile(this,"Clube SR","star",false);
         clubButton.setOnClickListener(v -> openCatalog(false, true, ""));
-        add(page, clubButton, 6);
-        add(page, label("OPERAÇÕES DA LOJA", 13, YELLOW, true), 20);
-        Button historyButton = button("Meus pedidos  ·  Protocolos", PANEL, NAVY);
-        historyButton.setOnClickListener(v -> openHistory());
-        add(page, historyButton, 6);
-        manualButton = button("Pedido manual", PANEL, YELLOW);
-        manualButton.setOnClickListener(view -> {
-            manual = !manual;
-            updateState();
-        });
-        add(page, manualButton, 8);
+        tileRow(cardRow,promotionButton,wholesaleButton,clubButton);
+        add(page,cardRow,8);
+        add(page, label("OPERAÇÕES", 12, YELLOW, true), 20);
+        LinearLayout operations=new LinearLayout(this);
+        Button catalogButton=PremiumUi.tile(this,"Catálogo","book",false);
+        catalogButton.setOnClickListener(v->chooseCatalog(""));
+        Button historyButton=PremiumUi.tile(this,"Solicitações","history",false);
+        historyButton.setOnClickListener(v->openHistory());
+        manualButton=PremiumUi.tile(this,"Pedido manual","orders",false);
+        manualButton.setOnClickListener(v->{manual=!manual;updateState();if(manual)form.post(()->form.requestRectangleOnScreen(new android.graphics.Rect(0,0,form.getWidth(),dp(200)),false));});
+        tileRow(operations,catalogButton,historyButton,manualButton);
+        add(page,operations,8);
+        receiptSummary=label("",13,MUTED,false);
+        receiptSummary.setPadding(dp(14),dp(12),dp(14),dp(12));receiptSummary.setBackground(surface(PANEL,14));
+        receiptSummary.setOnClickListener(v->openHistory());add(page,receiptSummary,10);
+        add(page,label("ATUALIZAÇÃO",12,YELLOW,true),20);
+        LinearLayout updateCard=column();updateCard.setBackground(surface(PANEL,18));updateCard.setPadding(dp(16),dp(14),dp(16),dp(14));
+        String installed="Versão instalada";
+        try{installed=MobileUpdater.installed(this).versionName;}catch(Exception ignored){}
+        updateCard.addView(label("Versão instalada",12,MUTED,false));
+        TextView installedLabel=label(installed,24,NAVY,true);PremiumUi.icon(this,installedLabel,"refresh",YELLOW,25,false);add(updateCard,installedLabel,5);
+        TextView channelLabel=label("Canal "+("stable".equals(MobileUpdater.channel(this))?"Stable":"Beta")+" · Consulte novas versões",12,MUTED,false);add(updateCard,channelLabel,6);
+        Button update=button("Central de atualizações",YELLOW,INK);update.setOnClickListener(v->startActivity(new Intent(this,UpdateActivity.class)));add(updateCard,update,10);
+        add(page,updateCard,8);
 
         form = column();
         form.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -210,20 +229,27 @@ public final class MainActivity extends Activity {
         page.requestFocus();
         LinearLayout nav = new LinearLayout(this);
         nav.setBackgroundColor(Color.rgb(8, 15, 30));
-        String[] tabs = {"Início", "Produtos", "Pedidos", "Ajustes"};
+        String[] tabs = {"Início", "Catálogo", "Leitor", "Pedidos", "Ajustes"};
+        String[] icons = {"home","book","scan","history","settings"};
         for (int i=0; i<tabs.length; i++) {
             final int tab = i;
-            Button b = button(tabs[i], Color.rgb(8, 15, 30), i == 0 ? YELLOW : MUTED);
-            b.setTextSize(12);
+            Button b = PremiumUi.tile(this,tabs[i],icons[i],i==2);
+            b.setTextSize(11);
+            if(i!=2){b.setBackground(PremiumUi.touch(this,PremiumUi.BG,12));b.setTextColor(i==0?YELLOW:MUTED);PremiumUi.icon(this,b,icons[i],i==0?YELLOW:MUTED,21,true);}
             b.setOnClickListener(v -> {
                 if (tab == 0) scroll.smoothScrollTo(0, 0);
                 else if (tab == 1) chooseCatalog("");
-                else if (tab == 2) openHistory();
+                else if (tab == 2) scan("product");
+                else if (tab == 3) openHistory();
                 else showSettings();
             });
-            nav.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1));
+            nav.addView(b, new LinearLayout.LayoutParams(0, dp(64), 1));
         }
         shell.addView(nav);
+    }
+
+    private void tileRow(LinearLayout row, Button... buttons) {
+        for(int i=0;i<buttons.length;i++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(86),1);if(i>0)lp.setMarginStart(dp(8));row.addView(buttons[i],lp);}
     }
 
     private void openHistory() {
@@ -583,16 +609,13 @@ public final class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextColor(foreground);
         button.setMinHeight(dp(48));
-        button.setBackground(surface(background, 16));
+        button.setBackground(PremiumUi.touch(this,background,14));
         button.setPadding(dp(10), dp(10), dp(10), dp(10));
         return button;
     }
 
     private GradientDrawable surface(int color, int radius) {
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(color);
-        background.setCornerRadius(dp(radius));
-        return background;
+        return PremiumUi.card(this,color,radius);
     }
 
     private int dp(int size) {
