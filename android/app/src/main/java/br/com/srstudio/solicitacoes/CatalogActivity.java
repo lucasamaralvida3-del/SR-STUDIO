@@ -74,8 +74,9 @@ public final class CatalogActivity extends Activity {
         initialSearch = getIntent().getStringExtra("initial_search");
         if (initialSearch == null) initialSearch = "";
         try {
-            String destination = new PosterApi(getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "")).destination();
-            cachedKey = "cache_v2_" + destination + (wholesale ? "_wholesale" : "_promotion");
+            new PosterApi(getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", ""));
+            String pairing = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
+            cachedKey = "cache_v2_" + java.util.UUID.nameUUIDFromBytes(pairing.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + (wholesale ? "_wholesale" : "_promotion");
             String cached = getSharedPreferences("poster_requests", MODE_PRIVATE).getString(cachedKey, "");
             if (!cached.isEmpty()) catalog = new JSONObject(cached);
         } catch (IllegalArgumentException | JSONException ignored) { }
@@ -397,8 +398,24 @@ public final class CatalogActivity extends Activity {
             }
             JSONObject order = new JSONObject().put("id", UUID.randomUUID().toString())
                 .put("requester", name).put("items", items);
-            setResult(RESULT_OK, new Intent().putExtra("order", order.toString()));
-            finish();
+            StringBuilder summary = new StringBuilder();
+            for (JSONObject item : currentItems()) {
+                Choice choice = selections.get(item.optString("id"));
+                if (choice == null || !choice.selected) continue;
+                summary.append(choice.count()).append(" × ").append(item.optString("name"))
+                    .append("\nR$ ").append(item.optString("price").replace('.', ','));
+                if (!item.optString("secondary_price").isEmpty()) summary.append(" / R$ ").append(item.optString("secondary_price").replace('.', ','));
+                if (wholesale) summary.append(" · mínimo ").append(item.optString("minimum"));
+                summary.append("\n\n");
+            }
+            new android.app.AlertDialog.Builder(this).setTitle("Conferir solicitação")
+                .setMessage(summary.toString().trim())
+                .setNegativeButton("Voltar", null)
+                .setPositiveButton("Solicitar", (dialog, which) -> {
+                    if (!available || loading) { status.setText("Atualize o catálogo antes de solicitar."); return; }
+                    setResult(RESULT_OK, new Intent().putExtra("order", order.toString()));
+                    finish();
+                }).show();
         } catch (JSONException error) {
             status.setText("Atualize a lista e confira a seleção.");
         }
