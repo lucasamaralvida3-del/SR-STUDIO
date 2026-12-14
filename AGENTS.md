@@ -142,7 +142,10 @@ O núcleo de domínio não deve depender de caminhos locais, widgets ou detalhes
 - nunca trabalhar diretamente em `main`;
 - usar branches com escopo claro;
 - preservar tags e branches históricas;
-- não disparar release sem autorização explícita;
+- publicar cada alteração validada diretamente no canal Beta, com autorização permanente do usuário;
+- confirmar que o manifesto do Launcher Beta e os artefatos públicos apontam para a versão publicada;
+- quando a alteração envolver Android, publicar e verificar também o APK compatível;
+- exigir autorização explícita para publicar em outros canais;
 - executar testes antes de concluir;
 - manter commits pequenos e com escopo claro;
 - preferir merge real quando a relação histórica precisa ser preservada;
