@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,6 +24,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check protected signing configuration
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.SR_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SR_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SR_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SR_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Chave permanente Android não configurada. Publicação bloqueada para evitar perda de dados."
+            exit 1
+          fi
       - name: Build and validate
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
@@ -53,7 +67,14 @@ jobs:
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          prior=release/android/SR-Studio-Solicitacoes-1.2-teste.apk
+          # First in-app update must match the exact Beta 2 APK supplied to the user.
+          prior=""
+          if ! gh api "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json?ref=main" >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/beta2"
+            gh run download 49376492386 --name SR-Studio-Mobile-2.0-beta2-candidate --dir "$RUNNER_TEMP/beta2"
+            prior="$RUNNER_TEMP/beta2/SR-Studio-Mobile-2.0-beta2-teste.apk"
+            test -f "$prior"
+          fi
           if gh api "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json?ref=main" > "$RUNNER_TEMP/beta.json"; then
             python -c 'import base64,json,sys; print(base64.b64decode(json.load(open(sys.argv[1]))["content"]).decode())' "$RUNNER_TEMP/beta.json" > "$RUNNER_TEMP/previous.json"
             url="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["url"])' "$RUNNER_TEMP/previous.json")"
@@ -82,7 +103,7 @@ jobs:
           if previous.exists(): assert code>int(json.loads(previous.read_text())['versionCode'])
           tag=f'mobile-beta-{code}'
           url=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{p.name}"
-          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Atualização SR Studio Mobile · consulte as notas da release.')
+          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Novo visual Midnight Gold: painel inicial, ícones nativos, catálogo, histórico e central de atualizações reformulados.')
           pathlib.Path('candidate/manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           pathlib.Path('candidate/tag.txt').write_text(tag)
           PY
