@@ -15,7 +15,7 @@ public final class OperationsActivity extends Activity {
     private android.content.SharedPreferences prefs;
     private LinearLayout page;
     private String mode;
-    private static final int IMPORT=601, EXPORT=602;
+    private static final int IMPORT=601, EXPORT=602, RESTORE=603;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("sr_operations",MODE_PRIVATE);
@@ -101,11 +101,26 @@ public final class OperationsActivity extends Activity {
     private void backup(){
         text("Backup local",26,PremiumUi.TEXT);text("Exporta tarefas, leituras e catálogo local em JSON. Não inclui tokens de conexão, pedidos enviados ou credenciais. Arquivo não criptografado.",14,PremiumUi.MUTED);
         action("Exportar dados locais",true,()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"sr-operacoes.json"),EXPORT));
+        action("Restaurar dados locais",false,()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),RESTORE));
+    }
+    private JSONObject validateBackup(InputStream input)throws Exception{
+        if(input==null)throw new IOException("Arquivo inacessível");
+        ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        try(InputStream in=input){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(buffer.size()+n>8*1024*1024)throw new IOException("Backup excede 8 MB");buffer.write(b,0,n);}}
+        JSONObject source=new JSONObject(new String(buffer.toByteArray(),StandardCharsets.UTF_8));if(!"SR_LOCAL_1".equals(source.optString("format")))throw new IOException("Formato incompatível");
+        JSONArray tasks=source.getJSONArray("tasks"),scans=source.getJSONArray("scans"),products=source.getJSONArray("products");
+        if(tasks.length()>500||scans.length()>100||products.length()>20000)throw new IOException("Limites excedidos");
+        JSONArray t=new JSONArray(),s=new JSONArray(),p=new JSONArray();HashSet<String> seen=new HashSet<>();
+        for(int i=0;i<tasks.length();i++){JSONObject row=tasks.getJSONObject(i);String name=row.getString("name");if(name.trim().isEmpty()||name.length()>200)throw new IOException("Tarefa inválida");t.put(new JSONObject().put("name",name).put("done",row.getBoolean("done")));}
+        for(int i=0;i<scans.length();i++){JSONObject row=scans.getJSONObject(i);String code=row.getString("code");if(code.isEmpty()||code.length()>4096)throw new IOException("Leitura inválida");s.put(new JSONObject().put("code",code).put("time",row.getLong("time")));}
+        for(int i=0;i<products.length();i++){JSONObject row=products.getJSONObject(i);String code=row.getString("code"),name=row.getString("name"),price=row.getString("price");if(!code.matches("[0-9]{1,30}")||!seen.add(code)||name.trim().isEmpty()||name.length()>200||!price.matches("[0-9]{1,8}\\.[0-9]{2}"))throw new IOException("Produto inválido");p.put(new JSONObject().put("code",code).put("name",name).put("price",price));}
+        return new JSONObject().put("tasks",t).put("scans",s).put("products",p);
     }
     @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         if(req==IMPORT){android.net.Uri uri=data.getData();new Thread(()->{try{InputStream in=getContentResolver().openInputStream(uri);if(in==null)throw new IOException("Arquivo inacessível");JSONArray a=parse(in);
                 runOnUiThread(()->{if(isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setMessage("Substituir catálogo local por "+a.length()+" produtos?").setNegativeButton("Cancelar",null).setPositiveButton("Importar",(d,w)->{if(prefs.edit().putString("products",a.toString()).putString("imported",java.text.DateFormat.getDateTimeInstance().format(new Date())).commit())render();else message("Falha ao salvar catálogo.");}).show();});
             }catch(Exception e){runOnUiThread(()->message("Importação cancelada: "+e.getMessage()));}},"sr-import").start();}
+        else if(req==RESTORE){android.net.Uri uri=data.getData();new Thread(()->{try{JSONObject b=validateBackup(getContentResolver().openInputStream(uri));runOnUiThread(()->{if(isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setMessage("Substituir tarefas, leituras e catálogo local pelo backup? Nenhum pedido enviado ou credencial será alterado.").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(d,w)->{if(prefs.edit().putString("tasks",b.optJSONArray("tasks").toString()).putString("scans",b.optJSONArray("scans").toString()).putString("products",b.optJSONArray("products").toString()).putString("imported","restaurado de backup · data original desconhecida").commit()){message("Dados restaurados.");render();}else message("Falha ao salvar.");}).show();});}catch(Exception e){runOnUiThread(()->message("Backup inválido ou inacessível."));}},"sr-restore").start();}
         else if(req==EXPORT){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();JSONObject b=new JSONObject().put("format","SR_LOCAL_1").put("tasks",read("tasks")).put("scans",read("scans")).put("products",read("products"));out.write(b.toString().getBytes(StandardCharsets.UTF_8));message("Dados exportados.");}catch(Exception e){message("Falha ao exportar.");}}
     }
     private void message(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
