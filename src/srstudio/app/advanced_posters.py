@@ -576,6 +576,12 @@ class _AdvancedPosterViewMixin:
                 messagebox.showwarning("Editar cartaz", result.message)
             return False
         if result.changed:
+            if self.is_wholesale:
+                product.metadata["atacado_print_selected"] = True
+                if self._cell_field == "name":
+                    wm.remember_name(self.project, product)
+                else:
+                    wm.remember(self.project, product)
             self._commercial_statuses = self._commercial_validator.evaluate_batch(self._queue_products(), self.kind)
             self._update_product_row(product, refresh_validation=False)
             self._refresh_commercial_line()
@@ -698,6 +704,9 @@ class _AdvancedPosterViewMixin:
         for product in products:
             result = self._product_editor.apply(product, self.kind, field, value)
             if result.changed:
+                if self.is_wholesale:
+                    product.metadata["atacado_print_selected"] = True
+                    wm.remember(self.project, product)
                 changed += 1
         if not changed:
             return
