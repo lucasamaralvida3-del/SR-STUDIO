@@ -67,41 +67,36 @@ jobs:
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          # First in-app update must match the exact Beta 2 APK supplied to the user.
           prior=""
-          if ! gh api "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json?ref=main" >/dev/null 2>&1; then
-            mkdir -p "$RUNNER_TEMP/beta2"
-            gh run download 49376492386 --name SR-Studio-Mobile-2.0-beta2-candidate --dir "$RUNNER_TEMP/beta2"
-            prior="$RUNNER_TEMP/beta2/SR-Studio-Mobile-2.0-beta2-teste.apk"
-            test -f "$prior"
-          fi
-          if gh api "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json?ref=main" > "$RUNNER_TEMP/beta.json"; then
+          manifest="android-updates/mobile/beta.json"
+          if gh api "repos/$GITHUB_REPOSITORY/contents/$manifest?ref=main" > "$RUNNER_TEMP/beta.json"; then
             python -c 'import base64,json,sys; print(base64.b64decode(json.load(open(sys.argv[1]))["content"]).decode())' "$RUNNER_TEMP/beta.json" > "$RUNNER_TEMP/previous.json"
             url="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["url"])' "$RUNNER_TEMP/previous.json")"
             [[ "$url" == "https://github.com/$GITHUB_REPOSITORY/releases/download/"* ]]
             curl -fsSL "$url" -o "$RUNNER_TEMP/previous.apk"
             prior="$RUNNER_TEMP/previous.apk"
           else
-            # Distinguish absence from auth/network failure.
-            test "$(gh api "repos/$GITHUB_REPOSITORY/contents?ref=main" --jq '[.[]|select(.name=="android-updates")]|length')" = 0 || {
-              test "$(gh api "repos/$GITHUB_REPOSITORY/contents/android-updates?ref=main" --jq '[.[]|select(.name=="beta.json")]|length')" = 0
-            }
+            # Confirm that only the new channel is absent; never bypass a network or auth error.
+            gh api "repos/$GITHUB_REPOSITORY/git/trees/main?recursive=1" > "$RUNNER_TEMP/tree.json"
+            python -c 'import json,sys; t=json.load(open(sys.argv[1])); assert not t["truncated"]; assert not any(x["path"]==sys.argv[2] for x in t["tree"])' "$RUNNER_TEMP/tree.json" "$manifest"
           fi
-          "$tools/apksigner" verify --print-certs "$prior" > "$RUNNER_TEMP/prior-cert.txt"
           grep 'certificate SHA-256 digest:' candidate/certificate.txt | sort > "$RUNNER_TEMP/current-digest"
-          grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/prior-cert.txt" | sort > "$RUNNER_TEMP/previous-digest"
           test -s "$RUNNER_TEMP/current-digest"
-          cmp "$RUNNER_TEMP/current-digest" "$RUNNER_TEMP/previous-digest"
+          if [[ -n "$prior" ]]; then
+            "$tools/apksigner" verify --print-certs "$prior" > "$RUNNER_TEMP/prior-cert.txt"
+            grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/prior-cert.txt" | sort > "$RUNNER_TEMP/previous-digest"
+            cmp "$RUNNER_TEMP/current-digest" "$RUNNER_TEMP/previous-digest"
+          fi
           python - <<'PY'
           import json,hashlib,re,os,pathlib
           p=pathlib.Path('candidate/SR-Studio-Mobile.apk')
           badging=pathlib.Path('candidate/badging.txt').read_text()
           m=re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",badging)
-          assert m and m[1]=='br.com.srstudio.solicitacoes'
+          assert m and m[1]=='br.com.srstudio.mobile'
           code=int(m[2]); version=m[3]
           previous=pathlib.Path(os.environ['RUNNER_TEMP'])/'previous.json'
           if previous.exists(): assert code>int(json.loads(previous.read_text())['versionCode'])
-          tag=f'mobile-beta-{code}'
+          tag=f'mobile-permanent-beta-{code}'
           url=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{p.name}"
           data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Novo visual Midnight Gold: painel inicial, ícones nativos, catálogo, histórico e central de atualizações reformulados.')
           pathlib.Path('candidate/manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
@@ -109,7 +104,7 @@ jobs:
           PY
           tag="$(cat candidate/tag.txt)"
           if gh release view "$tag" >/dev/null 2>&1; then echo 'Release já existe; não sobrescrever.'; exit 1; fi
-          gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_SHA" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "APK assinado e verificado."
+          gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_SHA" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "APK definitivo assinado e verificado. Na primeira instalação, mantenha a Beta experimental para preservar os dados locais."
           url="$(python -c 'import json;print(json.load(open("candidate/manifest.json"))["url"])')"
           curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/verify.apk"
           cmp candidate/SR-Studio-Mobile.apk "$RUNNER_TEMP/verify.apk"
@@ -118,4 +113,4 @@ jobs:
             sha="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["sha"])' "$RUNNER_TEMP/beta.json")"
             args=(-f "sha=$sha")
           fi
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json" -f branch=main -f message="Publicar $tag" -f content="$(base64 -w0 candidate/manifest.json)" "${args[@]}"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/android-updates/mobile/beta.json" -f branch=main -f message="Publicar $tag" -f content="$(base64 -w0 candidate/manifest.json)" "${args[@]}"
