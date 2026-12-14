@@ -19,9 +19,9 @@ import java.text.DateFormat;
 import java.util.Date;
 
 public final class HistoryActivity extends Activity {
-    private static final int BG = Color.rgb(16,26,45);
-    private static final int PANEL = Color.rgb(25,38,59);
-    private static final int GOLD = Color.rgb(233,196,106);
+    private static final int BG = PremiumUi.BG;
+    private static final int PANEL = PremiumUi.PANEL;
+    private static final int GOLD = PremiumUi.GOLD;
     private static final int TEXT = Color.rgb(248,250,252);
     private static final int MUTED = Color.rgb(170,184,204);
     @Override public void onCreate(Bundle state) {
@@ -40,7 +40,7 @@ public final class HistoryActivity extends Activity {
         page.setPadding(dp(20),dp(16),dp(20),dp(24));
         scroll.addView(page);
         setContentView(scroll);
-        Button back = new Button(this);
+        Button back = PremiumUi.tile(this,"Voltar","home",false);
         back.setText("Voltar"); back.setAllCaps(false); back.setOnClickListener(v -> finish());
         page.addView(back);
         page.addView(label("Meus pedidos",28,TEXT,true));
@@ -57,7 +57,7 @@ public final class HistoryActivity extends Activity {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(16),dp(14),dp(16),dp(14));
             GradientDrawable shape=new GradientDrawable();
-            shape.setColor(PANEL); shape.setCornerRadius(dp(18)); card.setBackground(shape);
+            shape.setColor(PANEL); shape.setCornerRadius(dp(18)); card.setBackground(PremiumUi.card(this,PANEL,16));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(12);
             page.addView(card,lp);
             JSONArray items=order.optJSONArray("items");
@@ -70,7 +70,7 @@ public final class HistoryActivity extends Activity {
             card.addView(label(DateFormat.getDateTimeInstance().format(new Date(row.optLong("time"))),12,MUTED,false));
             String id=row.optString("id");
             TextView protocol=label(id,12,MUTED,false); protocol.setTextIsSelectable(true); card.addView(protocol);
-            Button copy=new Button(this); copy.setText("Copiar protocolo"); copy.setAllCaps(false);
+            Button copy=new Button(this); copy.setText("Copiar protocolo"); copy.setAllCaps(false);copy.setTextColor(GOLD);copy.setBackground(PremiumUi.touch(this,PANEL,12));
             copy.setOnClickListener(v -> {
                 ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
                 if(clipboard!=null) {clipboard.setPrimaryClip(ClipData.newPlainText("Protocolo SR",id)); Toast.makeText(this,"Protocolo copiado",Toast.LENGTH_SHORT).show();}
