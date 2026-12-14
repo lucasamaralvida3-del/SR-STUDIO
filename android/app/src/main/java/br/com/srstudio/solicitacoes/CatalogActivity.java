@@ -35,10 +35,12 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class CatalogActivity extends Activity {
-    private static final int NAVY = Color.rgb(16, 42, 77);
-    private static final int MUTED = Color.rgb(64, 86, 112);
-    private static final int BG = Color.rgb(240, 244, 249);
-    private static final int YELLOW = Color.rgb(255, 218, 66);
+    private static final int NAVY = Color.rgb(248, 250, 252);
+    private static final int MUTED = Color.rgb(170, 184, 204);
+    private static final int BG = Color.rgb(16, 26, 45);
+    private static final int YELLOW = Color.rgb(233, 196, 106);
+    private static final int PANEL = Color.rgb(25, 38, 59);
+    private static final int INK = Color.rgb(16, 26, 45);
     private static final int MAX_COPIES = 100;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -48,6 +50,9 @@ public final class CatalogActivity extends Activity {
     private JSONObject catalog;
     private String campaignId = "";
     private boolean wholesale;
+    private boolean clubOnly;
+    private String initialSearch = "";
+    private String cachedKey = "";
     private boolean active;
     private boolean loading;
     private boolean available;
@@ -65,6 +70,15 @@ public final class CatalogActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         wholesale = getIntent().getBooleanExtra("wholesale", false);
+        clubOnly = getIntent().getBooleanExtra("club_only", false) && !wholesale;
+        initialSearch = getIntent().getStringExtra("initial_search");
+        if (initialSearch == null) initialSearch = "";
+        try {
+            String destination = new PosterApi(getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "")).destination();
+            cachedKey = "cache_v2_" + destination + (wholesale ? "_wholesale" : "_promotion");
+            String cached = getSharedPreferences("poster_requests", MODE_PRIVATE).getString(cachedKey, "");
+            if (!cached.isEmpty()) catalog = new JSONObject(cached);
+        } catch (IllegalArgumentException | JSONException ignored) { }
         if (saved != null) {
             campaignId = saved.getString("campaign", "");
             Bundle draft = saved.getBundle("selections");
@@ -82,9 +96,7 @@ public final class CatalogActivity extends Activity {
         buildView();
         requester.setText(saved == null ? getSharedPreferences("poster_requests", MODE_PRIVATE).getString("requester", "")
             : saved.getString("requester", ""));
-        if (saved != null) {
-            search.setText(saved.getString("search", ""));
-        }
+        search.setText(saved == null ? initialSearch : saved.getString("search", ""));
         showCatalog();
     }
 
@@ -183,7 +195,7 @@ public final class CatalogActivity extends Activity {
         footer.addView(requester);
         total = label(14, MUTED, true);
         footer.addView(total);
-        request = button("Solicitar cartazes", YELLOW, NAVY);
+        request = button("Solicitar cartazes", YELLOW, INK);
         request.setOnClickListener(view -> sendSelection());
         footer.addView(request, new LinearLayout.LayoutParams(-1, -2));
         page.addView(footer);
@@ -227,11 +239,12 @@ public final class CatalogActivity extends Activity {
         refresh.setEnabled(true);
         available = response != null;
         if (response == null) {
-            status.setText(error);
+            status.setText(catalog == null ? error : "Offline · catálogo salvo, somente consulta. Atualize para solicitar.");
             request.setEnabled(false);
         } else {
             boolean changed = catalog == null || !catalog.toString().equals(response.toString());
             catalog = response;
+            if (!cachedKey.isEmpty()) getSharedPreferences("poster_requests", MODE_PRIVATE).edit().putString(cachedKey, response.toString()).apply();
             if (changed) {
                 boolean expired = !campaignId.isEmpty() && campaign() == null;
                 if (expired) {
@@ -247,7 +260,7 @@ public final class CatalogActivity extends Activity {
                 updateTotal();
             }
         }
-        if (active && !wholesale) {
+        if (active) {
             handler.postDelayed(refreshActive, 60_000);
         }
     }
@@ -269,12 +282,14 @@ public final class CatalogActivity extends Activity {
 
     private List<JSONObject> currentItems() {
         JSONObject source = wholesale ? catalog : campaign();
-        return records(source == null ? null : source.optJSONArray("items"));
+        List<JSONObject> items = records(source == null ? null : source.optJSONArray("items"));
+        if (clubOnly) items.removeIf(item -> !item.optBoolean("club"));
+        return items;
     }
 
     private void showCatalog() {
         JSONObject campaign = campaign();
-        title.setText(wholesale ? "Cartaz Atacado" : campaign != null ? campaign.optString("name") : "Promoções ativas");
+        title.setText(wholesale ? "Cartaz Atacado" : campaign != null ? campaign.optString("name") : clubOnly ? "Clube SR" : "Promoções ativas");
         boolean hasProducts = showingProducts();
         search.setVisibility(hasProducts ? View.VISIBLE : View.GONE);
         columns.setVisibility(hasProducts ? View.VISIBLE : View.GONE);
@@ -287,14 +302,34 @@ public final class CatalogActivity extends Activity {
             updateTotal();
         } else {
             List<JSONObject> campaigns = records(catalog == null ? null : catalog.optJSONArray("campaigns"));
+            if (clubOnly) campaigns.removeIf(row -> !hasClub(row));
+            if (!initialSearch.isEmpty()) campaigns.removeIf(row -> !hasSearch(row, initialSearch));
             list.setAdapter(new CampaignAdapter(campaigns));
         }
         setListStatus();
     }
 
+    private boolean hasClub(JSONObject row) {
+        for (JSONObject item : records(row.optJSONArray("items"))) if (item.optBoolean("club")) return true;
+        return false;
+    }
+
+    private boolean hasSearch(JSONObject row, String query) {
+        for (JSONObject item : records(row.optJSONArray("items"))) {
+            if ((!clubOnly || item.optBoolean("club")) && searchable(item).contains(normalized(query))) return true;
+        }
+        return false;
+    }
+
+    private static String searchable(JSONObject item) {
+        return normalized(item.optString("name") + " " + item.optString("code") + " " + item.optString("barcodes") + " " + item.optString("member_codes"));
+    }
+
     private void setListStatus() {
         JSONObject campaign = campaign();
-        if (catalog == null) {
+        if (catalog != null && !available) {
+            status.setText("Catálogo salvo · aguardando conexão para solicitar.");
+        } else if (catalog == null) {
             status.setText("Aguardando a lista do SR Studio.");
         } else if (campaign != null) {
             status.setText(campaign.optString("validity") + "  ·  " + currentItems().size() + " produto(s)");
@@ -314,7 +349,7 @@ public final class CatalogActivity extends Activity {
         String query = normalized(search.getText().toString().trim());
         products.rows = new ArrayList<>();
         for (JSONObject item : currentItems()) {
-            String name = normalized(item.optString("name") + " " + item.optString("code"));
+            String name = searchable(item);
             if (name.contains(query)) {
                 products.rows.add(item);
             }
@@ -340,10 +375,11 @@ public final class CatalogActivity extends Activity {
         } else {
             total.setText(lines + " produto(s) selecionado(s)  ·  " + copies + " cartaz(es)");
         }
-        request.setEnabled(available && valid && lines > 0);
+        request.setEnabled(available && !loading && valid && lines > 0);
     }
 
     private void sendSelection() {
+        if (!available || loading) { status.setText("Atualize o catálogo antes de solicitar."); return; }
         String name = requester.getText().toString().trim();
         if (name.isEmpty()) {
             requester.setError("Informe seu nome.");
@@ -392,6 +428,7 @@ public final class CatalogActivity extends Activity {
     private void showCampaigns() {
         campaignId = "";
         selections.clear();
+        initialSearch = "";
         search.setText("");
         showCatalog();
     }
@@ -429,7 +466,10 @@ public final class CatalogActivity extends Activity {
         button.setAllCaps(false);
         button.setMinHeight(dp(48));
         button.setTextColor(foreground);
-        button.setBackgroundTintList(ColorStateList.valueOf(background));
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(background);
+        shape.setCornerRadius(dp(16));
+        button.setBackground(shape);
         return button;
     }
 
@@ -473,10 +513,11 @@ public final class CatalogActivity extends Activity {
 
         @Override public View getView(int position, View previous, ViewGroup parent) {
             JSONObject campaign = rows.get(position);
-            Button row = previous instanceof Button ? (Button) previous : button("", Color.WHITE, NAVY);
+            Button row = previous instanceof Button ? (Button) previous : button("", PANEL, NAVY);
             row.setText(campaign.optString("name") + "\n" + campaign.optString("validity"));
             row.setMinHeight(dp(68));
             row.setOnClickListener(view -> {
+                if (!initialSearch.isEmpty()) search.setText(initialSearch);
                 campaignId = campaign.optString("id");
                 showCatalog();
             });
@@ -508,7 +549,7 @@ public final class CatalogActivity extends Activity {
         ProductRow() {
             super(CatalogActivity.this);
             setGravity(android.view.Gravity.CENTER_VERTICAL);
-            setBackgroundColor(Color.WHITE);
+            setBackgroundColor(PANEL);
             setPadding(dp(10), dp(6), dp(4), dp(6));
             LinearLayout text = new LinearLayout(CatalogActivity.this);
             text.setOrientation(LinearLayout.VERTICAL);
