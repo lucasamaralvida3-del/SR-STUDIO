@@ -23,7 +23,7 @@ import java.util.Set;
 
 final class MobileUpdater {
     static final String REPO = "lucasamaralvida3-del/SR-STUDIO";
-    static final String PACKAGE = "br.com.srstudio.solicitacoes";
+    static final String PACKAGE = "br.com.srstudio.mobile";
     private static final long MAX_APK = 150L * 1024 * 1024;
     static SharedPreferences settings(Context c) { return c.getSharedPreferences("mobile_updates", Context.MODE_PRIVATE); }
     static String channel(Context c) { return "stable".equals(settings(c).getString("channel","beta")) ? "stable" : "beta"; }
@@ -44,7 +44,7 @@ final class MobileUpdater {
         return c;
     }
     static Release check(String channel) throws Exception {
-        HttpsURLConnection c=connect("https://raw.githubusercontent.com/"+REPO+"/main/android-updates/"+channel+".json");
+        HttpsURLConnection c=connect("https://raw.githubusercontent.com/"+REPO+"/main/android-updates/mobile/"+channel+".json");
         try {
             int status=c.getResponseCode();
             if(status==404) return null;
