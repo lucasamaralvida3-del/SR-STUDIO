@@ -652,8 +652,10 @@ class _PosterQueueMixin:
     def _remember_wholesale_pdf(self, products, pdf):
         if not self.is_wholesale:
             return
+        import hashlib
         wm.state(self.project)["last_pdf"] = {
-            "path": str(pdf), "products": [p.to_dict() for p in products],
+            "path": str(pdf), "sha256": hashlib.sha256(Path(pdf).read_bytes()).hexdigest(),
+            "products": [p.to_dict() for p in products],
         }
         if self.on_changed:
             self.on_changed()
@@ -665,6 +667,10 @@ class _PosterQueueMixin:
         path = Path(saved.get("path") or "")
         if not path.is_file():
             messagebox.showinfo("Impressão", "Gere um PDF dos cartazes marcados primeiro.", parent=self)
+            return
+        import hashlib
+        if saved.get("sha256") != hashlib.sha256(path.read_bytes()).hexdigest():
+            messagebox.showwarning("Impressão", "O PDF foi modificado. Gere novamente para registrar a impressão correta.", parent=self)
             return
         if os.name != "nt":
             messagebox.showinfo("Impressão", str(path), parent=self)
