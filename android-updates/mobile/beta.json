@@ -1,0 +1,11 @@
+{
+  "format": "SR_MOBILE_UPDATE_1",
+  "package": "br.com.srstudio.mobile",
+  "channel": "beta",
+  "versionCode": 6,
+  "versionName": "2.0-beta3",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-6/SR-Studio-Mobile.apk",
+  "size": 1837978,
+  "sha256": "478471ad5968fe42f04229870e2c58122575b4abf8ce3d3ebacfd7d66bc7f6dc",
+  "notes": "Novo visual Midnight Gold: painel inicial, ícones nativos, catálogo, histórico e central de atualizações reformulados."
+}
