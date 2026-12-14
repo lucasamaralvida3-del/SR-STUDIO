@@ -32,6 +32,11 @@ def test_wholesale_table_keeps_business_semantics() -> None:
     assert headers["unit"] == "Entrada"
     assert headers["limit"] == "Limite"
     assert headers["check"] == "Status"
+    assert headers["print"] == "Imprimir"
+    assert headers["status"] == "Histórico"
+    assert headers["print_state"] == "Impressão"
+    assert headers["copies"] == "Cópias"
+    assert headers["sector"] == "Setor"
 
 
 def test_table_widths_fit_available_space_without_hiding_columns() -> None:
