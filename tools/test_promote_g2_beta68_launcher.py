@@ -1,6 +1,7 @@
 """Minimal release-promotion contract tests; no network and no dependencies."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -52,6 +53,21 @@ class LauncherPromotionTests(unittest.TestCase):
                 self.assertIn(
                     "files/SRStudio5/Graphics2Host/_internal/srstudio/assets/campaigns/catalog.json",
                     z.namelist())
+
+            candidate = root / "beta69-launcher.zip"
+            next_manifest = root / "beta69.json"
+            with self.assertRaisesRegex(ValueError, "Beta68"):
+                prepare(source, candidate, old, next_manifest, beta=69)
+            beta69 = prepare(source, candidate, manifest_file, next_manifest, beta=69)
+            self.assertEqual(beta69["previous_version"], data["version"])
+            self.assertEqual(beta69["version"], "5.0.0-hybrid.g2beta.69")
+            self.assertEqual(beta69["tag"], "g2-beta-69")
+            self.assertTrue(beta69["bundle"]["url"].endswith("/g2-beta-69/" + beta69["asset"]))
+            with ZipFile(candidate) as z:
+                self.assertEqual(z.read("files/VERSAO.txt"), b"G2 BETA 69\n")
+                self.assertEqual(json.loads(z.read("files/version.json"))["release"], "g2-beta-69")
+            with self.assertRaisesRegex(ValueError, "Beta68"):
+                prepare(source, candidate, next_manifest, next_manifest, beta=69)
 
     def test_missing_embedded_promotion_images_fails(self):
         with tempfile.TemporaryDirectory() as directory:

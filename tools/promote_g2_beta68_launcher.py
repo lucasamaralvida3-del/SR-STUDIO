@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Prepare an existing certified G2 Beta68 Windows release for the legacy launcher.
+"""Prepare a certified G2 Beta Windows release for the legacy launcher.
 
-This is intentionally a separate compatibility artifact. The already published
-standalone Beta68 ZIP, release tag, Beta43 and Stable are never overwritten.
 The caller must verify/upload the resulting ZIP before publishing the manifest.
 """
 from __future__ import annotations
@@ -15,11 +13,15 @@ from pathlib import Path, PurePosixPath
 import shutil
 from zipfile import ZIP_DEFLATED, ZipFile
 
-VERSION = "5.0.0-hybrid.g2beta.68"
 SOURCE_COMMIT = __import__("os").environ.get("GITHUB_SHA", "")
-ASSET = "SR_STUDIO_G2_BETA_68_LAUNCHER_BUNDLE.zip"
 REPO = "lucasamaralvida3-del/SR-STUDIO"
-URL = f"https://github.com/{REPO}/releases/download/g2-beta-68/{ASSET}"
+RELEASES = {
+    68: ("G2 Beta 68 - Agrupamento ampliado CISS", "Beta 68: reconhecimento ampliado de variantes CISS 782, sabores compostos, marcas compostas, abreviacoes e familias revisadas. Stable intacta."),
+    69: (
+        "G2 Beta 69 - Solicitações Android",
+        "Recebimento de solicitações de cartazes de Promoção, Clube Exclusivo e Atacado pela rede local, com aprovação e impressão no PC.",
+    ),
+}
 REQUIRED = {
     "SR Studio 5.exe",
     "Graphics2Host/SRGraphicsEngine2Host.exe",
@@ -46,15 +48,20 @@ def safe_member(path: str) -> str:
     return value
 
 
-def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest: Path) -> dict:
+def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest: Path, *, beta: int = 68) -> dict:
+    label, notes = RELEASES[beta]
+    version = f"5.0.0-hybrid.g2beta.{beta}"
+    tag = f"g2-beta-{beta}"
+    asset = f"SR_STUDIO_G2_BETA_{beta}_LAUNCHER_BUNDLE.zip"
+    url = f"https://github.com/{REPO}/releases/download/{tag}/{asset}"
     base = json.loads(existing_manifest.read_text(encoding="utf-8-sig"))
-    if base.get("channel") != "beta" or base.get("version") != "5.0.0-hybrid.g2beta.67":
-        raise ValueError("Beta channel must currently point to Beta67; refusing to overwrite a newer release")
+    if base.get("channel") != "beta" or base.get("version") != f"5.0.0-hybrid.g2beta.{beta - 1}":
+        raise ValueError(f"Beta channel must currently point to Beta{beta - 1}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(source, "r") as previous, ZipFile(target, "w", compression=ZIP_DEFLATED, compresslevel=3, allowZip64=True) as out:
         members = {safe_member(x.filename): x for x in previous.infolist() if not x.is_dir()}
         if not REQUIRED.issubset(members):
-            raise ValueError(f"Required Beta68 program files absent: {sorted(REQUIRED - set(members))}")
+            raise ValueError(f"Required program files absent: {sorted(REQUIRED - set(members))}")
         if len(members) != sum(not x.is_dir() for x in previous.infolist()):
             raise ValueError("Duplicate archive names")
         # The built-in promotion gallery must truly be present in the Windows
@@ -62,12 +69,12 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
         base_path = "Graphics2Host/_internal/srstudio/assets/campaigns/"
         catalog = json.loads(previous.read(base_path + "catalog.json"))
         if catalog.get("format") != "SRSTUDIO_BUILTIN_CAMPAIGN_ART_1":
-            raise ValueError("Beta68 built-in artwork catalog missing or incompatible")
+            raise ValueError("Built-in artwork catalog missing or incompatible")
         assets = catalog.get("assets", [])
         if (len(assets) != 12 or
                 sum(a.get("kind") == "background" for a in assets) != 4 or
                 sum(a.get("kind") == "seal" for a in assets) != 8):
-            raise ValueError("Beta68 must ship 4 backgrounds and 8 promotional logos")
+            raise ValueError("The release must ship 4 backgrounds and 8 promotional logos")
         for item in assets:
             for path_key, size_key, hash_key in (
                 ("path", "size", "sha256"),
@@ -84,10 +91,10 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
                 raise ValueError(f"Archive symlink not supported: {name}")
             with previous.open(member) as file_in, out.open("files/SRStudio5/" + name, "w", force_zip64=True) as file_out:
                 shutil.copyfileobj(file_in, file_out, length=4 * 1024 * 1024)
-        out.writestr("files/VERSAO.txt", "G2 BETA 68\n")
+        out.writestr("files/VERSAO.txt", f"G2 BETA {beta}\n")
         out.writestr("files/version.json", json.dumps({
-            "version": VERSION,
-            "release": "g2-beta-68",
+            "version": version,
+            "release": tag,
             "source_commit": SOURCE_COMMIT,
             "entrypoint": "SRStudio5/SR Studio 5.exe",
         }, ensure_ascii=False, indent=2) + "\n")
@@ -103,15 +110,15 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
         "format": "SRSTUDIO_HYBRID_BUNDLE_1",
         "product": "SR Studio",
         "channel": "beta",
-        "version": VERSION,
+        "version": version,
         "product_version": "5.0.0",
-        "release_label": "G2 Beta 68 - Agrupamento ampliado CISS",
+        "release_label": label,
         "published_at": datetime.now(timezone.utc).isoformat(),
         "min_launcher": base.get("min_launcher", "4.0.1-hybrid.base2.6"),
         "min_launcher_version": base.get("min_launcher_version", "4.0.1-hybrid.base2.6"),
-        "bundle": {"url": URL, "sha256": digest, "size": size, "member_prefix": "files/"},
-        "url": URL,
-        "bundle_url": URL,
+        "bundle": {"url": url, "sha256": digest, "size": size, "member_prefix": "files/"},
+        "url": url,
+        "bundle_url": url,
         "sha256": digest,
         "size": size,
         "member_prefix": "files/",
@@ -122,9 +129,9 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
         "launcher_path_safe": True,
         "source_commit": SOURCE_COMMIT,
         "public_asset_verified": True,
-        "tag": "g2-beta-68",
-        "asset": ASSET,
-        "notes": "Beta 68: reconhecimento ampliado de variantes CISS 782, sabores compostos, marcas compostas, abreviacoes e familias revisadas. Stable intacta.",
+        "tag": tag,
+        "asset": asset,
+        "notes": notes,
     }
     result_manifest.parent.mkdir(parents=True, exist_ok=True)
     result_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -134,12 +141,13 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
 
 def main() -> int:
     p = argparse.ArgumentParser()
+    p.add_argument("--beta", type=int, choices=sorted(RELEASES), default=68)
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--bundle-output", type=Path, required=True)
     p.add_argument("--existing-manifest", type=Path, required=True)
     p.add_argument("--manifest-output", type=Path, required=True)
     args = p.parse_args()
-    prepare(args.input, args.bundle_output, args.existing_manifest, args.manifest_output)
+    prepare(args.input, args.bundle_output, args.existing_manifest, args.manifest_output, beta=args.beta)
     return 0
 
 
