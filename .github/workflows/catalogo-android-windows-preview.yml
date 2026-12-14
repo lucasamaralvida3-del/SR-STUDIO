@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: android-catalogo-cartazes-win64
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
