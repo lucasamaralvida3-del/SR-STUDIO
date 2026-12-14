@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
 import tkinter as tk
+import os
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, ttk, simpledialog
 
 from PIL import Image, ImageTk
 
@@ -17,6 +18,7 @@ from srstudio.posters import PosterKind
 from srstudio.posters.auto_model import PosterAutoModelResolver, PosterModelDecision
 from srstudio.posters.catalog import PosterModelCatalog, PosterModelEntry
 from srstudio.posters.history import WholesaleHistoryStore
+from srstudio.posters import wholesale_management as wm
 from srstudio.posters.importers import PromotionWorkbookImporter, WholesaleReportImporter
 from srstudio.posters.legacy_bridge import legacy_template
 from srstudio.posters.preview import LegacyPosterPreviewService
@@ -60,6 +62,7 @@ class _PosterQueueMixin:
                 self.tree.bind("<Button-1>", self._toggle_print_cell, add="+")
                 ttk.Button(controls, text="Desmarcar todos", style="Ghost.TButton",
                            command=self._clear_print_selection).pack(side="left", padx=7, pady=12)
+                self._build_wholesale_actions(controls)
 
     def _load_saved_templates(self) -> None:
         super()._load_saved_templates()
@@ -313,6 +316,13 @@ class _PosterQueueMixin:
                 self.tree.configure(columns=(*self.tree["columns"], "print"))
                 self.tree.heading("print", text="Imprimir", command=self._toggle_visible_print_selection)
                 self.tree.column("print", width=78, minwidth=65, stretch=False, anchor="center")
+            for key, title, width in (("print_state", "Impressão", 95), ("copies", "Cópias", 60), ("sector", "Setor", 125)):
+                if key not in self.tree["columns"]:
+                    self.tree.configure(columns=(*self.tree["columns"], key))
+                    self.tree.heading(key, text=title, command=lambda k=key: self._sort_wholesale(k))
+                    self.tree.column(key, width=width, minwidth=50, stretch=False)
+            for key in ("name", "price1", "price2", "quantity"):
+                self.tree.heading(key, command=lambda k=key: self._sort_wholesale(k))
         else:
             # Promotion has no minimum-quantity concept. Reuse that existing slot to
             # expose the automatic PPTX decision without making the table wider.
@@ -355,7 +365,10 @@ class _PosterQueueMixin:
             if self.is_wholesale:
                 status = str(product.metadata.get("atacado_status") or "")
                 values.append(status or "—")
-                values.append("☑" if self._is_print_checked(product) else "☐")
+                values.extend(["☑" if self._is_print_checked(product) else "☐",
+                               "Impresso" if wm.printed(product) else "Pendente",
+                               wm.copies(product), wm.sector(product)])
+                # Advanced view appends its commercial check column later.
                 if status in {"NOVO", "ALTERADO"}:
                     preferred_ids.append(product.id)
             self.tree.insert("", "end", iid=product.id, values=values)
@@ -371,7 +384,7 @@ class _PosterQueueMixin:
             new_count = sum(product.metadata.get("atacado_status") == "NOVO" for product in products)
             changed_count = sum(product.metadata.get("atacado_status") == "ALTERADO" for product in products)
             self.count_label.configure(
-                text=f"{sum(self._is_print_checked(p) for p in products)}/{len(products)} marcados · {new_count} novo(s) · {changed_count} alterado(s)"
+                text=f"{sum(self._is_print_checked(p) for p in products)}/{len(products)} marcados · {sum(not wm.printed(p) for p in products)} pendentes"
             )
         else:
             summary = self._model_resolver.summarize(products, PosterKind.PROMOTION)
@@ -402,6 +415,8 @@ class _PosterQueueMixin:
     def _set_print_selection(self, products, checked):
         for product in products:
             product.metadata["atacado_print_selected"] = bool(checked)
+            if hasattr(self, "project"):
+                wm.remember(self.project, product)
             if self.tree.exists(product.id):
                 self.tree.set(product.id, "print", "☑" if checked else "☐")
         queue = self._queue_products()
@@ -447,6 +462,229 @@ class _PosterQueueMixin:
             has_history = self.is_wholesale and any(product.metadata.get("atacado_status") for product in products)
             return [] if has_history else products
         return [product for product in products if product.id in selected]
+
+    def _build_wholesale_actions(self, controls):
+        button = ttk.Menubutton(controls, text="Gestão Atacado", style="Ghost.TButton")
+        menu = tk.Menu(button, tearoff=False)
+        for label, action in (
+            ("Resumo e indicadores", self._wholesale_dashboard),
+            ("Ver variantes / alterações", self._wholesale_details),
+            ("Agrupar linhas selecionadas", self._manual_group),
+            ("Desagrupar e memorizar", self._manual_ungroup),
+            ("Memorizar nome atual", self._remember_wholesale_name),
+            ("Definir cópias", self._set_wholesale_copies),
+            ("Definir setor", self._set_wholesale_sector),
+            ("Marcar setor para impressão", self._select_wholesale_sector),
+            ("Histórico de impressões", self._show_wholesale_prints),
+            ("Cartazes para retirar", self._show_wholesale_removed),
+            ("Exportar controle Excel", self._export_wholesale),
+        ):
+            menu.add_command(label=label, command=action)
+        button.configure(menu=menu)
+        button.pack(side="left", padx=7, pady=12)
+
+    def _wholesale_rows(self):
+        ids = set(self.tree.selection())
+        return [p for p in self._queue_products() if p.id in ids]
+
+    def _wholesale_changed(self):
+        if self.on_changed:
+            self.on_changed()
+        self.refresh_products()
+
+    def _sort_wholesale(self, field):
+        reverse = getattr(self, "_wholesale_sort", None) == (field, False)
+        self._wholesale_sort = (field, reverse)
+        def key(row):
+            value = self.tree.set(row, field)
+            if field in {"price1", "price2", "quantity", "copies"}:
+                from srstudio.core.models import to_decimal
+                return to_decimal(value.replace("R$", "")) or 0
+            return value.casefold()
+        for index, row in enumerate(sorted(self.tree.get_children(), key=key, reverse=reverse)):
+            self.tree.move(row, "", index)
+
+    def _wholesale_dashboard(self):
+        products = self._queue_products()
+        lines = [
+            f"Produtos (SKUs): {sum(len(wm.codes(p)) for p in products)}",
+            f"Cartazes: {len(products)}",
+            f"Agrupamentos: {sum(bool(p.metadata.get('atacado_grouped')) for p in products)}",
+            f"Novos: {sum(p.metadata.get('atacado_status') == 'NOVO' for p in products)}",
+            f"Alterados: {sum(p.metadata.get('atacado_status') == 'ALTERADO' for p in products)}",
+            f"Pendentes: {sum(not wm.printed(p) for p in products)}",
+            f"Impressos: {sum(wm.printed(p) for p in products)}",
+            f"Para retirar: {sum(not r.get('resolved') for r in wm.state(self.project)['removed'])}",
+            "",
+        ]
+        lines.extend(f"{sector}: {sum(wm.sector(p) == sector for p in products)}" for sector in wm.SECTORS)
+        messagebox.showinfo("Resumo Atacado", "\n".join(lines), parent=self)
+
+    def _wholesale_details(self):
+        p = self._current_product()
+        if not p:
+            return
+        members = p.metadata.get("atacado_group_members") or [p.to_dict()]
+        lines = []
+        for member in members:
+            previous = member.get("metadata", {}).get("atacado_previous", {})
+            lines.append(f"{member.get('code', '')} — {member.get('original_name', '')}")
+            if previous:
+                lines.append(f"  Varejo: {previous.get('retail', '—')} → {member.get('retail_price')}")
+                lines.append(f"  Atacado: {previous.get('wholesale', '—')} → {member.get('wholesale_price')}")
+                lines.append(f"  Qtd.: {previous.get('quantity', '—')} → {member.get('quantity')}")
+        self._wholesale_text_window(p.name, lines)
+
+    def _wholesale_text_window(self, title, lines):
+        win = tk.Toplevel(self)
+        win.title(title)
+        win.geometry("760x420")
+        text = tk.Text(win, wrap="word")
+        text.pack(fill="both", expand=True)
+        text.insert("1.0", "\n".join(lines) or "Nenhum registro.")
+        text.configure(state="disabled")
+
+    def _replace_wholesale_rows(self, originals, replacements):
+        queue = self.project.settings["poster_queues"][self.kind.value]
+        ids = {p.id for p in originals}
+        pos = min(queue.index(i) for i in ids)
+        self.project.products[:] = [p for p in self.project.products if p.id not in ids]
+        self.project.products.extend(replacements)
+        queue[:] = [i for i in queue if i not in ids]
+        queue[pos:pos] = [p.id for p in replacements]
+        for p in replacements:
+            wm.remember(self.project, p)
+        self._wholesale_changed()
+
+    def _manual_group(self):
+        products = self._wholesale_rows()
+        if len(products) < 2 or any(p.metadata.get("atacado_grouped") for p in products):
+            messagebox.showinfo("Agrupar", "Selecione dois ou mais produtos individuais.", parent=self)
+            return
+        name = simpledialog.askstring("Agrupar", "Nome do cartaz:", parent=self)
+        if not name or not name.strip():
+            return
+        try:
+            group = wm.merge_manual(products, name.strip())
+        except ValueError as exc:
+            messagebox.showerror("Agrupar", str(exc), parent=self)
+            return
+        data = wm.state(self.project)
+        codes = set(wm.codes(group))
+        data["never_group"] = [c for c in data["never_group"] if c not in codes]
+        data["manual_groups"] = [r for r in data["manual_groups"] if not codes.intersection(r["codes"])]
+        data["manual_groups"].append({"codes": sorted(codes), "name": group.name})
+        self._replace_wholesale_rows(products, [group])
+
+    def _manual_ungroup(self):
+        group = self._current_product()
+        if not group or not group.metadata.get("atacado_group_members"):
+            return
+        members = [Product.from_dict(m) for m in group.metadata["atacado_group_members"]]
+        data = wm.state(self.project)
+        codes = set(wm.codes(group))
+        data["never_group"] = sorted(set(data["never_group"]) | codes)
+        data["manual_groups"] = [r for r in data["manual_groups"] if not codes.intersection(r["codes"])]
+        for p in members:
+            p.metadata.update(never_group=True, atacado_print_selected=True)
+        self._replace_wholesale_rows([group], members)
+
+    def _remember_wholesale_name(self):
+        p = self._current_product()
+        if p:
+            wm.remember_name(self.project, p)
+            self._wholesale_changed()
+
+    def _set_wholesale_copies(self):
+        products = self._wholesale_rows()
+        if not products:
+            return
+        value = simpledialog.askinteger("Cópias", "Quantidade de cópias por cartaz:", minvalue=1, maxvalue=100, parent=self)
+        if value is not None:
+            for p in products:
+                p.metadata["atacado_copies"] = value
+                wm.remember(self.project, p)
+            self._wholesale_changed()
+
+    def _ask_wholesale_sector(self):
+        value = simpledialog.askstring("Setor", "Informe um setor:\n" + "\n".join(wm.SECTORS), parent=self)
+        return next((s for s in wm.SECTORS if value and s.casefold() == value.strip().casefold()), None)
+
+    def _set_wholesale_sector(self):
+        sector = self._ask_wholesale_sector()
+        if sector:
+            for p in self._wholesale_rows():
+                p.metadata["atacado_sector"] = sector
+                wm.remember(self.project, p)
+            self._wholesale_changed()
+
+    def _select_wholesale_sector(self):
+        sector = self._ask_wholesale_sector()
+        if sector:
+            for p in self._queue_products():
+                p.metadata["atacado_print_selected"] = wm.sector(p) == sector
+                wm.remember(self.project, p)
+            self._wholesale_changed()
+
+    def _show_wholesale_prints(self):
+        self._wholesale_text_window("Histórico de impressões", [
+            f"{r['date']} | {r['name']} | {r['copies']} cópia(s) | {r['pdf']}"
+            for r in reversed(wm.state(self.project)["prints"])
+        ])
+
+    def _show_wholesale_removed(self):
+        records = [r for r in wm.state(self.project)["removed"] if not r.get("resolved")]
+        self._wholesale_text_window("Cartazes a retirar da loja", [
+            f"{r['date']} | {r['name']} | {', '.join(r['codes'])}" for r in records
+        ])
+        if records and messagebox.askyesno("Retirada", "Confirma que todos os cartazes desta lista foram retirados?", parent=self):
+            for r in records:
+                r["resolved"] = True
+            self._wholesale_changed()
+
+    def _export_wholesale(self):
+        path = filedialog.asksaveasfilename(defaultextension=".xlsx", filetypes=[("Excel", "*.xlsx")],
+                                            initialfile="Controle_Atacado.xlsx", parent=self)
+        if path:
+            wm.export_workbook(self.project, self._queue_products(), path)
+            self._notify("Controle Atacado exportado.", "success")
+
+    def _remember_wholesale_pdf(self, products, pdf):
+        if not self.is_wholesale:
+            return
+        wm.state(self.project)["last_pdf"] = {
+            "path": str(pdf), "products": [p.to_dict() for p in products],
+        }
+        if self.on_changed:
+            self.on_changed()
+
+    def _print_last(self):
+        if not self.is_wholesale:
+            return super()._print_last()
+        saved = wm.state(self.project).get("last_pdf", {})
+        path = Path(saved.get("path") or "")
+        if not path.is_file():
+            messagebox.showinfo("Impressão", "Gere um PDF dos cartazes marcados primeiro.", parent=self)
+            return
+        if os.name != "nt":
+            messagebox.showinfo("Impressão", str(path), parent=self)
+            return
+        try:
+            os.startfile(str(path), "print")
+        except OSError as exc:
+            messagebox.showerror("Impressão", str(exc), parent=self)
+            return
+        if messagebox.askyesno("Confirmar impressão", "Confirma que a impressão do PDF foi concluída corretamente?", parent=self):
+            snapshots = [Product.from_dict(p) for p in saved.get("products", [])]
+            wm.record_print(self.project, snapshots, path)
+            current = {wm.identity(p): p for p in self._queue_products()}
+            for p in snapshots:
+                row = current.get(wm.identity(p))
+                if row and wm.fingerprint(row) == wm.fingerprint(p):
+                    for key in ("atacado_printed_fingerprint", "atacado_printed_at", "atacado_print_selected"):
+                        row.metadata[key] = p.metadata[key]
+                    wm.remember(self.project, row)
+            self._wholesale_changed()
 
     def _current_product(self):
         products = self._queue_products()
