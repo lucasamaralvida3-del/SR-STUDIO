@@ -16,7 +16,7 @@ from PIL import Image
 
 from srstudio.core.models import Product
 from srstudio.posters.core import PosterKind
-from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_engines_root, legacy_models_root
+from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_engines_root, legacy_models_root, wholesale_model_path
 
 
 LegacyBatchProgress = Callable[[str, int, str], None]
@@ -121,7 +121,7 @@ class LegacyBatchRenderer:
         if kind == PosterKind.WHOLESALE:
             return (
                 engines / "AtacadoEngine.ps1",
-                ["-JobsJson", str(jobs), "-OutputDir", str(output), "-Model", str(models / "ATACADO.pptx")],
+                ["-JobsJson", str(jobs), "-OutputDir", str(output), "-Model", str(wholesale_model_path())],
             )
         return (
             engines / "PowerPointEngine.ps1",
