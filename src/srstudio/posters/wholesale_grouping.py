@@ -160,6 +160,21 @@ def _signature(name: str):
     return None
 
 
+def _group_unit(product: Product):
+    # Report 782 infers unit from description: LT yields À LATA, no LT yields UN.
+    # Only normalize proven canned families/sizes from this report, not edited units
+    # or unrelated products. Both labels refer to one individual package.
+    if product.source == "atacado_report_782" and product.unit in {"UN", "À LATA"}:
+        sig = _signature(product.original_name or product.name)
+        if sig:
+            _, base = sig[0]
+            if base[:1] == ("ENERGETICO",) and base[-1] in {"250ML", "270ML", "473ML"}:
+                return "UN"
+            if base[:2] == ("REFRIGERANTE", "FANTA") and base[-1] in {"220ML", "310ML"}:
+                return "UN"
+    return product.unit
+
+
 def _commercial(product: Product):
     retail = product.retail_price
     wholesale = product.wholesale_price
@@ -169,7 +184,7 @@ def _commercial(product: Product):
     if min(retail, wholesale, quantity) <= 0 or wholesale >= retail:
         return None
     return (
-        retail, wholesale, quantity, product.unit, product.cpf_limit,
+        retail, wholesale, quantity, _group_unit(product), product.cpf_limit,
         product.category, product.validity, product.campaign,
         product.price, product.app_price,
         str(product.metadata.get("discount") or ""),
@@ -225,7 +240,7 @@ def group_wholesale_variants(products: list[Product]) -> list[Product]:
             dict.fromkeys(str(p.metadata.get("atacado_alert") or "")
                           for _, p, _ in members if p.metadata.get("atacado_alert"))
         )
-        replacements[first_index] = replace(first, display_name=name, metadata=metadata)
+        replacements[first_index] = replace(first, display_name=name, unit=_group_unit(first), metadata=metadata)
         consumed.update(index for index, _, _ in members[1:])
 
     return [replacements.get(i, product) for i, product in enumerate(products)
