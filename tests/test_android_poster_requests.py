@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 from pypdf import PdfReader
 
+from srstudio.mobile import receiver
 from srstudio.mobile.printing import prepare_pdf
 from srstudio.mobile.receiver import REQUEST_PATH, RequestServer
 from srstudio.mobile.requests import InvalidRequest, PosterRequest, RequestStore
@@ -81,6 +82,30 @@ def test_approval_and_printing_survive_restart_and_prevent_a_second_send(tmp_pat
     reopened.finish_print(request.id, sent=True)
     assert not reopened.reserve_print(request.id)
     assert reopened.submit(request) == ("sent", False)
+
+
+def test_restart_reuses_the_local_port_and_changes_the_connection(tmp_path, monkeypatch):
+    instance = receiver.RequestReceiver(RequestStore(tmp_path / "requests.sqlite3"))
+    monkeypatch.setattr(receiver, "PORT", 0)
+    monkeypatch.setattr(receiver, "is_private_address", lambda address: address == "127.0.0.1")
+    try:
+        first = instance.start("127.0.0.1")
+        host, port = instance.server.server_address
+        client = HTTPConnection(host, port, timeout=5)
+        try:
+            client.request("POST", REQUEST_PATH)
+            assert client.getresponse().status == 401
+        finally:
+            client.close()
+        instance.stop()
+        assert instance._stopped.wait(5)
+        monkeypatch.setattr(receiver, "PORT", port)
+        second = instance.start("127.0.0.1")
+        assert first.split("/")[0] == second.split("/")[0]
+        assert first != second
+    finally:
+        instance.stop()
+        assert instance._stopped.wait(5)
 
 
 @pytest.mark.parametrize("value", ["0", "1.000,00", "1,999", "1e3", "Infinity", 17])

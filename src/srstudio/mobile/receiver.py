@@ -31,8 +31,6 @@ def is_private_address(address: str) -> bool:
 
 
 class RequestServer(HTTPServer):
-    allow_reuse_address = False
-
     def __init__(self, address: tuple[str, int], store: RequestStore, code: str) -> None:
         self.store = store
         self.code = code
@@ -103,10 +101,14 @@ class RequestReceiver:
     def __init__(self, store: RequestStore) -> None:
         self.store = store
         self.server: RequestServer | None = None
+        self._stopped = threading.Event()
+        self._stopped.set()
 
     def start(self, address: str) -> str:
         if self.server is not None:
             raise ValueError("O recebimento já está ativo.")
+        if not self._stopped.is_set():
+            raise ValueError("O recebimento está encerrando. Aguarde e tente novamente.")
         if not is_private_address(address):
             raise ValueError("Informe um IPv4 privado do PC conectado à rede da loja.")
         server = RequestServer((address, PORT), self.store, secrets.token_urlsafe(18))
@@ -124,9 +126,13 @@ class RequestReceiver:
     def stop(self) -> None:
         if self.server is not None:
             server, self.server = self.server, None
+            self._stopped.clear()
 
             def close() -> None:
-                server.shutdown()
-                server.server_close()
+                try:
+                    server.shutdown()
+                    server.server_close()
+                finally:
+                    self._stopped.set()
 
             threading.Thread(target=close, daemon=True).start()
