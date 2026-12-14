@@ -37,10 +37,10 @@ import java.util.UUID;
 public final class CatalogActivity extends Activity {
     private static final int NAVY = Color.rgb(248, 250, 252);
     private static final int MUTED = Color.rgb(170, 184, 204);
-    private static final int BG = Color.rgb(16, 26, 45);
-    private static final int YELLOW = Color.rgb(233, 196, 106);
-    private static final int PANEL = Color.rgb(25, 38, 59);
-    private static final int INK = Color.rgb(16, 26, 45);
+    private static final int BG = PremiumUi.BG;
+    private static final int YELLOW = PremiumUi.GOLD;
+    private static final int PANEL = PremiumUi.PANEL;
+    private static final int INK = PremiumUi.BG;
     private static final int MAX_COPIES = 100;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -160,6 +160,9 @@ public final class CatalogActivity extends Activity {
         search = new EditText(this);
         search.setSingleLine(true);
         search.setHint("Buscar produto ou código");
+        search.setBackground(PremiumUi.card(this,PANEL,14));
+        search.setPadding(dp(14),dp(12),dp(14),dp(12));
+        PremiumUi.icon(this,search,"scan",MUTED,20,false);
         search.setTextSize(16);
         search.setInputType(InputType.TYPE_CLASS_TEXT);
         search.addTextChangedListener(watch(text -> filter()));
@@ -181,7 +184,8 @@ public final class CatalogActivity extends Activity {
         page.addView(columns);
 
         list = new ListView(this);
-        list.setDividerHeight(dp(5));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(PremiumUi.BG));
+        list.setDividerHeight(dp(8));
         list.setItemsCanFocus(true);
         page.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
@@ -486,7 +490,7 @@ public final class CatalogActivity extends Activity {
         android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
         shape.setColor(background);
         shape.setCornerRadius(dp(16));
-        button.setBackground(shape);
+        button.setBackground(PremiumUi.touch(this,background,14));
         return button;
     }
 
@@ -559,6 +563,7 @@ public final class CatalogActivity extends Activity {
     private final class ProductRow extends LinearLayout {
         private final TextView name;
         private final TextView detail;
+        private final TextView priceLabel;
         private final EditText copies;
         private final CheckBox mark;
         private TextWatcher watcher;
@@ -566,14 +571,15 @@ public final class CatalogActivity extends Activity {
         ProductRow() {
             super(CatalogActivity.this);
             setGravity(android.view.Gravity.CENTER_VERTICAL);
-            setBackgroundColor(PANEL);
-            setPadding(dp(10), dp(6), dp(4), dp(6));
+            setBackground(PremiumUi.card(CatalogActivity.this,PANEL,14));
+            setPadding(dp(12), dp(12), dp(8), dp(12));
             LinearLayout text = new LinearLayout(CatalogActivity.this);
             text.setOrientation(LinearLayout.VERTICAL);
             name = label(15, NAVY, true);
             detail = label(12, MUTED, false);
             text.addView(name);
             text.addView(detail);
+            priceLabel=label(16,YELLOW,true);text.addView(priceLabel);
             addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             copies = new EditText(CatalogActivity.this);
             copies.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -584,6 +590,7 @@ public final class CatalogActivity extends Activity {
             copies.setGravity(android.view.Gravity.CENTER);
             addView(copies, new LinearLayout.LayoutParams(dp(56), dp(48)));
             mark = new CheckBox(CatalogActivity.this);
+            mark.setButtonTintList(ColorStateList.valueOf(YELLOW));
             addView(mark, new LinearLayout.LayoutParams(dp(48), dp(48)));
         }
 
@@ -596,17 +603,19 @@ public final class CatalogActivity extends Activity {
             String code = item.optString("code");
             String unit = item.optString("unit");
             String information = (code.isEmpty() ? "" : code + " · ") + unit;
+            String priceText = "";
             if (!price.isEmpty()) {
                 String label = wholesale ? "Varejo R$ " : item.optBoolean("club") ? "Clube R$ " : "R$ ";
-                information += " · " + label + price;
+                priceText = label + price;
             }
             if (!second.isEmpty()) {
-                information += "\n" + (wholesale ? "Atacado R$ " : "Clube R$ ") + second;
+                priceText += "\n" + (wholesale ? "Atacado R$ " : "Clube R$ ") + second;
             }
             if (wholesale && !item.optString("minimum").isEmpty()) {
                 information += " · mínimo " + item.optString("minimum");
             }
             detail.setText(information);
+            priceLabel.setText(priceText.trim());
             Choice existing = selections.get(id);
             Choice choice = existing == null ? new Choice() : existing;
             if (watcher != null) {
