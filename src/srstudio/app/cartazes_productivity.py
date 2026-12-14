@@ -9,6 +9,7 @@ from srstudio.app.cartazes_pro import cartazes_table_headers
 from srstudio.core.models import Product
 from srstudio.posters.commercial import CommercialStatus, PosterCommercialValidator
 from srstudio.posters.editing import PosterProductEditor
+from srstudio.posters import wholesale_management as wm
 
 
 ISSUE_LABELS = {
@@ -153,7 +154,7 @@ class _CartazesProductivityMixin:
     def _install_column_sorting(self) -> None:
         headers = cartazes_table_headers(bool(self.is_wholesale))
         for column in tuple(self.tree["columns"]):
-            if column not in headers:
+            if column not in headers or (self.is_wholesale and column == "print"):
                 continue
             self.tree.heading(
                 column,
@@ -180,6 +181,8 @@ class _CartazesProductivityMixin:
             self._cartazes_sort_reverse = False
         self._apply_current_sort()
         self._refresh_sort_headings()
+        if self.is_wholesale:
+            self.after_idle(self._fit_table_columns)
 
     def _prioritize_problems(self) -> str:
         self._cartazes_sort_column = "check"
@@ -209,6 +212,14 @@ class _CartazesProductivityMixin:
             return _natural_text(product.unit)
         if column == "limit":
             return _natural_text(product.cpf_limit)
+        if self.is_wholesale and column in {"status", "print_state", "copies", "sector"}:
+            if column == "status":
+                return _natural_text(product.metadata.get("atacado_status"))
+            if column == "print_state":
+                return (wm.printed(product),)
+            if column == "copies":
+                return (wm.copies(product),)
+            return _natural_text(wm.sector(product))
         if column == "check":
             render = str(product.metadata.get("render_state") or "").upper()
             return (
@@ -242,6 +253,8 @@ class _CartazesProductivityMixin:
         self._apply_current_sort()
         self._refresh_sort_headings()
         self._refresh_selection_summary()
+        if self.is_wholesale:
+            self.after_idle(self._fit_table_columns)
 
     def _apply_filters_in_place(self, products: list[Product]) -> None:
         query = self.search_var.get().strip().casefold() if hasattr(self, "search_var") else ""
@@ -265,6 +278,7 @@ class _CartazesProductivityMixin:
                 or query in product.name.casefold()
                 or query in str(product.code).casefold()
                 or query in str(product.ean).casefold()
+                or (self.is_wholesale and any(query in str(c).casefold() for c in wm.codes(product)))
             )
             has_secondary = (
                 product.wholesale_price is not None
@@ -280,6 +294,15 @@ class _CartazesProductivityMixin:
                 has_limit=bool(str(product.cpf_limit or "").strip()),
                 has_secondary=has_secondary,
             )
+            if self.is_wholesale:
+                matches_filter = {
+                    "NOVOS": product.metadata.get("atacado_status") == "NOVO",
+                    "ALTERADOS": is_edited or product.metadata.get("atacado_status") == "ALTERADO",
+                    "PENDENTES": not wm.printed(product),
+                    "IMPRESSOS": wm.printed(product),
+                    "MARCADOS": wm.checked(product),
+                    "AGRUPADOS": bool(product.metadata.get("atacado_grouped")),
+                }.get(selected_filter, wm.sector(product) == selected_filter if selected_filter in wm.SECTORS else matches_filter)
             if matches_search and matches_filter:
                 visible += 1
             elif self.tree.exists(product.id):
