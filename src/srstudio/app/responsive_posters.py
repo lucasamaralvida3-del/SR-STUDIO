@@ -53,6 +53,12 @@ class _ResponsivePosterViewMixin:
         right = panes[-1]
         self._responsive_left = left
         self._responsive_right = right
+        if self.is_wholesale:
+            self._wide_wholesale_grid = False
+            top = self.count_label.master
+            self._wide_grid_button = ttk.Button(top, text="Ampliar tabela", style="Ghost.TButton",
+                                                command=self._toggle_wide_wholesale_grid)
+            self._wide_grid_button.pack(side="right", padx=6)
 
         # Explicit proportional grid: requested widget sizes can no longer make the
         # product list consume almost the entire workspace.
@@ -65,6 +71,8 @@ class _ResponsivePosterViewMixin:
         self._polish_preview_panel()
 
         body.bind("<Configure>", self._schedule_responsive_reflow, add="+")
+        if self.is_wholesale:
+            self.tree.bind("<Configure>", self._schedule_responsive_reflow, add="+")
         self.preview.bind("<Configure>", self._schedule_preview_reflow, add="+")
         self._apply_responsive_reflow()
 
@@ -123,10 +131,30 @@ class _ResponsivePosterViewMixin:
             return
         width = max(1, body.winfo_width())
         left_ratio, right_ratio = poster_pane_ratio(width)
-        body.grid_columnconfigure(0, weight=left_ratio, uniform="poster_workspace", minsize=620)
-        body.grid_columnconfigure(1, weight=right_ratio, uniform="poster_workspace", minsize=350)
+        if self.is_wholesale and getattr(self, "_wide_wholesale_grid", False):
+            body.grid_columnconfigure(0, weight=1, uniform="", minsize=0)
+            body.grid_columnconfigure(1, weight=0, uniform="", minsize=0)
+        elif self.is_wholesale:
+            # Prefer the queue while reserving a compact preview; use scroll on small screens.
+            body.grid_columnconfigure(0, weight=78, uniform="poster_workspace", minsize=0)
+            body.grid_columnconfigure(1, weight=22, uniform="poster_workspace", minsize=min(260, width // 3))
+        else:
+            body.grid_columnconfigure(0, weight=left_ratio, uniform="poster_workspace", minsize=620)
+            body.grid_columnconfigure(1, weight=right_ratio, uniform="poster_workspace", minsize=350)
         self.after_idle(self._fit_table_columns)
         self.after_idle(self._fit_preview_text)
+
+    def _toggle_wide_wholesale_grid(self):
+        right = getattr(self, "_responsive_right", None)
+        if right is None:
+            return
+        self._wide_wholesale_grid = not self._wide_wholesale_grid
+        if self._wide_wholesale_grid:
+            right.grid_remove()
+        else:
+            right.grid()
+        self._wide_grid_button.configure(text="Mostrar prévia" if self._wide_wholesale_grid else "Ampliar tabela")
+        self._apply_responsive_reflow()
 
     def _fit_table_columns(self) -> None:
         left = getattr(self, "_responsive_left", None)
