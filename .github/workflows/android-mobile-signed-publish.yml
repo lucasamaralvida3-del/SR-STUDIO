@@ -1,0 +1,100 @@
+name: Publish signed Mobile Beta
+on:
+  push:
+    branches: [release/android-mobile-2-premium]
+permissions:
+  contents: read
+concurrency:
+  group: sr-mobile-beta-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: contains(github.event.head_commit.message, '[publish-mobile-beta]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build and validate
+        working-directory: android
+        run: gradle --no-daemon :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
+      - name: Sign with persistent key
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.SR_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SR_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SR_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SR_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          mkdir -p candidate
+          key="$RUNNER_TEMP/sr-mobile.jks"
+          trap 'rm -f "$key"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$key"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/SR-Studio-Mobile.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --print-certs candidate/SR-Studio-Mobile.apk > candidate/certificate.txt
+          "$tools/aapt" dump badging candidate/SR-Studio-Mobile.apk > candidate/badging.txt
+      - name: Check compatibility and publish immutable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          prior=release/android/SR-Studio-Solicitacoes-1.2-teste.apk
+          if gh api "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json?ref=main" > "$RUNNER_TEMP/beta.json"; then
+            python -c 'import base64,json,sys; print(base64.b64decode(json.load(open(sys.argv[1]))["content"]).decode())' "$RUNNER_TEMP/beta.json" > "$RUNNER_TEMP/previous.json"
+            url="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["url"])' "$RUNNER_TEMP/previous.json")"
+            [[ "$url" == "https://github.com/$GITHUB_REPOSITORY/releases/download/"* ]]
+            curl -fsSL "$url" -o "$RUNNER_TEMP/previous.apk"
+            prior="$RUNNER_TEMP/previous.apk"
+          else
+            # Distinguish absence from auth/network failure.
+            test "$(gh api "repos/$GITHUB_REPOSITORY/contents?ref=main" --jq '[.[]|select(.name=="android-updates")]|length')" = 0 || {
+              test "$(gh api "repos/$GITHUB_REPOSITORY/contents/android-updates?ref=main" --jq '[.[]|select(.name=="beta.json")]|length')" = 0
+            }
+          fi
+          "$tools/apksigner" verify --print-certs "$prior" > "$RUNNER_TEMP/prior-cert.txt"
+          grep 'certificate SHA-256 digest:' candidate/certificate.txt | sort > "$RUNNER_TEMP/current-digest"
+          grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/prior-cert.txt" | sort > "$RUNNER_TEMP/previous-digest"
+          test -s "$RUNNER_TEMP/current-digest"
+          cmp "$RUNNER_TEMP/current-digest" "$RUNNER_TEMP/previous-digest"
+          python - <<'PY'
+          import json,hashlib,re,os,pathlib
+          p=pathlib.Path('candidate/SR-Studio-Mobile.apk')
+          badging=pathlib.Path('candidate/badging.txt').read_text()
+          m=re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",badging)
+          assert m and m[1]=='br.com.srstudio.solicitacoes'
+          code=int(m[2]); version=m[3]
+          previous=pathlib.Path(os.environ['RUNNER_TEMP'])/'previous.json'
+          if previous.exists(): assert code>int(json.loads(previous.read_text())['versionCode'])
+          tag=f'mobile-beta-{code}'
+          url=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{p.name}"
+          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Atualização SR Studio Mobile · consulte as notas da release.')
+          pathlib.Path('candidate/manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+          pathlib.Path('candidate/tag.txt').write_text(tag)
+          PY
+          tag="$(cat candidate/tag.txt)"
+          if gh release view "$tag" >/dev/null 2>&1; then echo 'Release já existe; não sobrescrever.'; exit 1; fi
+          gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_SHA" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "APK assinado e verificado."
+          url="$(python -c 'import json;print(json.load(open("candidate/manifest.json"))["url"])')"
+          curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/verify.apk"
+          cmp candidate/SR-Studio-Mobile.apk "$RUNNER_TEMP/verify.apk"
+          args=()
+          if [[ -s "$RUNNER_TEMP/previous.json" ]]; then
+            sha="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["sha"])' "$RUNNER_TEMP/beta.json")"
+            args=(-f "sha=$sha")
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/android-updates/beta.json" -f branch=main -f message="Publicar $tag" -f content="$(base64 -w0 candidate/manifest.json)" "${args[@]}"
