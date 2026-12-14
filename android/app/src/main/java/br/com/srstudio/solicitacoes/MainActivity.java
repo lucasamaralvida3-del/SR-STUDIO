@@ -74,6 +74,7 @@ public final class MainActivity extends Activity {
         manual = pending != null ? !pending.has("items") : state != null && state.getBoolean("manual");
         if (state != null) scanMode = state.getString("scan_mode", "product");
         buildView();
+        if (state == null) MobileUpdater.checkOnLaunch(this);
         JSONObject draft = pending != null && !pending.has("items")
             ? pending : readJson(state == null ? "" : state.getString("draft"));
         if (draft != null) {
@@ -218,7 +219,7 @@ public final class MainActivity extends Activity {
                 if (tab == 0) scroll.smoothScrollTo(0, 0);
                 else if (tab == 1) chooseCatalog("");
                 else if (tab == 2) openHistory();
-                else configureConnection();
+                else showSettings();
             });
             nav.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1));
         }
@@ -297,6 +298,14 @@ public final class MainActivity extends Activity {
         }
         preferences.edit().putString("connection", value).apply();
         updateState();
+    }
+
+    private void showSettings() {
+        new AlertDialog.Builder(this).setTitle("Ajustes")
+            .setItems(new String[]{"Conexão com a loja", "Central de atualizações"}, (d, w) -> {
+                if (w == 0) configureConnection();
+                else startActivity(new Intent(this, UpdateActivity.class));
+            }).show();
     }
 
     private void configureConnection() {
