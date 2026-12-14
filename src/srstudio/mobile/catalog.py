@@ -171,6 +171,35 @@ class PosterCatalog:
             })
         return {"campaigns": groups}
 
+    def export_relay(self) -> list[dict]:
+        rows = []
+        for item in self._items.values():
+            product = item.product.to_dict()
+            product["image_path"] = ""
+            clean = CatalogItem(item.kind, Product.from_dict(product), item.group, item.title, item.bounds)
+            rows.append({
+                "id": clean.id, "public": clean.public(clean.id),
+                "kind": item.kind.value, "product": product, "group": item.group,
+                "title": item.title, "bounds": [d.isoformat() for d in item.bounds] if item.bounds else None,
+            })
+        return rows
+
+    @classmethod
+    def from_relay(cls, rows: list) -> PosterCatalog:
+        catalog = cls()
+        for row in rows:
+            kind = PosterKind(row["kind"])
+            bounds = tuple(date.fromisoformat(d) for d in row["bounds"]) if row["bounds"] is not None else None
+            if kind == PosterKind.PROMOTION:
+                if bounds is None or len(bounds) != 2 or bounds[0] > bounds[1] or not row["group"]:
+                    raise ValueError("Validade de promoção inválida.")
+            elif bounds is not None:
+                raise ValueError("O catálogo de atacado não usa validade de campanha.")
+            product = Product.from_dict({**row["product"], "image_path": ""})
+            item = CatalogItem(kind, product, row["group"], row["title"], bounds)
+            catalog._items[item.id] = item
+        return catalog
+
     def resolve(self, item_ids: tuple[str, ...], today: date | None = None) -> list[CatalogItem] | None:
         today = today or date.today()
         items = self._items

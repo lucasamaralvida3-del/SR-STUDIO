@@ -200,7 +200,7 @@ public final class CatalogActivity extends Activity {
         refresh.setEnabled(false);
         if (interactive) {
             request.setEnabled(false);
-            status.setText("Consultando as listas no PC…");
+            status.setText("Consultando as listas importadas…");
         }
         String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
         new Thread(() -> {
@@ -211,7 +211,7 @@ public final class CatalogActivity extends Activity {
             } catch (IllegalArgumentException exc) {
                 error = exc.getMessage();
             } catch (Exception exc) {
-                error = "Não foi possível consultar o PC. Confira a rede e toque em Atualizar.";
+                error = "Não foi possível consultar as listas. Confira a conexão e toque em Atualizar.";
             }
             JSONObject response = result;
             String problem = error;

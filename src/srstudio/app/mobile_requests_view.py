@@ -7,8 +7,9 @@ import sqlite3
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 
+from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.printing import prepare_pdf
 from srstudio.mobile.receiver import RequestReceiver, local_addresses
 from srstudio.mobile.requests import PosterRequest
@@ -29,17 +30,21 @@ DETAILS = {
 
 
 class MobileRequestsWindow(tk.Toplevel):
-    def __init__(self, parent, receiver: RequestReceiver, pdf_dir: Path) -> None:
+    def __init__(self, parent, receiver: RequestReceiver, pdf_dir: Path, cloud: CloudSync | None = None) -> None:
         super().__init__(parent)
         self.title("SR Studio · Solicitações Android")
-        self.geometry("880x580")
-        self.minsize(680, 490)
+        self.geometry("900x690" if cloud else "880x580")
+        self.minsize(680, 595 if cloud else 490)
         self.receiver = receiver
         self.pdf_dir = pdf_dir
         self.rows: dict[str, sqlite3.Row] = {}
         self.snapshot = None
         self.working: set[str] = set()
         self.results: queue.Queue = queue.Queue()
+        self.cloud = cloud
+
+        if cloud is not None:
+            self._build_cloud()
 
         connection = ttk.LabelFrame(self, text="Recebimento pela rede local", padding=12)
         connection.pack(fill="x", padx=14, pady=12)
@@ -125,7 +130,67 @@ class MobileRequestsWindow(tk.Toplevel):
         self.clipboard_clear()
         self.clipboard_append(self.pairing.get())
 
+    def _build_cloud(self) -> None:
+        frame = ttk.LabelFrame(self, text="Recebimento pela internet (HTTPS)", padding=12)
+        frame.pack(fill="x", padx=14, pady=(12, 0))
+        self.cloud_status = tk.StringVar()
+        self.cloud_code = tk.StringVar()
+        ttk.Label(frame, textvariable=self.cloud_status).grid(row=0, column=0, columnspan=3, sticky="w")
+        self.cloud_setup = ttk.Button(frame, text="Configurar PC", command=self._configure_cloud)
+        self.cloud_setup.grid(row=1, column=0, sticky="w")
+        self.cloud_toggle = ttk.Button(frame, command=self._toggle_cloud)
+        self.cloud_toggle.grid(row=1, column=1, sticky="w", padx=8)
+        self.cloud_renew = ttk.Button(frame, text="Trocar código Android", command=self._renew_cloud)
+        self.cloud_renew.grid(row=1, column=2, sticky="w")
+        ttk.Label(frame, text="Conexão no Android").grid(row=2, column=0, sticky="w", pady=(6, 0))
+        ttk.Entry(frame, textvariable=self.cloud_code, state="readonly").grid(
+            row=2, column=1, columnspan=2, sticky="ew", padx=8, pady=(6, 0),
+        )
+        self.cloud_copy = ttk.Button(frame, text="Copiar", command=self._copy_cloud)
+        self.cloud_copy.grid(row=2, column=3, sticky="w", pady=(6, 0))
+        frame.columnconfigure(2, weight=1)
+        self._update_cloud()
+
+    def _update_cloud(self) -> None:
+        if self.cloud is None:
+            return
+        running = self.cloud.running
+        self.cloud_status.set(self.cloud.state)
+        self.cloud_code.set(self.cloud.pairing)
+        self.cloud_setup.configure(state="disabled" if running else "normal")
+        self.cloud_toggle.configure(
+            text="Pausar sincronização" if running else "Ativar sincronização",
+            state="normal" if self.cloud.settings.get("connection") else "disabled",
+        )
+        self.cloud_copy.configure(state="normal" if self.cloud_code.get() else "disabled")
+        self.cloud_renew.configure(state="normal" if running else "disabled")
+
+    def _configure_cloud(self) -> None:
+        code = simpledialog.askstring("Configurar fila HTTPS", "Cole o código HTTPS do PC fornecido pela hospedagem.",
+                                      show="*", parent=self)
+        if code:
+            self._cloud_action(lambda: self.cloud.configure(code))
+
+    def _toggle_cloud(self) -> None:
+        self._cloud_action(self.cloud.stop if self.cloud.running else self.cloud.start)
+
+    def _renew_cloud(self) -> None:
+        if messagebox.askyesno("Trocar código", "Os celulares precisarão do novo código. Continuar?", parent=self):
+            self._cloud_action(self.cloud.renew)
+
+    def _cloud_action(self, action) -> None:
+        try:
+            action()
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Fila HTTPS", str(exc), parent=self)
+        self._update_cloud()
+
+    def _copy_cloud(self) -> None:
+        self.clipboard_clear()
+        self.clipboard_append(self.cloud_code.get())
+
     def _refresh(self) -> None:
+        self._update_cloud()
         try:
             rows = self.receiver.store.list()
         except sqlite3.Error:

@@ -204,15 +204,15 @@ public final class MainActivity extends Activity {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setHint("Endereço e código do PC");
+        input.setHint("Código da fila HTTPS ou da rede local");
         input.setText(preferences.getString("connection", ""));
-        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(64)});
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(512)});
         LinearLayout content = column();
         content.setPadding(dp(20), 0, dp(20), 0);
         content.addView(input);
         AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Conexão com o PC")
-            .setMessage("No SR Studio, abra Solicitações Android, ative o recebimento e copie a conexão exibida.")
+            .setMessage("No SR Studio, abra Solicitações Android e copie a conexão do modo HTTPS ou da rede local.")
             .setView(content)
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Salvar", null)
@@ -220,7 +220,11 @@ public final class MainActivity extends Activity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String value = input.getText().toString().trim();
             try {
-                new PosterApi(value);
+                PosterApi next = new PosterApi(value);
+                String destination = preferences.getString("pending_destination", "");
+                if (pending != null && !destination.isEmpty() && !destination.equals(next.destination())) {
+                    throw new IllegalArgumentException("Reenvie ou descarte o pedido pendente antes de mudar de destino.");
+                }
                 preferences.edit().putString("connection", value).apply();
                 dialog.dismiss();
                 updateState();
@@ -254,31 +258,34 @@ public final class MainActivity extends Activity {
         }
         JSONObject order = pending;
         if (!preferences.edit().putString("pending", order.toString())
+            .putString("pending_destination", api.destination())
             .putString("requester", order.optString("requester")).commit()) {
             showMessage("Não foi possível salvar a tentativa no celular. Tente novamente.", true);
             return;
         }
         sending = true;
-        showMessage("Enviando ao PC…", false);
+        showMessage(api.cloud() ? "Enviando à fila HTTPS…" : "Enviando ao PC…", false);
         updateState();
         new Thread(() -> {
             PosterApi.Result result;
             try {
                 result = api.submit(order);
             } catch (Exception error) {
-                result = new PosterApi.Result(false, false,
-                    "Sem confirmação do PC. Confira o Wi-Fi e o recebimento no SR Studio. Você pode reenviar o mesmo pedido.");
+                String message = api.cloud()
+                    ? "Sem confirmação da fila HTTPS. Confira a internet e reenvie o mesmo pedido."
+                    : "Sem confirmação do PC. Confira o Wi-Fi e o recebimento no SR Studio. Você pode reenviar o mesmo pedido.";
+                result = new PosterApi.Result(false, false, message);
             }
             PosterApi.Result response = result;
             if ((response.received || response.correctForm)
                 && order.toString().equals(preferences.getString("pending", ""))) {
-                preferences.edit().remove("pending").apply();
+                preferences.edit().remove("pending").remove("pending_destination").apply();
             }
-            runOnUiThread(() -> complete(order, response));
+            runOnUiThread(() -> complete(order, response, api.cloud()));
         }, "sr-poster-submit").start();
     }
 
-    private void complete(JSONObject order, PosterApi.Result response) {
+    private void complete(JSONObject order, PosterApi.Result response, boolean cloud) {
         if (isDestroyed() || isFinishing()) {
             return;
         }
@@ -295,7 +302,10 @@ public final class MainActivity extends Activity {
                 case "rejected" -> "Pedido recebido e recusado.";
                 case "sent" -> "Pedido recebido e enviado à impressão.";
                 case "printing" -> "Pedido recebido. Envio à impressão em andamento.";
-                default -> "Pedido recebido. Aguardando aprovação no PC.";
+                case "delivered" -> "Pedido entregue ao PC. A aprovação é feita no SR Studio.";
+                default -> cloud
+                    ? "Pedido salvo na fila. O PC vai buscar o pedido quando estiver conectado."
+                    : "Pedido recebido. Aguardando aprovação no PC.";
             };
             showMessage(status + "\nProtocolo " + order.optString("id"), false);
         } else {
@@ -309,13 +319,13 @@ public final class MainActivity extends Activity {
 
     private void clearPending() {
         pending = null;
-        preferences.edit().remove("pending").apply();
+        preferences.edit().remove("pending").remove("pending_destination").apply();
     }
 
     private void updateState() {
         try {
             PosterApi api = new PosterApi(preferences.getString("connection", ""));
-            connectionStatus.setText("PC configurado · " + api.address());
+            connectionStatus.setText((api.cloud() ? "Fila HTTPS · " : "PC configurado · ") + api.address());
             connectionButton.setText("Alterar conexão");
         } catch (IllegalArgumentException error) {
             connectionStatus.setText("PC ainda não configurado");

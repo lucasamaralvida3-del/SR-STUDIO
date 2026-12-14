@@ -2,7 +2,13 @@
 
 O aplicativo Android envia pedidos de cartaz de promoção, Clube Exclusivo ou atacado. O SR Studio no Windows recebe o pedido, guarda os dados e deixa o operador revisar, aprovar, gerar o PDF e disparar a impressão.
 
-## Usar na loja
+## Usar pela internet
+
+Nesta modalidade, o PC e o Android usam a mesma fila hospedada por HTTPS. No PC, abra **Solicitações Android**, configure o código da hospedagem e ative a sincronização. Copie a conexão Android do painel HTTPS para o aplicativo. As listas importadas e os pedidos ficam disponíveis mesmo que o PC desligue. Ao voltar, ele busca os pedidos para conferir, aprovar e imprimir.
+
+Use o APK 1.2 ou mais recente. O serviço de fila precisa estar hospedado com armazenamento persistente. Veja [como hospedar e configurar](../supabase/README.md).
+
+## Usar na rede local
 
 1. Abra o SR Studio desta branch no PC. Na barra superior, clique em **Solicitações Android**. Selecione o IPv4 da placa de rede da loja e clique em **Ativar recebimento**.
 2. Instale o APK de teste em um aparelho Android 6 ou mais recente. Com o celular na mesma rede, abra **Configurar conexão** e cole a conexão exibida no PC.

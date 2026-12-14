@@ -1,0 +1,4 @@
+project_id = "sr-studio-pedidos"
+
+[functions.sr-relay]
+verify_jwt = false

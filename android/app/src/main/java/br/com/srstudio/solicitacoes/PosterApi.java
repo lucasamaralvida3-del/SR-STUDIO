@@ -14,10 +14,29 @@ import java.util.regex.Pattern;
 final class PosterApi {
     private static final Pattern CONNECTION = Pattern.compile(
         "([0-9]{1,3}(?:\\.[0-9]{1,3}){3}):([0-9]{1,5})/([A-Za-z0-9_-]{24})");
+    private static final Pattern HTTPS_CONNECTION = Pattern.compile(
+        "(https://[A-Za-z0-9.-]+(?::([0-9]{1,5}))?)(/functions/v1/sr-relay)?/([0-9a-f]{24})/([A-Za-z0-9_-]{43})");
     private final String address;
     private final String code;
+    private final String endpoint;
+    private final boolean cloud;
 
     PosterApi(String connection) {
+        Matcher remote = HTTPS_CONNECTION.matcher(connection.trim());
+        if (remote.matches()) {
+            if (remote.group(2) != null) {
+                int port = Integer.parseInt(remote.group(2));
+                if (port == 0 || port > 65535) {
+                    throw new IllegalArgumentException("Porta HTTPS inválida.");
+                }
+            }
+            cloud = true;
+            address = remote.group(1);
+            endpoint = address.toLowerCase(java.util.Locale.ROOT) + (remote.group(3) == null ? "" : remote.group(3))
+                + "/v1/stores/" + remote.group(4);
+            code = remote.group(5);
+            return;
+        }
         Matcher match = CONNECTION.matcher(connection.trim());
         if (!match.matches()) {
             throw new IllegalArgumentException("Cole a conexão exibida no SR Studio do PC.");
@@ -37,12 +56,22 @@ final class PosterApi {
         if (!privateNetwork || port == 0 || port > 65535) {
             throw new IllegalArgumentException("Use o endereço do PC na rede local.");
         }
+        cloud = false;
         address = match.group(1) + ":" + port;
+        endpoint = "http://" + address;
         code = match.group(3);
     }
 
     String address() {
         return address;
+    }
+
+    String destination() {
+        return endpoint;
+    }
+
+    boolean cloud() {
+        return cloud;
     }
 
     Result submit(JSONObject order) throws Exception {
@@ -97,8 +126,9 @@ final class PosterApi {
     }
 
     private HttpURLConnection connect(String path) throws Exception {
-        URL endpoint = new URL("http://" + address + path);
-        HttpURLConnection connection = (HttpURLConnection) endpoint.openConnection(java.net.Proxy.NO_PROXY);
+        URL url = new URL(endpoint + path);
+        HttpURLConnection connection = (HttpURLConnection) (
+            cloud ? url.openConnection() : url.openConnection(java.net.Proxy.NO_PROXY));
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(10000);
         connection.setInstanceFollowRedirects(false);

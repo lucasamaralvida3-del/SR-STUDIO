@@ -166,7 +166,7 @@ class RequestStore:
                 raise InvalidRequest("O protocolo já existe com dados diferentes.")
             return self._submit(db, request, "requests")
 
-    def submit_catalog(self, selection: CatalogSelection, catalog: PosterCatalog) -> tuple[str, bool]:
+    def submit_catalog(self, selection: CatalogSelection, catalog: PosterCatalog, *, today=None) -> tuple[str, bool]:
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status, form FROM catalog_requests WHERE id = ?", (selection.id,)).fetchone()
@@ -177,7 +177,7 @@ class RequestStore:
                 return row["status"], False
             if db.execute("SELECT 1 FROM requests WHERE id = ?", (selection.id,)).fetchone():
                 raise InvalidRequest("O protocolo já existe com dados diferentes.")
-            matches = catalog.resolve(tuple(selection.items))
+            matches = catalog.resolve(tuple(selection.items), today)
             if not matches:
                 raise InvalidRequest("A lista mudou ou a promoção encerrou. Volte à lista e atualize a seleção.")
             first = matches[0]
@@ -194,9 +194,9 @@ class RequestStore:
             return self._submit(db, PosterRequest(selection.id, form), "catalog_requests")
 
     @staticmethod
-    def _submit(db: sqlite3.Connection, request: PosterRequest, table: str) -> tuple[str, bool]:
+    def _submit(db: sqlite3.Connection, request: PosterRequest, table: str, *, created_at=None) -> tuple[str, bool]:
         form = json.dumps(request.form, ensure_ascii=False, sort_keys=True)
-        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        now = created_at or datetime.now().astimezone().isoformat(timespec="seconds")
         result = db.execute(
             f"INSERT INTO {table} (id, form, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
             (request.id, form, now),
@@ -205,6 +205,32 @@ class RequestStore:
         if row["form"] != form:
             raise InvalidRequest("O protocolo já existe com dados diferentes.")
         return row["status"], bool(result.rowcount)
+
+    def receive_synced(self, raw: dict) -> str:
+        request_id = _request_id(raw)
+        form = raw["form"]
+        created = datetime.fromisoformat(raw["created_at"])
+        if created.tzinfo is None:
+            raise InvalidRequest("Horário de solicitação inválido.")
+        if "items" in form:
+            request = PosterRequest(request_id, form)
+            products = request.products_with_copies()
+            if not products or any(type(copies) is not int or not 1 <= copies <= MAX_COPIES for _, copies in products):
+                raise InvalidRequest("Quantidade de cartazes inválida.")
+            if form["kind"] not in (PosterKind.WHOLESALE.value, PosterKind.PROMOTION.value):
+                raise InvalidRequest("Tipo de solicitação inválido.")
+            _text(form, "name", "nome da lista", 1000, required=True)
+            _text(form, "requester", "solicitante", 60, required=True)
+            table, other = "catalog_requests", "requests"
+        else:
+            request = PosterRequest.parse({**form, "id": request_id})
+            table, other = "requests", "catalog_requests"
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute(f"SELECT 1 FROM {other} WHERE id = ?", (request_id,)).fetchone():
+                raise InvalidRequest("O protocolo já existe com dados diferentes.")
+            self._submit(db, request, table, created_at=created.astimezone().isoformat(timespec="seconds"))
+        return request_id
 
     def list(self, *, limit: int = 250) -> list[sqlite3.Row]:
         with closing(self._connect()) as db:

@@ -1,0 +1,232 @@
+from __future__ import annotations
+
+import json
+import re
+import secrets
+import sqlite3
+import threading
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import uuid4
+
+_CONNECTION = re.compile(
+    r"https://([a-zA-Z0-9.-]+(?::[0-9]{1,5})?)(/functions/v1/sr-relay)?/([0-9a-f]{24})/([A-Za-z0-9_-]{43})"
+)
+MAX_RESPONSE = 32 * 1024 * 1024
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+@dataclass(frozen=True)
+class RelayConnection:
+    origin: str
+    store: str
+    token: str
+
+    @classmethod
+    def parse(cls, value: str) -> RelayConnection:
+        match = _CONNECTION.fullmatch(value.strip())
+        if not match:
+            raise ValueError("Cole a conexão HTTPS do PC fornecida pela hospedagem.")
+        origin = "https://" + match[1].lower()
+        parsed = urlsplit(origin)
+        if not parsed.hostname or parsed.port == 0:
+            raise ValueError("Endereço HTTPS inválido.")
+        return cls(origin + (match[2] or ""), match[3], match[4])
+
+    def code(self, token: str | None = None) -> str:
+        return f"{self.origin}/{self.store}/{token or self.token}"
+
+    def call(self, method: str, path: str, data: dict, instance: str) -> dict:
+        request = Request(
+            f"{self.origin}/v1/stores/{self.store}/v1/desktop/{path}",
+            data=json.dumps(data, ensure_ascii=False).encode(), method=method,
+            headers={
+                "Authorization": f"Bearer {self.token}", "X-SR-PC": instance,
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with build_opener(NoRedirect).open(request, timeout=12) as response:
+                raw = response.read(MAX_RESPONSE + 1)
+            if len(raw) > MAX_RESPONSE:
+                raise ValueError("A resposta da fila é muito grande.")
+            return json.loads(raw)
+        except HTTPError as exc:
+            with exc:
+                if exc.code == 401:
+                    raise ValueError("A hospedagem recusou o código do PC.") from exc
+                if exc.code == 409:
+                    raise ValueError("Esta conexão já está vinculada a outro PC.") from exc
+                if exc.code in {400, 404, 413, 415}:
+                    raise ValueError("A fila recusou os dados ou usa uma versão incompatível.") from exc
+                raise ValueError("Fila HTTPS temporariamente indisponível.") from exc
+        except (URLError, TimeoutError) as exc:
+            raise ValueError("Sem acesso à fila HTTPS. Tentando novamente.") from exc
+
+
+class CloudSync:
+    def __init__(self, path: Path, store, catalog) -> None:
+        self.path = path
+        self.store = store
+        self.catalog = catalog
+        self.state = "Sincronização pausada."
+        try:
+            self.settings = self._load()
+        except (OSError, ValueError, KeyError, TypeError):
+            self.settings = {}
+            self.state = "Configuração da fila indisponível. Configure novamente o PC."
+        self._confirmed = ""
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._thread = None
+
+    @property
+    def running(self) -> bool:
+        return bool(self._thread and self._thread.is_alive() and not self._stop.is_set())
+
+    @property
+    def pairing(self) -> str:
+        with self._lock:
+            if not self._confirmed or self._confirmed != self.settings.get("android"):
+                return ""
+            code = self.settings.get("connection", "")
+            return RelayConnection.parse(code).code(self._confirmed)
+
+    def _load(self) -> dict:
+        if not self.path.is_file():
+            return {}
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Configuração HTTPS inválida.")
+        if data.get("connection"):
+            RelayConnection.parse(data["connection"])
+            if not re.fullmatch(r"[0-9a-f-]{36}", data["instance"]) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", data["android"]):
+                raise ValueError("Configuração HTTPS inválida.")
+        return data
+
+    def _save(self, settings: dict) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.path.parent, delete=False) as file:
+            temporary = Path(file.name)
+            try:
+                json.dump(settings, file)
+            except BaseException:
+                file.close()
+                temporary.unlink(missing_ok=True)
+                raise
+        try:
+            temporary.replace(self.path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        self.settings = settings
+
+    def configure(self, code: str) -> None:
+        connection = RelayConnection.parse(code)
+        if self._thread and self._thread.is_alive():
+            raise ValueError("Pause a sincronização e aguarde a conexão terminar.")
+        with self._lock:
+            if self.settings.get("connection") == connection.code():
+                return
+            if self.settings.get("connection"):
+                previous = RelayConnection.parse(self.settings["connection"])
+                same_store = (previous.origin, previous.store) == (connection.origin, connection.store)
+            else:
+                same_store = False
+            self._confirmed = ""
+            self._save({
+                "connection": connection.code(),
+                "instance": self.settings["instance"] if same_store else str(uuid4()),
+                "android": self.settings["android"] if same_store else secrets.token_urlsafe(32),
+                "enabled": False,
+            })
+
+    def renew(self) -> None:
+        with self._lock:
+            if not self.running:
+                raise ValueError("Ative a sincronização antes de trocar o código.")
+            self._save({**self.settings, "android": secrets.token_urlsafe(32)})
+            self._confirmed = ""
+        self._wake.set()
+
+    def start(self) -> None:
+        with self._lock:
+            if self.running:
+                return
+            if self._thread and self._thread.is_alive():
+                raise ValueError("A conexão anterior ainda está encerrando.")
+            if not self.settings.get("connection"):
+                raise ValueError("Configure a conexão HTTPS do PC.")
+            self._save({**self.settings, "enabled": True})
+            self.state = "Conectando à fila HTTPS…"
+            self._stop.clear()
+            self._wake.clear()
+            self._thread = threading.Thread(target=self._run, name="sr-cloud-orders", daemon=True)
+            self._thread.start()
+
+    def stop(self, *, persist=True) -> None:
+        self._stop.set()
+        self._wake.set()
+        self.state = "Sincronização pausada."
+        if persist:
+            with self._lock:
+                self._save({**self.settings, "enabled": False})
+
+    def refresh(self) -> None:
+        if self.running:
+            self._wake.set()
+
+    def _run(self) -> None:
+        upload_digest = None
+        last_code = ""
+        while not self._stop.is_set():
+            self._wake.clear()
+            with self._lock:
+                settings = dict(self.settings)
+            try:
+                connection = RelayConnection.parse(settings["connection"])
+                instance = settings["instance"]
+                code = settings["android"]
+                if code != last_code:
+                    connection.call("PUT", "pairing", {"android": code}, instance)
+                    last_code = code
+                    with self._lock:
+                        if self.settings.get("android") == code:
+                            self._confirmed = code
+                catalog = self.catalog.export_relay()
+                payload = {}
+                if catalog or upload_digest is not None:
+                    digest = sha256(json.dumps(catalog, ensure_ascii=False, sort_keys=True).encode()).digest()
+                    if digest != upload_digest:
+                        payload["catalog"] = catalog
+                result = connection.call("POST", "sync", payload, instance)
+                if self._stop.is_set():
+                    return
+                if "catalog" in payload:
+                    upload_digest = digest
+                received = []
+                conflicts = False
+                for order in result["requests"]:
+                    try:
+                        received.append(self.store.receive_synced(order))
+                    except (KeyError, TypeError, ValueError):
+                        conflicts = True
+                if received:
+                    connection.call("POST", "ack", {"ids": received}, instance)
+                self.state = ("Conectado. Há um pedido que precisa de revisão na hospedagem."
+                              if conflicts else "Conectado à fila HTTPS.")
+            except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:
+                self.state = str(exc) if isinstance(exc, ValueError) else "Não foi possível sincronizar. Tentando novamente."
+            if self._stop.is_set():
+                self.state = "Sincronização pausada."
+                return
+            self._wake.wait(20)

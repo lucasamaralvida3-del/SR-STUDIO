@@ -19,6 +19,7 @@ from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_
 from srstudio.graphics2.studio_bridge import sync_saved_session_to_project
 from srstudio.images.cloud_sync import ImageBankCloudSync
 from srstudio.mobile.catalog import retain_other_campaigns
+from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
@@ -30,8 +31,17 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def __init__(self) -> None:
         self._mobile_receiver = None
         self._mobile_window = None
+        self._mobile_cloud = None
         self._mobile_catalog_after = None
         super().__init__()
+        directory = self.data_dir / "android-requests"
+        if (directory / "cloud.json").exists():
+            try:
+                self._init_mobile(directory)
+                if self._mobile_cloud.settings.get("enabled"):
+                    self._mobile_cloud.start()
+            except (OSError, sqlite3.Error, ValueError) as exc:
+                self.after_idle(lambda message=str(exc): messagebox.showerror("Fila HTTPS", message, parent=self))
         self._image_bank_sync_active = False
         self._image_bank_cloud = ImageBankCloudSync(
             self.image_library,
@@ -50,15 +60,20 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             directory = self.data_dir / "android-requests"
             if self._mobile_receiver is None:
                 try:
-                    self._mobile_receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
-                    self._refresh_mobile_catalog()
-                except (OSError, sqlite3.Error) as exc:
+                    self._init_mobile(directory)
+                except (OSError, sqlite3.Error, ValueError) as exc:
                     messagebox.showerror("Solicitações Android", str(exc), parent=self)
                     return
-            self._mobile_window = MobileRequestsWindow(self, self._mobile_receiver, directory / "pdf")
+            self._mobile_window = MobileRequestsWindow(self, self._mobile_receiver, directory / "pdf", self._mobile_cloud)
             self._mobile_window.protocol("WM_DELETE_WINDOW", self._mobile_window.withdraw)
         self._mobile_window.deiconify()
         self._mobile_window.lift()
+
+    def _init_mobile(self, directory: Path) -> None:
+        receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
+        self._mobile_cloud = CloudSync(directory / "cloud.json", receiver.store, receiver.catalog)
+        self._mobile_receiver = receiver
+        self._refresh_mobile_catalog()
 
     def _attach_project(self, project) -> None:
         if self._import_active:
@@ -83,8 +98,12 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self.after_cancel(self._mobile_catalog_after)
             self._mobile_catalog_after = None
         self._mobile_receiver.catalog.refresh(self.project)
+        if self._mobile_cloud is not None:
+            self._mobile_cloud.refresh()
 
     def _close(self) -> None:
+        if self._mobile_cloud is not None:
+            self._mobile_cloud.stop(persist=False)
         if self._mobile_receiver is not None:
             self._mobile_receiver.stop()
         super()._close()

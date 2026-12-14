@@ -1,0 +1,20 @@
+# Fila HTTPS do SR Studio
+
+O Windows publica as listas de cartazes no Supabase e consulta a fila. O Android consulta o último catálogo publicado e envia pedidos. Os pedidos ficam gravados em Postgres até que o Windows confirme que os salvou na fila local. A aprovação, os PDFs e a impressão ficam no Windows.
+
+## Usar
+
+1. Na prévia de Windows, abra **Solicitações Android → Configurar PC** no painel HTTPS. Cole o código de PC emitido para a loja e clique em **Ativar sincronização**.
+2. Copie a **Conexão no Android** que o Windows mostra ao conectar. No APK 1.2, abra **Configurar conexão** e cole esse código. Se precisar cancelar os códigos antigos, use **Trocar código Android** no Windows.
+3. Abra no Windows o projeto com as listas importadas. O celular pode enviar pedidos pela internet, inclusive pelo 4G ou 5G. Se o PC estiver desligado, os pedidos ficam gravados. Ao reconectar, o SR Studio os busca para revisão.
+4. Se a saída HTTPS da loja estiver restrita, solicite à TI acesso ao domínio Supabase neste código pela porta 443.
+
+O servidor usa o fuso configurado para a loja para decidir quais promoções estão ativas. Uma loja tem um PC receptor. Os caminhos locais das imagens ficam fora do catálogo publicado.
+
+## Implantação
+
+O projeto Supabase precisa aplicar a migração em `migrations/` e publicar a função `sr-relay` em `functions/`. A função autentica o código do PC ou Android antes de acessar a fila. As tabelas ficam protegidas por RLS e pela restrição de permissões. A chave do serviço fica no ambiente da função.
+
+Para provisionar uma loja, gere um ID com 12 bytes aleatórios em hexadecimal e um código de PC com 32 bytes aleatórios em base64url sem padding. Grave apenas seu SHA-256 em `public.sr_relay_stores.desktop_hash`, junto ao identificador e ao fuso da loja. Entregue o endereço da função seguido de `/<id>/<código>` ao PC. O aplicativo do PC gera o código separado do Android após se conectar.
+
+Se for preciso trocar o PC, emita um novo código de PC, atualize o hash na mesma loja e limpe o campo `instance`. A fila e o catálogo permanecem na loja. O novo PC permite gerar outro código Android.
