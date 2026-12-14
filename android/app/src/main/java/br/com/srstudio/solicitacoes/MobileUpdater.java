@@ -83,7 +83,7 @@ final class MobileUpdater {
     static synchronized File download(Context c,Release r,Progress progress) throws Exception {
         if(settings(c).getBoolean("wifi",true)&&!wifi(c))throw new IOException("Conecte-se ao Wi-Fi para baixar.");
         File dir=new File(c.getCacheDir(),"updates"); if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Cache indisponível.");
-        File target=new File(dir,"update-"+r.code+".apk"), part=new File(dir,"update.part");
+        File target=new File(dir,"update-"+r.code+".apk"), part=new File(dir,"update-part.apk");
         if(target.isFile()){try{validate(c,target,r);progress.update(100);return target;}catch(Exception e){target.delete();}}
         HttpsURLConnection http=connect(r.url);
         boolean completed=false;
