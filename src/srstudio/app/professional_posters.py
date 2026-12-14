@@ -17,7 +17,6 @@ from srstudio.posters import PosterKind
 from srstudio.posters.auto_model import PosterAutoModelResolver, PosterModelDecision
 from srstudio.posters.catalog import PosterModelCatalog, PosterModelEntry
 from srstudio.posters.history import WholesaleHistoryStore
-from srstudio.posters.wholesale_grouping import group_wholesale_variants
 from srstudio.posters.importers import PromotionWorkbookImporter, WholesaleReportImporter
 from srstudio.posters.legacy_bridge import legacy_template
 from srstudio.posters.preview import LegacyPosterPreviewService
@@ -561,6 +560,8 @@ class SRStudioPosterProfessional(SRStudioProfessional):
 
             history_summary = None
             if kind == PosterKind.WHOLESALE and imported.products:
+                from srstudio.posters.wholesale_management import backup_history
+                backup_history(self.wholesale_history.path)
                 history_summary = self.wholesale_history.analyze_and_store(
                     source,
                     imported.products,
@@ -579,7 +580,8 @@ class SRStudioPosterProfessional(SRStudioProfessional):
 
             raw_count = len(imported.products)
             if kind == PosterKind.WHOLESALE:
-                imported.products = group_wholesale_variants(imported.products)
+                from srstudio.posters.wholesale_management import prepare_import
+                imported.products = prepare_import(self.project, imported.products, history_summary)
                 imported.metadata["atacado_sku_count"] = raw_count
                 imported.metadata["atacado_poster_count"] = len(imported.products)
                 imported.metadata["atacado_group_count"] = sum(
