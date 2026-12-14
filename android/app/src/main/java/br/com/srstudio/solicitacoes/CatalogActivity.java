@@ -284,7 +284,7 @@ public final class CatalogActivity extends Activity {
     private List<JSONObject> currentItems() {
         JSONObject source = wholesale ? catalog : campaign();
         List<JSONObject> items = records(source == null ? null : source.optJSONArray("items"));
-        if (clubOnly) items.removeIf(item -> !item.optBoolean("club"));
+        if (clubOnly) for (java.util.Iterator<JSONObject> it=items.iterator(); it.hasNext();) if (!it.next().optBoolean("club")) it.remove();
         return items;
     }
 
@@ -303,8 +303,8 @@ public final class CatalogActivity extends Activity {
             updateTotal();
         } else {
             List<JSONObject> campaigns = records(catalog == null ? null : catalog.optJSONArray("campaigns"));
-            if (clubOnly) campaigns.removeIf(row -> !hasClub(row));
-            if (!initialSearch.isEmpty()) campaigns.removeIf(row -> !hasSearch(row, initialSearch));
+            if (clubOnly) for (java.util.Iterator<JSONObject> it=campaigns.iterator(); it.hasNext();) if (!hasClub(it.next())) it.remove();
+            if (!initialSearch.isEmpty()) for (java.util.Iterator<JSONObject> it=campaigns.iterator(); it.hasNext();) if (!hasSearch(it.next(), initialSearch)) it.remove();
             list.setAdapter(new CampaignAdapter(campaigns));
         }
         setListStatus();
