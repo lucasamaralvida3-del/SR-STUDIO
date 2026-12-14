@@ -25,6 +25,10 @@ RELEASES = {
         "G2 Beta 70 - Catálogo de cartazes Android",
         "Catálogo de planilhas importadas, promoções ativas pela validade e seleção da quantidade de cópias por cartaz no Android 1.1.",
     ),
+    71: (
+        "G2 Beta 71 - Fila HTTPS de cartazes",
+        "O Android 1.2 envia pedidos pela internet. A fila HTTPS guarda os pedidos até o PC sincronizar para revisão, aprovação e impressão.",
+    ),
 }
 REQUIRED = {
     "SR Studio 5.exe",
