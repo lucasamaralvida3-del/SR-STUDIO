@@ -862,6 +862,8 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
 
         history_summary = None
         if kind == PosterKind.WHOLESALE and imported.products:
+            from srstudio.posters.wholesale_management import backup_history
+            backup_history(self.wholesale_history.path)
             history_summary = self.wholesale_history.analyze_and_store(source, imported.products, imported.metadata)
             self.project.settings["atacado_history_summary"] = {
                 "report_id": history_summary.report_id,
@@ -876,9 +878,9 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
 
         raw_count = len(imported.products)
         if kind == PosterKind.WHOLESALE:
-            from srstudio.posters.wholesale_grouping import group_wholesale_variants
 
-            imported.products = group_wholesale_variants(imported.products)
+            from srstudio.posters.wholesale_management import prepare_import
+            imported.products = prepare_import(self.project, imported.products, history_summary)
             imported.metadata["atacado_sku_count"] = raw_count
             imported.metadata["atacado_poster_count"] = len(imported.products)
             imported.metadata["atacado_group_count"] = sum(
