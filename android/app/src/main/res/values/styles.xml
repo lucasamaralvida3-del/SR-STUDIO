@@ -3,9 +3,9 @@
     <style name="SRTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#E9C46A</item>
-        <item name="android:windowBackground">#101A2D</item>
-        <item name="android:statusBarColor">#080F1E</item>
+        <item name="android:colorAccent">#E8B95E</item>
+        <item name="android:windowBackground">#090F19</item>
+        <item name="android:statusBarColor">#090F19</item>
         <item name="android:navigationBarColor">#080F1E</item>
         <item name="android:textColorPrimary">#F8FAFC</item>
         <item name="android:textColorSecondary">#AAB8CC</item>
