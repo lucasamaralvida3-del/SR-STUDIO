@@ -39,16 +39,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate
-          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/SR-Studio-Mobile-2.0-beta3-dev.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs candidate/SR-Studio-Mobile-2.0-beta3-dev.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/SR-Studio-Mobile-2.0-beta3-dev.apk | tee candidate/badging.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/SR-Studio-Mobile-2.0-beta4-dev.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs candidate/SR-Studio-Mobile-2.0-beta4-dev.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/SR-Studio-Mobile-2.0-beta4-dev.apk | tee candidate/badging.txt
           grep -q "name='br.com.srstudio.mobile.debug'" candidate/badging.txt
-          grep -q "versionName='2.0-beta3'" candidate/badging.txt
-          grep -q "versionCode='6'" candidate/badging.txt
+          grep -q "versionName='2.0-beta4'" candidate/badging.txt
+          grep -q "versionCode='7'" candidate/badging.txt
           (cd candidate && sha256sum *.apk > SHA256.txt)
           printf 'source_commit=%s\n' "$GITHUB_SHA" > candidate/provenance.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SR-Studio-Mobile-2.0-beta3-dev-candidate
+          name: SR-Studio-Mobile-2.0-beta4-dev-candidate
           path: candidate/
           if-no-files-found: error
