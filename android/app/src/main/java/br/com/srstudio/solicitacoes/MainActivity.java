@@ -63,6 +63,8 @@ public final class MainActivity extends Activity {
     private String scanMode = "product";
     private Button submit;
     private Button discard;
+    private Button draftButton, previewButton;
+    private static final int SCAN_HISTORY=102;
     private JSONObject pending;
     private boolean sending;
     private boolean manual;
@@ -71,12 +73,12 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         preferences = getSharedPreferences("poster_requests", MODE_PRIVATE);
         pending = readJson(preferences.getString("pending", ""));
-        manual = pending != null ? !pending.has("items") : state != null && state.getBoolean("manual");
+        manual = pending != null ? !pending.has("items") : state != null ? state.getBoolean("manual") : preferences.getBoolean("manual_draft_open",false);
         if (state != null) scanMode = state.getString("scan_mode", "product");
         buildView();
         if (state == null) MobileUpdater.checkOnLaunch(this);
         JSONObject draft = pending != null && !pending.has("items")
-            ? pending : readJson(state == null ? "" : state.getString("draft"));
+            ? pending : readJson(state == null ? preferences.getString("manual_draft","") : state.getString("draft"));
         if (draft != null) {
             restore(draft);
         } else {
@@ -121,7 +123,7 @@ public final class MainActivity extends Activity {
         TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
         edition.setLetterSpacing(.08f);brandText.addView(edition);
         brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("Beta 3",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
+        TextView version=label("Beta 4",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
         page.addView(brandRow);
         LinearLayout header = column();
         header.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -169,6 +171,15 @@ public final class MainActivity extends Activity {
         manualButton.setOnClickListener(v->{manual=!manual;updateState();if(manual)form.post(()->form.requestRectangleOnScreen(new android.graphics.Rect(0,0,form.getWidth(),dp(200)),false));});
         tileRow(operations,catalogButton,historyButton,manualButton);
         add(page,operations,8);
+        LinearLayout smart=new LinearLayout(this);
+        Button tasks=PremiumUi.tile(this,"Tarefas","orders",false);tasks.setOnClickListener(v->local("tasks",""));
+        Button localCatalog=PremiumUi.tile(this,"Catálogo local","box",false);localCatalog.setOnClickListener(v->local("products",""));
+        Button scans=PremiumUi.tile(this,"Leituras","scan",false);scans.setOnClickListener(v->startActivityForResult(new Intent(this,OperationsActivity.class).putExtra("mode","scans"),SCAN_HISTORY));
+        tileRow(smart,tasks,localCatalog,scans);add(page,smart,8);
+        if(preferences.getBoolean("show_favorite",false)){
+            Button favorite=button("Favorito · "+preferences.getString("favorite_name","Tarefas"),YELLOW,INK);
+            favorite.setOnClickListener(v->{String f=preferences.getString("favorite","tasks");if("scan".equals(f))scan("product");else if("catalog".equals(f))chooseCatalog("");else local(f,"");});add(page,favorite,8);
+        }
         receiptSummary=label("",13,MUTED,false);
         receiptSummary.setPadding(dp(14),dp(12),dp(14),dp(12));receiptSummary.setBackground(surface(PANEL,14));
         receiptSummary.setOnClickListener(v->openHistory());add(page,receiptSummary,10);
@@ -205,6 +216,8 @@ public final class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        draftButton=button("Salvar rascunho offline",PANEL,YELLOW);draftButton.setOnClickListener(v->{persistDraft();showMessage("Rascunho salvo neste aparelho. Envie quando a conexão estiver disponível.",false);});add(page,draftButton,8);
+        previewButton=button("Prévia do cartaz",PANEL,YELLOW);previewButton.setOnClickListener(v->preview());add(page,previewButton,6);
         submit = button("Enviar solicitação", YELLOW, INK);
         submit.setOnClickListener(view -> submit());
         add(page, submit, 12);
@@ -273,7 +286,7 @@ public final class MainActivity extends Activity {
         scanner.setDesiredBarcodeFormats("connection".equals(mode)
             ? java.util.Collections.singletonList("QR_CODE") : IntentIntegrator.ALL_CODE_TYPES);
         scanner.setPrompt("connection".equals(mode) ? "Escaneie a conexão SR Studio" : "Escaneie o código do produto");
-        scanner.setBeepEnabled(false);
+        scanner.setBeepEnabled(preferences.getBoolean("scan_beep",false));
         scanner.setOrientationLocked(false);
         scanner.initiateScan();
     }
@@ -302,10 +315,11 @@ public final class MainActivity extends Activity {
             if (value != null) {
                 if ("connection".equals(scanMode)) {
                     try { saveConnection(value.trim()); } catch (IllegalArgumentException e) { showMessage(e.getMessage(), true); }
-                } else chooseCatalog(value);
+                } else { OperationsActivity.recordScan(this,value); getWindow().getDecorView().performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); scanActions(value); }
             }
             return;
         }
+        if(requestCode==SCAN_HISTORY && resultCode==RESULT_OK && result!=null){String code=result.getStringExtra("scan_code");if(code!=null)scanActions(code);return;}
         if (requestCode == CATALOG_REQUEST && resultCode == RESULT_OK && result != null && pending == null) {
             pending = readJson(result.getStringExtra("order"));
             if (pending != null) {
@@ -326,12 +340,39 @@ public final class MainActivity extends Activity {
         updateState();
     }
 
+    private void local(String mode,String query){startActivity(new Intent(this,OperationsActivity.class).putExtra("mode",mode).putExtra("query",query));}
+
+    private void scanActions(String code){
+        new AlertDialog.Builder(this).setTitle(code).setItems(new String[]{"Consultar campanhas do PC","Consultar catálogo local","Ler próximo código","Preencher código no pedido manual"},(d,w)->{
+            if(w==0)chooseCatalog(code);else if(w==1)local("products",code);else if(w==2)scan("product");else if(pending==null){manual=true;fields.get("code").input.setText(code);updateState();form.post(()->form.requestRectangleOnScreen(new android.graphics.Rect(0,0,form.getWidth(),dp(200)),false));}
+        }).show();
+    }
+    private void persistDraft(){
+        if(pending==null&&manual&&form!=null)preferences.edit().putString("manual_draft",values(true).toString()).putBoolean("manual_draft_open",true).apply();
+    }
+    @Override protected void onPause(){persistDraft();super.onPause();}
+    private void preview(){
+        if(!required("name")||!required("price"))return;
+        LinearLayout card=column();card.setPadding(dp(20),dp(18),dp(20),dp(20));card.setBackgroundColor(Color.WHITE);
+        TextView title=label(kind.getSelectedItem().toString().toUpperCase(java.util.Locale.ROOT),18,Color.BLACK,true);title.setGravity(android.view.Gravity.CENTER);title.setBackgroundColor(YELLOW);card.addView(title);
+        TextView product=label(fields.get("name").input.getText().toString(),24,Color.BLACK,true);product.setGravity(android.view.Gravity.CENTER);add(card,product,14);
+        TextView price=label("R$ "+fields.get("price").input.getText(),36,0xffa52222,true);price.setGravity(android.view.Gravity.CENTER);add(card,price,12);
+        String secondary=fields.get("secondary_price").input.getText().toString();
+        if(!secondary.isEmpty()&&kind.getSelectedItemPosition()!=1){TextView extra=label((kind.getSelectedItemPosition()==2?"Atacado R$ ":"Clube R$ ")+secondary,22,Color.BLACK,true);extra.setGravity(android.view.Gravity.CENTER);add(card,extra,6);}
+        add(card,label("Prévia ilustrativa · arte final gerada no PC",12,0xff555555,false),16);
+        new AlertDialog.Builder(this).setTitle("Conferir cartaz").setView(card).setPositiveButton("Fechar",null).show();
+    }
     private void showSettings() {
-        new AlertDialog.Builder(this).setTitle("Ajustes")
-            .setItems(new String[]{"Conexão com a loja", "Central de atualizações"}, (d, w) -> {
-                if (w == 0) configureConnection();
-                else startActivity(new Intent(this, UpdateActivity.class));
+        new AlertDialog.Builder(this).setTitle("Ajustes").setItems(new String[]{"Conexão com a loja","Central de atualizações","Atalho favorito","Som do leitor","Exportar dados locais","Diagnóstico de conexão"},(d,w)->{
+            if(w==0)configureConnection();else if(w==1)startActivity(new Intent(this,UpdateActivity.class));
+            else if(w==2)new AlertDialog.Builder(this).setTitle("Atalho na tela inicial").setItems(new String[]{"Nenhum","Tarefas","Catálogo local","Leitor","Campanhas"},(x,i)->{
+                String[] keys={"","tasks","products","scan","catalog"};String[] names={"","Tarefas","Catálogo local","Leitor","Campanhas"};
+                persistDraft();preferences.edit().putBoolean("show_favorite",i!=0).putString("favorite",keys[i]).putString("favorite_name",names[i]).apply();recreate();
             }).show();
+            else if(w==3)new AlertDialog.Builder(this).setTitle("Som do leitor").setSingleChoiceItems(new String[]{"Desligado","Ligado"},preferences.getBoolean("scan_beep",false)?1:0,(x,i)->{preferences.edit().putBoolean("scan_beep",i==1).apply();x.dismiss();}).setNegativeButton("Cancelar",null).show();
+            else if(w==4)local("backup","");
+            else {String connection=preferences.getString("connection","");try{PosterApi api=new PosterApi(connection);new AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Conexão configurada: "+(api.cloud()?"HTTPS":"rede local")+"\nO teste consulta o catálogo sem enviar pedidos.").setNegativeButton("Cancelar",null).setPositiveButton("Testar",(x,i)->{new Thread(()->{String result;try{api.catalog(false);result="Servidor respondeu à consulta do catálogo.";}catch(Exception e){result="Não foi possível consultar o catálogo. Confira conexão e permissões.";}String message=result;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK",null).show();});},"sr-diagnostic").start();}).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Conexão não configurada.").setPositiveButton("OK",null).show();}}
+        }).show();
     }
 
     private void configureConnection() {
@@ -383,6 +424,7 @@ public final class MainActivity extends Activity {
             if (kind.getSelectedItemPosition() == 2 && (!required("secondary_price") || !required("quantity"))) {
                 return;
             }
+            persistDraft();
             pending = values(false);
             put(pending, "id", UUID.randomUUID().toString());
         }
@@ -423,6 +465,7 @@ public final class MainActivity extends Activity {
         sending = false;
         if (response.received) {
             pending = null;
+            preferences.edit().remove("manual_draft").remove("manual_draft_open").apply();
             for (Map.Entry<String, Field> entry : fields.entrySet()) {
                 if (!"requester".equals(entry.getKey())) {
                     entry.getValue().input.setText("");
@@ -471,6 +514,8 @@ public final class MainActivity extends Activity {
         manualButton.setEnabled(pending == null);
         manualButton.setText(manual ? "Fechar pedido manual" : "Pedido manual");
         form.setVisibility(manual ? View.VISIBLE : View.GONE);
+        draftButton.setVisibility(manual&&pending==null?View.VISIBLE:View.GONE);
+        previewButton.setVisibility(manual?View.VISIBLE:View.GONE);
         submit.setVisibility(manual || pending != null ? View.VISIBLE : View.GONE);
         submit.setEnabled(!sending);
         submit.setText(sending ? "Enviando…" : pending == null ? "Enviar solicitação" : "Reenviar solicitação");
