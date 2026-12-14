@@ -29,6 +29,10 @@ RELEASES = {
         "G2 Beta 71 - Fila HTTPS de cartazes",
         "O Android 1.2 envia pedidos pela internet. A fila HTTPS guarda os pedidos até o PC sincronizar para revisão, aprovação e impressão.",
     ),
+    72: (
+        "G2 Beta 72 - Painel de solicitações e relatório 782",
+        "Novo painel de solicitações no PC e validação de duas horas do relatório 782 para pedidos de Atacado.",
+    ),
 }
 REQUIRED = {
     "SR Studio 5.exe",
