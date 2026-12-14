@@ -17,6 +17,7 @@ from srstudio.posters import PosterKind
 from srstudio.posters.auto_model import PosterAutoModelResolver, PosterModelDecision
 from srstudio.posters.catalog import PosterModelCatalog, PosterModelEntry
 from srstudio.posters.history import WholesaleHistoryStore
+from srstudio.posters.wholesale_grouping import group_wholesale_variants
 from srstudio.posters.importers import PromotionWorkbookImporter, WholesaleReportImporter
 from srstudio.posters.legacy_bridge import legacy_template
 from srstudio.posters.preview import LegacyPosterPreviewService
@@ -520,6 +521,15 @@ class SRStudioPosterProfessional(SRStudioProfessional):
                     "removed_codes": list(history_summary.removed_codes),
                 }
 
+            raw_count = len(imported.products)
+            if kind == PosterKind.WHOLESALE:
+                imported.products = group_wholesale_variants(imported.products)
+                imported.metadata["atacado_sku_count"] = raw_count
+                imported.metadata["atacado_poster_count"] = len(imported.products)
+                imported.metadata["atacado_group_count"] = sum(
+                    bool(product.metadata.get("atacado_grouped")) for product in imported.products
+                )
+
             queues = self.project.settings.setdefault("poster_queues", {})
             old_ids = set(queues.get(kind.value, []))
             if old_ids:
@@ -539,6 +549,8 @@ class SRStudioPosterProfessional(SRStudioProfessional):
                 self.workflow.product_sync.sync_project(self.project)
 
             message = f"{len(imported.products)} produto(s) carregados no módulo de cartazes."
+            if kind == PosterKind.WHOLESALE:
+                message = f"{raw_count} produto(s) importado(s); {len(imported.products)} cartaz(es) na fila."
             if imported.campaigns:
                 message += f" {len(imported.campaigns)} campanha(s) reconhecida(s)."
             if kind == PosterKind.PROMOTION:
