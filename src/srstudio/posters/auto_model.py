@@ -30,7 +30,11 @@ class PosterModelDecision:
 
     @property
     def path(self) -> Path:
-        return programmed_models_root() / self.filename
+        path = programmed_models_root() / self.filename
+        if self.kind == PosterKind.WHOLESALE:
+            from srstudio.posters.wholesale_layout import approved_wholesale_model
+            return approved_wholesale_model(path)
+        return path
 
 
 class PosterAutoModelResolver:
