@@ -10,8 +10,8 @@ android {
         applicationId 'br.com.srstudio.mobile'
         minSdk 23
         targetSdk 35
-        versionCode 6
-        versionName '2.0-beta3'
+        versionCode 7
+        versionName '2.0-beta4'
     }
 
     buildTypes {
