@@ -23,6 +23,7 @@ from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
+from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_report_status
 
 
 class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
@@ -33,6 +34,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._mobile_window = None
         self._mobile_cloud = None
         self._mobile_catalog_after = None
+        self._mobile_legacy_report = (None, "")
         super().__init__()
         directory = self.data_dir / "android-requests"
         if (directory / "cloud.json").exists():
@@ -64,10 +66,32 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
                 except (OSError, sqlite3.Error, ValueError) as exc:
                     messagebox.showerror("Solicitações Android", str(exc), parent=self)
                     return
-            self._mobile_window = MobileRequestsWindow(self, self._mobile_receiver, directory / "pdf", self._mobile_cloud)
+            self._mobile_window = MobileRequestsWindow(
+                self, self._mobile_receiver, directory / "pdf", self._mobile_cloud,
+                report_status=self._mobile_wholesale_status,
+                import_report=self._import_mobile_wholesale_report,
+            )
+            self._apply_ui_theme()
             self._mobile_window.protocol("WM_DELETE_WINDOW", self._mobile_window.withdraw)
         self._mobile_window.deiconify()
         self._mobile_window.lift()
+
+    def _mobile_wholesale_status(self) -> WholesaleReportStatus:
+        metadata = self.project.settings.get("wholesale_import_metadata") or {}
+        legacy = ""
+        if metadata and not metadata.get("imported_at"):
+            report_id = (self.project.settings.get("atacado_history_summary") or {}).get("report_id")
+            if report_id != self._mobile_legacy_report[0]:
+                try:
+                    legacy = self.wholesale_history.report_imported_at(report_id)
+                except sqlite3.Error:
+                    pass
+                self._mobile_legacy_report = (report_id, legacy)
+            legacy = self._mobile_legacy_report[1]
+        return wholesale_report_status(metadata, legacy)
+
+    def _import_mobile_wholesale_report(self) -> None:
+        self._import_poster_source(PosterKind.WHOLESALE, report_only=True, parent=self._mobile_window)
 
     def _init_mobile(self, directory: Path) -> None:
         receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
@@ -83,10 +107,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if self._mobile_receiver is not None:
             self._refresh_mobile_catalog()
 
-    def _apply_import_result(self, kind: PosterKind, source: Path, imported) -> None:
+    def _apply_import_result(self, kind: PosterKind, source: Path, imported, *, parent=None) -> None:
         if kind == PosterKind.PROMOTION and imported.products and not imported.errors:
             retain_other_campaigns(self.project, imported.products)
-        super()._apply_import_result(kind, source, imported)
+        super()._apply_import_result(kind, source, imported, parent=parent)
 
     def _mark_changed(self) -> None:
         super()._mark_changed()

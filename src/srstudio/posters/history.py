@@ -173,6 +173,14 @@ class WholesaleHistoryStore:
                 removed_codes=removed_codes,
             )
 
+    def report_imported_at(self, report_id: int) -> str:
+        connection = self._connect()
+        try:
+            row = connection.execute("SELECT imported_at FROM reports WHERE id = ?", (report_id,)).fetchone()
+        finally:
+            connection.close()
+        return row["imported_at"] if row else ""
+
     def compare(
         self,
         products: list[Product],

@@ -6,13 +6,17 @@ import queue
 import sqlite3
 import threading
 import tkinter as tk
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox, simpledialog, ttk
 
+from srstudio.app.design import COLORS, FONT
 from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.printing import prepare_pdf
 from srstudio.mobile.receiver import RequestReceiver, local_addresses
 from srstudio.mobile.requests import PosterRequest
+from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_report_status
 
 
 TYPES = {"promotion": "Promoção", "club": "Clube Exclusivo", "wholesale": "Atacado"}
@@ -30,11 +34,16 @@ DETAILS = {
 
 
 class MobileRequestsWindow(tk.Toplevel):
-    def __init__(self, parent, receiver: RequestReceiver, pdf_dir: Path, cloud: CloudSync | None = None) -> None:
+    def __init__(
+        self, parent, receiver: RequestReceiver, pdf_dir: Path, cloud: CloudSync | None = None,
+        *, report_status: Callable[[], WholesaleReportStatus] | None = None,
+        import_report: Callable[[], None] | None = None,
+    ) -> None:
         super().__init__(parent)
         self.title("SR Studio · Solicitações Android")
-        self.geometry("900x690" if cloud else "880x580")
-        self.minsize(680, 595 if cloud else 490)
+        self.geometry("1170x700")
+        self.minsize(880, 560)
+        self.configure(background=COLORS.bg)
         self.receiver = receiver
         self.pdf_dir = pdf_dir
         self.rows: dict[str, sqlite3.Row] = {}
@@ -42,12 +51,69 @@ class MobileRequestsWindow(tk.Toplevel):
         self.working: set[str] = set()
         self.results: queue.Queue = queue.Queue()
         self.cloud = cloud
+        self.report_status = report_status or (lambda: wholesale_report_status({}))
 
+        header = tk.Frame(self, background=COLORS.sidebar, padx=22, pady=16)
+        header.pack(fill="x")
+        self._label(header, "Solicitações de cartazes", FONT["page_title"], bold=True,
+                    background=COLORS.sidebar, foreground=COLORS.sidebar_text).grid(row=0, column=0, sticky="w")
+        self.connection_status = tk.StringVar()
+        self._label(header, "", FONT["body"], background=COLORS.sidebar, foreground=COLORS.sidebar_muted,
+                    textvariable=self.connection_status, wraplength=680, justify="left").grid(row=1, column=0, sticky="w", pady=(5, 0))
+        self.connections_button = ttk.Button(header, text="Conexões", command=self._toggle_connections)
+        self.connections_button.grid(row=0, column=1, rowspan=2, sticky="e")
+        header.columnconfigure(0, weight=1, minsize=400)
+
+        self.connections = ttk.Notebook(self)
         if cloud is not None:
             self._build_cloud()
+        connection = ttk.Frame(self.connections, padding=12)
+        self.connections.add(connection, text=" Rede local ")
+        self._build_lan(connection)
 
-        connection = ttk.LabelFrame(self, text="Recebimento pela rede local", padding=12)
-        connection.pack(fill="x", padx=14, pady=12)
+        report = self._panel(self, padx=16, pady=12)
+        report.pack(fill="x", padx=18, pady=12)
+        self.report_title = tk.StringVar()
+        self.report_detail = tk.StringVar()
+        self._label(report, "", FONT["section"], bold=True, textvariable=self.report_title).grid(row=0, column=0, sticky="w")
+        self._label(report, "", FONT["small"], foreground=COLORS.text_muted,
+                    textvariable=self.report_detail, wraplength=605, justify="left").grid(row=1, column=0, sticky="w", pady=(3, 0))
+        if import_report is not None:
+            ttk.Button(report, text="Importar relatório 782", command=import_report,
+                       style="Secondary.TButton").grid(row=0, column=1, rowspan=2, padx=(12, 0))
+        report.columnconfigure(0, weight=1)
+
+        content = tk.Frame(self, background=COLORS.bg)
+        content.pack(fill="both", expand=True, padx=18)
+        content.columnconfigure(0, weight=3, minsize=465)
+        content.columnconfigure(1, weight=2, minsize=295)
+        content.rowconfigure(0, weight=1)
+        self._build_queue(content)
+        self._build_details(content)
+        self._build_actions()
+        self._refresh()
+
+    @staticmethod
+    def _label(parent, text, size, *, bold=False, background=COLORS.surface, foreground=COLORS.text, **options):
+        return tk.Label(
+            parent, text=text, font=(FONT["family"], size, "bold" if bold else "normal"),
+            background=background, foreground=foreground, anchor="w", **options,
+        )
+
+    @staticmethod
+    def _panel(parent, **padding):
+        return tk.Frame(parent, background=COLORS.surface, highlightbackground=COLORS.border,
+                        highlightthickness=1, **padding)
+
+    def _toggle_connections(self) -> None:
+        if self.connections.winfo_manager():
+            self.connections.pack_forget()
+            self.connections_button.configure(text="Conexões")
+        else:
+            self.connections.pack(fill="x", padx=18, pady=(12, 0), after=self.connections_button.master)
+            self.connections_button.configure(text="Fechar conexões")
+
+    def _build_lan(self, connection) -> None:
         try:
             addresses = local_addresses()
         except OSError:
@@ -68,30 +134,59 @@ class MobileRequestsWindow(tk.Toplevel):
         connection.columnconfigure(2, weight=1)
         self._update_connection()
 
-        table = ttk.Frame(self)
-        table.pack(fill="both", expand=True, padx=14)
-        columns = ("date", "product", "copies", "requester", "state")
-        self.tree = ttk.Treeview(table, columns=columns, show="headings", selectmode="browse", height=8)
-        for col, title, width in zip(
-            columns, ("Recebido", "Produto / campanha", "Cartazes", "Solicitante", "Situação"), (135, 265, 62, 120, 135),
-        ):
-            self.tree.heading(col, text=title)
-            self.tree.column(col, width=width, minwidth=55 if col == "copies" else 105)
+    def _build_queue(self, content) -> None:
+        panel = self._panel(content, padx=12, pady=12)
+        panel.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        self._label(panel, "Fila de solicitações", FONT["section"], bold=True).pack(fill="x")
+        self.queue_count = tk.StringVar()
+        self._label(panel, "", FONT["small"], foreground=COLORS.text_muted,
+                    textvariable=self.queue_count).pack(fill="x", pady=(2, 10))
+        table = ttk.Frame(panel)
+        table.pack(fill="both", expand=True)
+
+        style = ttk.Style(self)
+        style.configure("Requests.Treeview", rowheight=31, font=(FONT["family"], FONT["small"]),
+                        background=COLORS.surface, fieldbackground=COLORS.surface, foreground=COLORS.text)
+        style.configure("Requests.Treeview.Heading", font=(FONT["family"], FONT["small"], "bold"),
+                        background=COLORS.surface_alt, foreground=COLORS.text)
+        columns = (
+            ("date", "Recebido", 117, 95, False),
+            ("product", "Produto / campanha", 190, 107, True),
+            ("copies", "Qtd.", 42, 38, False),
+            ("state", "Situação", 125, 110, True),
+        )
+        self.tree = ttk.Treeview(table, columns=[c[0] for c in columns], show="headings",
+                                 selectmode="browse", style="Requests.Treeview")
+        for col, title, width, minimum, stretch in columns:
+            self.tree.heading(col, text=title, anchor="w" if col != "copies" else "center")
+            self.tree.column(col, width=width, minwidth=minimum, stretch=stretch,
+                             anchor="w" if col != "copies" else "center")
         scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scrollbar.set)
         self.tree.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
         self.tree.bind("<<TreeviewSelect>>", lambda _event: self._show_selection())
 
-        details = ttk.Frame(self)
-        details.pack(fill="x", padx=14, pady=8)
-        self.detail = tk.Text(details, height=7, wrap="word", state="disabled", padx=8, pady=5)
-        detail_scroll = ttk.Scrollbar(details, orient="vertical", command=self.detail.yview)
+    def _build_details(self, content) -> None:
+        panel = self._panel(content, padx=16, pady=12)
+        panel.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        self._label(panel, "Detalhes do pedido", FONT["section"], bold=True).pack(fill="x")
+        self.selection_info = tk.StringVar()
+        self._label(panel, "", FONT["small"], foreground=COLORS.text_muted,
+                    textvariable=self.selection_info).pack(fill="x", pady=(2, 10))
+        self.detail = tk.Text(
+            panel, width=22, height=8, wrap="word", state="disabled", padx=0, pady=4,
+            font=(FONT["family"], FONT["body"]), spacing1=3, spacing3=3,
+            background=COLORS.surface, foreground=COLORS.text, borderwidth=0, highlightthickness=0,
+        )
+        detail_scroll = ttk.Scrollbar(panel, orient="vertical", command=self.detail.yview)
         self.detail.configure(yscrollcommand=detail_scroll.set)
-        self.detail.pack(side="left", fill="x", expand=True)
+        self.detail.pack(side="left", fill="both", expand=True)
         detail_scroll.pack(side="right", fill="y")
+
+    def _build_actions(self) -> None:
         actions = ttk.Frame(self)
-        actions.pack(fill="x", padx=14, pady=(0, 12))
+        actions.pack(fill="x", padx=18, pady=12)
         self.buttons = {}
         for name, label, command in (
             ("approve", "Aprovar", self._approve),
@@ -101,11 +196,10 @@ class MobileRequestsWindow(tk.Toplevel):
             ("print", "Imprimir", self._print),
             ("reconcile", "Conferir envio", self._reconcile),
         ):
-            button = ttk.Button(actions, text=label, command=command)
-            button.pack(side="left", padx=(0, 5))
+            style = "Primary.TButton" if name in {"approve", "print"} else "Secondary.TButton"
+            button = ttk.Button(actions, text=label, command=command, style=style)
+            button.pack(side="right" if name == "print" else "left", padx=(0, 8) if name != "print" else 0)
             self.buttons[name] = button
-        self._refresh()
-        self._show_selection()
 
     def _update_connection(self) -> None:
         connection = self.receiver.connection
@@ -131,8 +225,8 @@ class MobileRequestsWindow(tk.Toplevel):
         self.clipboard_append(self.pairing.get())
 
     def _build_cloud(self) -> None:
-        frame = ttk.LabelFrame(self, text="Recebimento pela internet (HTTPS)", padding=12)
-        frame.pack(fill="x", padx=14, pady=(12, 0))
+        frame = ttk.Frame(self.connections, padding=12)
+        self.connections.add(frame, text=" Internet (HTTPS) ")
         self.cloud_status = tk.StringVar()
         self.cloud_code = tk.StringVar()
         ttk.Label(frame, textvariable=self.cloud_status).grid(row=0, column=0, columnspan=3, sticky="w")
@@ -191,6 +285,17 @@ class MobileRequestsWindow(tk.Toplevel):
 
     def _refresh(self) -> None:
         self._update_cloud()
+        lan = "Rede local ativa" if self.receiver.connection else "Rede local inativa"
+        self.connection_status.set(f"Internet · {self.cloud.state}     /     {lan}" if self.cloud else lan)
+        report = self.report_status()
+        if report.ready:
+            self.report_title.set("Atacado · Relatório atualizado")
+            imported = self._local_time(report.imported_at)
+            expires = self._local_time(report.expires_at)
+            self.report_detail.set(f"Importado em {imported}  ·  Válido até {expires}")
+        else:
+            self.report_title.set("Atacado · Atualização necessária")
+            self.report_detail.set(report.reason)
         try:
             rows = self.receiver.store.list()
         except sqlite3.Error:
@@ -200,12 +305,14 @@ class MobileRequestsWindow(tk.Toplevel):
             self.snapshot = rows
             selected = self._selection()
             self.rows = {row["id"]: row for row in rows}
+            pending = sum(row["status"] == "pending" for row in rows)
+            self.queue_count.set(f"{len(rows)} na fila  ·  {pending} aguardando aprovação")
             self.tree.delete(*self.tree.get_children())
             for row in rows:
                 data = json.loads(row["form"])
-                time = row["created_at"][:16].replace("T", " ")
+                time = self._local_time(datetime.fromisoformat(row["created_at"]))
                 copies = sum(item["copies"] for item in data.get("items", [])) or 1
-                self.tree.insert("", "end", iid=row["id"], values=(time, data["name"], copies, data["requester"], STATES[row["status"]]))
+                self.tree.insert("", "end", iid=row["id"], values=(time, data["name"], copies, STATES[row["status"]]))
             if selected in self.rows:
                 self.tree.selection_set(selected)
             self._show_selection()
@@ -217,6 +324,7 @@ class MobileRequestsWindow(tk.Toplevel):
             elif warnings:
                 messagebox.showwarning("Confira o PDF antes de imprimir", "\n\n".join(warnings), parent=self)
             self._show_selection()
+        self._show_selection(report)
         self.refresh_timer = self.after(1000, self._refresh)
 
     def _selection(self) -> str:
@@ -226,7 +334,11 @@ class MobileRequestsWindow(tk.Toplevel):
     def _pdf_path(self, request_id: str) -> Path:
         return self.pdf_dir / f"Cartaz-{request_id}.pdf"
 
-    def _show_selection(self) -> None:
+    @staticmethod
+    def _local_time(value: datetime) -> str:
+        return value.astimezone().strftime("%d/%m %H:%M")
+
+    def _show_selection(self, report: WholesaleReportStatus | None = None) -> None:
         request_id = self._selection()
         row = self.rows.get(request_id)
         status = row["status"] if row else ""
@@ -238,17 +350,31 @@ class MobileRequestsWindow(tk.Toplevel):
             "open": ready and status != "rejected", "print": status == "approved" and ready and os.name == "nt",
             "reconcile": status == "printing",
         }
+        data = json.loads(row["form"]) if row else None
+        blocked = bool(data and data["kind"] == "wholesale" and not (report or self.report_status()).ready)
+        if blocked:
+            for name in ("approve", "pdf", "open", "print"):
+                enabled[name] = False
+        info = ""
+        if data:
+            info = f"{TYPES[data['kind']]}  ·  {STATES[status]}"
+            if blocked and status in ("pending", "approved"):
+                info += "  ·  Relatório 782 pendente"
+        if self.selection_info.get() != info:
+            self.selection_info.set(info)
         for name, button in self.buttons.items():
             button.configure(state="normal" if enabled[name] else "disabled")
         text = "Selecione uma solicitação para conferir os dados."
-        if row:
-            data = json.loads(row["form"])
+        if data:
             lines = self._request_lines(request_id, data)
             if working:
                 lines.append("Preparando o PDF…")
             if row["note"]:
                 lines.append(row["note"])
             text = "\n".join(lines)
+        if text == getattr(self, "_detail_text", None):
+            return
+        self._detail_text = text
         self.detail.configure(state="normal")
         self.detail.delete("1.0", "end")
         self.detail.insert("1.0", text)
@@ -281,8 +407,22 @@ class MobileRequestsWindow(tk.Toplevel):
             lines[-1] += f"   |   {second}: R$ {data['secondary_price'].replace('.', ',')}"
         return lines
 
+    def _check_report(self, request_id: str) -> bool:
+        row = self.rows.get(request_id)
+        if not row:
+            return False
+        if json.loads(row["form"])["kind"] != "wholesale":
+            return True
+        report = self.report_status()
+        if not report.ready:
+            messagebox.showwarning("Relatório de Atacado", report.reason, parent=self)
+        return report.ready
+
     def _approve(self) -> None:
-        self.receiver.store.approve(self._selection())
+        request_id = self._selection()
+        if not self._check_report(request_id):
+            return
+        self.receiver.store.approve(request_id)
         self._refresh_now()
 
     def _reject(self) -> None:
@@ -301,6 +441,8 @@ class MobileRequestsWindow(tk.Toplevel):
         row = self.rows.get(request_id)
         if not row or row["status"] != "approved" or request_id in self.working:
             return
+        if not self._check_report(request_id):
+            return
         request = PosterRequest(request_id, json.loads(row["form"]))
         target = self._pdf_path(request_id)
         self.working.add(request_id)
@@ -317,7 +459,12 @@ class MobileRequestsWindow(tk.Toplevel):
         threading.Thread(target=generate, name="sr-android-poster-pdf", daemon=True).start()
 
     def _open_pdf(self) -> None:
-        path = self._pdf_path(self._selection())
+        request_id = self._selection()
+        if not self._check_report(request_id):
+            return
+        path = self._pdf_path(request_id)
+        if not path.is_file():
+            return
         if os.name != "nt":
             messagebox.showinfo("PDF do cartaz", str(path), parent=self)
             return
@@ -331,7 +478,11 @@ class MobileRequestsWindow(tk.Toplevel):
         path = self._pdf_path(request_id)
         if os.name != "nt" or not path.is_file():
             return
+        if not self._check_report(request_id):
+            return
         if not messagebox.askyesno("Imprimir cartaz", "Enviar o PDF selecionado à impressão do Windows?", parent=self):
+            return
+        if not self._check_report(request_id):
             return
         store = self.receiver.store
         if not store.reserve_print(request_id):

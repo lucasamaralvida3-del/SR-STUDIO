@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
 import copy
+from datetime import datetime, timezone
 import queue
 import threading
 import tkinter as tk
@@ -25,6 +26,7 @@ from srstudio.posters.commercial import (
 )
 from srstudio.posters.editing import PosterProductEditor
 from srstudio.posters.importers import PromotionWorkbookImporter, WholesaleReportImporter
+from srstudio.posters.report_freshness import new_report_error
 from srstudio.pricing.engine import PriceEngine
 
 
@@ -785,11 +787,17 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
         children = self.content.winfo_children()
         self._active_poster_view = children[-1] if children else None
 
-    def _import_poster_source(self, kind: PosterKind) -> int:
+    def _import_poster_source(self, kind: PosterKind, *, report_only: bool = False, parent=None) -> int:
         if self._import_active:
             self.toast.show("Já existe uma importação em andamento.", "warning", 2800)
             return 0
-        if kind == PosterKind.WHOLESALE:
+        if report_only:
+            path = filedialog.askopenfilename(
+                parent=parent,
+                title="Importar relatório 782 atualizado",
+                filetypes=[("Relatório 782 Atacarejo (PDF)", "*.pdf")],
+            )
+        elif kind == PosterKind.WHOLESALE:
             path = filedialog.askopenfilename(
                 title="Importar Atacado",
                 filetypes=[
@@ -820,19 +828,22 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 self._import_events.put(("progress", generation, 18, "lendo estrutura e colunas"))
                 if kind == PosterKind.PROMOTION:
                     imported = PromotionWorkbookImporter().import_file(source)
-                elif source.suffix.lower() == ".pdf":
+                elif report_only or source.suffix.lower() == ".pdf":
                     imported = WholesaleReportImporter().import_file(source)
                 else:
                     imported = self._generic_wholesale_excel(source)
                 self._import_events.put(("progress", generation, 68, "validando produtos e regras"))
                 if kind == PosterKind.PROMOTION and not imported.errors:
                     enrich_promotion_commercial_data(source, imported.products)
+                if report_only and not imported.errors:
+                    if error := new_report_error(imported.metadata):
+                        imported.errors.append(error)
                 for product in imported.products:
                     ensure_imported_snapshot(product)
                 self._import_events.put(("progress", generation, 88, "detectando modelos automáticos"))
-                self._import_events.put(("finished", generation, kind, source, imported))
+                self._import_events.put(("finished", generation, kind, source, imported, parent))
             except Exception as exc:
-                self._import_events.put(("error", generation, kind, source, str(exc)))
+                self._import_events.put(("error", generation, kind, source, str(exc), parent))
 
         threading.Thread(target=worker, name="sr-poster-import", daemon=True).start()
         return 0
@@ -856,26 +867,26 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 if hasattr(self._active_poster_view, "set_import_progress"):
                     self._active_poster_view.set_import_progress(value, text)
             elif event_type == "finished":
-                _, _, kind, source, imported = event
+                _, _, kind, source, imported, parent = event
                 self._import_active = False
-                self._apply_import_result(kind, source, imported)
+                self._apply_import_result(kind, source, imported, parent=parent)
             elif event_type == "error":
-                _, _, kind, source, error = event
+                _, _, kind, source, error, parent = event
                 self._import_active = False
                 if hasattr(self._active_poster_view, "set_import_progress"):
                     self._active_poster_view.set_import_progress(100, "falha na importação")
                 title = "Importar Atacado" if kind == PosterKind.WHOLESALE else "Importar Promoções"
-                messagebox.showerror(title, f"Não foi possível importar {source.name}.\n\n{error}")
+                messagebox.showerror(title, f"Não foi possível importar {source.name}.\n\n{error}", parent=parent or self)
         if self._import_active or not self._import_events.empty():
             self._import_poll_after = self.after(150, self._poll_import_events)
 
-    def _apply_import_result(self, kind: PosterKind, source: Path, imported) -> None:
+    def _apply_import_result(self, kind: PosterKind, source: Path, imported, *, parent=None) -> None:
         if imported.errors:
             if hasattr(self._active_poster_view, "set_import_progress"):
                 self._active_poster_view.set_import_progress(100, "arquivo precisa de correção")
             messagebox.showerror(
                 "Importação de cartazes",
-                "A planilha/relatório não passou na validação:\n\n" + "\n".join(imported.errors[:15]),
+                "A planilha/relatório não passou na validação:\n\n" + "\n".join(imported.errors[:15]), parent=parent or self,
             )
             return
 
@@ -900,6 +911,8 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
 
             from srstudio.posters.wholesale_management import prepare_import
             imported.products = prepare_import(self.project, imported.products, history_summary)
+            if imported.products:
+                imported.metadata["imported_at"] = datetime.now(timezone.utc).isoformat()
             imported.metadata["atacado_sku_count"] = raw_count
             imported.metadata["atacado_poster_count"] = len(imported.products)
             imported.metadata["atacado_group_count"] = sum(
@@ -938,7 +951,7 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
             message += f" Atacado: {history_summary.new} novo(s), {history_summary.changed} alterado(s)."
         self.toast.show(message, "success", 5200)
         if imported.warnings:
-            messagebox.showwarning("Importação concluída com avisos", "\n".join(imported.warnings[:15]))
+            messagebox.showwarning("Importação concluída com avisos", "\n".join(imported.warnings[:15]), parent=parent or self)
 
         campaign = "" if kind == PosterKind.PROMOTION else "Atacado"
         self._start_background_staging(imported.products, kind, campaign)
