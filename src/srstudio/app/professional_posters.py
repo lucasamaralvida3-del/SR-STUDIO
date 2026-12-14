@@ -3,7 +3,7 @@ from __future__ import annotations
 from concurrent.futures import Future, ThreadPoolExecutor
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageTk
 
@@ -57,6 +57,10 @@ class _PosterQueueMixin:
             body.grid_propagate(False)
             self._poster_body = body
             self._poster_footer = footer
+            if self.is_wholesale:
+                self.tree.bind("<Button-1>", self._toggle_print_cell, add="+")
+                ttk.Button(controls, text="Desmarcar todos", style="Ghost.TButton",
+                           command=self._clear_print_selection).pack(side="left", padx=7, pady=12)
 
     def _load_saved_templates(self) -> None:
         super()._load_saved_templates()
@@ -306,6 +310,10 @@ class _PosterQueueMixin:
                 self.tree.configure(columns=(*columns, "status"))
                 self.tree.heading("status", text="Status")
                 self.tree.column("status", width=105, minwidth=85, stretch=False)
+            if "print" not in self.tree["columns"]:
+                self.tree.configure(columns=(*self.tree["columns"], "print"))
+                self.tree.heading("print", text="Imprimir", command=self._toggle_visible_print_selection)
+                self.tree.column("print", width=78, minwidth=65, stretch=False, anchor="center")
         else:
             # Promotion has no minimum-quantity concept. Reuse that existing slot to
             # expose the automatic PPTX decision without making the table wider.
@@ -348,6 +356,7 @@ class _PosterQueueMixin:
             if self.is_wholesale:
                 status = str(product.metadata.get("atacado_status") or "")
                 values.append(status or "—")
+                values.append("☑" if self._is_print_checked(product) else "☐")
                 if status in {"NOVO", "ALTERADO"}:
                     preferred_ids.append(product.id)
             self.tree.insert("", "end", iid=product.id, values=values)
@@ -363,7 +372,7 @@ class _PosterQueueMixin:
             new_count = sum(product.metadata.get("atacado_status") == "NOVO" for product in products)
             changed_count = sum(product.metadata.get("atacado_status") == "ALTERADO" for product in products)
             self.count_label.configure(
-                text=f"{len(products)} produto(s) · {new_count} novo(s) · {changed_count} alterado(s)"
+                text=f"{sum(self._is_print_checked(p) for p in products)}/{len(products)} marcados · {new_count} novo(s) · {changed_count} alterado(s)"
             )
         else:
             summary = self._model_resolver.summarize(products, PosterKind.PROMOTION)
@@ -385,8 +394,55 @@ class _PosterQueueMixin:
             )
         self._refresh_preview()
 
+    @staticmethod
+    def _is_print_checked(product):
+        if "atacado_print_selected" in product.metadata:
+            return bool(product.metadata["atacado_print_selected"])
+        return product.metadata.get("atacado_status") in (None, "", "NOVO", "ALTERADO")
+
+    def _set_print_selection(self, products, checked):
+        for product in products:
+            product.metadata["atacado_print_selected"] = bool(checked)
+            if self.tree.exists(product.id):
+                self.tree.set(product.id, "print", "☑" if checked else "☐")
+        queue = self._queue_products()
+        marked = sum(self._is_print_checked(p) for p in queue)
+        self.count_label.configure(text=f"{marked}/{len(queue)} cartaz(es) marcados")
+        if self.on_changed:
+            self.on_changed()
+
+    def _toggle_print_cell(self, event):
+        if self.tree.identify_region(event.x, event.y) != "cell":
+            return
+        column = self.tree.identify_column(event.x)
+        columns = tuple(self.tree["columns"])
+        if column != f"#{columns.index('print') + 1}":
+            return
+        row = self.tree.identify_row(event.y)
+        product = next((p for p in self._queue_products() if p.id == row), None)
+        if product is not None:
+            self._set_print_selection([product], not self._is_print_checked(product))
+            return "break"
+
+    def _toggle_visible_print_selection(self):
+        visible = set(self.tree.get_children())
+        products = [p for p in self._queue_products() if p.id in visible]
+        if products:
+            self._set_print_selection(products, not all(self._is_print_checked(p) for p in products))
+
+    def _select_all(self):
+        if self.is_wholesale:
+            self._set_print_selection(self._queue_products(), True)
+        else:
+            super()._select_all()
+
+    def _clear_print_selection(self):
+        self._set_print_selection(self._queue_products(), False)
+
     def _selected_products(self):
         products = self._queue_products()
+        if self.is_wholesale:
+            return [product for product in products if self._is_print_checked(product)]
         selected = set(self.tree.selection())
         if not selected:
             has_history = self.is_wholesale and any(product.metadata.get("atacado_status") for product in products)
