@@ -15,7 +15,7 @@ def test_fragrances_and_codes():
     c = product("3", "SABONETE LUX ROSAS 85G")
     result = group_wholesale_variants([a, b, c])
     assert len(result) == 2
-    assert result[0].name == "SABONETE PROTEX FRAGRÂNCIAS 85G"
+    assert result[0].name == "SABONETE PROTEX 85G FRAGRÂNCIAS"
     assert result[0].metadata["atacado_group_codes"] == ["1", "2"]
     assert result[0].metadata["atacado_status"] == "ALTERADO"
     assert result[0].metadata["atacado_group_members"][1]["original_name"] == b.original_name
@@ -66,3 +66,23 @@ def test_duplicate_description_does_not_create_variant_group():
     a = product("1", "SABONETE PROTEX LAVANDA 85G")
     b = product("2", "SABONETE PROTEX LAVANDA 85G")
     assert group_wholesale_variants([a, b]) == [a, b]
+
+
+def test_fragrance_label_after_measure_and_mixed_description_order():
+    products = [
+        product("1", "AMACIANTE YPÊ LAVANDA 2 L"),
+        product("2", "AMACIANTE YPE 2L ACONCHEGO"),
+        product("3", "AMACIANTE YPE CARINHO 2L"),
+        product("4", "AMACIANTE DOWNY LAVANDA 2L"),
+        product("5", "AMACIANTE YPE LAVANDA 1,5L"),
+    ]
+    result = group_wholesale_variants(products)
+    assert len(result) == 3
+    assert result[0].name == "AMACIANTE YPÊ 2L FRAGRÂNCIAS"
+    assert result[0].metadata["atacado_group_codes"] == ["1", "2", "3"]
+
+
+def test_flavor_label_after_measure_and_preserves_decimal_comma():
+    a = product("1", "REFRIGERANTE FANTA UVA 1,5L")
+    b = product("2", "REFRIGERANTE FANTA 1,5 L LARANJA")
+    assert group_wholesale_variants([a, b])[0].name == "REFRIGERANTE FANTA 1,5L SABORES"
