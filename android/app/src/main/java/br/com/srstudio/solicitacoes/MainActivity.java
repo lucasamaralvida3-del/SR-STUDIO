@@ -465,7 +465,7 @@ public final class MainActivity extends Activity {
         sending = false;
         if (response.received) {
             pending = null;
-            preferences.edit().remove("manual_draft").remove("manual_draft_open").apply();
+            if(!order.has("items")) {preferences.edit().remove("manual_draft").remove("manual_draft_open").apply();manual=false;}
             for (Map.Entry<String, Field> entry : fields.entrySet()) {
                 if (!"requester".equals(entry.getKey())) {
                     entry.getValue().input.setText("");
