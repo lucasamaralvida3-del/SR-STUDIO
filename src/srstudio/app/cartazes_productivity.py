@@ -250,6 +250,7 @@ class _CartazesProductivityMixin:
 
     def refresh_products(self) -> None:
         super().refresh_products()
+        self._install_column_sorting()
         self._apply_current_sort()
         self._refresh_sort_headings()
         self._refresh_selection_summary()
