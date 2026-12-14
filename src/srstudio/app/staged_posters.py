@@ -70,8 +70,10 @@ class _StagedPosterViewMixin:
         self.status_label.configure(text="Validando cartazes temporários e montando o PDF final...")
         self.update_idletasks()
         try:
+            from srstudio.posters.wholesale_management import copies
+            pages = [p for p in products for _ in range(copies(p) if self.is_wholesale else 1)]
             output = self._ensure_staging().promote_pdf(
-                products,
+                pages,
                 self.kind,
                 path,
                 self._campaign_override(),
@@ -81,7 +83,9 @@ class _StagedPosterViewMixin:
             messagebox.showerror("Gerar cartazes", str(exc))
             return
         self._last_pdf = Path(output)
-        self.status_label.configure(text=f"PDF final pronto · {len(products)} cartaz(es) validados.")
+        if self.is_wholesale:
+            self._remember_wholesale_pdf(products, output)
+        self.status_label.configure(text=f"PDF final pronto · {len(pages)} página(s) validada(s).")
         self._notify("PDF montado a partir dos cartazes já pré-renderizados.", "success")
 
     def _generate_pngs(self) -> None:
