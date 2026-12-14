@@ -1,0 +1,45 @@
+name: SR Studio Mobile 2.0 Beta candidate
+on:
+  push:
+    branches: [release/android-mobile-2-premium]
+    paths: ['android/**', '.github/workflows/android-mobile-2-premium.yml']
+permissions:
+  contents: read
+concurrency:
+  group: sr-mobile-2-candidate
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile APK and run checks
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+      - name: Verify test package
+        run: |
+          set -euo pipefail
+          mkdir -p candidate
+          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/SR-Studio-Mobile-2.0-beta1-teste.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs candidate/SR-Studio-Mobile-2.0-beta1-teste.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/SR-Studio-Mobile-2.0-beta1-teste.apk | tee candidate/badging.txt
+          grep -q "name='br.com.srstudio.solicitacoes'" candidate/badging.txt
+          grep -q "versionName='2.0-beta1'" candidate/badging.txt
+          (cd candidate && sha256sum *.apk > SHA256.txt)
+          printf 'source_commit=%s\n' "$GITHUB_SHA" > candidate/provenance.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SR-Studio-Mobile-2.0-beta1-candidate
+          path: candidate/
+          if-no-files-found: error
