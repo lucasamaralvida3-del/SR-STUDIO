@@ -1,0 +1,25 @@
+name: Attach Android APK to G2 Beta 69
+on:
+  push:
+    branches: [release/g2beta69-android-apk]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: contains(github.event.head_commit.message, '[attach-beta69-apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm published release and attach the tested APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=release/android/SR-Studio-Solicitacoes-1.0-teste.apk
+          digest=facafc88f43d1b4fd66b19dff2c7007c0843234b7ab0aef3a2d703a165ec9898
+          test "$(sha256sum "$apk" | cut -d' ' -f1)" = "$digest"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-69" --jq .object.sha)" = "56b1795ab190ddc057a1e6f236138ab8403911f4"
+          gh release upload g2-beta-69 "$apk#APK Android de teste" --repo "$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-69" --jq '.assets[] | select(.name == "SR-Studio-Solicitacoes-1.0-teste.apk") | .digest')" = "sha256:$digest"
+          curl -fsSIL --retry 4 --retry-delay 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/g2-beta-69/SR-Studio-Solicitacoes-1.0-teste.apk" >/dev/null
