@@ -15,7 +15,7 @@ import androidx.core.content.FileProvider;
 import java.io.File;
 
 public final class UpdateActivity extends Activity {
-    private static final int BG=Color.rgb(16,26,45), PANEL=Color.rgb(25,38,59), GOLD=Color.rgb(233,196,106), TEXT=Color.rgb(248,250,252), MUTED=Color.rgb(170,184,204);
+    private static final int BG=PremiumUi.BG, PANEL=PremiumUi.PANEL, GOLD=PremiumUi.GOLD, TEXT=Color.rgb(248,250,252), MUTED=Color.rgb(170,184,204);
     private TextView status, detail;
     private Button action, refresh;
     private Spinner channel;
@@ -34,12 +34,13 @@ public final class UpdateActivity extends Activity {
         });
         LinearLayout page=column();page.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(page);setContentView(scroll);
         Button back=button("Voltar",PANEL,TEXT);back.setOnClickListener(v->finish());page.addView(back);
-        page.addView(label("SR STUDIO  /  MOBILE",13,GOLD,true));
+        TextView brand=label("SR STUDIO  /  MOBILE",13,GOLD,true);PremiumUi.icon(this,brand,"refresh",GOLD,22,false);page.addView(brand);
         page.addView(label("Central de atualizações",27,TEXT,true));
         LinearLayout card=panel(page);
         String installed="Versão instalada";
         try {installed+=" · "+MobileUpdater.installed(this).versionName;}catch(Exception ignored){}
-        card.addView(label(installed,16,MUTED,true));
+        card.addView(label("VERSÃO INSTALADA",12,MUTED,true));
+        card.addView(label(installed.replace("Versão instalada · ",""),26,TEXT,true));
         status=label("Consultando canal…",21,TEXT,true);card.addView(status);
         detail=label("",14,MUTED,false);card.addView(detail);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setVisibility(android.view.View.GONE);card.addView(progress);
@@ -109,7 +110,7 @@ public final class UpdateActivity extends Activity {
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private LinearLayout column(){LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);return p;}
-    private LinearLayout panel(LinearLayout parent){LinearLayout p=column();p.setPadding(dp(16),dp(16),dp(16),dp(16));GradientDrawable d=new GradientDrawable();d.setColor(PANEL);d.setCornerRadius(dp(20));p.setBackground(d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);parent.addView(p,lp);return p;}
+    private LinearLayout panel(LinearLayout parent){LinearLayout p=column();p.setPadding(dp(16),dp(16),dp(16),dp(16));GradientDrawable d=new GradientDrawable();d.setColor(PANEL);d.setCornerRadius(dp(20));p.setBackground(PremiumUi.card(this,PANEL,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);parent.addView(p,lp);return p;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(6),0,dp(6));return t;}
-    private Button button(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(fg);b.setMinHeight(dp(48));GradientDrawable d=new GradientDrawable();d.setColor(bg);d.setCornerRadius(dp(14));b.setBackground(d);return b;}
+    private Button button(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(fg);b.setMinHeight(dp(48));GradientDrawable d=new GradientDrawable();d.setColor(bg);d.setCornerRadius(dp(14));b.setBackground(PremiumUi.touch(this,bg,14));return b;}
 }
