@@ -37,6 +37,16 @@ jobs:
             echo "::error::Chave permanente Android não configurada. Publicação bloqueada para evitar perda de dados."
             exit 1
           fi
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1)"
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Build and validate
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
