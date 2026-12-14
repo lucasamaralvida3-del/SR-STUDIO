@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from srstudio.mobile.catalog import PosterCatalog
 
 MAX_COPIES = 100
+REQUEST_TABLES = ("requests", "catalog_requests")
 
 
 class InvalidRequest(ValueError):
@@ -143,13 +144,15 @@ class RequestStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
         with closing(self._connect()) as db, db:
-            db.execute("""CREATE TABLE IF NOT EXISTS requests (
-                id TEXT PRIMARY KEY,
-                form TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'pending',
-                note TEXT NOT NULL DEFAULT ''
-            )""")
+            # Older desktop builds only understand the single-poster rows.
+            for table in REQUEST_TABLES:
+                db.execute(f"""CREATE TABLE IF NOT EXISTS {table} (
+                    id TEXT PRIMARY KEY,
+                    form TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    note TEXT NOT NULL DEFAULT ''
+                )""")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=3)
@@ -158,17 +161,22 @@ class RequestStore:
 
     def submit(self, request: PosterRequest) -> tuple[str, bool]:
         with closing(self._connect()) as db, db:
-            return self._submit(db, request)
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM catalog_requests WHERE id = ?", (request.id,)).fetchone():
+                raise InvalidRequest("O protocolo já existe com dados diferentes.")
+            return self._submit(db, request, "requests")
 
     def submit_catalog(self, selection: CatalogSelection, catalog: PosterCatalog) -> tuple[str, bool]:
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT status, form FROM requests WHERE id = ?", (selection.id,)).fetchone()
+            row = db.execute("SELECT status, form FROM catalog_requests WHERE id = ?", (selection.id,)).fetchone()
             if row:
                 saved = json.loads(row["form"])
                 if saved.get("selection") != selection.items or saved.get("requester") != selection.requester:
                     raise InvalidRequest("O protocolo já existe com dados diferentes.")
                 return row["status"], False
+            if db.execute("SELECT 1 FROM requests WHERE id = ?", (selection.id,)).fetchone():
+                raise InvalidRequest("O protocolo já existe com dados diferentes.")
             matches = catalog.resolve(tuple(selection.items))
             if not matches:
                 raise InvalidRequest("A lista mudou ou a promoção encerrou. Volte à lista e atualize a seleção.")
@@ -183,17 +191,17 @@ class RequestStore:
                     for match, copies in zip(matches, selection.items.values(), strict=True)
                 ],
             }
-            return self._submit(db, PosterRequest(selection.id, form))
+            return self._submit(db, PosterRequest(selection.id, form), "catalog_requests")
 
     @staticmethod
-    def _submit(db: sqlite3.Connection, request: PosterRequest) -> tuple[str, bool]:
+    def _submit(db: sqlite3.Connection, request: PosterRequest, table: str) -> tuple[str, bool]:
         form = json.dumps(request.form, ensure_ascii=False, sort_keys=True)
         now = datetime.now().astimezone().isoformat(timespec="seconds")
         result = db.execute(
-            "INSERT INTO requests (id, form, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
+            f"INSERT INTO {table} (id, form, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
             (request.id, form, now),
         )
-        row = db.execute("SELECT status, form FROM requests WHERE id = ?", (request.id,)).fetchone()
+        row = db.execute(f"SELECT status, form FROM {table} WHERE id = ?", (request.id,)).fetchone()
         if row["form"] != form:
             raise InvalidRequest("O protocolo já existe com dados diferentes.")
         return row["status"], bool(result.rowcount)
@@ -201,8 +209,11 @@ class RequestStore:
     def list(self, *, limit: int = 250) -> list[sqlite3.Row]:
         with closing(self._connect()) as db:
             return db.execute(
-                """SELECT * FROM requests
-                   ORDER BY (status IN ('sent', 'rejected')), rowid DESC LIMIT ?""",
+                """SELECT id, form, created_at, status, note FROM (
+                       SELECT *, rowid AS receipt FROM requests
+                       UNION ALL
+                       SELECT *, rowid AS receipt FROM catalog_requests
+                   ) ORDER BY (status IN ('sent', 'rejected')), created_at DESC, receipt DESC LIMIT ?""",
                 (limit,),
             ).fetchall()
 
@@ -210,12 +221,7 @@ class RequestStore:
         return self._transition(request_id, "pending", "approved")
 
     def reject(self, request_id: str) -> bool:
-        with closing(self._connect()) as db, db:
-            result = db.execute(
-                "UPDATE requests SET status = 'rejected', note = '' WHERE id = ? AND status IN ('pending', 'approved')",
-                (request_id,),
-            )
-            return bool(result.rowcount)
+        return self._transition_from(request_id, ("pending", "approved"), "rejected")
 
     def reserve_print(self, request_id: str) -> bool:
         return self._transition(request_id, "approved", "printing")
@@ -224,9 +230,16 @@ class RequestStore:
         self._transition(request_id, "printing", "sent" if sent else "approved", note)
 
     def _transition(self, request_id: str, before: str, after: str, note: str = "") -> bool:
+        return self._transition_from(request_id, (before,), after, note)
+
+    def _transition_from(self, request_id: str, before: tuple[str, ...], after: str, note: str = "") -> bool:
+        placeholders = ", ".join("?" for _ in before)
         with closing(self._connect()) as db, db:
-            changed = db.execute(
-                "UPDATE requests SET status = ?, note = ? WHERE id = ? AND status = ?",
-                (after, note, request_id, before),
-            )
-            return bool(changed.rowcount)
+            for table in REQUEST_TABLES:
+                changed = db.execute(
+                    f"UPDATE {table} SET status = ?, note = ? WHERE id = ? AND status IN ({placeholders})",
+                    (after, note, request_id, *before),
+                )
+                if changed.rowcount:
+                    return True
+            return False
