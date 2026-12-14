@@ -1,0 +1,140 @@
+name: G2 Beta66 Atacado Windows release
+on:
+  push:
+    branches: [fix/atacado-agrupar-variantes]
+permissions:
+  contents: read
+concurrency:
+  group: g2-beta66-atacado-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2]"
+      - run: python -m compileall -q src tests
+      - run: python -m ruff check src tests
+      - run: python -m unittest discover -s tools -p test_promote_g2_beta66_launcher.py -v
+      - name: Full regression
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Qt smoke and export
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m srstudio.graphics2.release_smoke --output-dir review/beta66-smoke
+  package:
+    if: contains(github.event.head_commit.message, '[publish-beta66]')
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2-build,background-removal]" pyinstaller
+      - name: Set Beta66 build identity
+        shell: pwsh
+        run: |
+          @'
+          """SR Studio 5.0 Professional core package."""
+          __version__ = "5.0.0-beta7.post66"
+          __channel__ = "beta"
+          __release_label__ = "G2 Beta 66 - Gestão do Atacado"
+          __distribution_version__ = "5.0.0-hybrid.g2beta.66"
+          '@ | Set-Content -LiteralPath src/srstudio/__init__.py -Encoding utf8
+          python -c "import srstudio; assert srstudio.__distribution_version__ == '5.0.0-hybrid.g2beta.66'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package Windows shell and Graphics2 host
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name "SR Studio 5" --paths src --collect-all pypdfium2 --collect-all pypdfium2_raw --icon "src/srstudio/assets/brand/SR_Studio.ico" --add-data "src/srstudio/assets/brand;srstudio/assets/brand" --add-data "src/srstudio/assets/poster_templates;srstudio/assets/poster_templates" src/srstudio/app/turbo_posters.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python build/build_graphics2_host.py --output "dist/graphics2-host"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path "dist/SR Studio 5/Graphics2Host" | Out-Null
+          Copy-Item "dist/graphics2-host/SRGraphicsEngine2Host/*" "dist/SR Studio 5/Graphics2Host" -Recurse -Force
+          if (!(Test-Path "dist/SR Studio 5/SR Studio 5.exe")) { throw "Shell ausente" }
+          if (!(Test-Path "dist/SR Studio 5/_internal/srstudio/assets/poster_templates/legacy/models/ATACADO.pptx")) { throw "Modelo Atacado ausente" }
+          python -c "from pathlib import Path; from srstudio.graphics2.host_runtime import validate_runtime_host; r=validate_runtime_host(Path('dist/SR Studio 5/Graphics2Host').resolve(), full=True); assert r.ok, r"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $file = "release/SR_STUDIO_G2_BETA_66_PROFESSIONAL_WIN64.zip"
+          Compress-Archive -Path "dist/SR Studio 5/*" -DestinationPath $file -Force
+          $digest = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "commit=$env:GITHUB_SHA" | Set-Content "release/beta66-provenance.txt" -Encoding ascii
+          "$digest  SR_STUDIO_G2_BETA_66_PROFESSIONAL_WIN64.zip" | Set-Content "release/SR_STUDIO_G2_BETA_66_SHA256.txt" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SR-Studio-G2-Beta66-Candidate
+          path: |
+            release/SR_STUDIO_G2_BETA_66_PROFESSIONAL_WIN64.zip
+            release/SR_STUDIO_G2_BETA_66_SHA256.txt
+            release/beta66-provenance.txt
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SR-Studio-G2-Beta66-Candidate
+          path: promotion
+      - name: Verify source, build checksum and prepare launcher bundle
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < promotion/beta66-provenance.txt)" = "commit=$GITHUB_SHA"
+          (cd promotion && sha256sum -c SR_STUDIO_G2_BETA_66_SHA256.txt)
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/beta-before-response.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha > promotion/stable-before.txt
+          python -c 'import base64,json;d=json.load(open("promotion/beta-before-response.json"));open("promotion/old.json","wb").write(base64.b64decode(d["content"]))'
+          python tools/promote_g2_beta66_launcher.py --input promotion/SR_STUDIO_G2_BETA_66_PROFESSIONAL_WIN64.zip --bundle-output promotion/SR_STUDIO_G2_BETA_66_LAUNCHER_BUNDLE.zip --existing-manifest promotion/old.json --manifest-output promotion/new.json
+          if gh release view g2-beta-66 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Beta66 already exists; refusing overwrite"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-66" >/dev/null 2>&1; then
+            echo "Beta66 tag already exists; refusing overwrite"; exit 1
+          fi
+      - name: Publish prerelease and verify both assets
+        run: |
+          set -euo pipefail
+          gh release create g2-beta-66 promotion/SR_STUDIO_G2_BETA_66_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_66_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_66_SHA256.txt promotion/beta66-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SR Studio G2 Beta 66 - Gestão do Atacado" --notes "Novo cartaz Atacado, agrupamento de variantes, seleção de impressão, memória, cópias, setores, histórico e controle de retiradas. Canal Stable preservado. Renderização visual final no Office ainda requer validação do operador." --prerelease --latest=false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-66" --jq .object.sha)" = "$GITHUB_SHA"
+          for asset in SR_STUDIO_G2_BETA_66_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_66_LAUNCHER_BUNDLE.zip; do
+            expected="$(stat -c%s "promotion/$asset")"
+            digest="$(sha256sum "promotion/$asset" | cut -d' ' -f1)"
+            remote="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-66" --jq ".assets[] | select(.name == \"$asset\") | .size")"
+            remote_digest="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-66" --jq ".assets[] | select(.name == \"$asset\") | .digest")"
+            test "$expected" = "$remote"
+            test "$remote" -gt 100000000
+            test "$remote_digest" = "sha256:$digest"
+            curl -fsSIL --retry 5 --retry-delay 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/g2-beta-66/$asset" >/dev/null
+          done
+      - name: Activate only Beta after verified publication
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/current.json
+          before="$(python -c 'import json;print(json.load(open("promotion/beta-before-response.json"))["sha"])')"
+          current="$(python -c 'import json;print(json.load(open("promotion/current.json"))["sha"])')"
+          test "$before" = "$current"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" -f message="Publicar G2 Beta66 Gestão do Atacado" -f branch=main -f sha="$current" -f content="$(base64 -w0 promotion/new.json)" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" --jq .content | base64 -d > promotion/activated.json
+          cmp promotion/new.json promotion/activated.json
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
+          echo "BETA66_ACTIVATED_STABLE_UNCHANGED"
