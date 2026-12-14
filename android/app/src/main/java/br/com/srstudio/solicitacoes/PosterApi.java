@@ -46,16 +46,11 @@ final class PosterApi {
     }
 
     Result submit(JSONObject order) throws Exception {
-        URL endpoint = new URL("http://" + address + "/v1/poster-requests");
-        HttpURLConnection connection = (HttpURLConnection) endpoint.openConnection(java.net.Proxy.NO_PROXY);
-        connection.setConnectTimeout(5000);
-        connection.setReadTimeout(7000);
-        connection.setInstanceFollowRedirects(false);
+        HttpURLConnection connection = connect("/v1/poster-requests");
         try {
             byte[] payload = order.toString().getBytes(StandardCharsets.UTF_8);
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            connection.setRequestProperty("Authorization", "Bearer " + code);
             connection.setDoOutput(true);
             connection.setFixedLengthStreamingMode(payload.length);
             try (OutputStream output = connection.getOutputStream()) {
@@ -67,19 +62,54 @@ final class PosterApi {
                 if (input == null) {
                     return new Result(false, false, "O PC devolveu uma resposta inesperada.");
                 }
-                try (Scanner scanner = new Scanner(input, StandardCharsets.UTF_8.name())) {
-                    scanner.useDelimiter("\\A");
-                    JSONObject response = new JSONObject(scanner.hasNext() ? scanner.next() : "{}");
-                    if (success && order.getString("id").equals(response.optString("id"))
-                        && !response.optString("status").isEmpty()) {
-                        return new Result(true, false, response.getString("status"));
-                    }
-                    return new Result(false, http == 400 || http == 409 || http == 413,
-                        response.optString("error", "O PC devolveu uma resposta inesperada."));
+                JSONObject response = read(input);
+                if (success && order.getString("id").equals(response.optString("id"))
+                    && !response.optString("status").isEmpty()) {
+                    return new Result(true, false, response.getString("status"));
                 }
+                return new Result(false, http == 400 || http == 409 || http == 413,
+                    response.optString("error", "O PC devolveu uma resposta inesperada."));
             }
         } finally {
             connection.disconnect();
+        }
+    }
+
+    JSONObject catalog(boolean wholesale) throws Exception {
+        HttpURLConnection connection = connect(wholesale ? "/v1/poster-catalog/wholesale" : "/v1/poster-catalog/promotions");
+        try {
+            int http = connection.getResponseCode();
+            if (http == 404 || http == 501) {
+                throw new IllegalArgumentException("Atualize o SR Studio do PC para usar as listas importadas.");
+            }
+            if (http == 401) {
+                throw new IllegalArgumentException("O código expirou. Copie a conexão atual no SR Studio do PC.");
+            }
+            if (http != 200) {
+                throw new IllegalStateException("Catálogo indisponível.");
+            }
+            try (InputStream input = connection.getInputStream()) {
+                return read(input);
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private HttpURLConnection connect(String path) throws Exception {
+        URL endpoint = new URL("http://" + address + path);
+        HttpURLConnection connection = (HttpURLConnection) endpoint.openConnection(java.net.Proxy.NO_PROXY);
+        connection.setConnectTimeout(5000);
+        connection.setReadTimeout(10000);
+        connection.setInstanceFollowRedirects(false);
+        connection.setRequestProperty("Authorization", "Bearer " + code);
+        return connection;
+    }
+
+    private JSONObject read(InputStream input) throws Exception {
+        try (Scanner scanner = new Scanner(input, StandardCharsets.UTF_8.name())) {
+            scanner.useDelimiter("\\A");
+            return new JSONObject(scanner.hasNext() ? scanner.next() : "{}");
         }
     }
 

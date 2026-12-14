@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -63,6 +64,7 @@ class PromotionWorkbookImporter:
                 promo_col = headers.get("PROMOCAO") or headers.get("PRECO_PROMOCAO")
                 club_col = headers.get("CLUBE") or headers.get("APP") or headers.get("PRECO_CLUBE")
                 entry_col = headers.get("ENTRADA") or headers.get("ENT") or headers.get("UNIDADE")
+                validity_col = headers.get("VALIDADE")
                 limit_col = (
                     headers.get("LIMITE")
                     or headers.get("LIMIT")
@@ -134,6 +136,10 @@ class PromotionWorkbookImporter:
                     else:
                         code = "" if code_raw is None else str(code_raw).strip()
                     retail = worksheet.cell(row, retail_col).value if retail_col else None
+                    row_validity = validity
+                    if not row_validity and validity_col:
+                        value = worksheet.cell(row, validity_col).value
+                        row_validity = value.strftime("%d/%m/%Y") if isinstance(value, date) else self.period_from(value)
                     product = Product(
                         code=code,
                         original_name=name,
@@ -143,13 +149,14 @@ class PromotionWorkbookImporter:
                         unit=unit,
                         cpf_limit=limit_text,
                         campaign="CLUBE EXCLUSIVO" if poster_type == 3 else campaign,
-                        validity=validity,
+                        validity=row_validity,
                         source="promotion_workbook",
                         metadata={
                             "poster_kind": "promotion",
                             "promotion_type": poster_type,
                             "source_file": str(source),
                             "sheet": worksheet.title,
+                            "source_campaign_title": title,
                             "source_row": row,
                             "club_price_original": "" if club is None else str(club),
                             "entry_original": "" if entry is None else str(entry),
@@ -238,6 +245,13 @@ class PromotionWorkbookImporter:
     @staticmethod
     def period_from(text: str) -> str:
         value = str(text or "")
+        full_range = re.search(
+            r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})\s*A\s*(\d{1,2})[/-](\d{1,2})[/-](\d{4})",
+            value, re.I,
+        )
+        if full_range:
+            d1, m1, y1, d2, m2, y2 = map(int, full_range.groups())
+            return f"{d1:02d}/{m1:02d}/{y1} A {d2:02d}/{m2:02d}/{y2}"
         match = re.search(
             r"(\d{1,2})[/-](\d{1,2})\s*A\s*(\d{1,2})[/-](\d{1,2})[/-](\d{4})",
             value,
@@ -259,6 +273,7 @@ class PromotionWorkbookImporter:
     @classmethod
     def extract_date_tokens(cls, text: str) -> list[str]:
         patterns = [
+            r"\d{1,2}[/-]\d{1,2}[/-]\d{4}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}",
             r"\d{1,2}[/-]\d{1,2}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}",
             r"\d{1,2}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}",
             r"\d{1,2}[/-]\d{1,2}[/-]\d{4}",

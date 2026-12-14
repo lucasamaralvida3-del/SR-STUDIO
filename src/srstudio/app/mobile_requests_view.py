@@ -65,11 +65,13 @@ class MobileRequestsWindow(tk.Toplevel):
 
         table = ttk.Frame(self)
         table.pack(fill="both", expand=True, padx=14)
-        columns = ("date", "product", "requester", "state")
+        columns = ("date", "product", "copies", "requester", "state")
         self.tree = ttk.Treeview(table, columns=columns, show="headings", selectmode="browse", height=8)
-        for col, title, width in zip(columns, ("Recebido", "Produto", "Solicitante", "Situação"), (140, 280, 130, 140)):
+        for col, title, width in zip(
+            columns, ("Recebido", "Produto / campanha", "Cartazes", "Solicitante", "Situação"), (135, 265, 62, 120, 135),
+        ):
             self.tree.heading(col, text=title)
-            self.tree.column(col, width=width, minwidth=105)
+            self.tree.column(col, width=width, minwidth=55 if col == "copies" else 105)
         scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scrollbar.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -137,7 +139,8 @@ class MobileRequestsWindow(tk.Toplevel):
             for row in rows:
                 data = json.loads(row["form"])
                 time = row["created_at"][:16].replace("T", " ")
-                self.tree.insert("", "end", iid=row["id"], values=(time, data["name"], data["requester"], STATES[row["status"]]))
+                copies = sum(item["copies"] for item in data.get("items", [])) or 1
+                self.tree.insert("", "end", iid=row["id"], values=(time, data["name"], copies, data["requester"], STATES[row["status"]]))
             if selected in self.rows:
                 self.tree.selection_set(selected)
             self._show_selection()
@@ -175,14 +178,7 @@ class MobileRequestsWindow(tk.Toplevel):
         text = "Selecione uma solicitação para conferir os dados."
         if row:
             data = json.loads(row["form"])
-            kind = data["kind"]
-            lines = [f"{TYPES[kind]}   |   Protocolo {request_id}"]
-            lines.extend(f"{label}: {data[key]}" for key, label in DETAILS.items() if data.get(key))
-            main = {"promotion": "Preço promocional", "club": "Preço Clube", "wholesale": "Preço de varejo"}[kind]
-            second = "Preço de atacado" if kind == "wholesale" else "Preço Clube"
-            lines.append(f"{main}: R$ {data['price'].replace('.', ',')}")
-            if data.get("secondary_price"):
-                lines[-1] += f"   |   {second}: R$ {data['secondary_price'].replace('.', ',')}"
+            lines = self._request_lines(request_id, data)
             if working:
                 lines.append("Preparando o PDF…")
             if row["note"]:
@@ -192,6 +188,33 @@ class MobileRequestsWindow(tk.Toplevel):
         self.detail.delete("1.0", "end")
         self.detail.insert("1.0", text)
         self.detail.configure(state="disabled")
+
+    @staticmethod
+    def _request_lines(request_id: str, data: dict) -> list[str]:
+        kind = data["kind"]
+        lines = [f"{TYPES[kind]}   |   Protocolo {request_id}"]
+        if "items" in data:
+            lines.append(f"{data['name']}   |   Solicitante: {data['requester']}")
+            for item in data["items"]:
+                product = item["product"]
+                name = product.get("display_name") or product["original_name"]
+                main = product["retail_price"] if kind == "wholesale" else product["price"]
+                second = product["wholesale_price"] if kind == "wholesale" else product["app_price"]
+                code = f" [{product['code']}]" if product["code"] else ""
+                price = f"   |   R$ {main.replace('.', ',')}" if main else ""
+                if second:
+                    label = "Atacado" if kind == "wholesale" else "Clube"
+                    price += f"   |   {label} R$ {second.replace('.', ',')}"
+                minimum = f"   |   mínimo {product['quantity']} {product['unit']}" if kind == "wholesale" else ""
+                lines.append(f"{item['copies']}× {name}{code}{price}{minimum}")
+            return lines
+        lines.extend(f"{label}: {data[key]}" for key, label in DETAILS.items() if data.get(key))
+        main = {"promotion": "Preço promocional", "club": "Preço Clube", "wholesale": "Preço de varejo"}[kind]
+        second = "Preço de atacado" if kind == "wholesale" else "Preço Clube"
+        lines.append(f"{main}: R$ {data['price'].replace('.', ',')}")
+        if data.get("secondary_price"):
+            lines[-1] += f"   |   {second}: R$ {data['secondary_price'].replace('.', ',')}"
+        return lines
 
     def _approve(self) -> None:
         self.receiver.store.approve(self._selection())

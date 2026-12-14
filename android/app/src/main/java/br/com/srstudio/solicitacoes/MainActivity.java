@@ -2,6 +2,7 @@ package br.com.srstudio.solicitacoes;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -34,6 +35,7 @@ public final class MainActivity extends Activity {
     private static final int BLUE = Color.rgb(24, 87, 165);
     private static final int YELLOW = Color.rgb(255, 218, 66);
     private static final int BG = Color.rgb(240, 244, 249);
+    private static final int CATALOG_REQUEST = 101;
     private static final String[] KINDS = {"promotion", "club", "wholesale"};
     private static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
     private static final int DECIMAL = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
@@ -46,17 +48,23 @@ public final class MainActivity extends Activity {
     private TextView connectionStatus;
     private TextView feedback;
     private Button connectionButton;
+    private Button promotionButton;
+    private Button wholesaleButton;
+    private Button manualButton;
     private Button submit;
     private Button discard;
     private JSONObject pending;
     private boolean sending;
+    private boolean manual;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         preferences = getSharedPreferences("poster_requests", MODE_PRIVATE);
         pending = readJson(preferences.getString("pending", ""));
+        manual = pending != null ? !pending.has("items") : state != null && state.getBoolean("manual");
         buildView();
-        JSONObject draft = pending != null ? pending : readJson(state == null ? "" : state.getString("draft"));
+        JSONObject draft = pending != null && !pending.has("items")
+            ? pending : readJson(state == null ? "" : state.getString("draft"));
         if (draft != null) {
             restore(draft);
         } else {
@@ -108,6 +116,19 @@ public final class MainActivity extends Activity {
         connectionButton.setOnClickListener(view -> configureConnection());
         add(connection, connectionButton, 5);
 
+        promotionButton = button("Cartaz Promoção", YELLOW, NAVY);
+        promotionButton.setOnClickListener(view -> openCatalog(false));
+        add(page, promotionButton, 12);
+        wholesaleButton = button("Cartaz Atacado", NAVY, Color.WHITE);
+        wholesaleButton.setOnClickListener(view -> openCatalog(true));
+        add(page, wholesaleButton, 6);
+        manualButton = button("Pedido manual", BG, BLUE);
+        manualButton.setOnClickListener(view -> {
+            manual = !manual;
+            updateState();
+        });
+        add(page, manualButton, 8);
+
         form = column();
         form.setPadding(dp(16), dp(14), dp(16), dp(14));
         form.setBackground(surface(Color.WHITE, 14));
@@ -153,6 +174,29 @@ public final class MainActivity extends Activity {
         add(page, feedback, 12);
         page.setFocusableInTouchMode(true);
         page.requestFocus();
+    }
+
+    private void openCatalog(boolean wholesale) {
+        try {
+            new PosterApi(preferences.getString("connection", ""));
+        } catch (IllegalArgumentException error) {
+            configureConnection();
+            return;
+        }
+        Intent intent = new Intent(this, CatalogActivity.class).putExtra("wholesale", wholesale);
+        startActivityForResult(intent, CATALOG_REQUEST);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {
+        super.onActivityResult(requestCode, resultCode, result);
+        if (requestCode == CATALOG_REQUEST && resultCode == RESULT_OK && result != null && pending == null) {
+            pending = readJson(result.getStringExtra("order"));
+            if (pending != null) {
+                manual = false;
+                updateState();
+                submit();
+            }
+        }
     }
 
     private void configureConnection() {
@@ -278,6 +322,12 @@ public final class MainActivity extends Activity {
             connectionButton.setText("Configurar conexão");
         }
         connectionButton.setEnabled(!sending);
+        promotionButton.setEnabled(pending == null);
+        wholesaleButton.setEnabled(pending == null);
+        manualButton.setEnabled(pending == null);
+        manualButton.setText(manual ? "Fechar pedido manual" : "Pedido manual");
+        form.setVisibility(manual ? View.VISIBLE : View.GONE);
+        submit.setVisibility(manual || pending != null ? View.VISIBLE : View.GONE);
         submit.setEnabled(!sending);
         submit.setText(sending ? "Enviando…" : pending == null ? "Enviar solicitação" : "Reenviar solicitação");
         discard.setVisibility(!sending && pending != null ? View.VISIBLE : View.GONE);
@@ -314,17 +364,22 @@ public final class MainActivity extends Activity {
         feedback.setText(message);
         feedback.setTextColor(error ? Color.rgb(145, 34, 34) : BLUE);
         feedback.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!message.isEmpty()) {
+            feedback.post(() -> feedback.requestRectangleOnScreen(new android.graphics.Rect(
+                0, 0, feedback.getWidth(), feedback.getHeight()), false));
+        }
     }
 
     private JSONObject values(boolean includeHidden) {
         JSONObject data = new JSONObject();
         put(data, "kind", KINDS[kind.getSelectedItemPosition()]);
         put(data, "unit", unit.getSelectedItem().toString());
-        fields.forEach((key, field) -> {
+        for (Map.Entry<String, Field> entry : fields.entrySet()) {
+            Field field = entry.getValue();
             if (includeHidden || field.box.getVisibility() == View.VISIBLE) {
-                put(data, key, field.input.getText().toString().trim());
+                put(data, entry.getKey(), field.input.getText().toString().trim());
             }
-        });
+        }
         return data;
     }
 
@@ -335,11 +390,14 @@ public final class MainActivity extends Activity {
             }
         }
         unit.setSelection("KG".equals(draft.optString("unit")) ? 1 : 0);
-        fields.forEach((key, field) -> field.input.setText(draft.optString(key)));
+        for (Map.Entry<String, Field> entry : fields.entrySet()) {
+            entry.getValue().input.setText(draft.optString(entry.getKey()));
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putBoolean("manual", manual);
         state.putString("draft", values(true).toString());
     }
 

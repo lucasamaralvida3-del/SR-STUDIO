@@ -7,10 +7,16 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from srstudio.core.models import Product
 from srstudio.posters import PosterKind
+
+if TYPE_CHECKING:
+    from srstudio.mobile.catalog import PosterCatalog
+
+MAX_COPIES = 100
 
 
 class InvalidRequest(ValueError):
@@ -39,19 +45,48 @@ def _price(data: dict, field: str, label: str, *, required: bool = True) -> str:
     return f"{int(whole)}.{cents.ljust(2, '0')}"
 
 
+def _request_id(data: dict) -> str:
+    try:
+        return str(UUID(_text(data, "id", "identificador", 36, required=True)))
+    except ValueError as exc:
+        raise InvalidRequest("Identificador da solicitação inválido.") from exc
+
+
+@dataclass(frozen=True)
+class CatalogSelection:
+    id: str
+    requester: str
+    items: dict[str, int]
+
+    @classmethod
+    def parse(cls, data: dict) -> CatalogSelection:
+        requested = data.get("items")
+        if not isinstance(requested, list) or not requested:
+            raise InvalidRequest("Selecione pelo menos um produto.")
+        items = {}
+        for item in requested:
+            if not isinstance(item, dict):
+                raise InvalidRequest("Seleção de cartaz inválida.")
+            key = item.get("id")
+            copies = item.get("copies")
+            if not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{24}", key) or key in items:
+                raise InvalidRequest("Seleção de cartaz inválida ou repetida.")
+            if type(copies) is not int or not 1 <= copies <= MAX_COPIES:
+                raise InvalidRequest(f"Informe uma quantidade de 1 a {MAX_COPIES} cartazes por produto.")
+            items[key] = copies
+        return cls(_request_id(data), _text(data, "requester", "solicitante", 60, required=True), items)
+
+
 @dataclass(frozen=True)
 class PosterRequest:
     id: str
-    form: dict[str, str]
+    form: dict[str, Any]
 
     @classmethod
     def parse(cls, data: object) -> PosterRequest:
         if not isinstance(data, dict):
             raise InvalidRequest("Envie uma solicitação de cartaz.")
-        try:
-            request_id = str(UUID(_text(data, "id", "identificador", 36, required=True)))
-        except ValueError as exc:
-            raise InvalidRequest("Identificador da solicitação inválido.") from exc
+        request_id = _request_id(data)
         kind = _text(data, "kind", "tipo de cartaz", 12, required=True)
         if kind not in ("promotion", "club", "wholesale"):
             raise InvalidRequest("Escolha o tipo de cartaz.")
@@ -97,6 +132,11 @@ class PosterRequest:
             metadata={"promotion_type": 3} if form["kind"] == "club" else {},
         )
 
+    def products_with_copies(self) -> list[tuple[Product, int]]:
+        if "items" in self.form:
+            return [(Product.from_dict(item["product"]), item["copies"]) for item in self.form["items"]]
+        return [(self.product(), 1)]
+
 
 class RequestStore:
     def __init__(self, path: Path) -> None:
@@ -117,17 +157,46 @@ class RequestStore:
         return db
 
     def submit(self, request: PosterRequest) -> tuple[str, bool]:
+        with closing(self._connect()) as db, db:
+            return self._submit(db, request)
+
+    def submit_catalog(self, selection: CatalogSelection, catalog: PosterCatalog) -> tuple[str, bool]:
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status, form FROM requests WHERE id = ?", (selection.id,)).fetchone()
+            if row:
+                saved = json.loads(row["form"])
+                if saved.get("selection") != selection.items or saved.get("requester") != selection.requester:
+                    raise InvalidRequest("O protocolo já existe com dados diferentes.")
+                return row["status"], False
+            matches = catalog.resolve(tuple(selection.items))
+            if not matches:
+                raise InvalidRequest("A lista mudou ou a promoção encerrou. Volte à lista e atualize a seleção.")
+            first = matches[0]
+            form = {
+                "kind": first.kind.value,
+                "name": first.title or f"Atacado · {len(matches)} produto(s)",
+                "requester": selection.requester,
+                "selection": selection.items,
+                "items": [
+                    {"copies": copies, "product": match.product.to_dict()}
+                    for match, copies in zip(matches, selection.items.values(), strict=True)
+                ],
+            }
+            return self._submit(db, PosterRequest(selection.id, form))
+
+    @staticmethod
+    def _submit(db: sqlite3.Connection, request: PosterRequest) -> tuple[str, bool]:
         form = json.dumps(request.form, ensure_ascii=False, sort_keys=True)
         now = datetime.now().astimezone().isoformat(timespec="seconds")
-        with closing(self._connect()) as db, db:
-            result = db.execute(
-                "INSERT INTO requests (id, form, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
-                (request.id, form, now),
-            )
-            row = db.execute("SELECT status, form FROM requests WHERE id = ?", (request.id,)).fetchone()
-            if row["form"] != form:
-                raise InvalidRequest("O protocolo já existe com dados diferentes.")
-            return row["status"], bool(result.rowcount)
+        result = db.execute(
+            "INSERT INTO requests (id, form, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
+            (request.id, form, now),
+        )
+        row = db.execute("SELECT status, form FROM requests WHERE id = ?", (request.id,)).fetchone()
+        if row["form"] != form:
+            raise InvalidRequest("O protocolo já existe com dados diferentes.")
+        return row["status"], bool(result.rowcount)
 
     def list(self, *, limit: int = 250) -> list[sqlite3.Row]:
         with closing(self._connect()) as db:

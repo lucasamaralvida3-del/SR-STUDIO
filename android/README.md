@@ -6,8 +6,11 @@ O aplicativo Android envia pedidos de cartaz de promoção, Clube Exclusivo ou a
 
 1. Abra o SR Studio desta branch no PC. Na barra superior, clique em **Solicitações Android**. Selecione o IPv4 da placa de rede da loja e clique em **Ativar recebimento**.
 2. Instale o APK de teste em um aparelho Android 6 ou mais recente. Com o celular na mesma rede, abra **Configurar conexão** e cole a conexão exibida no PC.
-3. Preencha o cartaz e toque em **Enviar solicitação**. O app apresenta um protocolo quando o PC confirma o recebimento. Se a resposta se perder, **Reenviar solicitação** usa o mesmo protocolo.
-4. Na fila do PC, selecione o pedido e confira o produto, os preços e os demais dados. Clique em **Aprovar** ou **Recusar**. Para imprimir um pedido aprovado, clique em **Preparar PDF**, abra o PDF para conferir o cartaz e clique em **Imprimir**. O Windows usa o aplicativo de PDF associado à ação de impressão.
+3. No PC, importe a planilha pelo módulo **Promoções** ou **Atacado**. O catálogo do celular acompanha o projeto aberto no SR Studio.
+4. No Android, abra **Cartaz Promoção** e escolha uma campanha ativa, ou abra **Cartaz Atacado** para ver a lista de cartazes importada. Marque os produtos e informe, ao lado da marcação, quantas cópias de cada cartaz deseja. Toque em **Solicitar cartazes**. Você recebe um protocolo para o lote inteiro. **Reenviar solicitação** usa o mesmo protocolo. A opção **Pedido manual** também está disponível.
+5. Na fila do PC, selecione o pedido e confira os produtos, os preços e as quantidades solicitadas. Clique em **Aprovar** ou **Recusar**. Para imprimir um pedido aprovado, clique em **Preparar PDF**, confira o arquivo e clique em **Imprimir**. O Windows usa o aplicativo de PDF associado à ação de impressão.
+
+As campanhas aparecem do primeiro ao último dia da validade, conforme a data do PC. Por exemplo, **14 a 15/12/2026** inclui os dias 14 e 15. Campanhas sem validade reconhecida ficam fora da lista de promoções ativas. No atacado, a quantidade solicitada se refere às cópias do cartaz. A quantidade mínima da oferta é mantida a partir da planilha.
 
 O recebimento continua enquanto o SR Studio estiver aberto e a opção estiver ativa. Cada ativação gera uma nova conexão. A fila e os PDFs ficam na pasta local de dados do SR Studio, em `android-requests`. Use uma rede privada da loja. A comunicação usa HTTP local sem criptografia na porta TCP 8765. Se o Firewall do Windows solicitar acesso, habilite a rede privada.
 

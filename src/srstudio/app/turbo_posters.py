@@ -18,6 +18,7 @@ from srstudio.graphics2.full_studio_bridge import launch_graphics_source, launch
 from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_saved_session_merge
 from srstudio.graphics2.studio_bridge import sync_saved_session_to_project
 from srstudio.images.cloud_sync import ImageBankCloudSync
+from srstudio.mobile.catalog import retain_other_campaigns
 from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
@@ -29,6 +30,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def __init__(self) -> None:
         self._mobile_receiver = None
         self._mobile_window = None
+        self._mobile_catalog_after = None
         super().__init__()
         self._image_bank_sync_active = False
         self._image_bank_cloud = ImageBankCloudSync(
@@ -49,6 +51,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             if self._mobile_receiver is None:
                 try:
                     self._mobile_receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
+                    self._refresh_mobile_catalog()
                 except (OSError, sqlite3.Error) as exc:
                     messagebox.showerror("Solicitações Android", str(exc), parent=self)
                     return
@@ -56,6 +59,30 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self._mobile_window.protocol("WM_DELETE_WINDOW", self._mobile_window.withdraw)
         self._mobile_window.deiconify()
         self._mobile_window.lift()
+
+    def _attach_project(self, project) -> None:
+        if self._import_active:
+            self._import_generation += 1
+            self._import_active = False
+        super()._attach_project(project)
+        if self._mobile_receiver is not None:
+            self._refresh_mobile_catalog()
+
+    def _apply_import_result(self, kind: PosterKind, source: Path, imported) -> None:
+        if kind == PosterKind.PROMOTION and imported.products and not imported.errors:
+            retain_other_campaigns(self.project, imported.products)
+        super()._apply_import_result(kind, source, imported)
+
+    def _mark_changed(self) -> None:
+        super()._mark_changed()
+        if self._mobile_receiver is not None and self._mobile_catalog_after is None:
+            self._mobile_catalog_after = self.after_idle(self._refresh_mobile_catalog)
+
+    def _refresh_mobile_catalog(self) -> None:
+        if self._mobile_catalog_after is not None:
+            self.after_cancel(self._mobile_catalog_after)
+            self._mobile_catalog_after = None
+        self._mobile_receiver.catalog.refresh(self.project)
 
     def _close(self) -> None:
         if self._mobile_receiver is not None:
@@ -92,6 +119,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             )
 
     def navigate(self, name: str) -> None:
+        if name not in ("Promoções", "Atacado"):
+            self._active_poster_view = None
         # The official product has one Encartes destination. Intercept it before
         # inherited Tk editor factories can instantiate any historical editor.
         if name == "Encartes Studio":

@@ -15,6 +15,7 @@ from srstudio.app.professional import _show_splash
 from srstudio.core.models import Product
 from srstudio.posters import PosterKind
 from srstudio.posters import wholesale_management as wm
+from srstudio.posters.auto_model import PosterAutoModelResolver
 from srstudio.posters.commercial import (
     CommercialStatus,
     PosterCommercialValidator,
@@ -930,7 +931,7 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
         if kind == PosterKind.WHOLESALE:
             message = f"{raw_count} produto(s) importado(s); {len(imported.products)} cartaz(es) na fila."
         if kind == PosterKind.PROMOTION:
-            summary = self._active_poster_view._model_resolver.summarize(imported.products, kind)
+            summary = PosterAutoModelResolver().summarize(imported.products, kind)
             if summary:
                 message += " Modelos: " + ", ".join(f"{count}× {label}" for label, count in summary.items()) + "."
         if history_summary is not None:

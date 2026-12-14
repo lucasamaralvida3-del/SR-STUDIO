@@ -9,11 +9,17 @@ import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from srstudio.mobile.requests import InvalidRequest, PosterRequest, RequestStore
+from srstudio.mobile.catalog import PosterCatalog
+from srstudio.mobile.requests import CatalogSelection, InvalidRequest, PosterRequest, RequestStore
+from srstudio.posters import PosterKind
 
 PORT = 8765
 REQUEST_PATH = "/v1/poster-requests"
-MAX_REQUEST = 8192
+CATALOG_PATHS = {
+    "/v1/poster-catalog/promotions": PosterKind.PROMOTION,
+    "/v1/poster-catalog/wholesale": PosterKind.WHOLESALE,
+}
+MAX_REQUEST = 512 * 1024
 PRIVATE_NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
 
 
@@ -31,9 +37,10 @@ def is_private_address(address: str) -> bool:
 
 
 class RequestServer(HTTPServer):
-    def __init__(self, address: tuple[str, int], store: RequestStore, code: str) -> None:
+    def __init__(self, address: tuple[str, int], store: RequestStore, code: str, catalog: PosterCatalog | None = None) -> None:
         self.store = store
         self.code = code
+        self.catalog = catalog if catalog is not None else PosterCatalog()
         super().__init__(address, RequestHandler)
 
     def get_request(self):
@@ -45,20 +52,32 @@ class RequestServer(HTTPServer):
 class RequestHandler(BaseHTTPRequestHandler):
     server: RequestServer
 
+    def _authorized(self) -> bool:
+        authorization = self.headers.get("Authorization", "").encode("utf-8")
+        if secrets.compare_digest(authorization, f"Bearer {self.server.code}".encode("ascii")):
+            return True
+        self._reply(HTTPStatus.UNAUTHORIZED, error="Código de conexão inválido ou expirado.")
+        return False
+
+    def do_GET(self) -> None:
+        kind = CATALOG_PATHS.get(self.path)
+        if kind is None:
+            self._reply(HTTPStatus.NOT_FOUND, error="Endereço de catálogo inválido.")
+        elif self._authorized():
+            self._reply(HTTPStatus.OK, **self.server.catalog.public(kind))
+
     def do_POST(self) -> None:
         if self.path != REQUEST_PATH:
             self._reply(HTTPStatus.NOT_FOUND, error="Endereço de solicitação inválido.")
             return
-        authorization = self.headers.get("Authorization", "").encode("utf-8")
-        if not secrets.compare_digest(authorization, f"Bearer {self.server.code}".encode("ascii")):
-            self._reply(HTTPStatus.UNAUTHORIZED, error="Código de conexão inválido ou expirado.")
+        if not self._authorized():
             return
         if self.headers.get_content_type() != "application/json":
             self._reply(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, error="Formato da solicitação inválido.")
             return
         lengths = self.headers.get_all("Content-Length", [])
         length = lengths[0] if len(lengths) == 1 else ""
-        if self.headers.get("Transfer-Encoding") or not length.isascii() or not length.isdecimal() or len(length) > 5:
+        if self.headers.get("Transfer-Encoding") or not length.isascii() or not length.isdecimal() or len(length) > 6:
             self._reply(HTTPStatus.BAD_REQUEST, error="Tamanho da solicitação inválido.")
             return
         size = int(length)
@@ -67,13 +86,20 @@ class RequestHandler(BaseHTTPRequestHandler):
             return
         try:
             raw = self.rfile.read(size)
-            request = PosterRequest.parse(json.loads(raw.decode("utf-8")))
+            data = json.loads(raw.decode("utf-8"))
+            if isinstance(data, dict) and "items" in data:
+                request = CatalogSelection.parse(data)
+            else:
+                request = PosterRequest.parse(data)
         except (ValueError, RecursionError, TimeoutError) as exc:
             error = str(exc) if isinstance(exc, InvalidRequest) else "Dados da solicitação inválidos."
             self._reply(HTTPStatus.BAD_REQUEST, error=error)
             return
         try:
-            status, created = self.server.store.submit(request)
+            if isinstance(request, CatalogSelection):
+                status, created = self.server.store.submit_catalog(request, self.server.catalog)
+            else:
+                status, created = self.server.store.submit(request)
         except InvalidRequest as exc:
             self._reply(HTTPStatus.CONFLICT, error=str(exc))
             return
@@ -87,6 +113,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         try:
             self.send_response(http_status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)
@@ -100,6 +127,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 class RequestReceiver:
     def __init__(self, store: RequestStore) -> None:
         self.store = store
+        self.catalog = PosterCatalog()
         self.server: RequestServer | None = None
         self._stopped = threading.Event()
         self._stopped.set()
@@ -111,7 +139,7 @@ class RequestReceiver:
             raise ValueError("O recebimento está encerrando. Aguarde e tente novamente.")
         if not is_private_address(address):
             raise ValueError("Informe um IPv4 privado do PC conectado à rede da loja.")
-        server = RequestServer((address, PORT), self.store, secrets.token_urlsafe(18))
+        server = RequestServer((address, PORT), self.store, secrets.token_urlsafe(18), self.catalog)
         self.server = server
         threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True).start()
         return self.connection

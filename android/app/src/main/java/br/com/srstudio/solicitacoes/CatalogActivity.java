@@ -1,0 +1,577 @@
+package br.com.srstudio.solicitacoes;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+public final class CatalogActivity extends Activity {
+    private static final int NAVY = Color.rgb(16, 42, 77);
+    private static final int MUTED = Color.rgb(64, 86, 112);
+    private static final int BG = Color.rgb(240, 244, 249);
+    private static final int YELLOW = Color.rgb(255, 218, 66);
+    private static final int MAX_COPIES = 100;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshActive = () -> load(false);
+    private final Map<String, Choice> selections = new HashMap<>();
+    private final ProductAdapter products = new ProductAdapter();
+    private JSONObject catalog;
+    private String campaignId = "";
+    private boolean wholesale;
+    private boolean active;
+    private boolean loading;
+    private boolean available;
+    private TextView title;
+    private TextView status;
+    private TextView total;
+    private EditText search;
+    private EditText requester;
+    private LinearLayout columns;
+    private LinearLayout footer;
+    private ListView list;
+    private Button request;
+    private Button refresh;
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        wholesale = getIntent().getBooleanExtra("wholesale", false);
+        if (saved != null) {
+            campaignId = saved.getString("campaign", "");
+            Bundle draft = saved.getBundle("selections");
+            if (draft != null) {
+                for (String id : draft.keySet()) {
+                    if (!id.endsWith("-checked")) {
+                        Choice choice = new Choice();
+                        choice.selected = draft.getBoolean(id + "-checked");
+                        choice.copies = draft.getString(id, "1");
+                        selections.put(id, choice);
+                    }
+                }
+            }
+        }
+        buildView();
+        requester.setText(saved == null ? getSharedPreferences("poster_requests", MODE_PRIVATE).getString("requester", "")
+            : saved.getString("requester", ""));
+        if (saved != null) {
+            search.setText(saved.getString("search", ""));
+        }
+        showCatalog();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        active = true;
+        load(catalog == null);
+    }
+
+    @Override protected void onStop() {
+        active = false;
+        handler.removeCallbacks(refreshActive);
+        super.onStop();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("campaign", campaignId);
+        out.putString("search", search.getText().toString());
+        out.putString("requester", requester.getText().toString());
+        Bundle draft = new Bundle();
+        for (Map.Entry<String, Choice> entry : selections.entrySet()) {
+            draft.putString(entry.getKey(), entry.getValue().copies);
+            draft.putBoolean(entry.getKey() + "-checked", entry.getValue().selected);
+        }
+        out.putBundle("selections", draft);
+    }
+
+    private void buildView() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(BG);
+        page.setPadding(dp(16), dp(8), dp(16), dp(12));
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            page.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets edges = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+                view.setPadding(edges.left + dp(16), edges.top + dp(8), edges.right + dp(16), edges.bottom + dp(12));
+                return insets;
+            });
+        }
+        setContentView(page);
+
+        LinearLayout navigation = new LinearLayout(this);
+        Button back = button("Voltar", BG, NAVY);
+        back.setOnClickListener(view -> onBackPressed());
+        navigation.addView(back);
+        navigation.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        refresh = button("Atualizar", BG, NAVY);
+        refresh.setOnClickListener(view -> load(true));
+        navigation.addView(refresh);
+        page.addView(navigation);
+
+        title = label(25, NAVY, true);
+        page.addView(title);
+        status = label(14, MUTED, false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        page.addView(status);
+
+        search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("Buscar produto ou código");
+        search.setTextSize(16);
+        search.setInputType(InputType.TYPE_CLASS_TEXT);
+        search.addTextChangedListener(watch(text -> filter()));
+        page.addView(search);
+
+        columns = new LinearLayout(this);
+        columns.setPadding(dp(10), dp(5), dp(4), dp(4));
+        TextView productHeading = label(13, MUTED, true);
+        productHeading.setText("Produto");
+        columns.addView(productHeading, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView copyHeading = label(13, MUTED, true);
+        copyHeading.setText("Qtd.");
+        copyHeading.setGravity(android.view.Gravity.CENTER);
+        columns.addView(copyHeading, new LinearLayout.LayoutParams(dp(56), -2));
+        TextView selectHeading = label(12, MUTED, true);
+        selectHeading.setGravity(android.view.Gravity.CENTER);
+        selectHeading.setText("Marcar");
+        columns.addView(selectHeading, new LinearLayout.LayoutParams(dp(48), -2));
+        page.addView(columns);
+
+        list = new ListView(this);
+        list.setDividerHeight(dp(5));
+        list.setItemsCanFocus(true);
+        page.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        requester = new EditText(this);
+        requester.setSingleLine(true);
+        requester.setHint("Seu nome");
+        requester.setTextSize(16);
+        requester.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        requester.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});
+        footer.addView(requester);
+        total = label(14, MUTED, true);
+        footer.addView(total);
+        request = button("Solicitar cartazes", YELLOW, NAVY);
+        request.setOnClickListener(view -> sendSelection());
+        footer.addView(request, new LinearLayout.LayoutParams(-1, -2));
+        page.addView(footer);
+        page.setFocusableInTouchMode(true);
+        page.requestFocus();
+    }
+
+    private void load(boolean interactive) {
+        if (loading || !active) {
+            return;
+        }
+        handler.removeCallbacks(refreshActive);
+        loading = true;
+        refresh.setEnabled(false);
+        if (interactive) {
+            request.setEnabled(false);
+            status.setText("Consultando as listas no PC…");
+        }
+        String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
+        new Thread(() -> {
+            JSONObject result = null;
+            String error = null;
+            try {
+                result = new PosterApi(connection).catalog(wholesale);
+            } catch (IllegalArgumentException exc) {
+                error = exc.getMessage();
+            } catch (Exception exc) {
+                error = "Não foi possível consultar o PC. Confira a rede e toque em Atualizar.";
+            }
+            JSONObject response = result;
+            String problem = error;
+            runOnUiThread(() -> finishLoad(response, problem));
+        }, "sr-poster-catalog").start();
+    }
+
+    private void finishLoad(JSONObject response, String error) {
+        if (isDestroyed() || isFinishing()) {
+            return;
+        }
+        loading = false;
+        refresh.setEnabled(true);
+        available = response != null;
+        if (response == null) {
+            status.setText(error);
+            request.setEnabled(false);
+        } else {
+            boolean changed = catalog == null || !catalog.toString().equals(response.toString());
+            catalog = response;
+            if (changed) {
+                boolean expired = !campaignId.isEmpty() && campaign() == null;
+                if (expired) {
+                    campaignId = "";
+                    selections.clear();
+                }
+                showCatalog();
+                if (expired) {
+                    status.setText("A campanha selecionada saiu da lista de promoções ativas.");
+                }
+            } else {
+                setListStatus();
+                updateTotal();
+            }
+        }
+        if (active && !wholesale) {
+            handler.postDelayed(refreshActive, 60_000);
+        }
+    }
+
+    private JSONObject campaign() {
+        if (catalog != null && !campaignId.isEmpty()) {
+            for (JSONObject row : records(catalog.optJSONArray("campaigns"))) {
+                if (row.optString("id").equals(campaignId)) {
+                    return row;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean showingProducts() {
+        return wholesale || !campaignId.isEmpty();
+    }
+
+    private List<JSONObject> currentItems() {
+        JSONObject source = wholesale ? catalog : campaign();
+        return records(source == null ? null : source.optJSONArray("items"));
+    }
+
+    private void showCatalog() {
+        JSONObject campaign = campaign();
+        title.setText(wholesale ? "Cartaz Atacado" : campaign != null ? campaign.optString("name") : "Promoções ativas");
+        boolean hasProducts = showingProducts();
+        search.setVisibility(hasProducts ? View.VISIBLE : View.GONE);
+        columns.setVisibility(hasProducts ? View.VISIBLE : View.GONE);
+        footer.setVisibility(hasProducts ? View.VISIBLE : View.GONE);
+        if (hasProducts) {
+            if (list.getAdapter() != products) {
+                list.setAdapter(products);
+            }
+            filter();
+            updateTotal();
+        } else {
+            List<JSONObject> campaigns = records(catalog == null ? null : catalog.optJSONArray("campaigns"));
+            list.setAdapter(new CampaignAdapter(campaigns));
+        }
+        setListStatus();
+    }
+
+    private void setListStatus() {
+        JSONObject campaign = campaign();
+        if (catalog == null) {
+            status.setText("Aguardando a lista do SR Studio.");
+        } else if (campaign != null) {
+            status.setText(campaign.optString("validity") + "  ·  " + currentItems().size() + " produto(s)");
+        } else if (wholesale) {
+            int count = currentItems().size();
+            status.setText(count == 0 ? "Nenhum produto de atacado importado no PC." : count + " produto(s) disponíveis");
+        } else {
+            int count = records(catalog.optJSONArray("campaigns")).size();
+            status.setText(count == 0 ? "Nenhuma promoção ativa nas listas importadas." : "Escolha uma campanha.");
+        }
+    }
+
+    private void filter() {
+        if (search == null || !showingProducts()) {
+            return;
+        }
+        String query = normalized(search.getText().toString().trim());
+        products.rows = new ArrayList<>();
+        for (JSONObject item : currentItems()) {
+            String name = normalized(item.optString("name") + " " + item.optString("code"));
+            if (name.contains(query)) {
+                products.rows.add(item);
+            }
+        }
+        products.notifyDataSetChanged();
+    }
+
+    private void updateTotal() {
+        int lines = 0;
+        int copies = 0;
+        boolean valid = true;
+        for (JSONObject item : currentItems()) {
+            Choice choice = selections.get(item.optString("id"));
+            if (choice != null && choice.selected) {
+                int count = choice.count();
+                valid &= count >= 1 && count <= MAX_COPIES;
+                lines++;
+                copies += count;
+            }
+        }
+        if (!valid) {
+            total.setText("Informe de 1 a 100 cartazes por produto selecionado.");
+        } else {
+            total.setText(lines + " produto(s) selecionado(s)  ·  " + copies + " cartaz(es)");
+        }
+        request.setEnabled(available && valid && lines > 0);
+    }
+
+    private void sendSelection() {
+        String name = requester.getText().toString().trim();
+        if (name.isEmpty()) {
+            requester.setError("Informe seu nome.");
+            requester.requestFocus();
+            return;
+        }
+        try {
+            JSONArray items = new JSONArray();
+            for (JSONObject item : currentItems()) {
+                String id = item.getString("id");
+                Choice choice = selections.get(id);
+                if (choice != null && choice.selected) {
+                    items.put(new JSONObject().put("id", id).put("copies", choice.count()));
+                }
+            }
+            JSONObject order = new JSONObject().put("id", UUID.randomUUID().toString())
+                .put("requester", name).put("items", items);
+            setResult(RESULT_OK, new Intent().putExtra("order", order.toString()));
+            finish();
+        } catch (JSONException error) {
+            status.setText("Atualize a lista e confira a seleção.");
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (!campaignId.isEmpty()) {
+            boolean hasSelection = false;
+            for (Choice choice : selections.values()) {
+                if (choice.selected) {
+                    hasSelection = true;
+                    break;
+                }
+            }
+            if (hasSelection) {
+                new android.app.AlertDialog.Builder(this).setMessage("Voltar e descartar a seleção desta campanha?")
+                    .setPositiveButton("Voltar", (dialog, which) -> showCampaigns())
+                    .setNegativeButton("Continuar", null).show();
+            } else {
+                showCampaigns();
+            }
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    private void showCampaigns() {
+        campaignId = "";
+        selections.clear();
+        search.setText("");
+        showCatalog();
+    }
+
+    private static List<JSONObject> records(JSONArray array) {
+        List<JSONObject> rows = new ArrayList<>();
+        if (array != null) {
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject row = array.optJSONObject(i);
+                if (row != null) {
+                    rows.add(row);
+                }
+            }
+        }
+        return rows;
+    }
+
+    private static String normalized(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
+    private TextView label(int size, int color, boolean bold) {
+        TextView text = new TextView(this);
+        text.setTextSize(size);
+        text.setTextColor(color);
+        if (bold) {
+            text.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        }
+        return text;
+    }
+
+    private Button button(String title, int background, int foreground) {
+        Button button = new Button(this);
+        button.setText(title);
+        button.setAllCaps(false);
+        button.setMinHeight(dp(48));
+        button.setTextColor(foreground);
+        button.setBackgroundTintList(ColorStateList.valueOf(background));
+        return button;
+    }
+
+    private int dp(int value) {
+        return Math.round(getResources().getDisplayMetrics().density * value);
+    }
+
+    private interface TextUpdate {
+        void accept(String value);
+    }
+
+    private static TextWatcher watch(TextUpdate update) {
+        return new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                update.accept(value.toString());
+            }
+        };
+    }
+
+    private static final class Choice {
+        boolean selected;
+        String copies = "1";
+
+        int count() {
+            return copies.isEmpty() ? 0 : Integer.parseInt(copies);
+        }
+    }
+
+    private final class CampaignAdapter extends BaseAdapter {
+        private final List<JSONObject> rows;
+
+        CampaignAdapter(List<JSONObject> rows) {
+            this.rows = rows;
+        }
+
+        @Override public int getCount() { return rows.size(); }
+        @Override public Object getItem(int position) { return rows.get(position); }
+        @Override public long getItemId(int position) { return position; }
+
+        @Override public View getView(int position, View previous, ViewGroup parent) {
+            JSONObject campaign = rows.get(position);
+            Button row = previous instanceof Button ? (Button) previous : button("", Color.WHITE, NAVY);
+            row.setText(campaign.optString("name") + "\n" + campaign.optString("validity"));
+            row.setMinHeight(dp(68));
+            row.setOnClickListener(view -> {
+                campaignId = campaign.optString("id");
+                showCatalog();
+            });
+            return row;
+        }
+    }
+
+    private final class ProductAdapter extends BaseAdapter {
+        private List<JSONObject> rows = new ArrayList<>();
+
+        @Override public int getCount() { return rows.size(); }
+        @Override public Object getItem(int position) { return rows.get(position); }
+        @Override public long getItemId(int position) { return position; }
+
+        @Override public View getView(int position, View previous, ViewGroup parent) {
+            ProductRow row = previous instanceof ProductRow ? (ProductRow) previous : new ProductRow();
+            row.bind(rows.get(position));
+            return row;
+        }
+    }
+
+    private final class ProductRow extends LinearLayout {
+        private final TextView name;
+        private final TextView detail;
+        private final EditText copies;
+        private final CheckBox mark;
+        private TextWatcher watcher;
+
+        ProductRow() {
+            super(CatalogActivity.this);
+            setGravity(android.view.Gravity.CENTER_VERTICAL);
+            setBackgroundColor(Color.WHITE);
+            setPadding(dp(10), dp(6), dp(4), dp(6));
+            LinearLayout text = new LinearLayout(CatalogActivity.this);
+            text.setOrientation(LinearLayout.VERTICAL);
+            name = label(15, NAVY, true);
+            detail = label(12, MUTED, false);
+            text.addView(name);
+            text.addView(detail);
+            addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+            copies = new EditText(CatalogActivity.this);
+            copies.setInputType(InputType.TYPE_CLASS_NUMBER);
+            copies.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
+            copies.setTextSize(15);
+            copies.setSingleLine(true);
+            copies.setSelectAllOnFocus(true);
+            copies.setGravity(android.view.Gravity.CENTER);
+            addView(copies, new LinearLayout.LayoutParams(dp(56), dp(48)));
+            mark = new CheckBox(CatalogActivity.this);
+            addView(mark, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
+
+        void bind(JSONObject item) {
+            String id = item.optString("id");
+            String productName = item.optString("name");
+            name.setText(productName);
+            String price = item.optString("price").replace('.', ',');
+            String second = item.optString("secondary_price").replace('.', ',');
+            String code = item.optString("code");
+            String unit = item.optString("unit");
+            String information = (code.isEmpty() ? "" : code + " · ") + unit;
+            if (!price.isEmpty()) {
+                String label = wholesale ? "Varejo R$ " : item.optBoolean("club") ? "Clube R$ " : "R$ ";
+                information += " · " + label + price;
+            }
+            if (!second.isEmpty()) {
+                information += "\n" + (wholesale ? "Atacado R$ " : "Clube R$ ") + second;
+            }
+            if (wholesale && !item.optString("minimum").isEmpty()) {
+                information += " · mínimo " + item.optString("minimum");
+            }
+            detail.setText(information);
+            Choice existing = selections.get(id);
+            Choice choice = existing == null ? new Choice() : existing;
+            if (watcher != null) {
+                copies.removeTextChangedListener(watcher);
+            }
+            copies.setText(choice.copies);
+            copies.setEnabled(choice.selected);
+            copies.setContentDescription("Quantidade de cartazes de " + productName);
+            watcher = watch(text -> {
+                choice.copies = text;
+                selections.put(id, choice);
+                updateTotal();
+            });
+            copies.addTextChangedListener(watcher);
+            mark.setOnCheckedChangeListener(null);
+            mark.setChecked(choice.selected);
+            mark.setContentDescription("Selecionar " + productName);
+            mark.setOnCheckedChangeListener((button, checked) -> {
+                choice.selected = checked;
+                selections.put(id, choice);
+                copies.setEnabled(checked);
+                updateTotal();
+            });
+        }
+    }
+}
