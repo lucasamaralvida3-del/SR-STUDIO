@@ -24,6 +24,11 @@ def legacy_models_root() -> Path:
     return legacy_assets_root() / "models"
 
 
+def wholesale_model_path() -> Path:
+    from srstudio.posters.wholesale_layout import approved_wholesale_model
+    return approved_wholesale_model(legacy_models_root() / "ATACADO.pptx")
+
+
 def legacy_engines_root() -> Path:
     return legacy_assets_root() / "engines"
 
@@ -236,7 +241,7 @@ class LegacyPosterBridge:
 
     def _run_wholesale(self, jobs: Path, output: Path) -> None:
         script = legacy_engines_root() / "AtacadoEngine.ps1"
-        model = legacy_models_root() / "ATACADO.pptx"
+        model = wholesale_model_path()
         self._run_script(
             script,
             ["-JobsJson", str(jobs), "-OutputDir", str(output), "-Model", str(model)],
@@ -347,7 +352,7 @@ def legacy_template(kind: PosterKind) -> PosterTemplate | None:
             id="sr-legacy-atacado",
             name="SR Oficial · Atacado",
             kind=kind,
-            source_pptx=str(legacy_models_root() / "ATACADO.pptx"),
+            source_pptx=str(wholesale_model_path()),
             metadata={
                 "legacy_engine": "wholesale",
                 "recommended": True,
