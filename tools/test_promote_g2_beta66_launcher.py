@@ -42,7 +42,7 @@ class LauncherPromotionTests(unittest.TestCase):
             data = prepare(source, target, old, manifest_file)
             self.assertEqual(data["version"], "5.0.0-hybrid.g2beta.66")
             self.assertEqual(data["bundle"]["member_prefix"], "files/")
-            self.assertIn("Beta 65", data["release_label"])
+            self.assertIn("Beta 66", data["release_label"])
             self.assertEqual(data["bundle"]["size"], target.stat().st_size)
             self.assertEqual(data["entrypoint"], "SRStudio5/SR Studio 5.exe")
             with ZipFile(target) as z:
