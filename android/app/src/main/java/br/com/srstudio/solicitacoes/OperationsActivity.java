@@ -26,7 +26,7 @@ public final class OperationsActivity extends Activity {
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(PremiumUi.BG);
         if(android.os.Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets e=i.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(e.left,e.top,e.right,e.bottom);return i;});
-        page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(18),dp(16),dp(18),dp(24));scroll.addView(page);setContentView(scroll);
+        page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(18),dp(16),dp(18),dp(24));scroll.addView(page);setContentView(scroll);
         action("Voltar",false,()->finish());
         switch(mode){case "products": products();break;case "scans": scans();break;case "backup": backup();break;default: tasks();}
     }
@@ -72,7 +72,7 @@ public final class OperationsActivity extends Activity {
         text("Formato UTF-8: codigo;descricao;preco (ou CSV com vírgulas e preço decimal com ponto). Cabeçalho obrigatório.",13,PremiumUi.MUTED);
         JSONArray rows=read("products");text(rows.length()+" produtos · "+prefs.getString("imported","nenhuma importação"),13,PremiumUi.GOLD);
         EditText search=new EditText(this);search.setSingleLine();search.setHint("Nome ou código de barras");search.setTextColor(PremiumUi.TEXT);add(search);
-        LinearLayout results=new LinearLayout(this);results.setOrientation(1);add(results);
+        LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);add(results);
         Runnable refresh=()->{results.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT).trim();int n=0;
             for(int i=0;i<rows.length()&&n<100;i++){JSONObject r=rows.optJSONObject(i);if(r==null)continue;String code=r.optString("code"),name=r.optString("name");
                 if(!(code+" "+name).toLowerCase(Locale.ROOT).contains(q))continue;
