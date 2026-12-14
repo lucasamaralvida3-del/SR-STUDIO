@@ -104,6 +104,10 @@ def _energy_signature(tokens):
 
 def _signature(name: str):
     tokens = _tokens(name)
+    from srstudio.posters.wholesale_ciss_variants import signature as ciss_signature
+    handled, known_signature = ciss_signature(tokens)
+    if handled:
+        return known_signature
     energy = _energy_signature(tokens)
     if energy is not None:
         return energy
