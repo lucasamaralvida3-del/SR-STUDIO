@@ -86,3 +86,56 @@ def test_flavor_label_after_measure_and_preserves_decimal_comma():
     a = product("1", "REFRIGERANTE FANTA UVA 1,5L")
     b = product("2", "REFRIGERANTE FANTA 1,5 L LARANJA")
     assert group_wholesale_variants([a, b])[0].name == "REFRIGERANTE FANTA 1,5L SABORES"
+
+
+def test_red_bull_variants_from_operator_report():
+    descriptions = [
+        ("76030", "ENERGÉTICO RED BULL 250ML AMORA"),
+        ("64442", "ENERGÉTICO RED BULL 250ML CERVEJA E FRUTA VERMELHAS"),
+        ("68738", "ENERGÉTICO RED BULL 250ML MELÃO MARACUJÁ"),
+        ("35284", "ENERGÉTICO RED BULL 250ML MORANGO E PÊSSEGO"),
+        ("308724", "ENERGÉTICO RED BULL 250ML ORIGINAL"),
+        ("76026", "ENERGÉTICO RED BULL 250ML POMELO"),
+        ("a", "ENERGÉTICO RED BULL 250ML UVA"),
+        ("b", "ENERGÉTICO RED BULL 250ML LARANJA"),
+        ("422291", "ENERGÉTICO RED BULL 250ML SUGAR FREE"),
+        ("83343", "ENERGÉTICO RED BULL 250ML ZERO"),
+    ]
+    products = [product(c, n, retail_price="11,64", wholesale_price="10,71", quantity="8")
+                for c, n in descriptions]
+    result = group_wholesale_variants(products)
+    assert len(result) == 3
+    assert result[0].name == "ENERGÉTICO RED BULL 250ML SABORES"
+    assert result[0].metadata["atacado_group_codes"] == [c for c, _ in descriptions[:8]]
+    assert [p.code for p in result[1:]] == ["422291", "83343"]
+
+
+def test_monster_english_variants_with_package_abbreviation():
+    a = product("38857", "ENERGÉTICO MONSTER 473ML ULTRA WATERMELON")
+    b = product("80775", "ENERGÉTICO MONSTER ULTRA STRAWBERRY LT 473ML")
+    zero = product("189286", "ENERGÉTICO MONSTER 473ML ZERO AÇÚCAR")
+    other_brand = product("4", "ENERGÉTICO RED BULL 473ML WATERMELON")
+    result = group_wholesale_variants([a, b, zero, other_brand])
+    assert len(result) == 3
+    assert result[0].name == "ENERGÉTICO MONSTER ULTRA 473ML SABORES"
+    assert result[0].metadata["atacado_group_codes"] == ["38857", "80775"]
+    assert result[1:] == [zero, other_brand]
+
+
+def test_red_bull_different_price_and_unrecognized_line_stay_separate():
+    a = product("1", "ENERGÉTICO RED BULL 250ML AMORA")
+    b = product("2", "ENERGÉTICO RED BULL 250ML POMELO")
+    c = product("3", "ENERGÉTICO RED BULL 250ML ORIGINAL", wholesale_price="4,00")
+    d = product("4", "ENERGÉTICO RED BULL 250ML EDICAO ESPECIAL UVA")
+    result = group_wholesale_variants([a, b, c, d])
+    assert len(result) == 3
+    assert result[0].metadata["atacado_group_codes"] == ["1", "2"]
+    assert result[1:] == [c, d]
+
+
+def test_compound_flavors_in_other_families():
+    a = product("1", "SUCO DEL VALLE MORANGO E PESSEGO 1L")
+    b = product("2", "SUCO DEL VALLE MANGA 1L")
+    result = group_wholesale_variants([a, b])
+    assert len(result) == 1
+    assert result[0].metadata["atacado_group_codes"] == ["1", "2"]
