@@ -93,6 +93,9 @@ def restore(project, product):
     row = data["posters"].get(key, {})
     product.metadata["atacado_sector"] = row.get("sector") or sector(product)
     product.metadata["atacado_copies"] = row.get("copies", 1)
+    from srstudio.posters.commercial import ensure_imported_snapshot
+    product.metadata.pop("imported_snapshot", None)
+    ensure_imported_snapshot(product)
     if row.get("fingerprint") == fingerprint(product):
         product.metadata["atacado_print_selected"] = bool(row.get("checked"))
         product.metadata["atacado_printed_fingerprint"] = row.get("printed_fingerprint")
@@ -176,7 +179,6 @@ def record_print(project, products, pdf):
         p.metadata["atacado_print_selected"] = False
         data["prints"].append({"date": now, "name": p.name, "codes": list(codes(p)),
                                "copies": copies(p), "pdf": str(pdf), "fingerprint": fingerprint(p)})
-        remember(project, p)
 
 
 def backup_history(path):
