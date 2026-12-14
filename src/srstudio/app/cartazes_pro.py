@@ -5,7 +5,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, ttk, font as tkfont
 
 from srstudio import __distribution_version__, __release_label__
 from srstudio.app.design import COLORS, FONT
@@ -48,6 +48,11 @@ def cartazes_table_headers(is_wholesale: bool = False) -> dict[str, str]:
             "quantity": "Quantidade",
             "unit": "Entrada",
             "limit": "Limite",
+            "status": "Histórico",
+            "print": "Imprimir",
+            "print_state": "Impressão",
+            "copies": "Cópias",
+            "sector": "Setor",
             "check": "Status",
         }
     return {
@@ -134,13 +139,18 @@ class _CartazesProViewMixin:
         super()._ensure_extra_columns()
         headers = cartazes_table_headers(bool(self.is_wholesale))
         self.tree.configure(show="headings")
-        for column in TABLE_COLUMNS:
-            if column in self.tree["columns"]:
+        for column in self.tree["columns"]:
+            if column in headers:
                 self.tree.heading(column, text=headers[column], anchor="center")
+        if self.is_wholesale:
+            self.tree.heading("print", command=self._toggle_visible_print_selection)
 
     def _fit_table_columns(self) -> None:
         left = getattr(self, "_responsive_left", None)
         if left is None or not self.tree.winfo_exists():
+            return
+        if self.is_wholesale:
+            self._fit_wholesale_columns()
             return
         available = max(sum(TABLE_MIN_WIDTHS.values()), left.winfo_width() - 30)
         widths = cartazes_table_widths(available)
@@ -156,9 +166,44 @@ class _CartazesProViewMixin:
                 stretch=False,
             )
 
+    def _fit_wholesale_columns(self):
+        # Tk resets headings/widths when a later mixin changes the column list.
+        # Measure the final columns in the actual active Treeview font.
+        headers = cartazes_table_headers(True)
+        style = ttk.Style(self.tree)
+        name = self.tree.cget("style") or "Treeview"
+        def resolve_font(style_name, fallback):
+            spec = style.lookup(style_name, "font") or fallback
+            try:
+                return tkfont.nametofont(spec, root=self.tree)
+            except (tk.TclError, TypeError):
+                return tkfont.Font(root=self.tree, font=spec)
+        body_font = resolve_font(name, "TkDefaultFont")
+        header_font = resolve_font(name + ".Heading", "TkHeadingFont")
+        columns = tuple(self.tree["columns"])
+        rows = self.tree.get_children("")
+        minimums = {"code": 76, "name": 240, "price1": 85, "price2": 85,
+                    "quantity": 88, "unit": 65, "limit": 60, "status": 90,
+                    "print": 76, "print_state": 90, "copies": 65, "sector": 100, "check": 80}
+        widths = {}
+        for column in columns:
+            heading = self.tree.heading(column, "text") or headers.get(column, column)
+            if not self.tree.heading(column, "text"):
+                self.tree.heading(column, text=heading)
+            widest = max((body_font.measure(str(self.tree.set(row, column))) for row in rows), default=0)
+            widths[column] = max(minimums.get(column, 70), header_font.measure(heading + " ▲") + 18, widest + 22)
+        available = max(0, self.tree.winfo_width() - 4)
+        widths["name"] += max(0, available - sum(widths.values()))
+        for column, width in widths.items():
+            # No compression below the measured text. Horizontal scrolling remains
+            # available when a screen physically cannot fit the full table.
+            self.tree.column(column, width=width, minwidth=width, stretch=False,
+                             anchor="w" if column == "name" else "center")
+        self.tree.heading("print", command=self._toggle_visible_print_selection)
+
     def _batch_products_for_preflight(self):
         products = list(self._selected_products())
-        if products:
+        if products or self.is_wholesale:
             return products
         queue_products = getattr(self, "_queue_products", None)
         return list(queue_products()) if callable(queue_products) else []
