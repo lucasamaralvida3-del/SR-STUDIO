@@ -143,6 +143,9 @@ class _ResponsivePosterViewMixin:
             "check": 92,
             "status": 105,
             "print": 76,
+            "print_state": 95,
+            "copies": 65,
+            "sector": 125,
         }
         fixed = sum(value for column, value in widths.items() if column in self.tree["columns"]) + 18
         name_width = max(245, min(430, available - fixed))
