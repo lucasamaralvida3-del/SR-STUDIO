@@ -161,6 +161,8 @@ class SRStudioWorkspace(tk.Tk):
                 chosen = widget.cget("style")
                 if chosen:
                     names.add(chosen)
+                    if isinstance(widget, ttk.Treeview):
+                        names.add(f"{chosen}.Heading")
             for child in widget.winfo_children():
                 collect(child)
 

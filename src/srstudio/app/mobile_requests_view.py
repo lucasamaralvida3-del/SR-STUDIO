@@ -9,7 +9,7 @@ import tkinter as tk
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import font, messagebox, simpledialog, ttk
 
 from srstudio.app.design import COLORS, FONT
 from srstudio.mobile.cloud import CloudSync
@@ -44,6 +44,10 @@ class MobileRequestsWindow(tk.Toplevel):
         self.geometry("1170x700")
         self.minsize(880, 560)
         self.configure(background=COLORS.bg)
+        self.font_family = next(
+            (family for family in (FONT["family"], "DejaVu Sans") if family in font.families(self)),
+            font.nametofont("TkDefaultFont", self).actual("family"),
+        )
         self.receiver = receiver
         self.pdf_dir = pdf_dir
         self.rows: dict[str, sqlite3.Row] = {}
@@ -60,7 +64,9 @@ class MobileRequestsWindow(tk.Toplevel):
         self.connection_status = tk.StringVar()
         self._label(header, "", FONT["body"], background=COLORS.sidebar, foreground=COLORS.sidebar_muted,
                     textvariable=self.connection_status, wraplength=680, justify="left").grid(row=1, column=0, sticky="w", pady=(5, 0))
-        self.connections_button = ttk.Button(header, text="Conexões", command=self._toggle_connections)
+        self.connections_button = ttk.Button(
+            header, text="Conexões", command=self._toggle_connections, style="Secondary.TButton",
+        )
         self.connections_button.grid(row=0, column=1, rowspan=2, sticky="e")
         header.columnconfigure(0, weight=1, minsize=400)
 
@@ -71,8 +77,12 @@ class MobileRequestsWindow(tk.Toplevel):
         self.connections.add(connection, text=" Rede local ")
         self._build_lan(connection)
 
-        report = self._panel(self, padx=16, pady=12)
-        report.pack(fill="x", padx=18, pady=12)
+        report_card = self._panel(self)
+        report_card.pack(fill="x", padx=18, pady=12)
+        self.report_accent = tk.Frame(report_card, width=4, background=COLORS.warning)
+        self.report_accent.pack(side="left", fill="y")
+        report = tk.Frame(report_card, background=COLORS.surface, padx=14, pady=12)
+        report.pack(side="left", fill="both", expand=True)
         self.report_title = tk.StringVar()
         self.report_detail = tk.StringVar()
         self._label(report, "", FONT["section"], bold=True, textvariable=self.report_title).grid(row=0, column=0, sticky="w")
@@ -85,18 +95,17 @@ class MobileRequestsWindow(tk.Toplevel):
 
         content = tk.Frame(self, background=COLORS.bg)
         content.pack(fill="both", expand=True, padx=18)
-        content.columnconfigure(0, weight=3, minsize=465)
-        content.columnconfigure(1, weight=2, minsize=295)
+        content.columnconfigure(0, weight=3, minsize=465, uniform="requests")
+        content.columnconfigure(1, weight=2, minsize=295, uniform="requests")
         content.rowconfigure(0, weight=1)
         self._build_queue(content)
         self._build_details(content)
         self._build_actions()
         self._refresh()
 
-    @staticmethod
-    def _label(parent, text, size, *, bold=False, background=COLORS.surface, foreground=COLORS.text, **options):
+    def _label(self, parent, text, size, *, bold=False, background=COLORS.surface, foreground=COLORS.text, **options):
         return tk.Label(
-            parent, text=text, font=(FONT["family"], size, "bold" if bold else "normal"),
+            parent, text=text, font=(self.font_family, size, "bold" if bold else "normal"),
             background=background, foreground=foreground, anchor="w", **options,
         )
 
@@ -145,10 +154,12 @@ class MobileRequestsWindow(tk.Toplevel):
         table.pack(fill="both", expand=True)
 
         style = ttk.Style(self)
-        style.configure("Requests.Treeview", rowheight=31, font=(FONT["family"], FONT["small"]),
+        style.configure("Requests.Treeview", rowheight=31, font=(self.font_family, FONT["small"]),
                         background=COLORS.surface, fieldbackground=COLORS.surface, foreground=COLORS.text)
-        style.configure("Requests.Treeview.Heading", font=(FONT["family"], FONT["small"], "bold"),
-                        background=COLORS.surface_alt, foreground=COLORS.text)
+        style.map("Requests.Treeview", background=[("selected", COLORS.primary)],
+                  foreground=[("selected", COLORS.text_on_primary)])
+        style.configure("Requests.Treeview.Heading", font=(self.font_family, FONT["small"], "bold"),
+                        background=COLORS.surface_alt, foreground=COLORS.text, relief="flat")
         columns = (
             ("date", "Recebido", 117, 95, False),
             ("product", "Produto / campanha", 190, 107, True),
@@ -176,7 +187,7 @@ class MobileRequestsWindow(tk.Toplevel):
                     textvariable=self.selection_info).pack(fill="x", pady=(2, 10))
         self.detail = tk.Text(
             panel, width=22, height=8, wrap="word", state="disabled", padx=0, pady=4,
-            font=(FONT["family"], FONT["body"]), spacing1=3, spacing3=3,
+            font=(self.font_family, FONT["body"]), spacing1=3, spacing3=3,
             background=COLORS.surface, foreground=COLORS.text, borderwidth=0, highlightthickness=0,
         )
         detail_scroll = ttk.Scrollbar(panel, orient="vertical", command=self.detail.yview)
@@ -288,6 +299,9 @@ class MobileRequestsWindow(tk.Toplevel):
         lan = "Rede local ativa" if self.receiver.connection else "Rede local inativa"
         self.connection_status.set(f"Internet · {self.cloud.state}     /     {lan}" if self.cloud else lan)
         report = self.report_status()
+        accent = COLORS.success if report.ready else COLORS.warning
+        if self.report_accent.cget("background") != accent:
+            self.report_accent.configure(background=accent)
         if report.ready:
             self.report_title.set("Atacado · Relatório atualizado")
             imported = self._local_time(report.imported_at)
@@ -383,9 +397,10 @@ class MobileRequestsWindow(tk.Toplevel):
     @staticmethod
     def _request_lines(request_id: str, data: dict) -> list[str]:
         kind = data["kind"]
-        lines = [f"{TYPES[kind]}   |   Protocolo {request_id}"]
+        protocol = f"Protocolo {request_id}"
+        lines = []
         if "items" in data:
-            lines.append(f"{data['name']}   |   Solicitante: {data['requester']}")
+            lines.extend((data["name"], f"Solicitante: {data['requester']}", ""))
             for item in data["items"]:
                 product = item["product"]
                 name = product.get("display_name") or product["original_name"]
@@ -398,14 +413,14 @@ class MobileRequestsWindow(tk.Toplevel):
                     price += f"   |   {label} R$ {second.replace('.', ',')}"
                 minimum = f"   |   mínimo {product['quantity']} {product['unit']}" if kind == "wholesale" else ""
                 lines.append(f"{item['copies']}× {name}{code}{price}{minimum}")
-            return lines
+            return [*lines, "", protocol]
         lines.extend(f"{label}: {data[key]}" for key, label in DETAILS.items() if data.get(key))
         main = {"promotion": "Preço promocional", "club": "Preço Clube", "wholesale": "Preço de varejo"}[kind]
         second = "Preço de atacado" if kind == "wholesale" else "Preço Clube"
         lines.append(f"{main}: R$ {data['price'].replace('.', ',')}")
         if data.get("secondary_price"):
             lines[-1] += f"   |   {second}: R$ {data['secondary_price'].replace('.', ',')}"
-        return lines
+        return [*lines, "", protocol]
 
     def _check_report(self, request_id: str) -> bool:
         row = self.rows.get(request_id)
