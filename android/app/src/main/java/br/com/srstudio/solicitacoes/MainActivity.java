@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         clubButton.setOnClickListener(v -> openCatalog(false, true, ""));
         add(page, clubButton, 6);
         add(page, label("OPERAÇÕES DA LOJA", 13, YELLOW, true), 20);
-        Button historyButton = button("Meus pedidos  ·  Protocolos e reimpressão", PANEL, NAVY);
+        Button historyButton = button("Meus pedidos  ·  Protocolos", PANEL, NAVY);
         historyButton.setOnClickListener(v -> openHistory());
         add(page, historyButton, 6);
         manualButton = button("Pedido manual", PANEL, YELLOW);
@@ -421,7 +421,7 @@ public final class MainActivity extends Activity {
     private void updateState() {
         try {
             PosterApi api = new PosterApi(preferences.getString("connection", ""));
-            connectionStatus.setText((api.cloud() ? "Fila HTTPS · " : "PC configurado · ") + api.address());
+            connectionStatus.setText((api.cloud() ? "Fila HTTPS · " : "Rede local configurada · ") + api.address());
             connectionButton.setText("Alterar conexão");
         } catch (IllegalArgumentException error) {
             connectionStatus.setText("PC ainda não configurado");
@@ -506,6 +506,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putString("scan_mode", scanMode);
         state.putBoolean("manual", manual);
         state.putString("draft", values(true).toString());
     }
