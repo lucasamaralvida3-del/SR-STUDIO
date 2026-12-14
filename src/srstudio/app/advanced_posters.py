@@ -374,6 +374,7 @@ class _AdvancedPosterViewMixin:
         self.tree.set(product.id, "limit", product.cpf_limit or "—")
         if self.is_wholesale and "status" in self.tree["columns"]:
             self.tree.set(product.id, "status", str(product.metadata.get("atacado_status") or "—"))
+            self.tree.set(product.id, "print", "☑" if self._is_print_checked(product) else "☐")
         status = self._commercial_statuses.get(product.id, CommercialStatus())
         self.tree.set(product.id, "check", self._status_text(product, status))
         if status.overall == PosterCommercialValidator.ERROR:
@@ -873,6 +874,17 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 "removed_codes": list(history_summary.removed_codes),
             }
 
+        raw_count = len(imported.products)
+        if kind == PosterKind.WHOLESALE:
+            from srstudio.posters.wholesale_grouping import group_wholesale_variants
+
+            imported.products = group_wholesale_variants(imported.products)
+            imported.metadata["atacado_sku_count"] = raw_count
+            imported.metadata["atacado_poster_count"] = len(imported.products)
+            imported.metadata["atacado_group_count"] = sum(
+                bool(p.metadata.get("atacado_grouped")) for p in imported.products
+            )
+
         queues = self.project.settings.setdefault("poster_queues", {})
         old_ids = set(queues.get(kind.value, []))
         if old_ids:
@@ -895,6 +907,8 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
             self._active_poster_view.refresh_products()
 
         message = f"{len(imported.products)} produto(s) importados e validados."
+        if kind == PosterKind.WHOLESALE:
+            message = f"{raw_count} produto(s) importado(s); {len(imported.products)} cartaz(es) na fila."
         if kind == PosterKind.PROMOTION:
             summary = self._active_poster_view._model_resolver.summarize(imported.products, kind)
             if summary:
