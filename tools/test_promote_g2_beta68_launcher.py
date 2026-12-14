@@ -69,6 +69,21 @@ class LauncherPromotionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Beta68"):
                 prepare(source, candidate, next_manifest, next_manifest, beta=69)
 
+            catalog_bundle = root / "beta70-launcher.zip"
+            catalog_manifest = root / "beta70.json"
+            with self.assertRaisesRegex(ValueError, "Beta69"):
+                prepare(source, catalog_bundle, manifest_file, catalog_manifest, beta=70)
+            beta70 = prepare(source, catalog_bundle, next_manifest, catalog_manifest, beta=70)
+            self.assertEqual(beta70["previous_version"], beta69["version"])
+            self.assertEqual(beta70["version"], "5.0.0-hybrid.g2beta.70")
+            self.assertEqual(beta70["tag"], "g2-beta-70")
+            self.assertIn("Catálogo", beta70["release_label"])
+            self.assertTrue(beta70["bundle"]["url"].endswith("/g2-beta-70/" + beta70["asset"]))
+            with ZipFile(catalog_bundle) as z:
+                self.assertEqual(z.read("files/VERSAO.txt"), b"G2 BETA 70\n")
+            with self.assertRaisesRegex(ValueError, "Beta69"):
+                prepare(source, catalog_bundle, catalog_manifest, catalog_manifest, beta=70)
+
     def test_missing_embedded_promotion_images_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

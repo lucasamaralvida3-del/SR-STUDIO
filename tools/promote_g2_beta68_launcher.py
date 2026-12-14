@@ -21,6 +21,10 @@ RELEASES = {
         "G2 Beta 69 - Solicitações Android",
         "Recebimento de solicitações de cartazes de Promoção, Clube Exclusivo e Atacado pela rede local, com aprovação e impressão no PC.",
     ),
+    70: (
+        "G2 Beta 70 - Catálogo de cartazes Android",
+        "Catálogo de planilhas importadas, promoções ativas pela validade e seleção da quantidade de cópias por cartaz no Android 1.1.",
+    ),
 }
 REQUIRED = {
     "SR Studio 5.exe",
