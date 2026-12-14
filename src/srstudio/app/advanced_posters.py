@@ -14,6 +14,7 @@ from srstudio.app.design import COLORS, FONT
 from srstudio.app.professional import _show_splash
 from srstudio.core.models import Product
 from srstudio.posters import PosterKind
+from srstudio.posters import wholesale_management as wm
 from srstudio.posters.commercial import (
     CommercialStatus,
     PosterCommercialValidator,
@@ -192,7 +193,7 @@ class _AdvancedPosterViewMixin:
             font=(FONT["family"], 8, "bold"),
         ).pack(side="left", padx=(0, 5))
         self.filter_var = tk.StringVar(value="TODOS")
-        filter_combo = ttk.Combobox(filters, textvariable=self.filter_var, values=self.FILTERS, state="readonly", width=15)
+        filter_combo = ttk.Combobox(filters, textvariable=self.filter_var, values=(self.FILTERS + ("NOVOS", "PENDENTES", "IMPRESSOS", "MARCADOS", "AGRUPADOS") + wm.SECTORS) if self.is_wholesale else self.FILTERS, state="readonly", width=15)
         filter_combo.pack(side="left", pady=5)
         filter_combo.bind("<<ComboboxSelected>>", lambda _e: self.refresh_products())
         self.filter_summary = tk.Label(
@@ -312,7 +313,7 @@ class _AdvancedPosterViewMixin:
             errors += status.overall == PosterCommercialValidator.ERROR
             warnings += status.overall == PosterCommercialValidator.WARNING
             edited += bool(product.metadata.get("edited"))
-            matches_search = not query or query in product.name.casefold() or query in str(product.code).casefold() or query in str(product.ean).casefold()
+            matches_search = not query or query in product.name.casefold() or query in str(product.code).casefold() or query in str(product.ean).casefold() or (self.is_wholesale and any(query in str(c).casefold() for c in wm.codes(product)))
             has_secondary = (
                 product.wholesale_price is not None
                 if self.is_wholesale
@@ -322,10 +323,15 @@ class _AdvancedPosterViewMixin:
                 "TODOS": True,
                 "ERROS": status.overall == PosterCommercialValidator.ERROR,
                 "ALERTAS": status.overall == PosterCommercialValidator.WARNING,
-                "ALTERADOS": bool(product.metadata.get("edited")),
+                "ALTERADOS": bool(product.metadata.get("edited")) or (self.is_wholesale and product.metadata.get("atacado_status") == "ALTERADO"),
                 "COM LIMITE": bool(str(product.cpf_limit or "").strip()),
                 "COM CLUBE": has_secondary,
-            }.get(selected_filter, True)
+                "NOVOS": product.metadata.get("atacado_status") == "NOVO",
+                "PENDENTES": not wm.printed(product),
+                "IMPRESSOS": wm.printed(product),
+                "MARCADOS": wm.checked(product),
+                "AGRUPADOS": bool(product.metadata.get("atacado_grouped")),
+            }.get(selected_filter, wm.sector(product) == selected_filter if selected_filter in wm.SECTORS else True)
             if matches_search and matches_filter:
                 visible += 1
             elif self.tree.exists(product.id):
@@ -375,6 +381,9 @@ class _AdvancedPosterViewMixin:
         if self.is_wholesale and "status" in self.tree["columns"]:
             self.tree.set(product.id, "status", str(product.metadata.get("atacado_status") or "—"))
             self.tree.set(product.id, "print", "☑" if self._is_print_checked(product) else "☐")
+            self.tree.set(product.id, "print_state", "Impresso" if wm.printed(product) else "Pendente")
+            self.tree.set(product.id, "copies", wm.copies(product))
+            self.tree.set(product.id, "sector", wm.sector(product))
         status = self._commercial_statuses.get(product.id, CommercialStatus())
         self.tree.set(product.id, "check", self._status_text(product, status))
         if status.overall == PosterCommercialValidator.ERROR:
