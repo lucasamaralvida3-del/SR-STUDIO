@@ -12,7 +12,7 @@ from typing import Callable, Iterable, Mapping
 
 from srstudio.core.models import Product
 from srstudio.posters.core import PosterKind
-from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_engines_root, legacy_models_root
+from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_engines_root, legacy_models_root, wholesale_model_path
 
 
 BatchProgress = Callable[[str, int, str], None]
@@ -63,7 +63,7 @@ class LegacyPosterPreviewService:
                     "-OutputPng",
                     str(destination),
                     "-Model",
-                    str(legacy_models_root() / "ATACADO.pptx"),
+                    str(wholesale_model_path()),
                 ]
             else:
                 job = self.bridge._promotion_jobs([product], campaign)[0]
@@ -153,7 +153,7 @@ class LegacyPosterPreviewService:
                     "-BaseEngine",
                     str(engines / "AtacadoEngine.ps1"),
                     "-Model",
-                    str(models / "ATACADO.pptx"),
+                    str(wholesale_model_path()),
                     "-Width",
                     str(int(width)),
                     "-Height",
@@ -333,7 +333,8 @@ class LegacyPosterPreviewService:
             "campaign": campaign,
             "product": product.to_dict(),
             "poster_type": product.metadata.get("promotion_type"),
-            "engine": "legacy-preview-v3-silent-resizable",
+            "engine": "legacy-preview-v4-wholesale-header",
+            "wholesale_model": str(wholesale_model_path()) if kind == PosterKind.WHOLESALE else "",
             "width": width,
             "height": height,
             "namespace": namespace,
