@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 6,
-  "versionName": "2.0-beta3",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-6/SR-Studio-Mobile.apk",
-  "size": 1837978,
-  "sha256": "478471ad5968fe42f04229870e2c58122575b4abf8ce3d3ebacfd7d66bc7f6dc",
-  "notes": "Novo visual Midnight Gold: painel inicial, ícones nativos, catálogo, histórico e central de atualizações reformulados."
+  "versionCode": 7,
+  "versionName": "2.0-beta4",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-7/SR-Studio-Mobile.apk",
+  "size": 1850266,
+  "sha256": "30303121b8294502b57c2038856d6def3eef42db7a4f2542d97b078308bbc727",
+  "notes": "Smart Operations: tarefas locais, histórico do leitor, consulta CSV/TXT, rascunhos offline, prévia ilustrativa, favorito e diagnóstico."
 }
