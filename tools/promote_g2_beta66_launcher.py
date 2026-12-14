@@ -124,7 +124,7 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
         "public_asset_verified": True,
         "tag": "g2-beta-66",
         "asset": ASSET,
-        "notes": "Beta 66: gestão do Atacado, agrupamentos, seleção, impressão, setores, histórico, novo cartaz e modo noturno da Stable 3. Stable intacta.",
+        "notes": "Beta 66: gestão do Atacado, agrupamentos, seleção, impressão, setores, histórico e novo cartaz. Stable intacta.",
     }
     result_manifest.parent.mkdir(parents=True, exist_ok=True)
     result_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
