@@ -29,7 +29,7 @@ _FLAVOR_CATEGORIES = (
     "ENERGETICO", "ISOTONICO", "BISCOITO RECHEADO", "BISCOITO",
     "BOLACHA", "IOGURTE", "BEBIDA LACTEA", "GELATINA", "SORVETE",
     "MACARRAO INSTANTANEO", "MACARRAO INST", "CHICLETE",
-    "BALA", "DROPS", "CHA", "BEBIDA",
+    "BALA", "DROPS", "CHA", "BEBIDA", "AGUA SABORIZADA", "AGUA",
 )
 _FRAGRANCES = (
     "LAVANDA", "ERVA DOCE", "ERVAS", "CAMOMILA", "ALOE VERA", "ALOE",
@@ -37,6 +37,8 @@ _FRAGRANCES = (
     "LEITE", "MEL", "AVEIA", "ALGODAO", "TALCO", "LIMAO", "CITRUS",
     "MARACUJA", "ORQUIDEA", "BAUNILHA", "MACA", "NEUTRO",
     "ORIGINAL", "FRESH", "FRESCOR", "SUAVE", "LIRIO", "FRUTAS VERMELHAS",
+    "ACONCHEGO", "CARINHO", "DELICADEZA", "TERNURA", "ENCANTO",
+    "PERFUME DE FLORES", "FLOR DE LOTUS", "LAVANDA E BAUNILHA",
 )
 _FLAVORS = (
     "MORANGO", "UVA", "LARANJA", "LIMAO", "MARACUJA", "ABACAXI",
@@ -48,6 +50,7 @@ _FLAVORS = (
     "GALINHA CAIPIRA", "GALINHA", "FRANGO", "CARNE", "LEGUMES",
     "TOMATE", "QUEIJO", "PIZZA", "BACON", "CHURRASCO", "PIMENTA",
     "CEBOLA E SALSA", "PRESUNTO", "CALABRESA", "DOCE DE LEITE",
+    "LIMONETO",
 )
 
 
@@ -84,7 +87,8 @@ def _signature(name: str):
             return None
         i, variant = matches[0]
         base = tokens[:i] + tokens[i+len(variant):]
-        return (label, base, i), variant
+        # Variant may occur before or after the measure in CISS descriptions.
+        return (label, base), variant
     return None
 
 
@@ -123,13 +127,20 @@ def group_wholesale_variants(products: list[Product]) -> list[Product]:
 
     replacements = {}
     consumed = set()
-    for ((label, base, position), _), members in buckets.items():
+    for ((label, base), _), members in buckets.items():
         if len({variant for _, _, variant in members}) < 2:
             continue
         if len({p.code for _, p, _ in members}) != len(members):
             continue
         first_index, first, _ = members[0]
-        name = " ".join(base[:position] + (label,) + base[position:])
+        from srstudio.posters.orthography import PosterOrthographyCorrector
+        # Keep all non-variant tokens, restore Brazilian decimal commas and
+        # append the variant label after the full description/measure.
+        base_name = " ".join(base)
+        base_name = re.sub(r"(?<=\d)\.(?=\d)", ",", base_name)
+        base_name = PosterOrthographyCorrector().correct(base_name)
+        base_name = re.sub(r"\bYPE\b", "YPÊ", base_name)
+        name = f"{base_name} {label}"
         metadata = dict(first.metadata)
         metadata["atacado_grouped"] = True
         metadata["atacado_group_label"] = label
