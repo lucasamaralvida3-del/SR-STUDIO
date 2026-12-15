@@ -247,6 +247,8 @@ class MobileRequestsWindow(tk.Toplevel):
         self.cloud_toggle.grid(row=1, column=1, sticky="w", padx=8)
         self.cloud_renew = ttk.Button(frame, text="Trocar código Android", command=self._renew_cloud)
         self.cloud_renew.grid(row=1, column=2, sticky="w")
+        self.cloud_failures = ttk.Button(frame, text="Ver falhas", command=self._show_cloud_failures)
+        self.cloud_failures.grid(row=1, column=3, sticky="w")
         ttk.Label(frame, text="Conexão no Android").grid(row=2, column=0, sticky="w", pady=(6, 0))
         ttk.Entry(frame, textvariable=self.cloud_code, state="readonly").grid(
             row=2, column=1, columnspan=2, sticky="ew", padx=8, pady=(6, 0),
@@ -269,6 +271,14 @@ class MobileRequestsWindow(tk.Toplevel):
         )
         self.cloud_copy.configure(state="normal" if self.cloud_code.get() else "disabled")
         self.cloud_renew.configure(state="normal" if running else "disabled")
+        failures = self.cloud.failures
+        self.cloud_failures.configure(text=f"Ver falhas ({len(failures)})", state="normal" if failures else "disabled")
+
+    def _show_cloud_failures(self) -> None:
+        failures = self.cloud.failures if self.cloud is not None else ()
+        if failures:
+            detail = "\n\n".join(f"{request_id}\n{reason}" for request_id, reason in failures)
+            messagebox.showwarning("Pedidos pendentes na fila HTTPS", detail, parent=self)
 
     def _configure_cloud(self) -> None:
         code = simpledialog.askstring("Configurar fila HTTPS", "Cole o código HTTPS do PC fornecido pela hospedagem.",

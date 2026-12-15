@@ -85,6 +85,7 @@ class CloudSync:
             self.settings = {}
             self.state = "Configuração da fila indisponível. Configure novamente o PC."
         self._confirmed = ""
+        self._failures: dict[str, str] = {}
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -93,6 +94,11 @@ class CloudSync:
     @property
     def running(self) -> bool:
         return bool(self._thread and self._thread.is_alive() and not self._stop.is_set())
+
+    @property
+    def failures(self) -> tuple[tuple[str, str], ...]:
+        with self._lock:
+            return tuple(self._failures.items())
 
     @property
     def pairing(self) -> str:
@@ -214,16 +220,21 @@ class CloudSync:
                 if "catalog" in payload:
                     upload_digest = digest
                 received = []
-                conflicts = False
+                failures = {}
                 for order in result["requests"]:
+                    request_id = str(order.get("id", "")) if isinstance(order, dict) else ""
                     try:
                         received.append(self.store.receive_synced(order))
-                    except (KeyError, TypeError, ValueError):
-                        conflicts = True
+                    except (KeyError, TypeError, ValueError) as exc:
+                        # Keep the order at the relay for repair; never acknowledge a rejected payload.
+                        label = request_id if len(request_id) == 36 else "Protocolo inválido"
+                        failures[label] = str(exc)[:180] if isinstance(exc, ValueError) else "Dados incompatíveis."
+                with self._lock:
+                    self._failures = failures
                 if received:
                     connection.call("POST", "ack", {"ids": received}, instance)
-                self.state = ("Conectado. Há um pedido que precisa de revisão na hospedagem."
-                              if conflicts else "Conectado à fila HTTPS.")
+                self.state = (f"Conectado. {len(failures)} pedido(s) exigem revisão na fila HTTPS."
+                              if failures else "Conectado à fila HTTPS.")
             except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:
                 self.state = str(exc) if isinstance(exc, ValueError) else "Não foi possível sincronizar. Tentando novamente."
             if self._stop.is_set():

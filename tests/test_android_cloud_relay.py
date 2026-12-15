@@ -119,3 +119,35 @@ def test_cloud_worker_keeps_desktop_credentials_separate_and_saves_before_ack(tm
             server.shutdown()
             thread.join(timeout=5)
         assert json.loads(config.read_text())["enabled"] is True
+
+
+def test_cloud_sync_reports_bad_order_and_acknowledges_valid_order(tmp_path, monkeypatch):
+    import srstudio.mobile.cloud as module
+
+    good_id = str(uuid4())
+    bad_id = str(uuid4())
+    valid = {"id": good_id, "created_at": "2026-12-14T16:00:00+00:00", "form": {
+        "kind": "promotion", "name": "SABÃO", "requester": "Mariana", "unit": "UN", "price": "10",
+    }}
+    invalid = {**valid, "id": bad_id, "form": {"kind": "promotion", "name": "Lista", "requester": "Mariana",
+                "items": [{"product": {"unexpected": "field"}, "copies": 1}]}}
+    acknowledged = []
+    store = RequestStore(tmp_path / "pedidos.sqlite3")
+    sync = CloudSync(tmp_path / "cloud.json", store, data_catalog())
+    sync.settings = {"connection": "unused", "instance": str(uuid4()), "android": "x" * 43}
+
+    class Connection:
+        def call(self, _method, path, data, _instance):
+            if path == "sync":
+                return {"requests": [invalid, valid]}
+            if path == "ack":
+                acknowledged.extend(data["ids"])
+                sync._stop.set()
+            return {}
+
+    monkeypatch.setattr(module.RelayConnection, "parse", lambda _value: Connection())
+    sync._run()
+    assert acknowledged == [good_id]
+    assert [row["id"] for row in store.list()] == [good_id]
+    assert sync.failures[0][0] == bad_id
+    assert "Produtos" in sync.failures[0][1]
