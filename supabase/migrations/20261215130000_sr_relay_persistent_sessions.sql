@@ -88,7 +88,7 @@ begin
         values (token, p_store, name, case when p_body->>'persistent' = 'true' then null else now() + interval '12 hours' end);
         return jsonb_build_object('status', 200, 'data', jsonb_build_object(
             'username', name, 'display_name', account.display_name, 'role', account.role,
-            'expires_at', now() + interval '12 hours'
+            'expires_at', case when p_body->>'persistent' = 'true' then null else now() + interval '12 hours' end
         ));
     elsif p_op = 'logout' and p_hash = store.android_hash then
         delete from public.sr_relay_user_sessions
