@@ -257,7 +257,7 @@ def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: st
             QtGui,
             min_px=max(3, round(float(style.get("min_font_size") or 4))),
         )
-    painter.setFont(font)
+    painter.setFont(_device_font(painter, font, QtGui))
     painter.setPen(QtGui.QPen(QtGui.QColor(str(color_override or style.get("color") or "#111827"))))
     text = render_text
     layout = _explicit_multiline_layout(text, rect, style, font, QtCore, QtGui)
@@ -281,6 +281,26 @@ def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: st
         painter.drawText(QtCore.QPointF(x, baseline), text)
         return
     painter.drawText(rect, flags, text)
+
+
+def _device_font(painter, font, QtGui):
+    """Compensa a escala de DPI que o Qt aplica ao espaçamento absoluto.
+
+    A cena usa pixels lógicos, mas o Qt multiplica ``AbsoluteSpacing`` por
+    DPI do arquivo / DPI da tela: 3x em PNG de 300 dpi e 6x em PDF de 600 dpi.
+    As métricas continuam com a fonte original; só o desenho é corrigido.
+    """
+    spacing = float(font.letterSpacing())
+    if not spacing or font.letterSpacingType() != QtGui.QFont.AbsoluteSpacing:
+        return font
+    screen = QtGui.QGuiApplication.primaryScreen()
+    base = round(screen.logicalDotsPerInchY()) if screen is not None else 100
+    device = painter.device().logicalDpiY() if painter.device() is not None else base
+    if device <= 0 or base <= 0 or device == base:
+        return font
+    result = QtGui.QFont(font)
+    result.setLetterSpacing(QtGui.QFont.AbsoluteSpacing, spacing * base / device)
+    return result
 
 
 def _pptx_shape_autofit_single_line_layout(text: str, rect, style: dict, font, QtGui):

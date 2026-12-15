@@ -197,7 +197,7 @@ PLATE_W, PLATE_H = 321.0, 194.0
 PLATE_TEXT = {  # centro x, linha de base, tamanho (px na plaqueta de 321)
     "currency": (45.5, 126.0, 63.7, 62.0),
     "integer": (151.6, 160.8, 151.0, 152.0),
-    "decimal": (261.4, 82.5, 52.9, 78.0),
+    "decimal": (263.0, 82.5, 52.9, 78.0),
     "unit": (270.2, 159.7, 52.0, 86.0),
 }
 

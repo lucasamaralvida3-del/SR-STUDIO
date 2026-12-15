@@ -218,7 +218,8 @@ def test_qt_output_matches_ink_measured_on_the_original_flyer(tmp_path):
     measured = {  # região de busca -> caixa no original
         (290, 635, 362, 750): (304, 648, 351, 739),
         (228, 670, 278, 728): (234, 677, 272, 718),
-        (384, 698, 430, 745): (390, 708, 422, 739),
+        (930, 940, 985, 1025): (937, 948, 977, 1021),
+        (875, 960, 920, 1010): (882, 972, 913, 1004),
         (92, 1226, 126, 1280): (96, 1230, 120, 1270),
     }
     for region, expected in measured.items():
@@ -226,3 +227,22 @@ def test_qt_output_matches_ink_measured_on_the_original_flyer(tmp_path):
         assert all(abs(a - b) <= 3 for a, b in zip(found, expected)), (region, found, expected)
     report = render_pdf(session.document, tmp_path / "terca.pdf", dpi=96)
     assert report.ok and report.pages == 1
+
+
+def test_letter_spacing_does_not_depend_on_export_resolution(tmp_path):
+    """O Qt multiplicava o espaçamento pelo DPI do arquivo e colava as letras."""
+    pytest.importorskip("PySide6")
+    from PIL import Image
+
+    from srstudio.graphics2.qt_renderer import render_png
+    session, _, _ = _build([{"id": "1", "name": "ACÉM BOVINO", "price": "32,48", "unit": "KG"}],
+                           campaign_id="quarta-cafe")
+    page = session.document.pages[0]
+    node = page.node(next(iter(page.slots.values())).node_by_role["name"])
+    widths = []
+    for dpi in (96, 300):
+        path = render_png(session.document, tmp_path / f"{dpi}.png", target_width=1080, dpi=dpi).output
+        box = (int(node.transform.x), int(node.transform.y) + 8, int(node.rect.right), int(node.rect.bottom) - 6)
+        left, _, right, _ = _ink(Image.open(path).convert("RGB"), box, (255, 255, 255))
+        widths.append(right - left)
+    assert abs(widths[0] - widths[1]) <= 1, widths
