@@ -4,7 +4,7 @@ Atualizado em 15/12/2026. Esta matriz descreve o código e os manifestos públic
 
 | Produto | Versão publicada | Pacote | Contrato |
 |---|---|---|---|
-| Windows G2 | Beta 75 | Launcher Beta | Receptor local e fila HTTPS versão 1, gestão de usuários Mobile |
+| Windows G2 | Beta 76 | Launcher Beta | Receptor local e fila HTTPS versão 1, usuários Mobile com PIN de 4+ dígitos |
 | Android permanente | Mobile 2.0 Beta 6, versionCode 9 | `br.com.srstudio.mobile` | Pedidos e catálogo versão 1, login HTTPS com sessão temporária |
 | Android experimental | APK 1.2 | `br.com.srstudio.solicitacoes` | Pedidos manuais e seleção de catálogo versão 1 |
 
