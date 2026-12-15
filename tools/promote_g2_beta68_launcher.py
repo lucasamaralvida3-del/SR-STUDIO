@@ -34,6 +34,7 @@ RELEASES = {
         "Novo painel de solicitações no PC e validação de duas horas do relatório 782 para pedidos de Atacado.",
     ),
     73: ("G2 Beta 73 - Compatibilidade Mobile e validação da fila", "Capacidades do protocolo local e validação de pedidos sincronizados para Android Mobile 2.0 Beta 4 e APK experimental 1.2."),
+    74: ("G2 Beta 74 - Diagnóstico de pedidos na fila HTTPS", "Mostra protocolos e motivos de pedidos incompatíveis; pedidos válidos do mesmo lote continuam sincronizando."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
