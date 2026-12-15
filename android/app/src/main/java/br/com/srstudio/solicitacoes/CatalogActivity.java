@@ -112,6 +112,8 @@ public final class CatalogActivity extends Activity {
         active = true;
         getSharedPreferences("poster_requests", MODE_PRIVATE).edit()
             .putBoolean("catalog_resume", true)
+            .putString("catalog_resume_user", MobileSession.username)
+            .putString("catalog_resume_connection", MobileSession.connection)
             .putBoolean("catalog_resume_wholesale", wholesale)
             .putBoolean("catalog_resume_club", clubOnly).apply();
         load(catalog == null);

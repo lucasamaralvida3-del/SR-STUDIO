@@ -82,13 +82,16 @@ public final class MainActivity extends Activity {
         if (state != null) scanMode = state.getString("scan_mode", "product");
         buildView();
         if (state == null) MobileUpdater.checkOnLaunch(this);
-        if (state == null && pending == null && preferences.getBoolean("catalog_resume", false)) {
+        boolean resumingCatalog = state == null && pending == null && preferences.getBoolean("catalog_resume", false)
+            && MobileSession.username.equals(preferences.getString("catalog_resume_user", ""))
+            && MobileSession.connection.equals(preferences.getString("catalog_resume_connection", ""));
+        if (resumingCatalog) {
             Intent resume = new Intent(this, CatalogActivity.class);
             resume.putExtra("wholesale", preferences.getBoolean("catalog_resume_wholesale", false));
             resume.putExtra("club_only", preferences.getBoolean("catalog_resume_club", false));
             startActivityForResult(resume, CATALOG_REQUEST);
         }
-        validateSession();
+        if (!resumingCatalog) validateSession();
         JSONObject draft = pending != null && !pending.has("items")
             ? pending : readJson(state == null ? preferences.getString("manual_draft","") : state.getString("draft"));
         if (draft != null) {
@@ -346,11 +349,23 @@ public final class MainActivity extends Activity {
 
     private void saveConnection(String value) {
         PosterApi next = new PosterApi(value);
+        if (!next.cloud()) throw new IllegalArgumentException("Use a conexão HTTPS da loja para acessar sua conta.");
         String destination = preferences.getString("pending_destination", "");
         if (pending != null && !destination.isEmpty() && !destination.equals(next.destination())) {
             throw new IllegalArgumentException("Reenvie ou descarte o pedido pendente antes de mudar de destino.");
         }
-        preferences.edit().putString("connection", value).apply();
+        String previous = preferences.getString("connection", "");
+        if (!previous.equals(value)) {
+            persistDraft();
+            try { MobileSession.signOut(this); }
+            catch (Exception error) { throw new IllegalArgumentException("Não foi possível trocar a conexão com segurança."); }
+        }
+        preferences.edit().putString("connection", value).commit();
+        if (!previous.equals(value)) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         updateState();
     }
 
