@@ -37,6 +37,7 @@ RELEASES = {
     74: ("G2 Beta 74 - Diagnóstico de pedidos na fila HTTPS", "Mostra protocolos e motivos de pedidos incompatíveis; pedidos válidos do mesmo lote continuam sincronizando."),
     75: ("G2 Beta 75 - Gerenciamento de usuários Mobile", "Criação, redefinição e desativação de contas móveis no PC via fila HTTPS."),
     76: ("G2 Beta 76 - PIN de 4 dígitos no Mobile", "Contas móveis no PC com PIN numérico a partir de quatro dígitos."),
+    77: ("G2 Beta 77 - Atualizações rápidas", "Pacote incremental no canal Beta para baixar apenas os arquivos alterados."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
@@ -155,6 +156,68 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
     return manifest
 
 
+def _bundle_members(archive: ZipFile) -> dict[str, tuple[object, str]]:
+    members = {}
+    for item in archive.infolist():
+        if item.is_dir():
+            continue
+        name = safe_member(item.filename)
+        if not name.startswith("files/") or name == "files/" or name[6:] in members:
+            raise ValueError(f"Invalid or duplicate bundle member: {name}")
+        if (item.external_attr >> 16) & 0o170000 == 0o120000:
+            raise ValueError(f"Archive symlink not supported: {name}")
+        digest = sha256()
+        with archive.open(item) as source:
+            for chunk in iter(lambda: source.read(4 * 1024 * 1024), b""):
+                digest.update(chunk)
+        members[name[6:]] = (item, digest.hexdigest())
+    return members
+
+
+def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest: Path,
+                  current_manifest: Path, delta_path: Path, *, max_ratio: float = 0.8) -> dict:
+    """Add a verified file delta to a Beta manifest, keeping its full bundle fallback."""
+    before = json.loads(previous_manifest.read_text(encoding="utf-8-sig"))
+    after = json.loads(current_manifest.read_text(encoding="utf-8-sig"))
+    if before.get("channel") != "beta" or after.get("channel") != "beta":
+        raise ValueError("Delta requires Beta manifests")
+    if before.get("version") != after.get("previous_version"):
+        raise ValueError("Delta base version differs")
+    for bundle, manifest in ((previous_bundle, before), (current_bundle, after)):
+        expected = manifest["bundle"]
+        if bundle.stat().st_size != expected["size"] or sha256_file(bundle) != expected["sha256"]:
+            raise ValueError("Bundle hash or size differs from manifest")
+    with ZipFile(previous_bundle) as previous, ZipFile(current_bundle) as current:
+        old = _bundle_members(previous)
+        new = _bundle_members(current)
+        changes = sorted(path for path, (_, digest) in new.items()
+                         if path not in old or digest != old[path][1])
+        removed = sorted(set(old) - set(new))
+        if not changes:
+            raise ValueError("Delta has no changed files")
+        delta_path.parent.mkdir(parents=True, exist_ok=True)
+        with ZipFile(delta_path, "w", compression=ZIP_DEFLATED, compresslevel=3, allowZip64=True) as out:
+            for path in changes:
+                with current.open(new[path][0]) as source, out.open("files/" + path, "w", force_zip64=True) as target:
+                    shutil.copyfileobj(source, target, length=4 * 1024 * 1024)
+    size = delta_path.stat().st_size
+    if size >= after["bundle"]["size"] * max_ratio:
+        delta_path.unlink()
+        raise ValueError(f"Delta too large ({size} bytes); optimize the build before publishing")
+    tag = after["tag"]
+    url = f"https://github.com/{REPO}/releases/download/{tag}/{delta_path.name}"
+    after["delta"] = {
+        "from_version": before["version"], "target_version": after["version"],
+        "url": url, "size": size, "sha256": sha256_file(delta_path),
+        "files": [{"path": path, "size": new[path][0].file_size, "sha256": new[path][1]}
+                  for path in changes],
+        "delete": removed,
+    }
+    current_manifest.write_text(json.dumps(after, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Prepared Beta delta: {size} bytes, {len(changes)} changed files, {len(removed)} removed")
+    return after
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--beta", type=int, choices=sorted(RELEASES), default=68)
@@ -162,8 +225,15 @@ def main() -> int:
     p.add_argument("--bundle-output", type=Path, required=True)
     p.add_argument("--existing-manifest", type=Path, required=True)
     p.add_argument("--manifest-output", type=Path, required=True)
+    p.add_argument("--delta-base", type=Path)
+    p.add_argument("--delta-output", type=Path)
     args = p.parse_args()
     prepare(args.input, args.bundle_output, args.existing_manifest, args.manifest_output, beta=args.beta)
+    if args.delta_base or args.delta_output:
+        if not args.delta_base or not args.delta_output:
+            p.error("--delta-base and --delta-output must be used together")
+        prepare_delta(args.delta_base, args.bundle_output, args.existing_manifest,
+                      args.manifest_output, args.delta_output)
     return 0
 
 

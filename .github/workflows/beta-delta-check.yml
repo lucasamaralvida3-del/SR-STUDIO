@@ -1,0 +1,36 @@
+name: Beta incremental bundle candidate
+on:
+  push:
+    branches: [feature/beta77-delta]
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tools -p test_promote_g2_beta68_launcher.py -v
+      - name: Compare actual Beta 75 and 76 bundles
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          gh release download g2-beta-75 --pattern SR_STUDIO_G2_BETA_75_LAUNCHER_BUNDLE.zip --dir review
+          gh release download g2-beta-76 --pattern SR_STUDIO_G2_BETA_76_LAUNCHER_BUNDLE.zip --dir review
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=8b13676" --jq .content | base64 -d > review/beta75.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=3737a67" --jq .content | base64 -d > review/beta76.json
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('promotion','tools/promote_g2_beta68_launcher.py')
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          d=Path('review')
+          manifest=module.prepare_delta(d/'SR_STUDIO_G2_BETA_75_LAUNCHER_BUNDLE.zip',
+              d/'SR_STUDIO_G2_BETA_76_LAUNCHER_BUNDLE.zip', d/'beta75.json', d/'beta76.json',
+              d/'sample-delta.zip')
+          print('DELTA_REAL_SIZE',manifest['delta']['size'])
+          print('FULL_SIZE',manifest['bundle']['size'])
+          print('CHANGED_FILES',len(manifest['delta']['files']))
+          PY

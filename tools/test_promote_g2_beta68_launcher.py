@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from promote_g2_beta68_launcher import prepare, safe_member
+from promote_g2_beta68_launcher import prepare, prepare_delta, safe_member
 
 
 class LauncherPromotionTests(unittest.TestCase):
@@ -136,6 +136,20 @@ class LauncherPromotionTests(unittest.TestCase):
             self.assertEqual(beta76["previous_version"], beta75["version"])
             self.assertEqual(beta76["tag"], "g2-beta-76")
             self.assertIn("PIN", beta76["release_label"])
+
+            delta = root / "SR_STUDIO_G2_BETA_76_DELTA_FROM_75.zip"
+            incremental = prepare_delta(users_bundle, pin_bundle, users_manifest, pin_manifest, delta)
+            self.assertEqual(incremental["delta"]["from_version"], beta75["version"])
+            self.assertEqual(incremental["delta"]["target_version"], beta76["version"])
+            self.assertLess(delta.stat().st_size, pin_bundle.stat().st_size)
+            with ZipFile(delta) as archive:
+                self.assertIn("files/version.json", archive.namelist())
+                self.assertNotIn("files/SRStudio5/SR Studio 5.exe", archive.namelist())
+
+            corrupted = root / "corrupted.zip"
+            corrupted.write_bytes(users_bundle.read_bytes() + b"corrupt")
+            with self.assertRaisesRegex(ValueError, "Bundle hash or size"):
+                prepare_delta(corrupted, pin_bundle, users_manifest, pin_manifest, root / "bad-delta.zip")
 
     def test_missing_embedded_promotion_images_fails(self):
         with tempfile.TemporaryDirectory() as directory:
