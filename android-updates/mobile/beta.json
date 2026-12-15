@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 9,
-  "versionName": "2.0-beta6",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-9/SR-Studio-Mobile.apk",
-  "size": 1989587,
-  "sha256": "c6af936d29a097b3cf3b4bb7de049d4c450a2b0eb781d8003e46d86d40e38c93",
-  "notes": "Login de usuários da loja via HTTPS; contas gerenciadas no SR Studio G2 Beta 75. Mantém tarefas, catálogo e pedidos."
+  "versionCode": 10,
+  "versionName": "2.0-beta7",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-10/SR-Studio-Mobile.apk",
+  "size": 1993683,
+  "sha256": "372d1b08472a57fa70151b4575b93ed0522a784880327ddd567c7dcaea39ef26",
+  "notes": "Sessão persistente protegida e retomada da seleção de cartazes após fechar o aplicativo."
 }
