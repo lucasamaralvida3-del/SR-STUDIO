@@ -33,4 +33,19 @@ jobs:
           name: encartes-${{ matrix.os }}
           path: review/*.png
       - if: always()
+        shell: python
+        run: |
+          import base64, io, pathlib
+          from PIL import Image
+          files = sorted(pathlib.Path('review').glob('*.png'))
+          flyers = [f for f in files if not f.name.startswith(('editor.', 'dialogo'))]
+          sheet = Image.new('RGB', (5 * 434, 3 * 544), 'red')
+          for i, f in enumerate(flyers[:15]):
+              sheet.paste(Image.open(f).convert('RGB').resize((430, 538), Image.LANCZOS), ((i % 5) * 434, (i // 5) * 544))
+          for name, image in [('folha', sheet)] + [(f.stem, Image.open(f).convert('RGB')) for f in files if f not in flyers]:
+              buffer = io.BytesIO(); image.save(buffer, 'JPEG', quality=80)
+              text = base64.b64encode(buffer.getvalue()).decode()
+              for k in range(0, len(text), 8000):
+                  print(f'IMG:{name}:{text[k:k + 8000]}')
+      - if: always()
         run: python -m pytest -q
