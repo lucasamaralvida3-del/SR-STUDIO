@@ -106,7 +106,7 @@ jobs:
           test "$(tr -d '\r\n' < promotion/beta74-provenance.txt)" = "commit=$GITHUB_SHA"
           (cd promotion && sha256sum -c SR_STUDIO_G2_BETA_74_SHA256.txt)
           apk=release/android/SR-Studio-Solicitacoes-1.2-teste.apk
-          echo "df045d2e1df90741bd5d68cee4feccf0a55a0c2e62dd5ec901ec055ffd8470c8  $apk" | sha256sum -c -
+          echo "df045d2e1df90731bd5d68cee4feccf0a55a0c2e62dd5ec901ec055ffd8470c8  $apk" | sha256sum -c -
           cp "$apk" promotion/
           gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/beta-before-response.json
           gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha > promotion/stable-before.txt
