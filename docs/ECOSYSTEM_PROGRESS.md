@@ -6,9 +6,9 @@ Atualizado em 15/12/2026. Este registro acompanha o Windows G2, o Mobile e a fil
 
 | Componente | Canal Beta anterior | Próximo ciclo | Compatibilidade |
 | --- | --- | --- | --- |
-| Windows G2 | Beta 76 | Beta 77, pacote incremental para quem já tem a Beta 76 | Protocolo de pedidos existente preservado |
+| Windows G2 | Beta 76 | Beta 77 publicada no Launcher Beta; delta de 33.613.195 bytes para quem já tem a Beta 76 | Protocolo de pedidos existente preservado |
 | Android | Mobile 2.0 Beta 6, versionCode 9 | Beta 7, versionCode 10 | Package ID e certificado permanente preservados |
-| Relay Supabase | Função `sr-relay` v3 | v4 e migração `sr_relay_persistent_sessions` | Login legado continua com sessão de 12 horas |
+| Relay Supabase | Função `sr-relay` v3 | v4 ativa e migração `sr_relay_persistent_sessions` aplicada | Login legado continua com sessão de 12 horas |
 
 ## Decisões deste ciclo
 
