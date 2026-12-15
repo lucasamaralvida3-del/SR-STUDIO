@@ -109,6 +109,13 @@ class LauncherPromotionTests(unittest.TestCase):
             with ZipFile(panel_bundle) as z:
                 self.assertEqual(z.read("files/VERSAO.txt"), b"G2 BETA 72\n")
 
+            compat_bundle = root / "beta73-launcher.zip"
+            compat_manifest = root / "beta73.json"
+            beta73 = prepare(source, compat_bundle, panel_manifest, compat_manifest, beta=73)
+            self.assertEqual(beta73["previous_version"], beta72["version"])
+            self.assertEqual(beta73["tag"], "g2-beta-73")
+            self.assertIn("Mobile", beta73["release_label"])
+
     def test_missing_embedded_promotion_images_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
