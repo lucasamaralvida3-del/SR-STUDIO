@@ -21,6 +21,7 @@ Atualizado em 15/12/2026. Este registro acompanha o Windows G2, o Mobile e a fil
 
 - CI do relay: PostgreSQL com testes de sessão persistente, sessão legada, revogação e saída; checagem Deno e regressão desktop.
 - CI Android: build, testes unitários e lint. O teste de rascunho cobre campanha, busca, seleção e quantidades após serialização.
+- A checagem candidata Android no primeiro disparo recebeu HTTP 429 do Maven durante a resolução de dependências; a repetição isolada passou. O pipeline de publicação assinado passou integralmente, incluindo comparação do certificado anterior.
 - CI Windows: testes, regressão Qt e empacotamento completo antes da publicação. O pacote incremental é validado por tamanho e SHA-256.
 - Testes em aparelho Android e PC Windows físico não foram executados nesta sessão.
 - O Launcher consulta o manifesto a cada abertura. Uma verificação durante a execução do programa e a retomada de downloads interrompidos continuam como melhorias futuras.
