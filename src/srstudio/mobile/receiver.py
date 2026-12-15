@@ -15,6 +15,12 @@ from srstudio.posters import PosterKind
 
 PORT = 8765
 REQUEST_PATH = "/v1/poster-requests"
+CAPABILITIES_PATH = "/v1/capabilities"
+CAPABILITIES = {
+    "protocol": 1,
+    "features": ["manual_requests", "catalog_selection", "idempotent_retry"],
+    "request_statuses": ["pending", "approved", "rejected", "printing", "sent"],
+}
 CATALOG_PATHS = {
     "/v1/poster-catalog/promotions": PosterKind.PROMOTION,
     "/v1/poster-catalog/wholesale": PosterKind.WHOLESALE,
@@ -60,6 +66,10 @@ class RequestHandler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self) -> None:
+        if self.path == CAPABILITIES_PATH:
+            if self._authorized():
+                self._reply(HTTPStatus.OK, **CAPABILITIES)
+            return
         kind = CATALOG_PATHS.get(self.path)
         if kind is None:
             self._reply(HTTPStatus.NOT_FOUND, error="Endereço de catálogo inválido.")

@@ -134,3 +134,40 @@ def test_mobile_values_use_the_existing_poster_renderer(tmp_path, monkeypatch, k
     target = tmp_path / "pdf" / "cartaz.pdf"
     prepare_pdf(request, target)
     assert len(PdfReader(target).pages) == 1
+
+
+def test_capabilities_are_authenticated_and_preserve_v1_routes(tmp_path):
+    store = RequestStore(tmp_path / "requests.sqlite3")
+    server = RequestServer(("127.0.0.1", 0), store, "codigo-teste")
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        def get(code):
+            client = HTTPConnection(*server.server_address, timeout=5)
+            try:
+                client.request("GET", "/v1/capabilities", headers={"Authorization": f"Bearer {code}"})
+                response = client.getresponse()
+                return response.status, json.loads(response.read())
+            finally:
+                client.close()
+
+        assert get("outro")[0] == 401
+        status, payload = get("codigo-teste")
+        assert status == 200
+        assert payload["protocol"] == 1
+        assert "catalog_selection" in payload["features"]
+        assert payload["request_statuses"][-1] == "sent"
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+def test_malformed_relay_item_is_rejected_before_persisting(tmp_path):
+    store = RequestStore(tmp_path / "requests.sqlite3")
+    payload = {"id": str(uuid4()), "created_at": "2026-12-14T16:00:00+00:00",
+               "form": {"kind": "promotion", "name": "Lista", "requester": "Mariana",
+                        "items": [{"copies": 2, "product": {"unexpected": "field"}}]}}
+    with pytest.raises(InvalidRequest, match="Produtos"):
+        store.receive_synced(payload)
+    assert store.list() == []

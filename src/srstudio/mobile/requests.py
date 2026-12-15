@@ -208,19 +208,30 @@ class RequestStore:
 
     def receive_synced(self, raw: dict) -> str:
         request_id = _request_id(raw)
-        form = raw["form"]
-        created = datetime.fromisoformat(raw["created_at"])
+        try:
+            form = raw["form"]
+            created = datetime.fromisoformat(raw["created_at"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise InvalidRequest("Dados da solicitação sincronizada inválidos.") from exc
+        if not isinstance(form, dict):
+            raise InvalidRequest("Dados da solicitação sincronizada inválidos.")
         if created.tzinfo is None:
             raise InvalidRequest("Horário de solicitação inválido.")
         if "items" in form:
             request = PosterRequest(request_id, form)
-            products = request.products_with_copies()
+            try:
+                products = request.products_with_copies()
+            except (KeyError, TypeError, ValueError) as exc:
+                raise InvalidRequest("Produtos da solicitação inválidos.") from exc
             if not products or any(type(copies) is not int or not 1 <= copies <= MAX_COPIES for _, copies in products):
                 raise InvalidRequest("Quantidade de cartazes inválida.")
-            if form["kind"] not in (PosterKind.WHOLESALE.value, PosterKind.PROMOTION.value):
+            if form.get("kind") not in (PosterKind.WHOLESALE.value, PosterKind.PROMOTION.value):
                 raise InvalidRequest("Tipo de solicitação inválido.")
             _text(form, "name", "nome da lista", 1000, required=True)
             _text(form, "requester", "solicitante", 60, required=True)
+            if any(not isinstance(item, dict) or not isinstance(item.get("product"), dict)
+                   for item in form["items"]):
+                raise InvalidRequest("Produtos da solicitação inválidos.")
             table, other = "catalog_requests", "requests"
         else:
             request = PosterRequest.parse({**form, "id": request_id})
