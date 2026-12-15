@@ -14,6 +14,8 @@ const operations: Record<string, string> = {
   "POST desktop/users": "desktop_user_upsert",
   "POST desktop/users/disable": "desktop_user_disable",
   "POST auth/login": "login",
+  "POST auth/logout": "logout",
+  "GET auth/session": "session_check",
 };
 
 function reply(status: number, data: unknown) {
@@ -188,7 +190,7 @@ Deno.serve(async (req) => {
         const password = text(body.password, 128, "senha", true);
         loginToken = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
           .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-        data = { username, password, token_hash: await hash(loginToken) };
+        data = { username, password, token_hash: await hash(loginToken), persistent: body.persistent === true };
       }
       if (op === "desktop_ack") {
         if (!Array.isArray(body.ids) || body.ids.length > 50 || body.ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
@@ -212,6 +214,12 @@ Deno.serve(async (req) => {
       if (!response.ok) throw new Error("Autenticação indisponível.");
       return await response.json();
     };
+    if (op === "logout" || op === "session_check") {
+      const sessionToken = req.headers.get("x-sr-session");
+      if (!sessionToken || !TOKEN.test(sessionToken)) return reply(401, { error: "Sessão inválida." });
+      const result = await rpc(op, { token_hash: await hash(sessionToken) });
+      return reply(result.status, result.data);
+    }
     if (op === "login" || op === "desktop_users" || op === "desktop_user_upsert" || op === "desktop_user_disable") {
       const result = await rpc(op, data);
       return reply(result.status, op === "login" && result.status === 200
