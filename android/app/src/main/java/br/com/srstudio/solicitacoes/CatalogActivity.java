@@ -591,7 +591,8 @@ public final class CatalogActivity extends Activity {
         String copies = "1";
 
         int count() {
-            return copies.isEmpty() ? 0 : Integer.parseInt(copies);
+            try { return copies.isEmpty() ? 0 : Integer.parseInt(copies); }
+            catch (NumberFormatException invalid) { return 0; }
         }
     }
 
