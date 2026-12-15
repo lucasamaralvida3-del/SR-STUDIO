@@ -71,6 +71,11 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (MobileSession.token.isEmpty()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         preferences = getSharedPreferences("poster_requests", MODE_PRIVATE);
         pending = readJson(preferences.getString("pending", ""));
         manual = pending != null ? !pending.has("items") : state != null ? state.getBoolean("manual") : preferences.getBoolean("manual_draft_open",false);
@@ -82,11 +87,13 @@ public final class MainActivity extends Activity {
         if (draft != null) {
             restore(draft);
         } else {
-            fields.get("requester").input.setText(preferences.getString("requester", ""));
+            fields.get("requester").input.setText(MobileSession.displayName);
         }
         if (pending != null) {
             showMessage("Pedido aguardando confirmação. Reenvie para obter o protocolo do PC.", false);
         }
+        fields.get("requester").input.setText(MobileSession.displayName);
+        fields.get("requester").input.setEnabled(false);
         updateKind();
         updateState();
     }
@@ -123,7 +130,7 @@ public final class MainActivity extends Activity {
         TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
         edition.setLetterSpacing(.08f);brandText.addView(edition);
         brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("Beta 4",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
+        TextView version=label("Beta 6",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
         page.addView(brandRow);
         LinearLayout header = column();
         header.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -363,7 +370,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Conferir cartaz").setView(card).setPositiveButton("Fechar",null).show();
     }
     private void showSettings() {
-        new AlertDialog.Builder(this).setTitle("Ajustes").setItems(new String[]{"Conexão com a loja","Central de atualizações","Atalho favorito","Som do leitor","Exportar dados locais","Diagnóstico de conexão"},(d,w)->{
+        new AlertDialog.Builder(this).setTitle("Ajustes").setItems(new String[]{"Conexão com a loja","Central de atualizações","Atalho favorito","Som do leitor","Exportar dados locais","Diagnóstico de conexão","Sair da conta"},(d,w)->{
             if(w==0)configureConnection();else if(w==1)startActivity(new Intent(this,UpdateActivity.class));
             else if(w==2)new AlertDialog.Builder(this).setTitle("Atalho na tela inicial").setItems(new String[]{"Nenhum","Tarefas","Catálogo local","Leitor","Campanhas"},(x,i)->{
                 String[] keys={"","tasks","products","scan","catalog"};String[] names={"","Tarefas","Catálogo local","Leitor","Campanhas"};
@@ -371,7 +378,8 @@ public final class MainActivity extends Activity {
             }).show();
             else if(w==3)new AlertDialog.Builder(this).setTitle("Som do leitor").setSingleChoiceItems(new String[]{"Desligado","Ligado"},preferences.getBoolean("scan_beep",false)?1:0,(x,i)->{preferences.edit().putBoolean("scan_beep",i==1).apply();x.dismiss();}).setNegativeButton("Cancelar",null).show();
             else if(w==4)local("backup","");
-            else {String connection=preferences.getString("connection","");try{PosterApi api=new PosterApi(connection);new AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Conexão configurada: "+(api.cloud()?"HTTPS":"rede local")+"\nO teste consulta o catálogo sem enviar pedidos.").setNegativeButton("Cancelar",null).setPositiveButton("Testar",(x,i)->{new Thread(()->{String result;try{result=api.diagnose();}catch(Exception e){result="Não foi possível consultar o catálogo. Confira conexão e permissões.";}String message=result;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK",null).show();});},"sr-diagnostic").start();}).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Conexão não configurada.").setPositiveButton("OK",null).show();}}
+            else if(w==5) {String connection=preferences.getString("connection","");try{PosterApi api=new PosterApi(connection);new AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Conexão configurada: "+(api.cloud()?"HTTPS":"rede local")+"\nO teste consulta o catálogo sem enviar pedidos.").setNegativeButton("Cancelar",null).setPositiveButton("Testar",(x,i)->{new Thread(()->{String result;try{result=api.diagnose();}catch(Exception e){result="Não foi possível consultar o catálogo. Confira conexão e permissões.";}String message=result;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK",null).show();});},"sr-diagnostic").start();}).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Conexão não configurada.").setPositiveButton("OK",null).show();}}
+            else {MobileSession.clear();startActivity(new Intent(this,LoginActivity.class));finish();}
         }).show();
     }
 

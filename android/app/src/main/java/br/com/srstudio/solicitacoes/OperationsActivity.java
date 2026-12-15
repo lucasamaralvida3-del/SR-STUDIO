@@ -18,6 +18,11 @@ public final class OperationsActivity extends Activity {
     private static final int IMPORT=601, EXPORT=602, RESTORE=603;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if (MobileSession.token.isEmpty()) {
+            startActivity(new android.content.Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         prefs=getSharedPreferences("sr_operations",MODE_PRIVATE);
         mode=getIntent().getStringExtra("mode");if(mode==null)mode="tasks";
         render();

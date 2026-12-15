@@ -125,6 +125,31 @@ final class PosterApi {
         }
     }
 
+    JSONObject login(String username, String password) throws Exception {
+        if (!cloud) throw new IllegalArgumentException("O login da loja requer a conexão HTTPS do PC.");
+        HttpURLConnection connection = open("/v1/auth/login", false);
+        try {
+            byte[] payload = new JSONObject().put("username", username).put("password", password)
+                .toString().getBytes(StandardCharsets.UTF_8);
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            connection.setDoOutput(true);
+            connection.setFixedLengthStreamingMode(payload.length);
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(payload);
+            }
+            int http = connection.getResponseCode();
+            try (InputStream input = http == 200 ? connection.getInputStream() : connection.getErrorStream()) {
+                JSONObject result = input == null ? new JSONObject() : read(input);
+                if (http == 200 && result.optString("token").length() == 43) return result;
+                if (http == 401) throw new IllegalArgumentException("Usuário ou senha inválidos.");
+                throw new IllegalStateException(result.optString("error", "Login indisponível. Tente novamente."));
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
     String diagnose() throws Exception {
         catalog(false);
         HttpURLConnection connection = connect("/v1/capabilities");
@@ -155,6 +180,13 @@ final class PosterApi {
     }
 
     private HttpURLConnection connect(String path) throws Exception {
+        if (MobileSession.token.isEmpty()) {
+            throw new IllegalStateException("Entre na sua conta para continuar.");
+        }
+        return open(path, true);
+    }
+
+    private HttpURLConnection open(String path, boolean authenticated) throws Exception {
         URL url = new URL(endpoint + path);
         HttpURLConnection connection = (HttpURLConnection) (
             cloud ? url.openConnection() : url.openConnection(java.net.Proxy.NO_PROXY));
@@ -162,6 +194,7 @@ final class PosterApi {
         connection.setReadTimeout(10000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Authorization", "Bearer " + code);
+        if (authenticated) connection.setRequestProperty("X-SR-Session", MobileSession.token);
         return connection;
     }
 

@@ -26,6 +26,11 @@ public final class UpdateActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (MobileSession.token.isEmpty()) {
+            startActivity(new android.content.Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         prefs=MobileUpdater.settings(this);
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{

@@ -21,3 +21,7 @@ O workflow de publicação só roda com [publish-mobile-beta] na mensagem do com
 ## Mobile 2.0 Beta 5
 
 Em Ajustes → Diagnóstico de conexão, o aplicativo consulta o catálogo e, quando disponível, a capacidade do protocolo 1 do PC. Servidores antigos que respondem 404 ou 501 à consulta de capacidades continuam aceitos se o catálogo responder normalmente. Esta atualização conserva o pacote permanente, os dados locais e a assinatura publicada.
+
+## Candidata Mobile 2.0 Beta 6
+
+A tela de login usa uma fotografia original do depósito e a identidade Midnight Gold do SR Studio. O PC cria as contas por loja. O aplicativo solicita usuário e senha por HTTPS, guarda o token da sessão apenas na memória e pede novo login após reiniciar. A migração do serviço hospedado deve ser aplicada e validada antes da publicação desta versão. Aplicativos antigos continuam com o código compartilhado durante a transição.

@@ -26,6 +26,11 @@ public final class HistoryActivity extends Activity {
     private static final int MUTED = Color.rgb(170,184,204);
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (MobileSession.token.isEmpty()) {
+            startActivity(new android.content.Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
         if (android.os.Build.VERSION.SDK_INT >= 35) {

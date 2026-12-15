@@ -69,6 +69,11 @@ public final class CatalogActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (MobileSession.token.isEmpty()) {
+            startActivity(new android.content.Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         wholesale = getIntent().getBooleanExtra("wholesale", false);
         clubOnly = getIntent().getBooleanExtra("club_only", false) && !wholesale;
         initialSearch = getIntent().getStringExtra("initial_search");
@@ -95,8 +100,8 @@ public final class CatalogActivity extends Activity {
             }
         }
         buildView();
-        requester.setText(saved == null ? getSharedPreferences("poster_requests", MODE_PRIVATE).getString("requester", "")
-            : saved.getString("requester", ""));
+        requester.setText(MobileSession.displayName);
+        requester.setEnabled(false);
         search.setText(saved == null ? initialSearch : saved.getString("search", ""));
         showCatalog();
     }
