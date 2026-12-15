@@ -68,6 +68,12 @@ def image_bank_inventory(*, legacy_root: Path | None = None,
             "kind": "product",
         })
 
+    if legacy_root is None and products_root is None:
+        from .product_bank import bank_inventory
+        bundled = bank_inventory()
+        counts["approved"] += len(bundled)
+        images.extend(bundled)
+
     priority = {"manual": 0, "approved": 1, "pending": 2}
     images.sort(key=lambda item: (priority.get(item["status"], 3),
                                   item["name"].casefold(), item["id"]))

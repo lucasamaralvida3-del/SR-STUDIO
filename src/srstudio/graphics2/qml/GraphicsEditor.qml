@@ -78,6 +78,12 @@ ApplicationWindow {
             autoPromotionDialog.open()
         }
     }
+    function autoPages() {
+        if (!autoProposal)
+            return []
+        var learned = autoProposal.learned_pages ? autoProposal.learned_pages[autoCampaign] : null
+        return learned || autoProposal.pages
+    }
     function optionIndex(options, id) {
         var list = options || []
         for (var i = 0; i < list.length; ++i)
@@ -142,7 +148,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: autoProposal ? (autoProposal.total + " produtos ativos · " + autoProposal.pages.length
+                text: autoProposal ? (autoProposal.total + " produtos ativos · " + window.autoPages().length
                       + " página(s) em retrato · mesmo padrão dos encartes originais") : ""
                 color: window.uiColor("#243B64", "auto")
             }
@@ -215,12 +221,12 @@ ApplicationWindow {
             }
             ScrollView {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(450, autoProposal ? autoProposal.pages.length * 112 : 0)
+                Layout.preferredHeight: Math.min(450, window.autoPages().length * 112)
                 clip: true
                 ColumnLayout {
                     width: 515
                     Repeater {
-                        model: autoProposal ? autoProposal.pages : []
+                        model: window.autoPages()
                         delegate: RowLayout {
                             required property var modelData
                             required property int index
@@ -229,7 +235,7 @@ ApplicationWindow {
                             Image {
                                 Layout.preferredWidth: 68
                                 Layout.preferredHeight: 100
-                                source: autoProposal && autoProposal.previews ? (autoProposal.previews[window.autoCampaign] || "") : ""
+                                source: modelData.preview || (autoProposal && autoProposal.previews ? (autoProposal.previews[window.autoCampaign] || "") : "")
                                 fillMode: Image.PreserveAspectFit
                             }
                             Label {
@@ -531,6 +537,10 @@ ApplicationWindow {
             return entry.kind === kind && entry.campaign_id === campaign
                    && entry.source === "builtin"
         })
+    }
+    function flyerGalleryItems(kind) {
+        var items = scene && scene.editor && scene.editor.flyer_gallery ? scene.editor.flyer_gallery : []
+        return items.filter(function(entry) { return entry.kind === kind })
     }
     function applyInstalledCampaignArt(kind, index) {
         var items = campaignArtworkList(kind)
@@ -2275,6 +2285,52 @@ ApplicationWindow {
                                             MouseArea {
                                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                 onClicked: window.applyInstalledCampaignArt("seal", index)
+                                            }
+                                        }
+                                    }
+                                }
+                                Label { text: "Artes dos Encartes SR"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
+                                ComboBox {
+                                    id: flyerGalleryKind
+                                    Layout.fillWidth: true
+                                    model: ["Fundos", "Logos de promoção", "Personagens e enfeites"]
+                                }
+                                Label {
+                                    Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                    color: window.uiColor("#64748B", "auto")
+                                    text: "Fundo troca o fundo da página. Logo e personagem entram soltos: arraste e redimensione."
+                                }
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: 2
+                                    rowSpacing: 8; columnSpacing: 7
+                                    Repeater {
+                                        model: window.flyerGalleryItems(["background", "logo", "figure"][flyerGalleryKind.currentIndex])
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            Layout.preferredWidth: 109
+                                            Layout.preferredHeight: 112
+                                            color: window.uiColor("#F8FAFC", "auto"); radius: 7; border.width: 1
+                                            border.color: window.uiColor("#DDE5F0", "auto")
+                                            Image {
+                                                anchors.left: parent.left; anchors.right: parent.right
+                                                anchors.top: parent.top; anchors.margins: 4
+                                                height: 85; asynchronous: true
+                                                source: modelData.preview_url || ""
+                                                fillMode: Image.PreserveAspectFit
+                                                sourceSize.width: 148
+                                            }
+                                            Label {
+                                                anchors.bottom: parent.bottom
+                                                anchors.left: parent.left; anchors.right: parent.right
+                                                height: 20; horizontalAlignment: Text.AlignHCenter
+                                                font.pixelSize: 10; elide: Text.ElideRight
+                                                text: modelData.name || ""
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: sceneBridge.dispatch(JSON.stringify({
+                                                    "name":"insert_gallery_art", "art_id":modelData.id}))
                                             }
                                         }
                                     }

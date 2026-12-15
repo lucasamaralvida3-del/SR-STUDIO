@@ -53,7 +53,8 @@ def _assets_root() -> Path:
 
 def bundled_font_paths() -> list[Path]:
     root = _assets_root() / "fonts"
-    return [path for path in (root / "SRAnton-Regular.ttf", root / "SRData-Regular.ttf") if path.is_file()]
+    names = ("SRAnton-Regular.ttf", "SRData-Regular.ttf", "ArchivoBlack-Regular.ttf", "RobotoCondensed-Regular.ttf")
+    return [root / name for name in names if (root / name).is_file()]
 
 
 @lru_cache(maxsize=1)
@@ -405,6 +406,10 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     root_node = page.node(str(slot.metadata.get("root_node_id") or ""))
     if not style or root_node is None:
         return
+    if style == "learned":
+        from .layout_memory import layout_learned_slot
+        layout_learned_slot(page, slot)
+        return
     root = root_node.rect.normalized()
     geometry = dict(slot.metadata.get("reference_geometry") or {})
 
@@ -548,6 +553,9 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
                     image.style["crop"] = crop
                 else:
                     image.style.pop("crop", None)
+                if slot.metadata.get(STYLE_KEY) == "learned":
+                    from .layout_memory import place_learned_image
+                    place_learned_image(session.document, page, slot)
             has_image = bool(image.asset_id or image.metadata.get("bound_image_source"))
             image.visible = has_image
             image.metadata["placeholder"] = not has_image
@@ -597,6 +605,10 @@ def _page_text(page: GraphicsPage, key: str, name: str, z: int) -> GraphicsNode:
 
 
 def set_reference_city(page: GraphicsPage, city: str) -> None:
+    if page.metadata.get("layout_memory"):
+        from .layout_memory import set_learned_city
+        set_learned_city(page, city)
+        return
     key = city_key(city)
     node = _page_text(page, "campaign_city_node", "Cidade da oferta", 111)
     sx = page.width / PAGE_W
@@ -606,6 +618,10 @@ def set_reference_city(page: GraphicsPage, city: str) -> None:
 
 
 def set_reference_date(page: GraphicsPage, text: str) -> None:
+    if page.metadata.get("layout_memory"):
+        from .layout_memory import set_learned_date
+        set_learned_date(page, text)
+        return
     node = _page_text(page, "campaign_date_node", "Data da promoção", 110)
     sx = page.width / PAGE_W
     node.text = str(text or "")
@@ -719,6 +735,9 @@ def _tokens(value: object) -> list[str]:
 
 
 _FILE_HINTS = (
+    # Campanhas da memória de layouts vêm antes: "semana da limpeza" não é fim de semana.
+    ({"limpeza"}, "limpeza"), ({"natal"}, "natal-economia"), ({"gelada"}, "hora-da-gelada"),
+    ({"premiado"}, "acougue-premiado"), ({"relampago"}, "oferta-relampago"),
     ({"especial", "especiais", "semana", "fds", "domingo", "sabado"}, "ofertas-especiais"),
     ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
     ({"quinta", "file", "acougue", "churrasco"}, "quinta-file"),
@@ -746,8 +765,9 @@ def suggest_campaign(products: list[dict], source: str = "", existing: str = "")
     Conta só a primeira palavra do nome ("DETERGENTE LIMÃO" não é hortifruti).
     """
     words = set(_tokens(Path(re.split(r"[/\\]", str(source or ""))[-1]).stem))
+    from .layout_memory import is_learned_campaign
     for hints, campaign in _FILE_HINTS:
-        if words & hints:
+        if words & hints and (campaign in CAMPAIGN_STYLE or is_learned_campaign(campaign)):
             return campaign
     if existing in CAMPAIGN_STYLE:
         return existing

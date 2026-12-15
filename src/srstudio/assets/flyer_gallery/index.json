@@ -1,0 +1,446 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "sr:background:2",
+   "kind": "background",
+   "name": "Padaria",
+   "file": "background-002.webp",
+   "sha256": "cdb14f327c7e073d1cd65b82d1b4492ef516b542aed19a32a14b9777a144e39d",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:16",
+   "kind": "background",
+   "name": "Corredor do mercado",
+   "file": "background-016.webp",
+   "sha256": "aae9ef5e6d1b88c04b55395ec5842befd4d6e556b39b910afc91b391f5bbc426",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:38",
+   "kind": "background",
+   "name": "Loja Santa Juliana",
+   "file": "background-038.webp",
+   "sha256": "63547b23f9e5714ec2bd30e0d96e7d85c47d2837229b470acda2e5abfab45b1a",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:53",
+   "kind": "background",
+   "name": "Corredor da limpeza",
+   "file": "background-053.webp",
+   "sha256": "2112f08c0c245268c35086494460567155bbf6fbe8bb5f6d321b28984f86f13c",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:61",
+   "kind": "background",
+   "name": "Churrasco na tábua",
+   "file": "background-061.webp",
+   "sha256": "da8076b41c3aab8fa71290a5601239e8d606abaa27f6d31f2a11a2e37a5f7534",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:66",
+   "kind": "background",
+   "name": "Campo e mesa de madeira",
+   "file": "background-066.webp",
+   "sha256": "1bc16b88fa8af103788d6461354d7439e1882ddd73e63400caaa369b8b4cc3a4",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:79",
+   "kind": "background",
+   "name": "Carnes e temperos",
+   "file": "background-079.webp",
+   "sha256": "127f420d049368a222fee70473098d23a56c4dea5d1068f122a6b164218797af",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:89",
+   "kind": "background",
+   "name": "Hortifruti colorido",
+   "file": "background-089.webp",
+   "sha256": "f8735f9fd095699c955be7af7305a02fb0ccb5b7bcf5109523b2283084c2248b",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:95",
+   "kind": "background",
+   "name": "Brasa",
+   "file": "background-095.webp",
+   "sha256": "844c4b2a94bbee25ae43b505ae1af7c33b2233146407daa8582a5b40c84222f5",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:98",
+   "kind": "background",
+   "name": "Grelha",
+   "file": "background-098.webp",
+   "sha256": "57e8e78ef6fd17f1b732c4c0a192107219bb2da31a6efe95fe08d7492fe10d98",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:104",
+   "kind": "background",
+   "name": "Hortifruti à noite",
+   "file": "background-104.webp",
+   "sha256": "e81e6d2afd6f4938b7d52ac53e7e3562625a149ef083662e8ab9a1df7f0c0e08",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:110",
+   "kind": "background",
+   "name": "Natal vermelho",
+   "file": "background-110.webp",
+   "sha256": "7ffaabb48a54044b131cd2994b169d7fce961ac80070899b09c7b01476becf5e",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:124",
+   "kind": "background",
+   "name": "Natal verde",
+   "file": "background-124.webp",
+   "sha256": "c3a30a9f68646b18e1c1297b9545a32f4da2dc924886808232ac3c5287afceaa",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:background:121",
+   "kind": "background",
+   "name": "Bar à noite",
+   "file": "background-121.webp",
+   "sha256": "633e14f439122bc8e4efe609fa71d39e79f62399c88652d8478ad2eb0f8fc5fd",
+   "width": 1080,
+   "height": 1350
+  },
+  {
+   "id": "sr:logo:1",
+   "kind": "logo",
+   "name": "Quarta Café · Pão Quentinho",
+   "file": "logo-001.webp",
+   "sha256": "ca6a4468440335894c4214193ad145b94bcd62ca2925273ccde9b24e0a59321e",
+   "width": 906,
+   "height": 658
+  },
+  {
+   "id": "sr:logo:15",
+   "kind": "logo",
+   "name": "Ofertão do Fim de Semana",
+   "file": "logo-015.webp",
+   "sha256": "ee5b4166462bfd2c9cbc45ad435b4298b663e90ab642062ea2f7b140e007aafc",
+   "width": 772,
+   "height": 679
+  },
+  {
+   "id": "sr:logo:37",
+   "kind": "logo",
+   "name": "Ofertas do Fim de Semana",
+   "file": "logo-037.webp",
+   "sha256": "e8c8b616dacd1f4d4b956a767bdd8c1eb7888167776cb277ea8fbc5bbbcda900",
+   "width": 921,
+   "height": 769
+  },
+  {
+   "id": "sr:logo:50",
+   "kind": "logo",
+   "name": "Semana da Limpeza",
+   "file": "logo-050.webp",
+   "sha256": "63f2c2537630ef88860de70188333ad30eec185a510ee8fce007f12c87676bfb",
+   "width": 830,
+   "height": 703
+  },
+  {
+   "id": "sr:logo:62",
+   "kind": "logo",
+   "name": "Açougue Premiado",
+   "file": "logo-062.webp",
+   "sha256": "2d504a099a0672efc731ae9b678ba48b88e9518c35bc4e8cfa0d32b1c5164b5f",
+   "width": 716,
+   "height": 314
+  },
+  {
+   "id": "sr:logo:68",
+   "kind": "logo",
+   "name": "Ofertas Especiais",
+   "file": "logo-068.webp",
+   "sha256": "8034ef3ab0a749b8eb4c41e58a51241e82212d131cc0f1318528205f019e0961",
+   "width": 649,
+   "height": 660
+  },
+  {
+   "id": "sr:logo:82",
+   "kind": "logo",
+   "name": "Quinta Filé",
+   "file": "logo-082.webp",
+   "sha256": "21be4f5091c055849d3f1791ead8e7a0d4842895e3166e1b96d34b9c1a762183",
+   "width": 649,
+   "height": 616
+  },
+  {
+   "id": "sr:logo:90",
+   "kind": "logo",
+   "name": "Terça Verde",
+   "file": "logo-090.webp",
+   "sha256": "c040290ef85632bcb7c4335170563c30906fc7d58601d00f511d060eebd33472",
+   "width": 850,
+   "height": 597
+  },
+  {
+   "id": "sr:logo:96",
+   "kind": "logo",
+   "name": "Quinta do Filé Imperdível",
+   "file": "logo-096.webp",
+   "sha256": "3a98beacd1406030e25ae4ffc4d6da3194ca2f918fac32168ccc7f2b4812bcb1",
+   "width": 540,
+   "height": 686
+  },
+  {
+   "id": "sr:logo:105",
+   "kind": "logo",
+   "name": "Terça Verde Ofertas",
+   "file": "logo-105.webp",
+   "sha256": "2411629b2a883c07e913c37746a6fdb1c8768ed2c59b621bc93ef8ef1ef5909b",
+   "width": 1000,
+   "height": 1000
+  },
+  {
+   "id": "sr:logo:114",
+   "kind": "logo",
+   "name": "Natal da Economia",
+   "file": "logo-114.webp",
+   "sha256": "88066444c7ca3363d2d026dbcf47dad986081e26f040ffa6e7080e68ec4d87f2",
+   "width": 744,
+   "height": 687
+  },
+  {
+   "id": "sr:logo:123",
+   "kind": "logo",
+   "name": "Placa com luzes",
+   "file": "logo-123.webp",
+   "sha256": "bbf11e39c317505eeaa033b601ebec2e40786d140a991962a3f17221e5afe4d0",
+   "width": 827,
+   "height": 1000
+  },
+  {
+   "id": "sr:logo:103",
+   "kind": "logo",
+   "name": "Círculo com megafone",
+   "file": "logo-103.webp",
+   "sha256": "2c5c180f5f44d8040cbc4f5eaba86168e88e9bf60a0ab0fa764e33170ede1343",
+   "width": 960,
+   "height": 840
+  },
+  {
+   "id": "sr:logo:36",
+   "kind": "logo",
+   "name": "SR Rodrigues",
+   "file": "logo-036.webp",
+   "sha256": "44dedf1bec84b80c9b250f38034b911db2bc2ef57fe7d0218aa6530a6984d3db",
+   "width": 730,
+   "height": 523
+  },
+  {
+   "id": "sr:logo:9",
+   "kind": "logo",
+   "name": "SR dourado",
+   "file": "logo-009.webp",
+   "sha256": "056b5033a0db7a7001085b4622fcd7da629b074e4aeb54aeb10e384c176b5945",
+   "width": 388,
+   "height": 292
+  },
+  {
+   "id": "sr:figure:3",
+   "kind": "figure",
+   "name": "Padeira",
+   "file": "figure-003.webp",
+   "sha256": "554bd67ec0da25e9bb3a6692dab0ecf8bf886106132891a4d268c7eb9dc685b1",
+   "width": 691,
+   "height": 1000
+  },
+  {
+   "id": "sr:figure:63",
+   "kind": "figure",
+   "name": "Açougueiro",
+   "file": "figure-063.webp",
+   "sha256": "9dfc3db1aee62fda937faa4bc3f41d34bfc1b359c13a35f50dc30624cf4ce67a",
+   "width": 827,
+   "height": 860
+  },
+  {
+   "id": "sr:figure:20",
+   "kind": "figure",
+   "name": "Cliente com cesta",
+   "file": "figure-020.webp",
+   "sha256": "704e7e695be676a2325d7e42882df64583fb627cc2d8eb5ec8e2deb01a7f70da",
+   "width": 589,
+   "height": 996
+  },
+  {
+   "id": "sr:figure:27",
+   "kind": "figure",
+   "name": "Cliente com carrinho",
+   "file": "figure-027.webp",
+   "sha256": "dbb43ed67250116550a1b607eb5a6a88c8fe96499b0f8c6a2581e5bd596396df",
+   "width": 859,
+   "height": 995
+  },
+  {
+   "id": "sr:figure:42",
+   "kind": "figure",
+   "name": "Cliente com compras",
+   "file": "figure-042.webp",
+   "sha256": "f6d719f8f3f66f96a1d90e3d16a9d921c3d679a32a1b23b5c4f821a92a6deb7f",
+   "width": 852,
+   "height": 1000
+  },
+  {
+   "id": "sr:figure:45",
+   "kind": "figure",
+   "name": "Cliente com celular",
+   "file": "figure-045.webp",
+   "sha256": "a59639df8c194449c40ff35112304741e2ae789a0f19c095761a7aadbf9dcc48",
+   "width": 588,
+   "height": 895
+  },
+  {
+   "id": "sr:figure:55",
+   "kind": "figure",
+   "name": "Papai Noel megafone",
+   "file": "figure-055.webp",
+   "sha256": "e2d84daa96319cae1d4dad45f7fdfcd731490a60e294f5330b3372d96e27a78f",
+   "width": 468,
+   "height": 479
+  },
+  {
+   "id": "sr:figure:56",
+   "kind": "figure",
+   "name": "Papai Noel",
+   "file": "figure-056.webp",
+   "sha256": "06c93ec5348eefed0be9cac1e83c6aefc846d4aba496c93995cc89c125e97432",
+   "width": 544,
+   "height": 598
+  },
+  {
+   "id": "sr:figure:120",
+   "kind": "figure",
+   "name": "Papai Noel churrasco",
+   "file": "figure-120.webp",
+   "sha256": "32bf851567be361db5e3d21a3929fb9e4d2afaba404204857f3dd407185efe1d",
+   "width": 720,
+   "height": 682
+  },
+  {
+   "id": "sr:figure:127",
+   "kind": "figure",
+   "name": "Papai Noel com saco",
+   "file": "figure-127.webp",
+   "sha256": "1f84c05de7653be658b8c27418057548629903baa55d0ea1ed6a1800803f7243",
+   "width": 761,
+   "height": 1000
+  },
+  {
+   "id": "sr:figure:8",
+   "kind": "figure",
+   "name": "Ano Novo",
+   "file": "figure-008.webp",
+   "sha256": "faf013a2e6e1015efc7818ecb3cbb06069586078a1b59223e59a32dc01a2b435",
+   "width": 452,
+   "height": 805
+  },
+  {
+   "id": "sr:figure:7",
+   "kind": "figure",
+   "name": "Gorro de Natal",
+   "file": "figure-007.webp",
+   "sha256": "4a0c94aec9ec9c6378991c5ff2e596c500cf5eafd8bb090b83b1b1d8071759fb",
+   "width": 1000,
+   "height": 920
+  },
+  {
+   "id": "sr:figure:109",
+   "kind": "figure",
+   "name": "Guirlanda",
+   "file": "figure-109.webp",
+   "sha256": "99ff03c545a53d46419cff2de6ba0329545e64074aa96c494369ae94560c5a39",
+   "width": 980,
+   "height": 222
+  },
+  {
+   "id": "sr:figure:117",
+   "kind": "figure",
+   "name": "Galhos e presente",
+   "file": "figure-117.webp",
+   "sha256": "79ece5fcd5185247b322eb8d09b63b97753c1af1abc1daef7b12f2e19b78f36b",
+   "width": 1000,
+   "height": 763
+  },
+  {
+   "id": "sr:figure:6",
+   "kind": "figure",
+   "name": "Trigo",
+   "file": "figure-006.webp",
+   "sha256": "92ee4cc54120e886be1f7770a83a4a827b2490e5695f65b38293d7f0206120ea",
+   "width": 773,
+   "height": 986
+  },
+  {
+   "id": "sr:figure:18",
+   "kind": "figure",
+   "name": "Selo de porcentagem",
+   "file": "figure-018.webp",
+   "sha256": "8af4ad585a28b219debe85e416c1edebec0b4811da1838c05473fd1fd95bac3b",
+   "width": 818,
+   "height": 837
+  },
+  {
+   "id": "sr:figure:48",
+   "kind": "figure",
+   "name": "Bolha",
+   "file": "figure-048.webp",
+   "sha256": "e33e3f47d886c2092581b224922feee65c04c5faa3d98d5b0bef012f8b732c88",
+   "width": 436,
+   "height": 436
+  },
+  {
+   "id": "sr:figure:21",
+   "kind": "figure",
+   "name": "Pódio branco",
+   "file": "figure-021.webp",
+   "sha256": "7e8dafe959dfe7f5c01c6ac4c415bf4a3d0daee14198bb8d9442731b1fcf109a",
+   "width": 1000,
+   "height": 299
+  },
+  {
+   "id": "sr:figure:107",
+   "kind": "figure",
+   "name": "Tronco",
+   "file": "figure-107.webp",
+   "sha256": "984f786c64da802b02614194e41011ac9c478ccd147225de70a6a145c862e255",
+   "width": 1000,
+   "height": 278
+  },
+  {
+   "id": "sr:figure:57",
+   "kind": "figure",
+   "name": "Fogo",
+   "file": "figure-057.webp",
+   "sha256": "465933de90adae5b097a15fcd69d5cbfc20e615d22969468554c7a65f3fd60a8",
+   "width": 862,
+   "height": 1000
+  }
+ ]
+}

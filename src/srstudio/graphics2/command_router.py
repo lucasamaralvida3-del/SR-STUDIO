@@ -81,6 +81,9 @@ class GraphicsCommandRouter:
             from .campaign_asset_library import list_campaign_assets
             self._campaign_assets_cache = list_campaign_assets()
         scene["editor"]["campaign_assets"] = list(self._campaign_assets_cache)
+        from .flyer_gallery import gallery_items
+        scene["editor"]["flyer_gallery"] = [
+            {key: item[key] for key in ("id", "kind", "name", "preview_url")} for item in gallery_items()]
         return scene
 
     def dispatch_json(self, raw: str, *, include_scene_payload: bool = True) -> str:
@@ -451,6 +454,10 @@ class GraphicsCommandRouter:
                                      {**proposal.as_dict(), "page_ids": page_ids})
             if name in {"preview_reference_promotion", "apply_reference_promotion"}:
                 from .auto_promotion import HighlightStore, propose_promotion
+                from .layout_memory import (
+                    apply_learned_promotion, is_learned_campaign, learned_campaigns, learned_preview,
+                    plan_learned_pages,
+                )
                 from .reference_flyers import (
                     CAMPAIGN_STYLE, CITIES, LAYOUTS, _is_price, apply_reference_promotion, city_key,
                     reference_campaign_assets, reference_prices, sheet_validity, suggest_campaign,
@@ -464,8 +471,11 @@ class GraphicsCommandRouter:
                 used = {pid for page in proposal.pages for pid in page.product_ids}
                 active = [p for p in products if str(p.get("id") or p.get("product_id") or "") in used]
                 campaign = str(command.get("campaign_id") or "")
-                if campaign not in CAMPAIGN_STYLE:
+                if campaign not in CAMPAIGN_STYLE and not is_learned_campaign(campaign):
                     campaign = suggest_campaign(active, source)
+                featured = [pid for page in proposal.pages if page.featured for pid in page.product_ids]
+                ordinary = [pid for page in proposal.pages if not page.featured for pid in page.product_ids]
+                learned = learned_campaigns()
                 city = city_key(command.get("city") or document.metadata.get("reference_city"))
                 unpriced = [str(p.get("display_name") or p.get("name") or p.get("original_name") or "")
                             for p in active if not _is_price(reference_prices(p)[0])]
@@ -473,17 +483,26 @@ class GraphicsCommandRouter:
                     **proposal.as_dict(), "campaign_id": campaign, "city": city, "missing_price": unpriced,
                     "date": sheet_validity(document),
                     "background_id": f"ref:{campaign}:background",
-                    "campaigns": [{"id": key, "label": value["label"]} for key, value in CAMPAIGN_STYLE.items()],
+                    "campaigns": [{"id": key, "label": value["label"]} for key, value in CAMPAIGN_STYLE.items()]
+                                 + [{"id": key, "label": value["label"]} for key, value in learned.items()],
                     "cities": [{"id": key, "label": value.title()} for key, value in CITIES.items()],
-                    "previews": {a["campaign_id"]: a["preview_url"] for a in reference_campaign_assets()
-                                 if a["kind"] == "background"},
+                    "previews": {**{a["campaign_id"]: a["preview_url"] for a in reference_campaign_assets()
+                                    if a["kind"] == "background"},
+                                 **{key: learned_preview(key) for key in learned}},
+                    # Cada campanha aprendida tem os seus próprios layouts e páginas.
+                    "learned_pages": {key: plan_learned_pages(key, ordinary, featured) for key in learned},
                     "layout_sources": {str(key): value.source for key, value in LAYOUTS.items()},
                 }
                 if name == "preview_reference_promotion":
                     return CommandResult(True, False, "Prévia da montagem preparada.", payload)
-                page_ids = apply_reference_promotion(
-                    self.session, proposal, products, campaign_id=campaign, city=city,
-                    date=str(command.get("date") or ""))
+                if is_learned_campaign(campaign):
+                    page_ids = apply_learned_promotion(
+                        self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
+                        date=str(command.get("date") or ""))
+                else:
+                    page_ids = apply_reference_promotion(
+                        self.session, proposal, products, campaign_id=campaign, city=city,
+                        date=str(command.get("date") or ""))
                 message = "Encarte montado no padrão original."
                 if unpriced:
                     message += f" ATENÇÃO: {len(unpriced)} produto(s) sem preço."
@@ -600,6 +619,10 @@ class GraphicsCommandRouter:
                 return CommandResult(True, True,
                     "Campanha aplicada: fundo completo, logo e cores automáticas.",
                     result)
+            if name == "insert_gallery_art":
+                from .flyer_gallery import insert_gallery_art
+                node_id = insert_gallery_art(self.session, str(command.get("art_id") or ""))
+                return CommandResult(True, True, "Arte inserida na página.", {"node_id": node_id})
             if name == "apply_campaign_seal":
                 from .campaign_tools import apply_campaign_seal
                 result = apply_campaign_seal(

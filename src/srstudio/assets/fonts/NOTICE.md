@@ -1,0 +1,6 @@
+# Fontes incluídas
+
+- SRAnton-Regular.ttf: derivada da Anton. Copyright 2020 The Anton Project Authors. SIL OFL 1.1 (OFL.txt).
+- SRData-Regular.ttf: fonte do projeto para datas.
+- ArchivoBlack-Regular.ttf: Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack). SIL OFL 1.1 (OFL.txt).
+- RobotoCondensed-Regular.ttf: Copyright 2011 Google Inc. Apache License 2.0 (LICENSE-Apache-2.0.txt).

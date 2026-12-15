@@ -162,6 +162,11 @@ def complete_product_image(product: dict[str, Any], *,
         })
         return payload
     match = approved_legacy_image(payload, root=root)
+    if match is None and root is None:
+        # Fotos conferidas dos encartes originais: só com o mesmo produto,
+        # a mesma marca e o mesmo peso. O banco do usuário sempre vence.
+        from .product_bank import bundled_product_image
+        match = bundled_product_image(payload)
     if match is not None:
         payload.update(match)
     return payload
