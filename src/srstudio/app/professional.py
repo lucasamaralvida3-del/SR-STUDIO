@@ -231,10 +231,8 @@ class SRStudioProfessional(SRStudioWorkspace):
         tk.Label(banner, text=shortcut, bg=spec["hover"], fg="white", font=(FONT["family"], 8, "bold"), padx=8, pady=4).pack(side="right", padx=10)
 
     def navigate(self, name: str) -> None:
-        if name == "Banco de Imagens":
+        if name in {"Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos"}:
             super().navigate(name)
-            self._clear()
-            ImageBankView(self.content, self.image_library)
             return
         editor_names = {"Encartes Studio", "Promoções", "Atacado"}
         if name not in editor_names:
@@ -262,6 +260,12 @@ class SRStudioProfessional(SRStudioWorkspace):
         if name in PRIMARY_WORKFLOWS:
             self._editor_mode_banner(name)
         StudioEditorExperience(self.content, self.project)
+
+    def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
+        if tab == "Imagens":
+            ImageBankView(body, self.image_library)
+        else:
+            super()._library_tab_content(body, tab)
 
     def _home(self) -> None:
         launch = tk.Frame(self.content, bg=COLORS.bg)

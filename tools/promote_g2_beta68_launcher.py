@@ -38,6 +38,7 @@ RELEASES = {
     75: ("G2 Beta 75 - Gerenciamento de usuários Mobile", "Criação, redefinição e desativação de contas móveis no PC via fila HTTPS."),
     76: ("G2 Beta 76 - PIN de 4 dígitos no Mobile", "Contas móveis no PC com PIN numérico a partir de quatro dígitos."),
     77: ("G2 Beta 77 - Atualizações rápidas", "Pacote incremental no canal Beta para baixar apenas os arquivos alterados."),
+    78: ("G2 Beta 78 - Biblioteca unificada", "Produtos, imagens, planilhas e modelos reunidos em uma aba. Validação e exportação saem do menu lateral e permanecem no fluxo de trabalho."),
 }
 REQUIRED = {
     "SR Studio 5.exe",

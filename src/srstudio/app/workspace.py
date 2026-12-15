@@ -436,6 +436,15 @@ class SRStudioWorkspace(tk.Tk):
             self.bind_all(sequence, handler)
 
     def navigate(self, name: str) -> None:
+        library_routes = {
+            "Banco de Produtos": "Produtos",
+            "Banco de Imagens": "Imagens",
+            "Planilhas": "Planilhas",
+            "Modelos": "Modelos",
+        }
+        if name in library_routes:
+            self._library_tab = library_routes[name]
+            name = "Biblioteca"
         self._active_nav = name
         for label, button in self.nav_buttons.items():
             active = label == name
@@ -453,6 +462,7 @@ class SRStudioWorkspace(tk.Tk):
             "Início": self._home,
             "Central 5.0": self._central,
             "Encartes Studio": lambda: EncartesStudioView(self.content, self.project),
+            "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
             "Planilhas": self._imports_view,
             "Modelos": self._templates_view,
@@ -614,6 +624,52 @@ class SRStudioWorkspace(tk.Tk):
             pill(row, value, tone).pack(side="right")
             if index < len(rows) - 1:
                 divider(body).pack(fill="x", padx=16)
+
+    def _library_view(self) -> None:
+        """One navigation destination for all reusable production material."""
+        selected = getattr(self, "_library_tab", "Produtos")
+        if selected not in ("Produtos", "Imagens", "Planilhas", "Modelos"):
+            selected = "Produtos"
+        self._library_tab = selected
+        shell = tk.Frame(self.content, bg=COLORS.bg)
+        shell.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=LAYOUT["page_pad_y"])
+        page_header(shell, "Biblioteca", "Produtos, imagens, planilhas e modelos em um só lugar.").pack(fill="x", pady=(0, 16))
+        tabs = tk.Frame(shell, bg=COLORS.bg)
+        tabs.pack(fill="x", pady=(0, 12))
+        for label, icon in (("Produtos", "◇"), ("Imagens", "▧"), ("Planilhas", "▦"), ("Modelos", "▤")):
+            active = label == selected
+            button = tk.Button(
+                tabs, text=f"{icon}  {label}",
+                command=lambda tab=label: self._select_library_tab(tab),
+                bg=COLORS.sidebar_active if active else COLORS.surface,
+                fg="white" if active else COLORS.text,
+                activebackground=COLORS.sidebar_hover,
+                activeforeground="white",
+                font=(FONT["family"], FONT["small"], "bold" if active else "normal"),
+                relief="flat", bd=0, padx=16, pady=11, cursor="hand2",
+            )
+            button.pack(side="left", padx=(0, 8))
+        body = tk.Frame(shell, bg=COLORS.bg)
+        body.pack(fill="both", expand=True)
+        self._library_tab_content(body, selected)
+
+    def _select_library_tab(self, tab: str) -> None:
+        self._library_tab = tab
+        self.navigate("Biblioteca")
+
+    def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
+        if tab == "Imagens":
+            panel = card(body)
+            panel.pack(fill="both", expand=True)
+            self._empty_table(panel, "Banco de Imagens", "Abra a edição Professional para gerenciar imagens.")
+            return
+        original_content = self.content
+        try:
+            self.content = body
+            {"Produtos": self._products_view, "Planilhas": self._imports_view,
+             "Modelos": self._templates_view}[tab]()
+        finally:
+            self.content = original_content
 
     def _products_view(self) -> None:
         root = self._page_root()

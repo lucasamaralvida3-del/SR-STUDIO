@@ -95,10 +95,7 @@ NAVIGATION = (
     ("Início", "⌂"),
     ("Central 5.0", "◈"),
     ("Encartes Studio", "▣"),
-    ("Banco de Produtos", "◇"),
-    ("Banco de Imagens", "▧"),
-    ("Planilhas", "▦"),
-    ("Modelos", "▤"),
+    ("Biblioteca", "▧"),
     ("Validação", "✓"),
     ("Exportação", "⇧"),
     ("SR IA", "✦"),
@@ -108,9 +105,7 @@ NAVIGATION = (
 )
 
 NAV_SECTIONS = (
-    ("WORKSPACE", ("Início", "Encartes Studio", "Central 5.0")),
-    ("CONTEÚDO", ("Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos")),
-    ("FINALIZAÇÃO", ("Validação", "Exportação", "SR IA")),
+    ("WORKSPACE", ("Início", "Encartes Studio", "Central 5.0", "Biblioteca", "SR IA")),
     ("SISTEMA", ("Configurações",)),
 )
 
@@ -128,6 +123,7 @@ PAGE_META = {
     "Início": ("Início", "Visão geral do projeto e atalhos rápidos"),
     "Central 5.0": ("Central 5.0", "Saúde, integridade e operação do projeto"),
     "Encartes Studio": ("Encartes Studio", "Editor visual de encartes e artes livres"),
+    "Biblioteca": ("Biblioteca", "Produtos, imagens, planilhas e modelos em um só lugar"),
     "Banco de Produtos": ("Banco de Produtos", "Catálogo e memória local de produtos"),
     "Banco de Imagens": ("Banco de Imagens", "Imagens de produtos aprendidas, revisadas e reutilizáveis"),
     "Planilhas": ("Planilhas", "Importação e treinamento de dados e projetos Canva"),

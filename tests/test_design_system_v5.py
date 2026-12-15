@@ -27,7 +27,8 @@ def test_design_system_has_required_application_tokens():
     assert "success" in TONE_COLORS
     assert PAGE_META["Encartes Studio"][0] == "Encartes Studio"
     labels = {label for _, items in NAV_SECTIONS for label in items}
-    assert {"Início", "Encartes Studio", "Validação", "Exportação", "SR IA"}.issubset(labels)
+    assert {"Início", "Encartes Studio", "Biblioteca", "SR IA"}.issubset(labels)
+    assert not {"Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos", "Validação", "Exportação"} & labels
 
 
 def test_promotion_and_wholesale_are_primary_workflows():

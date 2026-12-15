@@ -189,20 +189,21 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             return
 
         super().navigate(name)
-        if name == "Banco de Imagens":
-            self._clear()
+
+    def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
+        if tab == "Imagens":
             CloudImageBankView(
-                self.content,
+                body,
                 self.image_library,
                 self._image_bank_cloud,
                 on_changed=self._mark_changed,
             )
             return
-        if name != "Modelos":
+        if tab != "Modelos":
+            super()._library_tab_content(body, tab)
             return
-        self._clear()
         LayoutCorpusView(
-            self.content,
+            body,
             self.project,
             self.layout_corpus,
             self.templates,

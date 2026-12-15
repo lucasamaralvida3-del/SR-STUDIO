@@ -1,0 +1,20 @@
+name: G2 Beta78 unified library candidate
+on:
+  push:
+    branches: [feature/g2beta78-ui]
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2]"
+      - run: python -m compileall -q src tests
+      - run: python -m ruff check src tests
+      - run: python -m pytest -q tests/test_design_system_v5.py tests/test_library_navigation.py
