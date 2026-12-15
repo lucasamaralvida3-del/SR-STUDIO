@@ -13,9 +13,14 @@ ALIASES = {
     "code": {"CODIGO", "COD", "ID", "COD PRODUTO", "CODIGO PRODUTO"},
     "ean": {"EAN", "COD BARRAS", "CODIGO BARRAS", "CODBARRAS", "GTIN"},
     "name": {"PRODUTO", "ITEM", "DESCRICAO", "NOME", "DESCRICAO PRODUTO"},
-    "promo_price": {"PROMOCAO", "PRECO PROMOCAO", "PRECO PROMO", "PRECO", "OFERTA"},
-    "app_price": {"APP", "PRECO APP", "CLUBE", "PRECO CLUBE"},
-    "retail_price": {"VAREJO", "PRECO VAREJO", "VENDA"},
+    "promo_price": {
+        "PROMOCAO", "PRECO PROMOCAO", "PRECO PROMO", "PRECO", "OFERTA", "PRECO OFERTA", "PRECO DE OFERTA",
+        "PRECO PROMOCIONAL", "PRECO POR", "POR", "VALOR", "VALOR PROMOCAO", "VALOR OFERTA",
+    },
+    "app_price": {"APP", "PRECO APP", "CLUBE", "PRECO CLUBE", "CLUBE SR", "PRECO CLUBE SR", "PRECO NO CLUBE"},
+    "retail_price": {
+        "VAREJO", "PRECO VAREJO", "VENDA", "PRECO VENDA", "PRECO DE VENDA", "PRECO NORMAL", "PRECO DE", "VALOR VENDA",
+    },
     "wholesale_price": {"ATACADO", "PRECO ATACADO"},
     "quantity": {
         "QUANTIDADE",
@@ -58,6 +63,14 @@ class ExcelImporter:
         wb = load_workbook(file_path, data_only=True, read_only=True)
         ws = wb[sheet] if sheet else wb[wb.sheetnames[0]]
         header_row, mapping = self._detect_header(ws)
+        if sheet is None and "name" not in mapping:
+            # Planilhas com capa/resumo: usa a primeira aba que traz produtos.
+            for other in wb.sheetnames[1:]:
+                candidate = self._detect_header(wb[other])
+                if "name" in candidate[1]:
+                    ws = wb[other]
+                    header_row, mapping = candidate
+                    break
         result = ExcelImportResult(column_map=mapping, sheet_name=ws.title, header_row=header_row)
         if "name" not in mapping:
             result.issues.append(
@@ -143,7 +156,10 @@ class ExcelImporter:
     @classmethod
     def _normalize_unit(cls, raw: Any, name: str) -> str:
         unit = cls._norm(raw)
-        if any(token in unit for token in ("KG", "KILO", "PESO")):
+        words = unit.split()
+        # "PCT 1KG" é um pacote vendido por unidade; só "KG"/"POR KG" é peso.
+        weighed = any(word in {"KG", "KGS", "KILO", "QUILO", "PESO", "PESAVEL", "PESADO"} for word in words)
+        if weighed and not any(char.isdigit() for char in unit):
             return "KG"
         if any(token in unit for token in ("UN", "UNIDADE", "PC", "PCT")):
             return "UN"

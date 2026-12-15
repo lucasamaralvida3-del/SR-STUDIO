@@ -40,6 +40,8 @@ ApplicationWindow {
     property string productQuery: ""
     property string productFilter: "Todos os produtos"
     property var autoProposal: null
+    property string autoCampaign: ""
+    property string autoCity: ""
     property string lastInspectorNodeId: ""
     property var geometryNode: selectedSmartSlot() && page && page.nodes
         ? (page.nodes[String(selectedSmartSlot().metadata.multi_parent_id ||
@@ -68,11 +70,20 @@ ApplicationWindow {
     }
 
     function previewAutoPromotion() {
-        var result = JSON.parse(sceneBridge.dispatch(JSON.stringify({"name":"preview_auto_promotion"})))
+        var result = JSON.parse(sceneBridge.dispatch(JSON.stringify({"name":"preview_reference_promotion"})))
         if (result.ok) {
             autoProposal = result.payload
+            autoCampaign = String(result.payload.campaign_id || "")
+            autoCity = String(result.payload.city || "")
             autoPromotionDialog.open()
         }
+    }
+    function optionIndex(options, id) {
+        var list = options || []
+        for (var i = 0; i < list.length; ++i)
+            if (String(list[i].id) === String(id))
+                return i
+        return 0
     }
 
     function productIdentity(p) {
@@ -122,7 +133,9 @@ ApplicationWindow {
         anchors.centerIn: parent
         width: 560
         standardButtons: Dialog.Ok | Dialog.Cancel
-        onAccepted: sceneBridge.dispatch(JSON.stringify({"name":"apply_auto_promotion"}))
+        onAccepted: sceneBridge.dispatch(JSON.stringify({
+            "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
+            "city":window.autoCity, "date":autoDateField.text.trim()}))
         ColumnLayout {
             width: parent.width
             spacing: 10
@@ -130,8 +143,47 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: autoProposal ? (autoProposal.total + " produtos ativos · " + autoProposal.pages.length
-                      + " páginas em retrato · campanha sugerida: " + autoProposal.campaign_id) : ""
+                      + " página(s) em retrato · mesmo padrão dos encartes originais") : ""
                 color: window.uiColor("#243B64", "auto")
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 10
+                rowSpacing: 6
+                Label { text: "Campanha"; color: window.uiColor("#243B64", "auto") }
+                ComboBox {
+                    Layout.fillWidth: true
+                    textRole: "label"
+                    model: autoProposal ? autoProposal.campaigns : []
+                    currentIndex: autoProposal ? window.optionIndex(autoProposal.campaigns, window.autoCampaign) : 0
+                    onActivated: function(index) { window.autoCampaign = String(autoProposal.campaigns[index].id) }
+                }
+                Label { text: "Oferta válida para"; color: window.uiColor("#243B64", "auto") }
+                ComboBox {
+                    Layout.fillWidth: true
+                    textRole: "label"
+                    model: autoProposal ? autoProposal.cities : []
+                    currentIndex: autoProposal ? window.optionIndex(autoProposal.cities, window.autoCity) : 0
+                    onActivated: function(index) { window.autoCity = String(autoProposal.cities[index].id) }
+                }
+                Label { text: "Data"; color: window.uiColor("#243B64", "auto") }
+                TextField {
+                    id: autoDateField
+                    Layout.fillWidth: true
+                    placeholderText: autoProposal && autoProposal.date ? autoProposal.date : "Ex.: 16/12/2026 ou 16 A 18/12/2026"
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !!(autoProposal && autoProposal.missing_price && autoProposal.missing_price.length)
+                wrapMode: Text.WordWrap
+                text: visible ? ("SEM PREÇO: " + autoProposal.missing_price.slice(0, 5).join(", ")
+                                 + (autoProposal.missing_price.length > 5 ? " e mais " + (autoProposal.missing_price.length - 5) : "")
+                                 + ". A exportação fica bloqueada até corrigir.") : ""
+                color: window.uiColor("#A52C19", "auto")
+                font.bold: true
+                font.pixelSize: 12
             }
             Label {
                 Layout.fillWidth: true
@@ -156,10 +208,10 @@ ApplicationWindow {
                 Image {
                     Layout.preferredWidth: 45
                     Layout.preferredHeight: 58
-                    source: autoProposal ? window.campaignPreview(autoProposal.background_id) : ""
+                    source: autoProposal && autoProposal.previews ? (autoProposal.previews[window.autoCampaign] || "") : ""
                     fillMode: Image.PreserveAspectFit
                 }
-                Label { text: "Fundo e logo sugeridos para páginas verticais"; color: window.uiColor("#475569", "auto") }
+                Label { text: "Fundo, selo e cores originais da campanha"; color: window.uiColor("#475569", "auto") }
             }
             ScrollView {
                 Layout.fillWidth: true
@@ -177,7 +229,7 @@ ApplicationWindow {
                             Image {
                                 Layout.preferredWidth: 68
                                 Layout.preferredHeight: 100
-                                source: window.slotPreviewCatalog[window.layoutPreviewKey(modelData.mode, modelData.count)] || ""
+                                source: autoProposal && autoProposal.previews ? (autoProposal.previews[window.autoCampaign] || "") : ""
                                 fillMode: Image.PreserveAspectFit
                             }
                             Label {

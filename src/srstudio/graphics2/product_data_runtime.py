@@ -196,6 +196,9 @@ def _install_session_methods(session_type: Any) -> None:
         return {
             "changed": previous != products,
             "products": len(products),
+            "missing_price": sum(
+                1 for item in products
+                if all(item.get(key) in (None, "") for key in ("price", "app_price", "retail_price", "wholesale_price"))),
             "images_linked": linked,
             "images_missing": len(products) - linked,
             "source": str(path),
@@ -268,7 +271,9 @@ def _install_commands(command_module: Any) -> None:
                 return command_module.CommandResult(
                     True,
                     bool(result.get("changed", True)),
-                    f"Planilha carregada · {result['products']} produto(s) disponíveis no mesmo projeto.",
+                    f"Planilha carregada · {result['products']} produto(s) disponíveis no mesmo projeto."
+                    + (f" ATENÇÃO: {result['missing_price']} sem preço; confira o título da coluna de preço."
+                       if result.get("missing_price") else ""),
                     result,
                 )
 
@@ -365,6 +370,10 @@ def _apply_product_to_slot(session: Any, page: Any, slot: Any, product: dict[str
                 node.visible = bool(value)
             elif value:
                 node.visible = True
+
+    if slot.metadata.get("reference_style"):
+        from .reference_flyers import refresh_reference_content
+        refresh_reference_content(page, slot)
 
     return before != _slot_state(page, slot, bindings)
 

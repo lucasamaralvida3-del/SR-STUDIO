@@ -187,7 +187,10 @@ def apply_slot_composition(session, plan: PromotionPlan, *, price_mode: str = "a
                                     source.metadata.get("product_snapshot") or {})
             if not product:
                 raise ValueError("Produto existente sem dados para migrar entre famílias de Smart Slot.")
-            if not bind_product_to_item_slot(session, chosen.id, product):
+            from .slot_limpeza_blue import bind_product_to_limpeza_blue_slot
+            bind = (bind_product_to_limpeza_blue_slot if expected == "limpeza-blue-v1"
+                    else bind_product_to_item_slot)
+            if not bind(session, chosen.id, product):
                 raise ValueError("Não foi possível migrar produto para o Smart Slot correto.")
             with session.transaction("Migrar produto para Smart Slot correto"):
                 source.product_id = ""

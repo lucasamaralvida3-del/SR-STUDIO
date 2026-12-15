@@ -449,6 +449,55 @@ class GraphicsCommandRouter:
                 page_ids = apply_promotion(self.session, proposal, products)
                 return CommandResult(True, True, "Montagem criada em páginas editáveis.",
                                      {**proposal.as_dict(), "page_ids": page_ids})
+            if name in {"preview_reference_promotion", "apply_reference_promotion"}:
+                from .auto_promotion import HighlightStore, propose_promotion
+                from .reference_flyers import (
+                    CAMPAIGN_STYLE, CITIES, LAYOUTS, _is_price, apply_reference_promotion, city_key,
+                    reference_campaign_assets, reference_prices, sheet_validity, suggest_campaign,
+                )
+                document = self.session.document
+                products = [p for p in document.metadata.get("products", []) if isinstance(p, dict)]
+                source = str(document.metadata.get("product_catalog_source") or "")
+                proposal = propose_promotion(
+                    products, HighlightStore().codes(), source=source,
+                    excluded_codes=set(document.metadata.get("inactive_product_codes") or []))
+                used = {pid for page in proposal.pages for pid in page.product_ids}
+                active = [p for p in products if str(p.get("id") or p.get("product_id") or "") in used]
+                campaign = str(command.get("campaign_id") or "")
+                if campaign not in CAMPAIGN_STYLE:
+                    campaign = suggest_campaign(active, source)
+                city = city_key(command.get("city") or document.metadata.get("reference_city"))
+                unpriced = [str(p.get("display_name") or p.get("name") or p.get("original_name") or "")
+                            for p in active if not _is_price(reference_prices(p)[0])]
+                payload = {
+                    **proposal.as_dict(), "campaign_id": campaign, "city": city, "missing_price": unpriced,
+                    "date": sheet_validity(document),
+                    "background_id": f"ref:{campaign}:background",
+                    "campaigns": [{"id": key, "label": value["label"]} for key, value in CAMPAIGN_STYLE.items()],
+                    "cities": [{"id": key, "label": value.title()} for key, value in CITIES.items()],
+                    "previews": {a["campaign_id"]: a["preview_url"] for a in reference_campaign_assets()
+                                 if a["kind"] == "background"},
+                    "layout_sources": {str(key): value.source for key, value in LAYOUTS.items()},
+                }
+                if name == "preview_reference_promotion":
+                    return CommandResult(True, False, "Prévia da montagem preparada.", payload)
+                page_ids = apply_reference_promotion(
+                    self.session, proposal, products, campaign_id=campaign, city=city,
+                    date=str(command.get("date") or ""))
+                message = "Encarte montado no padrão original."
+                if unpriced:
+                    message += f" ATENÇÃO: {len(unpriced)} produto(s) sem preço."
+                return CommandResult(True, True, message, {**payload, "page_ids": page_ids})
+            if name == "set_reference_city":
+                from .reference_flyers import city_key, set_reference_city
+                pages = [p for p in self.session.document.pages if p.metadata.get("reference_flyer")]
+                if not pages:
+                    return CommandResult(False, False, "Esta cidade só se aplica a encartes no padrão original.")
+                with self.session.transaction("Trocar cidade da oferta"):
+                    for item in pages:
+                        set_reference_city(item, str(command.get("city") or ""))
+                    self.session.document.metadata["reference_city"] = city_key(command.get("city"))
+                return CommandResult(True, True, "Cidade atualizada em todas as páginas.")
             if name == "set_product_active":
                 from .auto_promotion import product_code
                 product_id = str(command.get("product_id") or "")

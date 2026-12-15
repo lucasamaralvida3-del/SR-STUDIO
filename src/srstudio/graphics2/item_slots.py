@@ -965,6 +965,18 @@ def set_reference_price_mode(session: GraphicsSession, slot_ids: list[str], mode
         slot = session.page.slots.get(str(sid))
         if is_manual_item_slot(slot) and slot.metadata.get("preset_id") in ("individual-beta44", "multi-cell-beta44"):
             valid.append(slot)
+    reference = [
+        slot for sid in dict.fromkeys(slot_ids)
+        if (slot := session.page.slots.get(str(sid))) is not None and slot.metadata.get("reference_style")
+    ]
+    if reference:
+        from .reference_flyers import refresh_reference_content
+        with session.transaction("Alterar modo de preço"):
+            for slot in reference:
+                slot.metadata["price_mode"] = mode
+                refresh_reference_content(session.page, slot)
+        valid_ids = set_reference_price_mode(session, [s.id for s in valid], mode) if valid else []
+        return [slot.id for slot in reference] + valid_ids
     if not valid:
         return []
     with session.transaction("Alterar modo de preço"):
@@ -980,6 +992,9 @@ def bind_product_to_item_slot(session: GraphicsSession, slot_id: str, product: d
     slot = session.page.slots.get(str(slot_id))
     if not is_manual_item_slot(slot):
         return False
+    if slot.metadata.get("reference_style"):
+        from .reference_flyers import bind_reference_product
+        return bind_reference_product(session, slot.id, product)
     prior_product_id = slot.product_id
     incoming_id = str(product.get("id") or product.get("product_id") or "")
     old_picture = session.page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))

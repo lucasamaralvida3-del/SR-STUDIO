@@ -1,0 +1,140 @@
+{
+ "format": "SRSTUDIO_REFERENCE_CAMPAIGN_1",
+ "assets": [
+  {
+   "id": "ref:terca-verde:background",
+   "campaign_id": "terca-verde",
+   "kind": "background",
+   "name": "Terça Verde · original",
+   "path": "terca-verde-background.webp",
+   "thumbnail": "thumb-terca-verde-background.webp",
+   "sha256": "2154ed743190f30795a1e252991d16dcefa1fab41b98d746b7775fb6e35f762d",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:terca-verde:seal",
+   "campaign_id": "terca-verde",
+   "kind": "seal",
+   "name": "Terça Verde · original",
+   "path": "terca-verde-seal.webp",
+   "thumbnail": "thumb-terca-verde-seal.webp",
+   "sha256": "17752ce655c1be1e30590fb3e415de505dc4afd6a6ed507942726301d4a53b69",
+   "rect": [
+    367,
+    55,
+    663,
+    466
+   ]
+  },
+  {
+   "id": "ref:quarta-cafe:background",
+   "campaign_id": "quarta-cafe",
+   "kind": "background",
+   "name": "Quarta Café com Pão · original",
+   "path": "quarta-cafe-background.webp",
+   "thumbnail": "thumb-quarta-cafe-background.webp",
+   "sha256": "f80c39cea5a24698c9e6dc82c44c39b929f5edcd7be75b55b99cfaf0e8030ec8",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:quarta-cafe:seal",
+   "campaign_id": "quarta-cafe",
+   "kind": "seal",
+   "name": "Quarta Café com Pão · original",
+   "path": "quarta-cafe-seal.webp",
+   "thumbnail": "thumb-quarta-cafe-seal.webp",
+   "sha256": "16554875c4d3af985d795ab712a5ac18e7a54bab8278afdb7f93dcc30479e1ea",
+   "rect": [
+    287,
+    28,
+    793,
+    503
+   ]
+  },
+  {
+   "id": "ref:quinta-file:background",
+   "campaign_id": "quinta-file",
+   "kind": "background",
+   "name": "Quinta Filé · original",
+   "path": "quinta-file-background.webp",
+   "thumbnail": "thumb-quinta-file-background.webp",
+   "sha256": "bc5d515e67477f3b3a14c4857e183e160942ea59c2483dda2246dd315c18b44f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:quinta-file:seal",
+   "campaign_id": "quinta-file",
+   "kind": "seal",
+   "name": "Quinta Filé · original",
+   "path": "quinta-file-seal.webp",
+   "thumbnail": "thumb-quinta-file-seal.webp",
+   "sha256": "bacffc915842e3ab33d69349a2127ba0738ad140d5792afa1e4f5aaf1c896ccb",
+   "rect": [
+    410,
+    25,
+    532,
+    505
+   ]
+  },
+  {
+   "id": "ref:ofertas-especiais:background",
+   "campaign_id": "ofertas-especiais",
+   "kind": "background",
+   "name": "Ofertas Especiais · original",
+   "path": "ofertas-especiais-background.webp",
+   "thumbnail": "thumb-ofertas-especiais-background.webp",
+   "sha256": "371d8759e06c6ac1755dbc9279a4c30dac5595feb4ba65f1476c6bf9d9a2efdb",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:terca-verde:background-multi",
+   "campaign_id": "terca-verde",
+   "kind": "background-multi",
+   "name": "Terça Verde · vários produtos",
+   "path": "terca-verde-background-multi.webp",
+   "thumbnail": "thumb-terca-verde-background-multi.webp",
+   "sha256": "49ef4fc31fa1ee658c62393e96db7f37b16a3354e8da6f11a13b883d3d510c7b",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-especiais:background-multi",
+   "campaign_id": "ofertas-especiais",
+   "kind": "background-multi",
+   "name": "Ofertas Especiais · vários produtos",
+   "path": "ofertas-especiais-background-multi.webp",
+   "thumbnail": "thumb-ofertas-especiais-background-multi.webp",
+   "sha256": "28479f389dd336213d83647799a4ee87e3190671b18784c291f3497b0fe8527a",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  }
+ ]
+}

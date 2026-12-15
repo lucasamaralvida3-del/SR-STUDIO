@@ -166,6 +166,17 @@ def _attach_context_qml_tool(
     return component, tool
 
 
+def _require_reference_prices(pages) -> None:
+    """Impede publicar uma oferta do padrão original sem preço."""
+    from types import SimpleNamespace
+
+    from .reference_flyers import missing_price_products
+    missing = missing_price_products(SimpleNamespace(pages=list(pages)))
+    if missing:
+        names = ", ".join(missing[:4]) + (f" e mais {len(missing) - 4}" if len(missing) > 4 else "")
+        raise ValueError(f"Produto(s) sem preço: {names}. Corrija antes de exportar.")
+
+
 def _snapshot_document(session: GraphicsSession) -> GraphicsDocument:
     return GraphicsDocument.from_dict(session.document.to_dict())
 
@@ -908,6 +919,7 @@ def launch_qt_quick_editor(
                 from .qt_renderer import render_pdf
                 from .slot_export_audit import inspect_smart_slot_flyer
 
+                _require_reference_prices(snapshot.pages)
                 issues = inspect_smart_slot_flyer(snapshot)
                 report = render_pdf(snapshot, output, dpi=600)
                 counts = len(issues) + len(report.warnings)
@@ -931,6 +943,7 @@ def launch_qt_quick_editor(
                 from .qt_renderer import render_png
                 from .slot_export_audit import inspect_smart_slot_flyer
 
+                _require_reference_prices([snapshot.pages[page_index]])
                 issues = inspect_smart_slot_flyer(
                     snapshot, page_ids={snapshot.pages[page_index].id})
                 report = render_png(snapshot, output, page_index=page_index, dpi=300)

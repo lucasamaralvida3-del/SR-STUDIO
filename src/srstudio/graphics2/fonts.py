@@ -122,6 +122,23 @@ def ensure_qgui_application():
     return _GUI_APPLICATION
 
 
+def register_bundled_fonts() -> tuple[str, ...]:
+    """Registra, só neste processo, as fontes livres usadas nos encartes SR."""
+    from PySide6.QtGui import QFontDatabase
+
+    from .reference_flyers import bundled_font_paths
+    families: list[str] = []
+    for path in bundled_font_paths():
+        key = str(path.resolve())
+        if key not in _QT_FONT_CACHE:
+            font_id = QFontDatabase.addApplicationFont(key)
+            if font_id < 0:
+                continue
+            _QT_FONT_CACHE[key] = tuple(QFontDatabase.applicationFontFamilies(font_id))
+        families.extend(_QT_FONT_CACHE[key])
+    return tuple(families)
+
+
 def register_qt_document_fonts(document: Any) -> QtFontRegistrationReport:
     """Registra fontes PPTX e, antes disso, garante o runtime gráfico do Qt."""
 
@@ -134,6 +151,7 @@ def register_qt_document_fonts(document: Any) -> QtFontRegistrationReport:
             report.warnings.append(f"Qt indisponível para registrar fontes embutidas: {exc}")
         return report
 
+    register_bundled_fonts()
     if not entries:
         return report
     try:

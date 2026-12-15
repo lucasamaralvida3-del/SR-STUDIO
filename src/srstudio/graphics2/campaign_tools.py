@@ -332,6 +332,10 @@ def update_campaign_date(document, page, *, mode=None, manual_date=None):
             raise ValueError("Data inválida. Use DD/MM/AAAA.")
         page.metadata["campaign_manual_date"] = parsed
     displayed = (page.metadata.get("campaign_manual_date") or "") if current_mode == "manual" else detect_sheet_date(document)
+    if page.metadata.get("reference_flyer"):
+        from .reference_flyers import set_reference_date
+        set_reference_date(page, displayed)
+        return displayed
     key = "campaign_date_node"
     node = page.node(str(page.metadata.get(key) or ""))
     if node is None:

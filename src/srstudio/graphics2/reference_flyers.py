@@ -1,0 +1,828 @@
+from __future__ import annotations
+
+"""Encartes fiéis aos originais SR (Terça Verde, Quarta Café, Quinta Filé e
+Ofertas Especiais).
+
+As medidas saíram dos PNG oficiais de 1080x1350, por ajuste da fonte Anton
+contra cada original. Tudo continua editável: cada produto é um SmartSlot
+comum, com nome, preço, unidade e foto em nós próprios.
+
+A fonte de cada texto é calculada aqui, em pixels, e gravada no nó. Assim o
+editor e a exportação desenham a mesma coisa, sem auto-ajuste divergente.
+"""
+
+import copy
+import json
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import Path
+from typing import Any, Iterable
+
+from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
+
+PAGE_W, PAGE_H = 1080.0, 1350.0
+WHITE = "#FFFFFF"
+GOLD = "#EAC14A"
+FONT = "SR Anton"
+DATE_FONT = "SR Data"
+LETTER_SPACING = -0.03  # em, igual ao Canva dos originais
+LINE_SPACING = 1.06  # em, entre linhas de base
+ASCENT, DESCENT, UPM = 2409.0, 674.0, 2048.0
+CAP = 0.86  # altura visual das maiúsculas/algarismos da Anton, em em
+LINE_BOX = (ASCENT + DESCENT) / UPM
+STYLE_KEY = "reference_style"
+REVISION = 79
+
+CITIES = {"nova-ponte": "NOVA PONTE", "santa-juliana": "SANTA JULIANA"}
+CAMPAIGN_STYLE = {
+    "terca-verde": {"label": "Terça Verde", "color": "#0A6004", "strip_name": "#0A6004"},
+    "quarta-cafe": {"label": "Quarta Café com Pão", "color": "#714A33", "strip_name": "#714A33"},
+    "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
+    "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
+}
+
+
+# --------------------------------------------------------------------------
+# Recursos empacotados
+# --------------------------------------------------------------------------
+def _assets_root() -> Path:
+    return Path(__file__).resolve().parent.parent / "assets"
+
+
+def bundled_font_paths() -> list[Path]:
+    root = _assets_root() / "fonts"
+    return [path for path in (root / "SRAnton-Regular.ttf", root / "SRData-Regular.ttf") if path.is_file()]
+
+
+@lru_cache(maxsize=1)
+def reference_campaign_assets() -> tuple[dict, ...]:
+    """Somente artes íntegras (hash conferido) entram no catálogo."""
+    root = (_assets_root() / "reference_campaigns").resolve()
+    try:
+        manifest = json.loads((root / "catalog.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    rows = []
+    for record in manifest.get("assets", []):
+        image, thumb = root / str(record.get("path") or ""), root / str(record.get("thumbnail") or "")
+        if not (image.is_file() and thumb.is_file()):
+            continue
+        if sha256(image.read_bytes()).hexdigest() != record.get("sha256"):
+            continue
+        rows.append({
+            "id": record["id"], "campaign_id": record["campaign_id"], "kind": record["kind"],
+            "name": record["name"], "path": str(image), "preview_url": thumb.as_uri(),
+            "source": "reference", "rect": list(record["rect"]), "sha256": record["sha256"],
+        })
+    return tuple(rows)
+
+
+def _campaign_asset(campaign_id: str, kind: str) -> dict | None:
+    return next((a for a in reference_campaign_assets()
+                 if a["campaign_id"] == campaign_id and a["kind"] == kind), None)
+
+
+# --------------------------------------------------------------------------
+# Tipografia
+# --------------------------------------------------------------------------
+@lru_cache(maxsize=1)
+def _measure_font():
+    from PIL import ImageFont
+    return ImageFont.truetype(str(_assets_root() / "fonts" / "SRAnton-Regular.ttf"), 1000)
+
+
+@lru_cache(maxsize=4096)
+def text_width_em(text: str) -> float:
+    """Largura em em, incluindo o espaçamento entre letras dos originais."""
+    if not text:
+        return 0.0
+    font = _measure_font()
+    return sum(font.getlength(char) for char in text) / 1000.0 + LETTER_SPACING * (len(text) - 1)
+
+
+def balanced_lines(text: str, count: int) -> list[str]:
+    """Divide em ``count`` linhas minimizando a linha mais larga."""
+    words = text.split()
+    count = min(count, len(words))
+    if count <= 1:
+        return [" ".join(words)]
+    best: list[str] = []
+    best_width = float("inf")
+
+    def walk(start: int, left: int, acc: list[str]) -> None:
+        nonlocal best, best_width
+        if left == 1:
+            lines = [*acc, " ".join(words[start:])]
+            width = max(text_width_em(line) for line in lines)
+            if width < best_width:
+                best, best_width = lines, width
+            return
+        for end in range(start + 1, len(words) - left + 2):
+            walk(end, left - 1, [*acc, " ".join(words[start:end])])
+
+    walk(0, count, [])
+    return best
+
+
+def fit_name(text: str, max_width: float, sizes: tuple[float, ...], *, single_min: float = 0.0) -> tuple[list[str], float]:
+    """Escolhe 1, 2 ou 3 linhas: sempre a opção com a maior letra.
+
+    ``sizes`` traz o tamanho máximo para 1, 2 e 3 linhas. Empates ficam com
+    menos linhas. ``single_min``: abaixo dessa letra, uma linha só vira duas.
+    """
+    clean = " ".join(str(text or "").upper().split())
+    if not clean:
+        return [""], sizes[0]
+    best_lines, best_size = [clean], 0.0
+    for index, limit in enumerate(sizes):
+        lines = balanced_lines(clean, index + 1)
+        if len(lines) != index + 1:
+            break
+        size = min(limit, max_width / max(max(text_width_em(line) for line in lines), 1e-6))
+        if size > best_size * 1.04 or (index == 1 and best_size < single_min):
+            best_lines, best_size = lines, size
+    return best_lines, best_size
+
+
+def _set_text(node: GraphicsNode | None, lines: list[str] | str, *, cx: float, cap_center: float, size: float,
+              color: str | None = None) -> None:
+    """Posiciona o texto pelo centro óptico e grava a fonte em pixels exatos."""
+    if node is None:
+        return
+    rows = [lines] if isinstance(lines, str) else list(lines)
+    size = max(4.0, float(size))
+    advance = LINE_SPACING * size
+    ink_height = CAP * size + advance * (len(rows) - 1)
+    first_baseline = cap_center - ink_height / 2.0 + CAP * size
+    block = LINE_BOX * size + advance * (len(rows) - 1)
+    width = max(text_width_em(row) for row in rows) * size
+    half = width / 2.0 + size * 0.2
+    # O Qt soma o espaçamento também depois da última letra; compensa meio passo.
+    shift = LETTER_SPACING * size / 2.0
+    node.text = "\n".join(rows)
+    node.transform.x = cx - half + shift
+    node.transform.width = half * 2.0
+    node.transform.y = first_baseline - ASCENT / UPM * size
+    node.transform.height = block
+    node.style.update({
+        "font_family": FONT, "source_font_family": "Anton", "font_size": size, "font_size_unit": "px",
+        "font_weight": 400, "letter_spacing": LETTER_SPACING * size, "align": "center", "v_align": "center",
+        "nowrap": True, "fit_inside_box": False,
+    })
+    if len(rows) > 1:
+        node.style["line_spacing_px"] = advance
+    else:
+        node.style.pop("line_spacing_px", None)
+    if color is not None:
+        node.style["color"] = color
+    node.metadata["reference_font_ratio"] = size / max(block, 1e-6)
+
+
+def rescale_reference_text(node: GraphicsNode, factor: float) -> None:
+    """Mantém letra e caixa proporcionais quando o slot é redimensionado."""
+    if "reference_font_ratio" not in node.metadata or factor <= 0:
+        return
+    for key in ("font_size", "letter_spacing", "line_spacing_px"):
+        if key in node.style:
+            node.style[key] = float(node.style[key]) * factor
+
+
+# --------------------------------------------------------------------------
+# Componentes. Coordenadas relativas à largura da plaqueta de preço (321x194
+# no encarte individual), ao lado do cartão e à célula da faixa.
+# --------------------------------------------------------------------------
+PLATE_W, PLATE_H = 321.0, 194.0
+PLATE_TEXT = {  # centro x, linha de base, tamanho (px na plaqueta de 321)
+    "currency": (45.5, 126.0, 63.7, 62.0),
+    "integer": (151.6, 160.8, 151.0, 152.0),
+    "decimal": (261.4, 82.5, 52.9, 78.0),
+    "unit": (270.2, 159.7, 52.0, 86.0),
+}
+
+
+def _text_node(page: GraphicsPage, parent: str, name: str, text: str, role: BindingRole | None, z: int,
+               color: str) -> GraphicsNode:
+    node = GraphicsNode(kind=NodeKind.TEXT, name=name, text=text, z_index=z, binding_role=role,
+                        transform=Transform(width=10, height=10), style={"color": color, "font_family": FONT},
+                        metadata={"manual_item_slot_child": True, "reference_flyer": True})
+    page.add_node(node, parent_id=parent)
+    return node
+
+
+def _rect_node(page: GraphicsPage, parent: str, name: str, rect: Rect, fill: str, radius: float, z: int,
+               **metadata: Any) -> GraphicsNode:
+    node = GraphicsNode(kind=NodeKind.RECT, name=name, z_index=z, locked=True,
+                        transform=Transform(x=rect.x, y=rect.y, width=rect.width, height=rect.height),
+                        style={"fill": fill, "stroke_width": 0,
+                               "radius_ratio": radius / max(min(rect.width, rect.height), 1e-6)},
+                        metadata={"manual_item_slot_child": True, "reference_flyer": True, **metadata})
+    page.add_node(node, parent_id=parent)
+    return node
+
+
+def _create_slot(session, style: str, root_rect: Rect, image_rect: Rect, color: str, *, decorate, image_z: int,
+                 name_color: str, geometry: dict[str, Any], parent_id: str | None = None) -> SmartSlot:
+    page = session.page
+    labels = {"card": "Cartão de oferta", "tag": "Oferta em destaque", "strip": "Item da faixa"}
+    root = GraphicsNode(kind=NodeKind.GROUP, name=labels[style],
+                        transform=Transform(x=root_rect.x, y=root_rect.y, width=root_rect.width,
+                                            height=root_rect.height),
+                        metadata={"manual_item_slot_root": True, "preset_id": f"reference-{style}",
+                                  "item_slot_version": 1, "reference_flyer": True})
+    page.add_node(root, parent_id=parent_id)
+    plates = decorate(root.id)
+    image = GraphicsNode(kind=NodeKind.IMAGE, name="Foto do produto", z_index=image_z,
+                         binding_role=BindingRole.IMAGE, visible=False, style={"fit": "contain"},
+                         transform=Transform(x=image_rect.x, y=image_rect.y, width=image_rect.width,
+                                             height=image_rect.height),
+                         metadata={"manual_item_slot_child": True, "placeholder": True, "reference_flyer": True,
+                                   "item_slot_role_area": "image"})
+    page.add_node(image, parent_id=root.id)
+    nodes = {
+        "name": _text_node(page, root.id, "Nome", "NOME DO PRODUTO", BindingRole.NAME, 60, name_color),
+        "currency": _text_node(page, root.id, "R$", "R$", BindingRole.CURRENCY, 61, WHITE),
+        "integer": _text_node(page, root.id, "Preço · reais", "0", BindingRole.PRICE_REAIS, 62, WHITE),
+        "decimal": _text_node(page, root.id, "Preço · centavos", ",00", BindingRole.PRICE_CENTS, 63, WHITE),
+        "unit": _text_node(page, root.id, "Unidade", "UN", BindingRole.UNIT, 64, WHITE),
+    }
+    info = _text_node(page, root.id, "Clube e limite", "", None, 72, WHITE)
+    pill = _rect_node(page, root.id, "Selo de preço promocional", Rect(root_rect.x, root_rect.y, 10, 10), WHITE, 5, 70)
+    pill_text = _text_node(page, root.id, "Preço promocional", "", None, 71, color)
+    info.visible = pill.visible = pill_text.visible = False
+    slot = SmartSlot(
+        id=_id("slot"), name=root.name, page_id=page.id, confidence=1.0,
+        node_by_role={
+            BindingRole.IMAGE.value: image.id, BindingRole.NAME.value: nodes["name"].id,
+            BindingRole.CURRENCY.value: nodes["currency"].id, BindingRole.PRICE_REAIS.value: nodes["integer"].id,
+            BindingRole.PRICE_CENTS.value: nodes["decimal"].id, BindingRole.UNIT.value: nodes["unit"].id,
+        },
+        metadata={
+            "source": "manual-item-slot", "manual_item_slot": True, "preset_id": f"reference-{style}",
+            STYLE_KEY: style, "reference_revision": REVISION, "root_node_id": root.id,
+            "role_area_nodes": {"image": image.id, "name": nodes["name"].id, "unit": nodes["unit"].id},
+            "decorative_nodes": [*plates, pill.id],
+            "price_block": {"currency_node": nodes["currency"].id, "integer_node": nodes["integer"].id,
+                            "decimal_node": nodes["decimal"].id, "unit_node": nodes["unit"].id,
+                            "combined_value": ""},
+            "reference_extra": {"info": info.id, "pill": pill.id, "pill_text": pill_text.id},
+            # Geometria relativa à raiz: sobrevive a mover, redimensionar e duplicar.
+            "reference_geometry": geometry, "color_hex": color, "state": "empty", "product_snapshot": {},
+            "price_mode": "auto", "price_variant": "one",
+        })
+    root.metadata["item_slot_id"] = slot.id
+    page.slots[slot.id] = slot
+    layout_reference_slot(page, slot)
+    return slot
+
+
+def _rel(rect: Rect, root: Rect) -> list[float]:
+    return [(rect.x - root.x) / root.width, (rect.y - root.y) / root.height,
+            rect.width / root.width, rect.height / root.height]
+
+
+def _abs(values: Iterable[float], root: Rect) -> Rect:
+    x, y, w, h = values
+    return Rect(root.x + x * root.width, root.y + y * root.height, w * root.width, h * root.height)
+
+
+def create_card(session, x: float, y: float, side: float, color: str) -> SmartSlot:
+    """Cartão com moldura, painel branco e plaqueta no canto."""
+    k = side / 310.0
+    root = Rect(x, y, 414.0 * k, 318.0 * k)
+    frame = Rect(x, y, side, side)
+    panel = Rect(x + 10.7 * k, y + 57.7 * k, 288.6 * k, 244.0 * k)
+    plate = Rect(x + 191.0 * k, y + 183.0 * k, 223.0 * k, 135.0 * k)
+
+    def decorate(root_id: str) -> list[str]:
+        page = session.page
+        return [
+            _rect_node(page, root_id, "Moldura", frame, color, 50 * k, -60).id,
+            _rect_node(page, root_id, "Painel branco", panel, WHITE, 51 * k, -50).id,
+            _rect_node(page, root_id, "Plaqueta de preço", plate, color, 48 * k, 40).id,
+        ]
+
+    image = Rect(panel.x + 5 * k, panel.y + 8 * k, panel.width - 10 * k, panel.height - 16 * k)
+    return _create_slot(session, "card", root, image, color, decorate=decorate, image_z=10, name_color=WHITE,
+                        geometry={"plate": _rel(plate, root), "frame": _rel(frame, root)})
+
+
+def create_tag(session, x: float, y: float, width: float, color: str, image: Rect, *, image_z: int = 10) -> SmartSlot:
+    """Foto livre com etiqueta branca e plaqueta: individual e destaque."""
+    k = width / PLATE_W
+    plate = Rect(x, y, width, PLATE_H * k)
+    panel = Rect(x + 2 * k, y - 99 * k, width - 4 * k, 190 * k)
+    left, top = min(image.x, plate.x), min(image.y, panel.y)
+    right, bottom = max(image.right, plate.right), max(image.bottom, plate.bottom)
+    root = Rect(left, top, right - left, bottom - top)
+
+    def decorate(root_id: str) -> list[str]:
+        page = session.page
+        return [
+            _rect_node(page, root_id, "Etiqueta branca", panel, WHITE, 45 * k, 30).id,
+            _rect_node(page, root_id, "Plaqueta de preço", plate, color, 69 * k, 40).id,
+        ]
+
+    return _create_slot(session, "tag", root, image, color, decorate=decorate, image_z=image_z, name_color=color,
+                        geometry={"plate": _rel(plate, root)})
+
+
+STRIP_TOP, STRIP_BAND_Y, STRIP_BAND_H = 1010.0, 1219.0, 66.0
+
+
+def strip_columns(count: int, dense: bool = False) -> tuple[list[float], list[float]]:
+    """Centros das colunas e divisórias, medidos nas faixas de 4 e 5 itens."""
+    if count == 5:
+        return [108.0, 320.0, 532.0, 744.0, 970.0], [215.0, 427.0, 639.0, 851.0]
+    if count == 4 and dense:
+        return [221.0, 433.0, 645.0, 857.0], [115.0, 327.0, 539.0, 751.0, 963.0]
+    if count == 4:
+        return [120.0, 396.0, 682.0, 960.0], [251.0, 540.0, 829.0]
+    pitch = PAGE_W / count
+    return [pitch * (i + .5) for i in range(count)], [pitch * i for i in range(1, count)]
+
+
+def create_strip(session, count: int, color: str, name_color: str, *, dense: bool | None = None) -> list[SmartSlot]:
+    """Faixa inferior contínua: um grupo, com cada produto editável."""
+    if not 2 <= count <= 6:
+        raise ValueError("A faixa aceita de 2 a 6 produtos.")
+    page = session.page
+    dense = count >= 5 if dense is None else dense
+    top = 1056.0 if dense else STRIP_TOP
+    group = GraphicsNode(kind=NodeKind.GROUP, name=f"Faixa · {count} produtos",
+                         transform=Transform(x=0, y=top, width=PAGE_W, height=STRIP_BAND_Y + STRIP_BAND_H - top),
+                         metadata={"reference_flyer": True, "reference_strip": count})
+    page.add_node(group)
+    _rect_node(page, group.id, "Faixa de preços", Rect(0, STRIP_BAND_Y, PAGE_W, STRIP_BAND_H), color, 0, 35)
+    centers, dividers = strip_columns(count, dense)
+    for index, x in enumerate(dividers, 1):
+        _rect_node(page, group.id, f"Divisória {index}",
+                   Rect(x - 2, 1094 if dense else 1025, 4, 104 if dense else 172), color, 0, 8)
+    edges = list(dividers) if len(dividers) > count else [0.0, *dividers, PAGE_W]
+    slots = []
+    for index, center in enumerate(centers):
+        half = min(center - edges[index], edges[index + 1] - center) - 2
+        root = Rect(center - half, top, half * 2, STRIP_BAND_Y + STRIP_BAND_H - top)
+        image_top = 1088.0 if dense else 1042.0
+        image = Rect(root.x + 6, image_top, root.width - 12, 1222.0 - image_top)
+        slots.append(_create_slot(
+            session, "strip", root, image, color, decorate=lambda _root: [], image_z=45, name_color=name_color,
+            geometry={"dense": dense}, parent_id=group.id))
+    return slots
+
+
+# --------------------------------------------------------------------------
+# Conteúdo
+# --------------------------------------------------------------------------
+def _is_price(value: object) -> bool:
+    from .operations import _price_parts
+    whole, cents = _price_parts(value)
+    return bool(whole) and (whole.lstrip("-0") != "" or cents != ",00") and not whole.startswith("-")
+
+
+def reference_prices(product: dict[str, Any], mode: str = "auto") -> tuple[Any, Any]:
+    """(preço principal, preço promocional menor ou None).
+
+    Havendo preço do clube diferente, ele é o principal, como nos originais.
+    """
+    from .operations import _price_parts
+    club = next((product.get(k) for k in ("club_price", "app_price") if _is_price(product.get(k))), None)
+    regular = next((product.get(k) for k in ("promotion_price", "price", "retail_price")
+                    if _is_price(product.get(k))), None)
+    if mode == "one":
+        return (regular if regular is not None else club), None
+    if club is None:
+        return regular, None
+    if regular is None or _price_parts(regular) == _price_parts(club):
+        return club, None
+    return club, regular
+
+
+def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
+    """Recalcula letra e posição de todos os textos do slot."""
+    style = str(slot.metadata.get(STYLE_KEY) or "")
+    root_node = page.node(str(slot.metadata.get("root_node_id") or ""))
+    if not style or root_node is None:
+        return
+    root = root_node.rect.normalized()
+    geometry = dict(slot.metadata.get("reference_geometry") or {})
+
+    def role(binding: BindingRole) -> GraphicsNode | None:
+        return page.node(str(slot.node_by_role.get(binding.value) or ""))
+
+    name_node = role(BindingRole.NAME)
+    values = {"currency": role(BindingRole.CURRENCY), "integer": role(BindingRole.PRICE_REAIS),
+              "decimal": role(BindingRole.PRICE_CENTS), "unit": role(BindingRole.UNIT)}
+    texts = {key: str(node.text or "").replace("\n", " ").strip().lstrip("/") if node else ""
+             for key, node in values.items()}
+    product = dict(slot.metadata.get("product_snapshot") or {})
+    raw_name = str(product.get("display_name") or product.get("name") or product.get("original_name")
+                   or (name_node.text if name_node else "") or "")
+    extra = dict(slot.metadata.get("reference_extra") or {})
+    info, pill, pill_text = (page.node(str(extra.get(key) or "")) for key in ("info", "pill", "pill_text"))
+    info_value = str(slot.metadata.get("reference_info") or "")
+    promo_value = str(slot.metadata.get("reference_promo") or "")
+
+    if style == "strip":
+        k = root.width and root.height / (STRIP_BAND_Y + STRIP_BAND_H - (1056.0 if geometry.get("dense") else STRIP_TOP))
+        cx, dense = root.x + root.width / 2.0, bool(geometry.get("dense"))
+        bottom = root.bottom
+        size = 47.2 if dense else 60.0
+        base = bottom - (15.1 if dense else 7.2) * k
+        # Todos os elementos usam a proporção medida do preço.
+        offsets = {"currency": (-.705 * size, -.238 * size if dense else -.222 * size, .417 * size),
+                   "integer": (0.0, 0.0, size),
+                   "decimal": (.785 * size if dense else .735 * size, -.510 * size if dense else -.518 * size, .360 * size),
+                   "unit": (.755 * size, 0.0, .333 * size)}
+        widths = {"integer": size * .93, "unit": size * .80, "decimal": size * .62, "currency": size * .46}
+        for key, node in values.items():
+            dx, dy, px = offsets[key]
+            px = min(px, widths[key] / max(text_width_em(texts[key]), 1e-6)) if texts[key] else px
+            _set_text(node, texts[key], cx=cx + dx * k, cap_center=base + (dy - CAP * px / 2) * k, size=px * k,
+                      color=WHITE)
+        lines, px = fit_name(raw_name, root.width - 14 * k, (18.6, 14.5, 12.0) if dense else (23.2, 23.2, 16.0),
+                             single_min=14.6 if dense else 0.0)
+        if not dense and len(lines) == 1 and text_width_em(lines[0]) * px > root.width * .62:
+            lines, px = fit_name(raw_name, root.width * .62, (0.0, 23.2, 18.0), single_min=23.0)
+        rows = len(lines)
+        center = bottom - (1285.0 - 1071.0) * k if dense else (
+            bottom - (1285.0 - 1034.0) * k - CAP * px / 2 + (LINE_SPACING * px) * (rows - 1) / 2)
+        _set_text(name_node, lines, cx=cx, cap_center=center, size=px)
+        plate = Rect(root.x, bottom - STRIP_BAND_H * k, root.width, STRIP_BAND_H * k)
+        pill_parts = [f"PROMOÇÃO R$ {promo_value} · CLUBE SR:" if promo_value else "", info_value]
+        _layout_pill(pill, pill_text, " · ".join(part for part in pill_parts if part), cx=cx,
+                     cy=plate.y - 6 * k, max_width=root.width - 6 * k, size=12.5 * k,
+                     color=str(slot.metadata.get("color_hex") or "#000000"))
+        if info is not None:
+            info.visible = False
+        return
+
+    plate = _abs(geometry.get("plate") or (0, 0, 1, 1), root)
+    k = plate.width / PLATE_W
+    two_rows = bool(info_value) or bool(promo_value)
+    squeeze, lift = (.88, -10.0) if two_rows else (1.0, 0.0)
+    for key, node in values.items():
+        cx, base, size, max_width = PLATE_TEXT[key]
+        px = size * squeeze
+        if texts[key]:
+            px = min(px, max_width / max(text_width_em(texts[key]), 1e-6))
+        anchor = base - CAP * size / 2
+        cy = PLATE_H / 2 + (anchor - PLATE_H / 2) * squeeze + lift
+        _set_text(node, texts[key], cx=plate.x + cx * k, cap_center=plate.y + cy * k, size=px * k, color=WHITE)
+    if info is not None:
+        label = " · ".join(part for part in ("NO CLUBE SR" if promo_value else "", info_value) if part)
+        info.visible = bool(label)
+        if label:
+            px = min(22.0, 285.0 / max(text_width_em(label), 1e-6))
+            _set_text(info, label, cx=plate.x + plate.width / 2, cap_center=plate.y + 174 * k, size=px * k, color=WHITE)
+    _layout_pill(pill, pill_text, f"PROMOÇÃO R$ {promo_value}" if promo_value else "", cx=plate.x + plate.width * .62,
+                 cy=plate.y - 2 * k, max_width=plate.width * .74, size=24 * k,
+                 color=str(slot.metadata.get("color_hex") or "#000000"))
+
+    if style == "card":
+        frame = _abs(geometry.get("frame") or (0, 0, 1, 1), root)
+        side = frame.width
+        lines, px = fit_name(raw_name, side * .79, (side * .135, side * .083, side * .058),
+                             single_min=side * .095)
+        _set_text(name_node, lines, cx=frame.x + side * .5, cap_center=frame.y + side * .101, size=px)
+    else:
+        lines, px = fit_name(raw_name, plate.width * .90, (plate.width * .184, plate.width * .127, plate.width * .085))
+        shift = -14 * k if promo_value else 0.0
+        _set_text(name_node, lines, cx=plate.x + plate.width * .5, cap_center=plate.y - 47 * k + shift, size=px)
+
+
+def _layout_pill(pill, pill_text, text: str, *, cx: float, cy: float, max_width: float, size: float, color: str) -> None:
+    if pill is None or pill_text is None:
+        return
+    pill.visible = pill_text.visible = bool(text)
+    if not text:
+        pill_text.text = ""
+        return
+    px = min(size, (max_width - size) / max(text_width_em(text), 1e-6))
+    width, height = text_width_em(text) * px + px, px * 1.45
+    pill.transform.x, pill.transform.y = cx - width / 2, cy - height / 2
+    pill.transform.width, pill.transform.height = width, height
+    pill.style["radius_ratio"] = .42
+    _set_text(pill_text, text, cx=cx, cap_center=cy, size=px, color=color)
+
+
+def is_reference_slot(slot: SmartSlot | None) -> bool:
+    return bool(slot and slot.metadata.get(STYLE_KEY))
+
+
+def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bool:
+    """Preenche o slot sem perder preço do clube, limite por CPF ou unidade."""
+    from .item_slots import _embed_local_product_image, refresh_item_slot_metadata
+    from .legacy_image_bank_bridge import complete_product_image
+    from .operations import _price_parts
+
+    slot = session.page.slots.get(str(slot_id))
+    if not is_reference_slot(slot) or slot.locked:
+        return False
+    page = session.page
+    same_product = bool(slot.product_id) and slot.product_id == str(product.get("id") or product.get("product_id") or "")
+    try:
+        product = complete_product_image(product)
+    except (OSError, ValueError):
+        product = dict(product)
+    payload = _embed_local_product_image(session.document, product)
+    with session.transaction("Preencher produto"):
+        slot.product_id = str(product.get("id") or product.get("product_id") or "")
+        slot.metadata["product_snapshot"] = copy.deepcopy(payload)
+        slot.metadata["original_product_snapshot"] = copy.deepcopy(product)
+        refresh_reference_content(page, slot)
+        image = page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
+        if image is not None:
+            source = str(payload.get("image_path") or payload.get("image") or "")
+            asset = str(payload.get("image_asset_id") or "")
+            if source or asset or not same_product:
+                image.asset_id = asset
+                image.metadata.pop("bound_image_source", None)
+                if source:
+                    image.metadata["bound_image_source"] = source
+                image.style.update({"fit": "contain", "zoom": 1.0, "focus_x": .5, "focus_y": .5})
+                from .image_autofit import fitted_product_source, visible_product_crop
+                crop = visible_product_crop(fitted_product_source(session.document, image), padding=.004)
+                if crop:
+                    image.style["crop"] = crop
+                else:
+                    image.style.pop("crop", None)
+            has_image = bool(image.asset_id or image.metadata.get("bound_image_source"))
+            image.visible = has_image
+            image.metadata["placeholder"] = not has_image
+        refresh_item_slot_metadata(page, slot)
+        whole, _cents = _price_parts(reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))[0])
+        slot.metadata["price_missing"] = not whole
+    return True
+
+
+def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
+    """Reescreve textos a partir do produto vinculado e refaz o layout."""
+    from .operations import _price_parts
+
+    product = dict(slot.metadata.get("product_snapshot") or {})
+    main, promo = reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))
+    whole, cents = _price_parts(main)
+    unit = str(product.get("unit") or "UN").strip().upper().lstrip("/") or "UN"
+    for binding, value in ((BindingRole.CURRENCY, "R$" if whole else ""), (BindingRole.PRICE_REAIS, whole),
+                           (BindingRole.PRICE_CENTS, cents), (BindingRole.UNIT, unit if whole else "")):
+        node = page.node(str(slot.node_by_role.get(binding.value) or ""))
+        if node is not None:
+            node.text = value
+            node.visible = True
+    limit = re.sub(r"\.0+$", "", str(product.get("cpf_limit") or product.get("limit") or "").strip())
+    slot.metadata["reference_info"] = f"LIMITE {limit} {unit} POR CPF" if limit and limit != "0" else ""
+    slot.metadata["reference_promo"] = "".join(_price_parts(promo)) if promo is not None else ""
+    slot.metadata["price_variant"] = "two" if promo is not None else "one"
+    layout_reference_slot(page, slot)
+
+
+# --------------------------------------------------------------------------
+# Página: fundo, selo, data e cidade
+# --------------------------------------------------------------------------
+def city_key(value: object) -> str:
+    text = str(value or "").strip().lower().replace(" ", "-").replace("_", "-")
+    return text if text in CITIES else "nova-ponte"
+
+
+def _page_text(page: GraphicsPage, key: str, name: str, z: int) -> GraphicsNode:
+    node = page.node(str(page.metadata.get(key) or ""))
+    if node is None:
+        node = GraphicsNode(kind=NodeKind.TEXT, name=name, z_index=z, transform=Transform(width=10, height=10),
+                            metadata={"reference_flyer": True})
+        page.add_node(node)
+        page.metadata[key] = node.id
+    return node
+
+
+def set_reference_city(page: GraphicsPage, city: str) -> None:
+    key = city_key(city)
+    node = _page_text(page, "campaign_city_node", "Cidade da oferta", 111)
+    sx = page.width / PAGE_W
+    text = f"( OFERTAS VÁLIDAS SOMENTE PARA {CITIES[key]} )"
+    _set_text(node, text, cx=540 * sx, cap_center=1323.6 * sx, size=31.6 * sx, color=GOLD)
+    page.metadata["campaign_city"] = key
+
+
+def set_reference_date(page: GraphicsPage, text: str) -> None:
+    node = _page_text(page, "campaign_date_node", "Data da promoção", 110)
+    sx = page.width / PAGE_W
+    node.text = str(text or "")
+    node.transform.x, node.transform.y = 106 * sx, 354.2 * sx
+    node.transform.width, node.transform.height = 170 * sx, 18 * sx
+    size = (13.0 if len(node.text) <= 10 else 10.6) * sx
+    node.style.update({"font_family": DATE_FONT, "font_size": size, "font_size_unit": "px", "font_weight": 400,
+                       "color": WHITE, "align": "center", "v_align": "center", "nowrap": True,
+                       "single_line": True, "fit_inside_box": False})
+    node.metadata["campaign_date"] = True
+    page.metadata["campaign_date_display"] = node.text
+
+
+def _asset(document, record: dict) -> str:
+    for existing in document.assets.values():
+        if existing.sha256 == record["sha256"] and existing.kind == "image":
+            return existing.id
+    asset = AssetRef(kind="image", source=record["path"], mime="image/webp", sha256=record["sha256"])
+    document.add_asset(asset)
+    return asset.id
+
+
+def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "", multi: bool = False) -> None:
+    page = session.page
+    style = CAMPAIGN_STYLE[campaign_id]
+    scale = page.width / PAGE_W
+    for kind, z in (("background", -950), ("seal", 20)):
+        record = _campaign_asset(campaign_id, kind)
+        if kind == "background" and multi:
+            record = _campaign_asset(campaign_id, "background-multi") or record
+        if record is None:
+            if kind == "background":
+                raise ValueError("Arte original da campanha não está disponível na instalação.")
+            continue
+        x, y, w, h = (float(v) * scale for v in record["rect"])
+        node = GraphicsNode(kind=NodeKind.IMAGE, name=f"{style['label']} · " + ("Fundo" if kind == "background" else "Selo"),
+                            z_index=z, locked=kind == "background", asset_id=_asset(session.document, record),
+                            transform=Transform(x=x, y=y, width=w, height=h), style={"fit": "fill"},
+                            metadata={"campaign_art": kind, "campaign_id": campaign_id, "reference_flyer": True})
+        page.add_node(node)
+        page.metadata[f"campaign_{kind}_node"] = node.id
+        page.metadata[f"campaign_{kind}_asset"] = record["id"]
+    page.metadata.update({"campaign_id": campaign_id, "reference_flyer": REVISION, "slot_theme": style["color"],
+                          "slot_theme_color": style["color"]})
+    set_reference_city(page, city)
+    set_reference_date(page, date)
+
+
+# --------------------------------------------------------------------------
+# Layouts por quantidade de produtos
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ReferenceLayout:
+    """``tags``: (x, y, largura, área da foto); ``cards``: (x, y, lado)."""
+
+    tags: tuple = ()
+    cards: tuple = ()
+    strip: int = 0
+    dense: bool | None = None
+    source: str = ""
+
+    @property
+    def count(self) -> int:
+        return len(self.tags) + len(self.cards) + self.strip
+
+
+_ROW_A = ((30.0, 445.5, 310.0), (461.7, 544.0, 213.5), (764.7, 542.0, 213.5))
+_ROW_B = ((30.0, 786.5, 247.8), (374.7, 786.5, 247.8), (719.0, 786.5, 247.8))
+_HERO7 = (410.5, 826.0, 233.5, (40.0, 505.0, 560.0, 440.0))
+
+LAYOUTS: dict[int, ReferenceLayout] = {
+    1: ReferenceLayout(tags=((724.0, 1072.0, 321.0, (50.0, 560.0, 930.0, 700.0)),), source="original"),
+    2: ReferenceLayout(tags=((38.0, 561.0, 246.5, (105.0, 690.0, 420.0, 400.0)),
+                             (805.0, 703.0, 246.5, (440.0, 830.0, 630.0, 455.0))), source="original"),
+    3: ReferenceLayout(tags=((330.5, 1087.0, 278.0, (28.0, 600.0, 590.0, 520.0)),),
+                       cards=((635.0, 606.0, 312.0), (635.0, 941.0, 312.0)), source="original"),
+    4: ReferenceLayout(tags=((394.0, 1096.0, 276.0, (40.0, 495.0, 560.0, 780.0)),),
+                       cards=((722.0, 547.0, 229.0), (722.0, 794.0, 229.0), (722.0, 1043.0, 229.0)), source="original"),
+    5: ReferenceLayout(cards=((84.0, 552.0, 310.0), (582.0, 552.0, 310.0), (30.0, 950.0, 247.8),
+                              (374.7, 950.0, 247.8), (719.0, 950.0, 247.8)), source="derivado"),
+    6: ReferenceLayout(cards=(*((x, y + 95.0, s) for x, y, s in _ROW_A), *((x, y + 150.0, s) for x, y, s in _ROW_B)),
+                       source="derivado"),
+    7: ReferenceLayout(tags=(_HERO7,), cards=((693.0, 537.5, 217.8), (693.0, 772.0, 217.8)), strip=4, source="original"),
+    8: ReferenceLayout(tags=(_HERO7,), cards=((693.0, 537.5, 217.8), (693.0, 772.0, 217.8)), strip=5, source="derivado"),
+    9: ReferenceLayout(tags=((307.0, 824.0, 189.0, (36.0, 560.0, 440.0, 350.0)),),
+                       cards=((518.0, 548.0, 197.7), (791.0, 548.0, 197.7), (518.0, 761.0, 197.7), (791.0, 761.0, 197.7)),
+                       strip=4, source="original"),
+    10: ReferenceLayout(cards=(*_ROW_A, *_ROW_B), strip=4, dense=True, source="original"),
+    11: ReferenceLayout(cards=(*_ROW_A, *_ROW_B), strip=5, source="original"),
+}
+
+
+def build_reference_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
+    layout = LAYOUTS[count]
+    style = CAMPAIGN_STYLE[campaign_id]
+    color = style["color"]
+    slots: list[SmartSlot] = []
+    for index, (x, y, width, image) in enumerate(layout.tags):
+        slots.append(create_tag(session, x, y, width, color, Rect(*image), image_z=10 + index))
+    for x, y, side in layout.cards:
+        slots.append(create_card(session, x, y, side, color))
+    if layout.strip:
+        slots.extend(create_strip(session, layout.strip, color, style["strip_name"], dense=layout.dense))
+    return slots
+
+
+def _tokens(value: object) -> list[str]:
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(value or "").casefold())
+    return re.findall(r"[a-z]+", "".join(c for c in text if not unicodedata.combining(c)))
+
+
+_FILE_HINTS = (
+    ({"especial", "especiais", "semana", "fds", "domingo", "sabado"}, "ofertas-especiais"),
+    ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
+    ({"quinta", "file", "acougue", "churrasco"}, "quinta-file"),
+)
+_FIRST_WORDS = {
+    "terca-verde": set("abacate abacaxi abobora abobrinha acelga alface alho ameixa banana batata berinjela beterraba "
+                       "brocolis caqui cebola cenoura chuchu coco couve goiaba jilo kiwi laranja limao maca mamao "
+                       "mandioca manga maracuja maxixe melancia melao mexerica milho morango pepino pera pessego "
+                       "pimentao pinha quiabo repolho rucula tomate uva vagem".split()),
+    "quinta-file": set("acem alcatra almondega asa bacon barriga bife bifao bisteca carne contrafile costela "
+                       "costelinha coxa coxao coxinha cupim dobradinha figado file frango lagarto linguica lombo "
+                       "maca maminha mocoto moela musculo paleta panceta patinho peito pernil picanha ponta rabada "
+                       "salsicha suan".split()),
+    "quarta-cafe": set("biscoito bolo broa cafe cappuccino croissant pao queijo rosca salgado sequilhos sonho "
+                       "torrada torta".split()),
+}
+_SECTIONS = {"terca-verde": {"hortifruti", "frutas", "verduras", "legumes", "flv"},
+             "quinta-file": {"acougue", "carnes", "aves", "peixaria"},
+             "quarta-cafe": {"padaria", "confeitaria"}}
+
+
+def suggest_campaign(products: list[dict], source: str = "", existing: str = "") -> str:
+    """Arquivo > escolha atual > maioria dos produtos; sem maioria, Ofertas Especiais.
+
+    Conta só a primeira palavra do nome ("DETERGENTE LIMÃO" não é hortifruti).
+    """
+    words = set(_tokens(Path(re.split(r"[/\\]", str(source or ""))[-1]).stem))
+    for hints, campaign in _FILE_HINTS:
+        if words & hints:
+            return campaign
+    if existing in CAMPAIGN_STYLE:
+        return existing
+    votes = dict.fromkeys(_SECTIONS, 0)
+    for product in products:
+        name = _tokens(product.get("display_name") or product.get("name") or product.get("original_name"))
+        section = set(_tokens(" ".join(str(product.get(k) or "") for k in ("category", "department", "section"))))
+        hits = [c for c in votes if section & _SECTIONS[c]]
+        if not hits and name:
+            hits = [c for c in votes if name[0] in _FIRST_WORDS[c]]
+            if name[0] == "maca":  # maçã (fruta) e maçã do peito (carne)
+                hits = ["quinta-file" if "peito" in name else "terca-verde"]
+        if len(hits) == 1:
+            votes[hits[0]] += 1
+    winner = max(votes, key=votes.get)
+    return winner if votes[winner] * 2 > len(products) else "ofertas-especiais"
+
+
+def sheet_validity(document) -> str:
+    """Data única da planilha; aceita também períodos ("16 A 18/12/2026")."""
+    from .campaign_tools import detect_sheet_date
+    single = detect_sheet_date(document)
+    if single:
+        return single
+    values = {" ".join(str(p.get("validity") or "").upper().split())
+              for p in document.metadata.get("products") or [] if isinstance(p, dict)}
+    values.discard("")
+    if len(values) != 1:
+        return ""
+    text = values.pop()
+    period = r"\d{1,2}(/\d{1,2}(/\d{2,4})?)?"
+    return text if re.fullmatch(rf"({period} (A|E|ATÉ) )?\d{{1,2}}/\d{{1,2}}(/\d{{2,4}})?", text) else ""
+
+
+def apply_reference_promotion(session, proposal, products: list[dict], *, campaign_id: str = "", city: str = "",
+                              date: str = "") -> list[str]:
+    """Monta todas as páginas em uma única ação desfazível."""
+    campaign = campaign_id if campaign_id in CAMPAIGN_STYLE else proposal.campaign_id
+    if campaign not in CAMPAIGN_STYLE:
+        campaign = "ofertas-especiais"
+    by_id = {str(p.get("id") or p.get("product_id")): p for p in products}
+    session_city = city or str(session.document.metadata.get("reference_city") or "")
+    shown_date = str(date or "").strip() or sheet_validity(session.document)
+    source_page = session.page
+    created: list[str] = []
+    with session.transaction("Montar encarte fiel ao original"):
+        for index, planned in enumerate(proposal.pages, 1):
+            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=f"Encarte {index}")
+            session.document.add_page(page)
+            apply_reference_art(session, campaign, city=session_city, date=shown_date, multi=planned.count > 2)
+            slots = build_reference_slots(session, planned.count, campaign)
+            for slot, product_id in zip(slots, planned.product_ids, strict=True):
+                if not bind_reference_product(session, slot.id, by_id[product_id]):
+                    raise ValueError(f"Não foi possível preencher o produto {product_id}.")
+            page.metadata["auto_promotion"] = {"campaign_id": campaign, "product_ids": list(planned.product_ids),
+                                               "featured": planned.featured}
+            page.metadata["reference_layout"] = {"count": planned.count, "source": LAYOUTS[planned.count].source}
+            created.append(page.id)
+        # A página inicial vazia sairia em branco no PDF.
+        if not source_page.nodes and len(session.document.pages) > 1:
+            session.document.pages.remove(source_page)
+        session.document.active_page_id = created[0]
+        session.document.metadata["reference_city"] = city_key(session_city)
+        session.clear_selection()
+    return created
+
+
+def missing_price_products(document) -> list[str]:
+    """Produtos de encartes fiéis que sairiam sem preço."""
+    names = []
+    for page in document.pages:
+        for slot in page.slots.values():
+            if is_reference_slot(slot) and slot.product_id and not _is_price(
+                    reference_prices(dict(slot.metadata.get("product_snapshot") or {}),
+                                     str(slot.metadata.get("price_mode") or "auto"))[0]):
+                snapshot = slot.metadata.get("product_snapshot") or {}
+                names.append(str(snapshot.get("display_name") or snapshot.get("name") or slot.product_id))
+    return names

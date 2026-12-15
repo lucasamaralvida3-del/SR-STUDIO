@@ -518,6 +518,9 @@ class GraphicsSession:
                     node.text = _role_value(role, product)
                     if role in {BindingRole.LIMIT, BindingRole.APP_PRICE}:
                         node.visible = bool(node.text)
+            if slot.metadata.get("reference_style"):
+                from .reference_flyers import refresh_reference_content
+                refresh_reference_content(self.page, slot)
 
     def effective_locked(self, node_id: str) -> bool:
         node = self.page.node(node_id)
@@ -617,6 +620,9 @@ class GraphicsSession:
             t.y = new.y + rel_y * new.height
             t.width = max(0.1, t.width * sx)
             t.height = max(0.1, t.height * sy)
+            if "reference_font_ratio" in node.metadata:
+                from .reference_flyers import rescale_reference_text
+                rescale_reference_text(node, min(sx, sy))
         root = self.page.node(root_id)
         if root is not None:
             root.transform.x = new.x

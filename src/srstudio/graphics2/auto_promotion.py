@@ -214,6 +214,7 @@ def propose_promotion(products: list[dict], highlights: set[str], *,
 def apply_promotion(session, proposal: PromotionProposal, products: list[dict]) -> list[str]:
     from .campaign_tools import apply_campaign_preset, logo_safe_reserve
     from .item_slots import bind_product_to_item_slot
+    from .slot_limpeza_blue import PRESET_ID, bind_product_to_limpeza_blue_slot
     from .model import GraphicsPage
     from .promotion_composition import apply_slot_composition
     from .promotion_layouts import plan_promotion
@@ -234,7 +235,10 @@ def apply_promotion(session, proposal: PromotionProposal, products: list[dict]) 
                                     logo_reserved=reserve)
             result = apply_slot_composition(session, layout, reuse_existing=False)
             for sid, code in zip(result.slot_ids, planned.product_ids):
-                if not bind_product_to_item_slot(session, sid, by_id[code]):
+                # O Slot Único tem bindings próprios de clube/promoção.
+                single = new_page.slots[sid].metadata.get("limpeza_blue_profile") == PRESET_ID
+                bind = bind_product_to_limpeza_blue_slot if single else bind_product_to_item_slot
+                if not bind(session, sid, by_id[code]):
                     raise ValueError(f"Não foi possível preencher o produto {code}.")
             new_page.metadata["auto_promotion"] = {"campaign_id": proposal.campaign_id,
                                                     "product_ids": list(planned.product_ids),

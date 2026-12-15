@@ -39,6 +39,7 @@ RELEASES = {
     76: ("G2 Beta 76 - PIN de 4 dígitos no Mobile", "Contas móveis no PC com PIN numérico a partir de quatro dígitos."),
     77: ("G2 Beta 77 - Atualizações rápidas", "Pacote incremental no canal Beta para baixar apenas os arquivos alterados."),
     78: ("G2 Beta 78 - Biblioteca unificada", "Produtos, imagens, planilhas e modelos reunidos em uma aba. Validação e exportação saem do menu lateral e permanecem no fluxo de trabalho."),
+    79: ("G2 Beta 79 - Encartes fiéis aos originais", "Montar automaticamente recria Terça Verde, Quarta Café com Pão, Quinta Filé e Ofertas Especiais no padrão original: fundo, selo, fonte, cores, cidade e data. Corrige preço do clube no Slot Único e a leitura de unidade e colunas de preço da planilha."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
