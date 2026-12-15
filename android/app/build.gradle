@@ -10,8 +10,8 @@ android {
         applicationId 'br.com.srstudio.mobile'
         minSdk 23
         targetSdk 35
-        versionCode 7
-        versionName '2.0-beta4'
+        versionCode 8
+        versionName '2.0-beta5'
     }
 
     buildTypes {
@@ -29,4 +29,6 @@ dependencies {
     implementation 'androidx.core:core:1.13.1'
     implementation('com.journeyapps:zxing-android-embedded:4.3.0') { exclude group: 'com.google.zxing', module: 'core' }
     implementation 'com.google.zxing:core:3.3.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }

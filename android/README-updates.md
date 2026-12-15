@@ -17,3 +17,7 @@ A central de atualizações da instalação permanente lê os manifestos HTTPS:
 Formato SR_MOBILE_UPDATE_1: format, package, channel, versionCode inteiro crescente, versionName, url do APK em release oficial, size, sha256 e notes. A assinatura deve corresponder ao certificado do último APK publicado neste canal. O aplicativo também valida o pacote e assinatura do APK antes de solicitar instalação ao Android. O canal experimental antigo não é alterado. Não se realiza downgrade automático. O canal Stable é independente e não é publicado automaticamente pelo workflow Beta.
 
 O workflow de publicação só roda com [publish-mobile-beta] na mensagem do commit. Verifica a chave e compila, testa, assina, valida, publica a release imutável, confirma o arquivo servido e então grava o manifesto. Não divulga a chave. Se os secrets estiverem ausentes, não publica. Os downloads interrompidos reiniciam; APKs completos verificados podem ser reaproveitados. O usuário pode precisar confirmar instalação no Android.
+
+## Mobile 2.0 Beta 5
+
+Em Ajustes → Diagnóstico de conexão, o aplicativo consulta o catálogo e, quando disponível, a capacidade do protocolo 1 do PC. Servidores antigos que respondem 404 ou 501 à consulta de capacidades continuam aceitos se o catálogo responder normalmente. Esta atualização conserva o pacote permanente, os dados locais e a assinatura publicada.

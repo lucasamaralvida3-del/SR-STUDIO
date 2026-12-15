@@ -115,7 +115,7 @@ jobs:
           if previous.exists(): assert code>int(json.loads(previous.read_text())['versionCode'])
           tag=f'mobile-permanent-beta-{code}'
           url=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{p.name}"
-          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Smart Operations: tarefas locais, histórico do leitor, consulta CSV/TXT, rascunhos offline, prévia ilustrativa, favorito e diagnóstico.')
+          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Diagnóstico de compatibilidade com SR Studio Windows; mantém tarefas, leitor, catálogo e pedidos do Mobile 2.0.')
           pathlib.Path('candidate/manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           pathlib.Path('candidate/tag.txt').write_text(tag)
           PY

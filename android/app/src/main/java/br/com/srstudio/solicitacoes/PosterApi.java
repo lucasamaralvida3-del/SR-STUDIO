@@ -125,6 +125,35 @@ final class PosterApi {
         }
     }
 
+    String diagnose() throws Exception {
+        catalog(false);
+        HttpURLConnection connection = connect("/v1/capabilities");
+        try {
+            int http = connection.getResponseCode();
+            if (http == 404 || http == 501) {
+                return "Catálogo disponível. O servidor usa o protocolo básico compatível.";
+            }
+            if (http == 401) {
+                throw new IllegalArgumentException("O código expirou. Copie a conexão atual no SR Studio do PC.");
+            }
+            if (http != 200) {
+                return "Catálogo disponível. Não foi possível consultar as capacidades do servidor.";
+            }
+            try (InputStream input = connection.getInputStream()) {
+                return describeCapabilities(read(input));
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    static String describeCapabilities(JSONObject capabilities) {
+        if (capabilities.optInt("protocol") != 1) {
+            return "Catálogo disponível. Confira a compatibilidade de versões no SR Studio do PC.";
+        }
+        return "Catálogo disponível. Protocolo 1 confirmado pelo SR Studio do PC.";
+    }
+
     private HttpURLConnection connect(String path) throws Exception {
         URL url = new URL(endpoint + path);
         HttpURLConnection connection = (HttpURLConnection) (
