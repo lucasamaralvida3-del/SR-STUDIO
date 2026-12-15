@@ -1,7 +1,7 @@
 name: Mobile users auth candidate
 on:
   push:
-    branches: [feature/mobile-users-auth, feature/mobile-pin-4, feature/mobile-persistent-auth]
+    branches: [feature/mobile-users-auth, feature/mobile-pin-4, feature/mobile-persistent-auth, feature/mobile-resume-session]
 permissions:
   contents: read
 jobs:
