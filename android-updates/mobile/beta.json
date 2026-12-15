@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 8,
-  "versionName": "2.0-beta5",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-8/SR-Studio-Mobile.apk",
-  "size": 1850266,
-  "sha256": "730d26133611093f9fd047ec4e6701d0ceb7f393adba36bd9f92ea9512ff459f",
-  "notes": "Diagnóstico de compatibilidade com SR Studio Windows; mantém tarefas, leitor, catálogo e pedidos do Mobile 2.0."
+  "versionCode": 9,
+  "versionName": "2.0-beta6",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-9/SR-Studio-Mobile.apk",
+  "size": 1989587,
+  "sha256": "c6af936d29a097b3cf3b4bb7de049d4c450a2b0eb781d8003e46d86d40e38c93",
+  "notes": "Login de usuários da loja via HTTPS; contas gerenciadas no SR Studio G2 Beta 75. Mantém tarefas, catálogo e pedidos."
 }
