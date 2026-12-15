@@ -124,6 +124,15 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
             raise AssertionError("Launcher ZIP structure verification failed")
         if "files/version.json" not in actual or generated.testzip() is not None:
             raise AssertionError("Launcher ZIP content verification failed")
+    return write_manifest(target, base, result_manifest, beta=beta, source_commit=SOURCE_COMMIT)
+
+
+def write_manifest(target: Path, base: dict, result_manifest: Path, *, beta: int, source_commit: str) -> dict:
+    """Manifest for a finished launcher bundle, new or already published."""
+    label, notes = RELEASES[beta]
+    version, tag = f"5.0.0-hybrid.g2beta.{beta}", f"g2-beta-{beta}"
+    asset = f"SR_STUDIO_G2_BETA_{beta}_LAUNCHER_BUNDLE.zip"
+    url = f"https://github.com/{REPO}/releases/download/{tag}/{asset}"
     size = target.stat().st_size
     digest = sha256_file(target)
     manifest = {
@@ -147,7 +156,7 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
         "graphics2_test": True,
         "graphics2_primary": True,
         "launcher_path_safe": True,
-        "source_commit": SOURCE_COMMIT,
+        "source_commit": source_commit,
         "public_asset_verified": True,
         "tag": tag,
         "asset": asset,
@@ -203,6 +212,10 @@ def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest
             for path in changes:
                 with current.open(new[path][0]) as source, out.open("files/" + path, "w", force_zip64=True) as target:
                     shutil.copyfileobj(source, target, length=4 * 1024 * 1024)
+    return _write_delta(before, after, new, changes, removed, current_manifest, delta_path, max_ratio)
+
+
+def _write_delta(before, after, new, changes, removed, current_manifest, delta_path, max_ratio) -> dict:
     size = delta_path.stat().st_size
     if size >= after["bundle"]["size"] * max_ratio:
         delta_path.unlink()
@@ -221,16 +234,51 @@ def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest
     return after
 
 
+def manifest_from_published(previous_bundle: Path, current_bundle: Path, delta: Path, existing_manifest: Path,
+                            result_manifest: Path, *, beta: int, max_ratio: float = 0.8) -> dict:
+    """Rebuild the manifest of a published release, byte-checking every file.
+
+    Used when the assets were uploaded but the channel was not activated.
+    """
+    before = json.loads(existing_manifest.read_text(encoding="utf-8-sig"))
+    if before.get("channel") != "beta" or before.get("version") != f"5.0.0-hybrid.g2beta.{beta - 1}":
+        raise ValueError(f"Beta channel must currently point to Beta{beta - 1}")
+    if (previous_bundle.stat().st_size != before["bundle"]["size"]
+            or sha256_file(previous_bundle) != before["bundle"]["sha256"]):
+        raise ValueError("Previous bundle differs from the active manifest")
+    with ZipFile(current_bundle) as archive:
+        identity = json.loads(archive.read("files/version.json"))
+    if identity["version"] != f"5.0.0-hybrid.g2beta.{beta}" or not identity["source_commit"]:
+        raise ValueError("Published bundle identity differs")
+    after = write_manifest(current_bundle, before, result_manifest, beta=beta, source_commit=identity["source_commit"])
+    with ZipFile(previous_bundle) as previous, ZipFile(current_bundle) as current, ZipFile(delta) as patch:
+        old, new, sent = _bundle_members(previous), _bundle_members(current), _bundle_members(patch)
+    changes = sorted(path for path, (_, digest) in new.items() if path not in old or digest != old[path][1])
+    if {path: digest for path, (_, digest) in sent.items()} != {path: new[path][1] for path in changes}:
+        raise ValueError("Published delta differs from the bundles")
+    return _write_delta(before, after, new, changes, sorted(set(old) - set(new)), result_manifest, delta, max_ratio)
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--beta", type=int, choices=sorted(RELEASES), default=68)
-    p.add_argument("--input", type=Path, required=True)
+    p.add_argument("--input", type=Path)
+    p.add_argument("--from-published", action="store_true",
+                   help="use the already published bundle and delta instead of building new ones")
     p.add_argument("--bundle-output", type=Path, required=True)
     p.add_argument("--existing-manifest", type=Path, required=True)
     p.add_argument("--manifest-output", type=Path, required=True)
     p.add_argument("--delta-base", type=Path)
     p.add_argument("--delta-output", type=Path)
     args = p.parse_args()
+    if args.from_published:
+        if not args.delta_base or not args.delta_output:
+            p.error("--from-published requires --delta-base and --delta-output")
+        manifest_from_published(args.delta_base, args.bundle_output, args.delta_output, args.existing_manifest,
+                                args.manifest_output, beta=args.beta)
+        return 0
+    if not args.input:
+        p.error("--input is required")
     prepare(args.input, args.bundle_output, args.existing_manifest, args.manifest_output, beta=args.beta)
     if args.delta_base or args.delta_output:
         if not args.delta_base or not args.delta_output:

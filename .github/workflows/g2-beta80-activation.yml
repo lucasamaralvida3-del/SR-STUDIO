@@ -1,0 +1,60 @@
+name: G2 Beta80 ativacao do canal Beta
+on:
+  push:
+    branches: [release/g2beta80-ativacao]
+permissions:
+  contents: write
+concurrency:
+  group: g2-beta80-activation
+  cancel-in-progress: false
+jobs:
+  activate:
+    # Os arquivos do Beta 80 ja estao publicados; aqui so o manifesto Beta e ativado.
+    if: contains(github.event.head_commit.message, '[activate-beta80]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify published assets and rebuild manifest
+        run: |
+          set -euo pipefail
+          mkdir -p promotion
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/beta-before-response.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha > promotion/stable-before.txt
+          python -c 'import base64,json;d=json.load(open("promotion/beta-before-response.json"));open("promotion/old.json","wb").write(base64.b64decode(d["content"]))'
+          gh release download g2-beta-79 --repo "$GITHUB_REPOSITORY" --pattern SR_STUDIO_G2_BETA_79_LAUNCHER_BUNDLE.zip --dir promotion
+          gh release download g2-beta-80 --repo "$GITHUB_REPOSITORY" --pattern SR_STUDIO_G2_BETA_80_LAUNCHER_BUNDLE.zip --pattern SR_STUDIO_G2_BETA_80_DELTA.zip --pattern beta80-provenance.txt --dir promotion
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-80" --jq .object.sha)"
+          test "$(tr -d '\r\n' < promotion/beta80-provenance.txt)" = "commit=$tag"
+          for asset in SR_STUDIO_G2_BETA_80_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_80_DELTA.zip; do
+            remote="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-80" --jq ".assets[] | select(.name == \"$asset\") | .digest")"
+            test "$remote" = "sha256:$(sha256sum "promotion/$asset" | cut -d' ' -f1)"
+          done
+          python tools/promote_g2_beta68_launcher.py --beta 80 --from-published --bundle-output promotion/SR_STUDIO_G2_BETA_80_LAUNCHER_BUNDLE.zip --existing-manifest promotion/old.json --manifest-output promotion/new.json --delta-base promotion/SR_STUDIO_G2_BETA_79_LAUNCHER_BUNDLE.zip --delta-output promotion/SR_STUDIO_G2_BETA_80_DELTA.zip
+          python -c 'import json,sys;m=json.load(open("promotion/new.json"));assert m["source_commit"]==sys.argv[1] and m["version"].endswith("g2beta.80") and m["delta"]["files"]' "$tag"
+      - name: Activate only Beta after verified publication
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/current.json
+          before="$(python -c 'import json;print(json.load(open("promotion/beta-before-response.json"))["sha"])')"
+          current="$(python -c 'import json;print(json.load(open("promotion/current.json"))["sha"])')"
+          test "$before" = "$current"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
+          # O manifesto lista cada arquivo alterado e pode passar do limite de argumento do shell.
+          python -c 'import base64,json,sys;json.dump({"message":"Publicar G2 Beta80 Memoria de layouts","branch":"main","sha":sys.argv[1],"content":base64.b64encode(open("promotion/new.json","rb").read()).decode()},open("promotion/put.json","w"))' "$current"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" --input promotion/put.json >/dev/null
+          # A API pode devolver a versão anterior por alguns segundos após o PUT.
+          ok=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" --jq .content | base64 -d > promotion/activated.json
+            if cmp -s promotion/new.json promotion/activated.json; then ok=1; break; fi
+            sleep 6
+          done
+          test "$ok" = 1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
+          echo "BETA80_ACTIVATED_STABLE_UNCHANGED"
