@@ -35,7 +35,24 @@ public final class LoginActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         preferences = getSharedPreferences("poster_requests", MODE_PRIVATE);
+        flushPendingLogout();
+        if (MobileSession.restore(this)) {
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
         buildView();
+    }
+
+    private void flushPendingLogout() {
+        JSONObject pending = MobileSession.pendingLogout(this);
+        if (pending == null) return;
+        new Thread(() -> {
+            try {
+                new PosterApi(pending.getString("connection")).logout(pending.getString("token"));
+                MobileSession.finishLogout(this, pending.getString("token"));
+            } catch (Exception ignored) { /* Try again on the next launch. */ }
+        }, "sr-mobile-logout").start();
     }
 
     private int dp(int value) {
@@ -160,7 +177,7 @@ public final class LoginActivity extends Activity {
         LinearLayout.LayoutParams configureParams = new LinearLayout.LayoutParams(-1, dp(54));
         configureParams.topMargin = dp(13);
         panel.addView(configure, configureParams);
-        TextView version = label("SR Studio Mobile 2.0 Beta 6", 12, MUTED, false);
+        TextView version = label("SR Studio Mobile 2.0 Beta 7", 12, MUTED, false);
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, dp(17), 0, 0);
         panel.addView(version);
@@ -229,8 +246,12 @@ public final class LoginActivity extends Activity {
                     showFeedback(message);
                     return;
                 }
-                MobileSession.token = response.optString("token");
-                MobileSession.displayName = response.optString("display_name", user);
+                try {
+                    MobileSession.save(this, response, preferences.getString("connection", ""));
+                } catch (Exception failure) {
+                    showFeedback("Não foi possível proteger a sessão neste aparelho.");
+                    return;
+                }
                 startActivity(new Intent(this, MainActivity.class));
                 finish();
             });

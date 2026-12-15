@@ -69,7 +69,7 @@ public final class CatalogActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        if (MobileSession.token.isEmpty()) {
+        if (!MobileSession.restore(this)) {
             startActivity(new android.content.Intent(this, LoginActivity.class));
             finish();
             return;
@@ -85,6 +85,7 @@ public final class CatalogActivity extends Activity {
             String cached = getSharedPreferences("poster_requests", MODE_PRIVATE).getString(cachedKey, "");
             if (!cached.isEmpty()) catalog = new JSONObject(cached);
         } catch (IllegalArgumentException | JSONException ignored) { }
+        if (saved == null) restoreDraft();
         if (saved != null) {
             campaignId = saved.getString("campaign", "");
             Bundle draft = saved.getBundle("selections");
@@ -109,13 +110,65 @@ public final class CatalogActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         active = true;
+        getSharedPreferences("poster_requests", MODE_PRIVATE).edit()
+            .putBoolean("catalog_resume", true)
+            .putBoolean("catalog_resume_wholesale", wholesale)
+            .putBoolean("catalog_resume_club", clubOnly).apply();
         load(catalog == null);
     }
 
     @Override protected void onStop() {
         active = false;
+        persistDraft();
         handler.removeCallbacks(refreshActive);
         super.onStop();
+    }
+
+    private String draftKey() {
+        String pairing = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
+        String scope = pairing + "|" + MobileSession.username + "|" + (wholesale ? "atacado" : clubOnly ? "clube" : "promocao");
+        return "catalog_draft_" + UUID.nameUUIDFromBytes(scope.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private void restoreDraft() {
+        try {
+            String raw = getSharedPreferences("poster_requests", MODE_PRIVATE).getString(draftKey(), "");
+            if (raw.isEmpty()) return;
+            JSONObject draft = new JSONObject(raw);
+            campaignId = draft.optString("campaign");
+            initialSearch = draft.optString("search", initialSearch);
+            JSONObject choices = draft.optJSONObject("selections");
+            if (choices == null) return;
+            for (java.util.Iterator<String> ids = choices.keys(); ids.hasNext();) {
+                String id = ids.next();
+                JSONObject row = choices.optJSONObject(id);
+                if (row == null) continue;
+                Choice choice = new Choice();
+                choice.selected = true;
+                choice.copies = row.optString("copies", "1");
+                selections.put(id, choice);
+            }
+        } catch (JSONException ignored) { /* A damaged draft cannot block the catalog. */ }
+    }
+
+    private void persistDraft() {
+        if (search == null) return;
+        try {
+            JSONObject choices = new JSONObject();
+            for (Map.Entry<String, Choice> row : selections.entrySet()) {
+                if (row.getValue().selected) choices.put(row.getKey(), new JSONObject().put("copies", row.getValue().copies));
+            }
+            JSONObject draft = new JSONObject().put("campaign", campaignId)
+                .put("search", search.getText().toString()).put("selections", choices);
+            getSharedPreferences("poster_requests", MODE_PRIVATE).edit().putString(draftKey(), draft.toString()).commit();
+        } catch (JSONException ignored) { }
+    }
+
+    private void clearDraft() {
+        selections.clear();
+        campaignId = "";
+        getSharedPreferences("poster_requests", MODE_PRIVATE).edit()
+            .remove(draftKey()).putBoolean("catalog_resume", false).commit();
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -170,7 +223,7 @@ public final class CatalogActivity extends Activity {
         PremiumUi.icon(this,search,"scan",MUTED,20,false);
         search.setTextSize(16);
         search.setInputType(InputType.TYPE_CLASS_TEXT);
-        search.addTextChangedListener(watch(text -> filter()));
+        search.addTextChangedListener(watch(text -> { filter(); persistDraft(); }));
         page.addView(search);
 
         columns = new LinearLayout(this);
@@ -260,6 +313,7 @@ public final class CatalogActivity extends Activity {
                 if (expired) {
                     campaignId = "";
                     selections.clear();
+                    persistDraft();
                 }
                 showCatalog();
                 if (expired) {
@@ -423,6 +477,7 @@ public final class CatalogActivity extends Activity {
                 .setPositiveButton("Solicitar", (dialog, which) -> {
                     if (!available || loading) { status.setText("Atualize o catálogo antes de solicitar."); return; }
                     setResult(RESULT_OK, new Intent().putExtra("order", order.toString()));
+                    clearDraft();
                     finish();
                 }).show();
         } catch (JSONException error) {
@@ -447,6 +502,7 @@ public final class CatalogActivity extends Activity {
                 showCampaigns();
             }
         } else {
+            getSharedPreferences("poster_requests", MODE_PRIVATE).edit().putBoolean("catalog_resume", false).apply();
             super.onBackPressed();
         }
     }
@@ -457,6 +513,7 @@ public final class CatalogActivity extends Activity {
         initialSearch = "";
         search.setText("");
         showCatalog();
+        persistDraft();
     }
 
     private static List<JSONObject> records(JSONArray array) {
@@ -546,6 +603,7 @@ public final class CatalogActivity extends Activity {
                 if (!initialSearch.isEmpty()) search.setText(initialSearch);
                 campaignId = campaign.optString("id");
                 showCatalog();
+                persistDraft();
             });
             return row;
         }
@@ -633,6 +691,7 @@ public final class CatalogActivity extends Activity {
                 choice.copies = text;
                 selections.put(id, choice);
                 updateTotal();
+                persistDraft();
             });
             copies.addTextChangedListener(watcher);
             mark.setOnCheckedChangeListener(null);
@@ -643,6 +702,7 @@ public final class CatalogActivity extends Activity {
                 selections.put(id, choice);
                 copies.setEnabled(checked);
                 updateTotal();
+                persistDraft();
             });
         }
     }

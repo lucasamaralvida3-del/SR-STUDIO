@@ -129,7 +129,7 @@ final class PosterApi {
         if (!cloud) throw new IllegalArgumentException("O login da loja requer a conexão HTTPS do PC.");
         HttpURLConnection connection = open("/v1/auth/login", false);
         try {
-            byte[] payload = new JSONObject().put("username", username).put("password", password)
+            byte[] payload = new JSONObject().put("username", username).put("password", password).put("persistent", true)
                 .toString().getBytes(StandardCharsets.UTF_8);
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
@@ -148,6 +148,26 @@ final class PosterApi {
         } finally {
             connection.disconnect();
         }
+    }
+
+    boolean sessionValid() throws Exception {
+        HttpURLConnection connection = connect("/v1/auth/session");
+        try {
+            int status = connection.getResponseCode();
+            if (status == 401) return false;
+            if (status != 200) throw new IllegalStateException("Não foi possível conferir a sessão.");
+            return true;
+        } finally { connection.disconnect(); }
+    }
+
+    void logout(String sessionToken) throws Exception {
+        HttpURLConnection connection = open("/v1/auth/logout", false);
+        try {
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("X-SR-Session", sessionToken);
+            int status = connection.getResponseCode();
+            if (status != 200 && status != 401) throw new IllegalStateException("Saída pendente.");
+        } finally { connection.disconnect(); }
     }
 
     String diagnose() throws Exception {

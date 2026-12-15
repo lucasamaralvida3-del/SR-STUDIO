@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        if (MobileSession.token.isEmpty()) {
+        if (!MobileSession.restore(this)) {
             startActivity(new Intent(this, LoginActivity.class));
             finish();
             return;
@@ -82,6 +82,13 @@ public final class MainActivity extends Activity {
         if (state != null) scanMode = state.getString("scan_mode", "product");
         buildView();
         if (state == null) MobileUpdater.checkOnLaunch(this);
+        if (state == null && preferences.getBoolean("catalog_resume", false)) {
+            Intent resume = new Intent(this, CatalogActivity.class);
+            resume.putExtra("wholesale", preferences.getBoolean("catalog_resume_wholesale", false));
+            resume.putExtra("club_only", preferences.getBoolean("catalog_resume_club", false));
+            startActivityForResult(resume, CATALOG_REQUEST);
+        }
+        validateSession();
         JSONObject draft = pending != null && !pending.has("items")
             ? pending : readJson(state == null ? preferences.getString("manual_draft","") : state.getString("draft"));
         if (draft != null) {
@@ -130,7 +137,7 @@ public final class MainActivity extends Activity {
         TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
         edition.setLetterSpacing(.08f);brandText.addView(edition);
         brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("Beta 6",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
+        TextView version=label("Beta 7",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
         page.addView(brandRow);
         LinearLayout header = column();
         header.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -379,8 +386,36 @@ public final class MainActivity extends Activity {
             else if(w==3)new AlertDialog.Builder(this).setTitle("Som do leitor").setSingleChoiceItems(new String[]{"Desligado","Ligado"},preferences.getBoolean("scan_beep",false)?1:0,(x,i)->{preferences.edit().putBoolean("scan_beep",i==1).apply();x.dismiss();}).setNegativeButton("Cancelar",null).show();
             else if(w==4)local("backup","");
             else if(w==5) {String connection=preferences.getString("connection","");try{PosterApi api=new PosterApi(connection);new AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Conexão configurada: "+(api.cloud()?"HTTPS":"rede local")+"\nO teste consulta o catálogo sem enviar pedidos.").setNegativeButton("Cancelar",null).setPositiveButton("Testar",(x,i)->{new Thread(()->{String result;try{result=api.diagnose();}catch(Exception e){result="Não foi possível consultar o catálogo. Confira conexão e permissões.";}String message=result;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK",null).show();});},"sr-diagnostic").start();}).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Conexão não configurada.").setPositiveButton("OK",null).show();}}
-            else {MobileSession.clear();startActivity(new Intent(this,LoginActivity.class));finish();}
+            else signOut();
         }).show();
+    }
+
+    private void signOut() {
+        persistDraft();
+        try { MobileSession.signOut(this); }
+        catch (Exception error) {
+            new AlertDialog.Builder(this).setMessage("Não foi possível registrar a saída. Tente novamente.")
+                .setPositiveButton("OK", null).show();
+            return;
+        }
+        startActivity(new Intent(this, LoginActivity.class));
+        finish();
+    }
+
+    private void validateSession() {
+        if (MobileSession.token.isEmpty()) return;
+        String token = MobileSession.token;
+        String connection = preferences.getString("connection", "");
+        new Thread(() -> {
+            try {
+                if (!new PosterApi(connection).sessionValid()) runOnUiThread(() -> {
+                    if (!token.equals(MobileSession.token) || isFinishing() || isDestroyed()) return;
+                    MobileSession.clearActive(this);
+                    startActivity(new Intent(this, LoginActivity.class));
+                    finish();
+                });
+            } catch (Exception ignored) { /* Keep local session while offline. */ }
+        }, "sr-mobile-session-check").start();
     }
 
     private void configureConnection() {
