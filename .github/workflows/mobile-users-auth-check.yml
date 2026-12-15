@@ -1,7 +1,7 @@
 name: Mobile users auth candidate
 on:
   push:
-    branches: [feature/mobile-users-auth]
+    branches: [feature/mobile-users-auth, feature/mobile-pin-4]
 permissions:
   contents: read
 jobs:
@@ -33,6 +33,7 @@ jobs:
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261214175626_sr_relay.sql
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261214180116_sr_relay_disambiguate_order.sql
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261215103600_sr_relay_users.sql
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261215120000_sr_relay_pin_4.sql
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tools/test_sr_relay_users.sql
   desktop:
     runs-on: ubuntu-latest

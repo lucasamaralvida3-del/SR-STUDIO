@@ -176,9 +176,8 @@ Deno.serve(async (req) => {
         };
         if (!/^[a-z0-9._-]{3,40}$/.test(data.username as string) ||
             !["manager", "operator"].includes(data.role as string) ||
-            (data.password as string).length < 12 ||
-            new TextEncoder().encode(data.password as string).length > 72) {
-          throw new Error("Confira usuário, perfil e senha de 12 a 72 bytes.");
+            !/^[0-9]{4,72}$/.test(data.password as string)) {
+          throw new Error("Confira usuário, perfil e PIN numérico de 4 a 72 dígitos.");
         }
       }
       if (op === "desktop_user_disable") {

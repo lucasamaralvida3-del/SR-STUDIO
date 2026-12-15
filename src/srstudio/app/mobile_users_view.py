@@ -35,7 +35,7 @@ class MobileUsersWindow(tk.Toplevel):
         self.password = tk.StringVar()
         self.role = tk.StringVar(value="operator")
         for column, label, variable in ((0, "Usuário", self.username), (1, "Nome", self.display_name),
-                                         (2, "Senha (12+ caracteres)", self.password)):
+                                         (2, "PIN (4+ dígitos)", self.password)):
             ttk.Label(form, text=label).grid(row=0, column=column, sticky="w", padx=(0, 10))
             ttk.Entry(form, textvariable=variable, show="•" if column == 2 else "").grid(
                 row=1, column=column, sticky="ew", padx=(0, 10), pady=(4, 0),
@@ -105,8 +105,8 @@ class MobileUsersWindow(tk.Toplevel):
         username = self.username.get().strip().lower()
         display = self.display_name.get().strip()
         password = self.password.get()
-        if len(username) < 3 or not display or len(password) < 12:
-            self.status.set("Informe usuário, nome e senha de pelo menos 12 caracteres.")
+        if len(username) < 3 or not display or not password.isascii() or not password.isdecimal() or not 4 <= len(password) <= 72:
+            self.status.set("Informe usuário, nome e PIN numérico de 4 a 72 dígitos.")
             return
         data = {"username": username, "display_name": display, "password": password, "role": self.role.get()}
         self.password.set("")
