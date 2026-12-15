@@ -115,6 +115,22 @@ public final class CatalogActivity extends Activity {
             .putBoolean("catalog_resume_wholesale", wholesale)
             .putBoolean("catalog_resume_club", clubOnly).apply();
         load(catalog == null);
+        validateSession();
+    }
+
+    private void validateSession() {
+        String token = MobileSession.token;
+        String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
+        new Thread(() -> {
+            try {
+                if (!new PosterApi(connection).sessionValid()) runOnUiThread(() -> {
+                    if (!token.equals(MobileSession.token) || isFinishing() || isDestroyed()) return;
+                    MobileSession.clearActive(this);
+                    startActivity(new Intent(this, LoginActivity.class));
+                    finish();
+                });
+            } catch (Exception ignored) { /* A saved draft remains available for offline review. */ }
+        }, "sr-catalog-session-check").start();
     }
 
     @Override protected void onStop() {

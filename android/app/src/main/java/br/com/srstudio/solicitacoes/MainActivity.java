@@ -82,7 +82,7 @@ public final class MainActivity extends Activity {
         if (state != null) scanMode = state.getString("scan_mode", "product");
         buildView();
         if (state == null) MobileUpdater.checkOnLaunch(this);
-        if (state == null && preferences.getBoolean("catalog_resume", false)) {
+        if (state == null && pending == null && preferences.getBoolean("catalog_resume", false)) {
             Intent resume = new Intent(this, CatalogActivity.class);
             resume.putExtra("wholesale", preferences.getBoolean("catalog_resume_wholesale", false));
             resume.putExtra("club_only", preferences.getBoolean("catalog_resume_club", false));
