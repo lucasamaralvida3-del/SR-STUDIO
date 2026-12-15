@@ -11,3 +11,9 @@ Pendências: instalação em aparelho físico, identidade e permissões por disp
 ## Ciclo de 15/12/2026 — diagnóstico da fila
 
 O Windows identifica pedidos que a fila HTTPS entrega com dados incompatíveis e exibe seus protocolos e motivos no painel de conexões. Esses pedidos continuam na hospedagem para análise. Os pedidos válidos do mesmo lote são gravados e confirmados normalmente. Um teste cobre a mistura de pedido válido e inválido. A identidade individual dos aparelhos continua pendente porque a conexão HTTPS atual usa um código compartilhado. A migração de autenticação deve preservar os aparelhos pareados e será tratada em um ciclo próprio.
+
+## Ciclo de 15/12/2026 — contas móveis
+
+Publicados G2 Beta 75 no Launcher e Mobile 2.0 Beta 6 (`versionCode 9`) no canal Android Beta. A função `sr-relay` versão 2 e a migração `sr_relay_users` estão ativas no Supabase SR Studio Pedidos. O PC cria, redefine e desativa contas por loja; o Android exige login HTTPS, recebe sessão temporária e usa o nome da conta nas solicitações. O app conserva pacote e assinatura permanentes. CI Windows, Android e PostgreSQL aprovados. Um teste na hospedagem confirmou criação, login, acesso ao catálogo, revogação da sessão e acesso do cliente legado; a loja temporária foi removida.
+
+Limitações: falta validar a instalação e a experiência em aparelho físico; o login exige HTTPS e novo acesso após reiniciar o processo; aparelhos antigos ainda usam o código compartilhado durante a transição. Próximo ciclo: identidade por dispositivo, permissões por operação e sincronização de estados do pedido.
