@@ -571,9 +571,23 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             size = max(9.5, min(top_size, room / em))
             floor = max(spec["integer"]["cy"] + spec["integer"]["px"] * .43,
                         spec["unit"]["cy"] + spec["unit"]["px"] * .45 if "unit" in spec else 0)
+            label_below = spec.get("club") if club else None
+            if label_below and label_below["cy"] > spec["integer"]["cy"] + spec["integer"]["px"] * .4:
+                floor = max(floor, label_below["cy"] + label_below["px"] * (.5 + .5 * label_below["adv"]
+                                                                            * (label_below["lines"] - 1)))
             tall = size * (1.45 + 1.15 * (len(rows) - 1))
             # Monta na borda de baixo da plaqueta, sem cobrir centavos ou unidade.
             bottom = max(area[1] + area[3] if price_plate else 0, floor + tall * .55)
+            under = spec["name"]
+            if under["cy"] > spec["integer"]["cy"] + spec["integer"]["px"] * .4 and (
+                    abs(under["cx"] - spec["integer"]["cx"]) < max(under["w"], under["px"] * 4)):
+                # Nome embaixo do preço: o selo vai para cima, ou para depois do nome.
+                if show_promo:
+                    own_plate = spec.get("name_plate")
+                    bottom = (own_plate[1] + own_plate[3] if own_plate else under["cy"] + block / 2) + tall * .4
+                else:
+                    ceiling = area[1] if price_plate else spec["integer"]["cy"] - spec["integer"]["px"] * .5
+                    bottom = ceiling - tall * .35
             bottom = min(bottom, PAGE_H - tall / 2 - 2)
             wide = em * size
             cx = min(max(area[0] + area[2] / 2, wide / 2 + 4), PAGE_W - wide / 2 - 4)
