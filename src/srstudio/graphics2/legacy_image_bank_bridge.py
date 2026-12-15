@@ -134,6 +134,23 @@ def approved_legacy_image(product: dict[str, Any], *, root: Path | None = None) 
     return select(candidates, "exact_name")
 
 
+def _link_by_name(product: dict[str, Any], links: dict[str, dict]) -> dict | None:
+    """Foto que o usuário já escolheu para este mesmo produto, com outro código.
+
+    Exige o mesmo produto, marca e peso. Fotos diferentes para o mesmo nome são
+    ambíguas e não são usadas.
+    """
+    if not links:
+        return None
+    from .product_bank import product_signature
+    wanted = {product_signature(str(product[field])) for field in ("name", "display_name", "original_name")
+              if product.get(field)}
+    wanted = {signature for signature in wanted if signature[0]}
+    found = {str(link.get("image_path")): link for link in links.values()
+             if link.get("name") and product_signature(str(link["name"])) in wanted}
+    return next(iter(found.values())) if len(found) == 1 else None
+
+
 def complete_product_image(product: dict[str, Any], *,
                            root: Path | None = None,
                            manual_links: dict[str, dict] | None = None) -> dict[str, Any]:
@@ -151,7 +168,7 @@ def complete_product_image(product: dict[str, Any], *,
     if manual_links is None:
         manual_links = read_product_links()
     key = str(payload.get("id") or payload.get("product_id") or "").strip()
-    manual = manual_links.get(key)
+    manual = manual_links.get(key) or _link_by_name(payload, manual_links)
     from .image_suggestions import approved_link_compatible
     if (manual and approved_link_compatible(payload, manual)
             and Path(str(manual.get("image_path") or "")).is_file()):

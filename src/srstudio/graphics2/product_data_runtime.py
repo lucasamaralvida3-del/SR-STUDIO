@@ -163,6 +163,17 @@ def _install_session_methods(session_type: Any) -> None:
         if not products:
             raise ValueError("A planilha não produziu nenhum produto reconhecido.")
 
+        from .catalog_identity import catalog_extras, stabilize_product_ids
+        stabilize_product_ids(products)
+        try:
+            context, other_names = catalog_extras(path)
+        except Exception:  # título e abas de apoio são opcionais; nunca impedem a importação
+            context, other_names = {"date": "", "period": "", "city": ""}, {}
+        for product in products:
+            names = other_names.get(str(product.get("code") or ""))
+            if names:
+                product["other_names"] = list(names)
+
         # Resolve only SKU records from this import, BEFORE notifying the UI.
         # A matching accepted photo is safe; pending or ambiguous packshots
         # must stay blank instead of showing the wrong package/weight.
@@ -181,6 +192,13 @@ def _install_session_methods(session_type: Any) -> None:
             self.document.metadata["products"] = products
             self.document.metadata["product_catalog_source"] = str(path)
             self.document.metadata["product_catalog_count"] = len(products)
+            # Data e cidade do título desta planilha; nunca herdadas da anterior.
+            for key, value in (("promo_date", context["date"]), ("product_catalog_period", context["period"]),
+                               ("product_catalog_city", context["city"])):
+                if value and not (key != "product_catalog_city" and any(p.get("validity") for p in products)):
+                    self.document.metadata[key] = value
+                else:
+                    self.document.metadata.pop(key, None)
             self.document.metadata["product_catalog_images_linked"] = linked
             self.document.metadata["product_catalog_images_missing"] = len(products) - linked
             self.document.metadata["product_catalog_import_mode"] = "spreadsheet-overlay"

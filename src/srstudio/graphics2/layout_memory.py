@@ -30,6 +30,7 @@ MAX_EMPTY = 3  # vagas que um layout pode deixar ocultas para fechar a conta
 _FONT_FILES = {
     FONT: "SRAnton-Regular.ttf", DATE_FONT: "SRData-Regular.ttf",
     "Archivo Black": "ArchivoBlack-Regular.ttf", "Roboto Condensed": "RobotoCondensed-Regular.ttf",
+    "SR Barlow": "SRBarlow-Regular.ttf",
 }
 _UNIT_WORDS = {"UN": "CADA", "UND": "CADA", "UNID": "CADA", "KG": "QUILO", "LT": "O LITRO", "PCT": "PACOTE"}
 

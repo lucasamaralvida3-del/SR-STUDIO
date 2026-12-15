@@ -10,9 +10,9 @@ from openpyxl import load_workbook
 
 
 ALIASES = {
-    "code": {"CODIGO", "COD", "ID", "COD PRODUTO", "CODIGO PRODUTO"},
+    "code": {"CODIGO", "CODIGOS", "COD", "CODS", "COD INTERNO", "CODIGO INTERNO", "ID", "COD PRODUTO", "CODIGO PRODUTO"},
     "ean": {"EAN", "COD BARRAS", "CODIGO BARRAS", "CODBARRAS", "GTIN"},
-    "name": {"PRODUTO", "ITEM", "DESCRICAO", "NOME", "DESCRICAO PRODUTO"},
+    "name": {"PRODUTO", "PRODUTOS", "ITEM", "DESCRICAO", "NOME", "DESCRICAO PRODUTO"},
     "promo_price": {
         "PROMOCAO", "PRECO PROMOCAO", "PRECO PROMO", "PRECO", "OFERTA", "PRECO OFERTA", "PRECO DE OFERTA",
         "PRECO PROMOCIONAL", "PRECO POR", "POR", "VALOR", "VALOR PROMOCAO", "VALOR OFERTA",
@@ -53,6 +53,8 @@ class ExcelImportResult:
     column_map: dict[str, int] = field(default_factory=dict)
     sheet_name: str = ""
     header_row: int = 0
+    title: str = ""
+    other_names: dict[str, list[str]] = field(default_factory=dict)
 
 
 class ExcelImporter:
@@ -72,6 +74,8 @@ class ExcelImporter:
                     header_row, mapping = candidate
                     break
         result = ExcelImportResult(column_map=mapping, sheet_name=ws.title, header_row=header_row)
+        result.title = self._title(ws, header_row)
+        result.other_names = self._other_names(wb, ws.title)
         if "name" not in mapping:
             result.issues.append(
                 ImportIssue(header_row, "name", "Não foi possível identificar a coluna de produto.", "critical")
@@ -86,6 +90,8 @@ class ExcelImporter:
                 continue
             code = self._text(values.get("code"))
             ean = self._text(values.get("ean"))
+            if not ean and re.fullmatch(r"\d{13}", code):
+                ean = code  # código de barras digitado na coluna do código interno
             unit = self._normalize_unit(values.get("unit"), name)
             identity = ean or code or self._norm(name)
             product = {
@@ -113,6 +119,43 @@ class ExcelImporter:
                 result.issues.append(ImportIssue(row_index, "price", f"Produto sem preço: {name}"))
             result.products.append(product)
         return result
+
+    def _title(self, ws, header_row: int) -> str:
+        """Textos acima do cabeçalho: "OFERTA TERÇA VERDE SANJU 15/12/2026"."""
+        if header_row <= 1:
+            return ""
+        cells = []
+        for row in ws.iter_rows(min_row=1, max_row=header_row - 1, values_only=True):
+            for value in row:
+                text = value.strftime("%d/%m/%Y") if hasattr(value, "strftime") else self._text(value)
+                if text:
+                    cells.append(text)
+        return " ".join(" ".join(cells).split())
+
+    def _other_names(self, wb, main_sheet: str) -> dict[str, list[str]]:
+        """Outros nomes do mesmo código em abas de apoio (nome no ERP, lista recebida)."""
+        found: dict[str, list[str]] = {}
+        for title in wb.sheetnames:
+            if title == main_sheet:
+                continue
+            code_column, name_columns = None, []
+            for number, row in enumerate(wb[title].iter_rows(max_row=2000, values_only=True)):
+                if code_column is None:
+                    headers = [self._norm(value) for value in row]
+                    code_column = next((i for i, h in enumerate(headers) if h in ALIASES["code"]), None)
+                    name_columns = [i for i, h in enumerate(headers) if h.startswith(("PRODUTO", "DESCRICAO", "NOME"))]
+                    if code_column is not None and not name_columns:
+                        break
+                    if code_column is None and number >= 10:
+                        break
+                    continue
+                code = self._text(row[code_column]) if code_column < len(row) else ""
+                for index in name_columns:
+                    # O "V " na frente é a marca de pesável do ERP, não faz parte do nome.
+                    name = re.sub(r"^V\s+", "", self._text(row[index]) if index < len(row) else "")
+                    if code and name and name not in found.setdefault(code, []):
+                        found[code].append(name)
+        return found
 
     def _detect_header(self, ws) -> tuple[int, dict[str, int]]:
         best_row = 1

@@ -633,6 +633,12 @@
 "seen": 1
 },
 {
+"name": "CEBOLA",
+"image": "0971.webp",
+"sha256": "315c23328b98f0a8134c7483d199ad274982643417ef3d47c1707cdca3010872",
+"seen": 1
+},
+{
 "name": "CENOURA",
 "image": "0149.webp",
 "sha256": "2bd208dae0f5d3b660589aadf94831eb48d8e68d62cb763bec639c1582cbb87d",
@@ -819,6 +825,12 @@
 "seen": 1
 },
 {
+"name": "CHUCHU",
+"image": "0974.webp",
+"sha256": "f0b4f8bcec3f43bfb46a9a160bad4744ce3916e26eac19338915f5fb4bd43812",
+"seen": 1
+},
+{
 "name": "COCO SECO",
 "image": "0183.webp",
 "sha256": "42457a8b13df9868e0a728eefc93575580ab03e4ed4fb2dd190b464d1e8aecc3",
@@ -882,6 +894,12 @@
 "name": "COUVE FLOR",
 "image": "0198.webp",
 "sha256": "3f6cf14260db48ee701cb354510f63682237475d1e6fc416ada63e5168d813e1",
+"seen": 1
+},
+{
+"name": "COUVE MAÇO",
+"image": "0975.webp",
+"sha256": "bf72f5db5ac5cd17c16d35d11ae797bdc5ce4188b0d79801815c0cf88c2482fc",
 "seen": 1
 },
 {
@@ -1257,6 +1275,12 @@
 "seen": 4
 },
 {
+"name": "INHAME",
+"image": "0977.webp",
+"sha256": "c20784285ab8e1b78ac6dd384ec08fc750b20622c0c4c29e8e7e3fe242fafcb0",
+"seen": 1
+},
+{
 "name": "IOGURTE BATAVO COM PEDAÇOS DE MORANGO 500G",
 "image": "0280.webp",
 "sha256": "59954c86f4d3d865b5c08b62150413f1a4b0e1a418d52431e470ea518b1c9dea",
@@ -1356,6 +1380,12 @@
 "name": "LANCHE DE PÃO SÍRIO",
 "image": "0298.webp",
 "sha256": "037b16b1d592668a7ce4a7bf8f2a4922f6dc5282f8aae3d4292f7e956adaa2b4",
+"seen": 1
+},
+{
+"name": "LARANJA CUTRALE",
+"image": "0980.webp",
+"sha256": "69b778768a8941bf84e4114250d9825863ab0911e76a838b3914937c7f117ae5",
 "seen": 1
 },
 {
@@ -1566,6 +1596,12 @@
 "name": "LUVA LATEX SANRO EMBORR FORRADA",
 "image": "0348.webp",
 "sha256": "7b45397d6ed956fbdf88bc10cf8c47541284d4c67b54622812ac2463b7ca59dd",
+"seen": 1
+},
+{
+"name": "MAÇÃ ARGENTINA GALA",
+"image": "0996.webp",
+"sha256": "e6abbe495af8ea3a080b7dbe2c58744257c989e8c0fdfc3455b1c43acdb2f80e",
 "seen": 1
 },
 {
@@ -1891,6 +1927,12 @@
 "image": "0435.webp",
 "sha256": "204d432a2e399769b42ced515671c94fc2db7e188af54fb26d2edc7f8a580245",
 "seen": 3
+},
+{
+"name": "OVO DE CODORNA CIA EM CONSERVA 250G",
+"image": "1011.webp",
+"sha256": "3a68caa7b8bcd2ebb1a0bf4d76b38d9380cdb7e8d297fed16529654ce8bd1388",
+"seen": 1
 },
 {
 "name": "OVO DE CODORNA SÃO JOÃO 30X1",
@@ -2379,6 +2421,12 @@
 "seen": 1
 },
 {
+"name": "SACO DE LARANJA PERA 20KG",
+"image": "1022.webp",
+"sha256": "ab7b2e9eac7cb5e5e4be1284beae95f065f5923dea56c44d93fbb9ae77051cef",
+"seen": 1
+},
+{
 "name": "SACO DE LIXO REFORÇADO SR",
 "image": "0550.webp",
 "sha256": "a994416a798332733ffee832fcaacfce14a46353f5d60bf48d04f194947e1652",
@@ -2589,6 +2637,12 @@
 "seen": 1
 },
 {
+"name": "UVA THOMPSON SEM SEMENTE BANDEJA 500G",
+"image": "1027.webp",
+"sha256": "74d601780cda2ee55c26c8fba0f9e266501a0b40b49bd7d0f2a51ea839bddb71",
+"seen": 1
+},
+{
 "name": "UVA VITORIA S/ SEMENTE 500G",
 "image": "0600.webp",
 "sha256": "3e0343093b57b034005dedf9bcd9b1bc3a24c3dd0e491578af2140586400c64f",
@@ -2654,5 +2708,29 @@
 "sha256": "eeec123a21b9c6dd69b96f5bb4203653e14f179da558a4c5eea2d88d4789feca",
 "seen": 1
 }
-]
+],
+"codes": {
+"1287": "ABACAXI",
+"40470": "ABOBORA CABOTIA",
+"1309": "ALHO GRANEL",
+"1351": "BANANA NANICA",
+"1368": "BANANA PRATA",
+"40497": "BATATA DOCE",
+"1392": "BATATA INGLESA",
+"40475": "CHUCHU",
+"1491": "COCO VERDE",
+"1562": "LARANJA PERA",
+"1570": "LIMÃO",
+"1597": "MAÇÃ NACIONAL GALA",
+"1635": "MANGA",
+"1651": "MARACUJA",
+"1686": "MELÃO TRADICIONAL",
+"1694": "MEXERICA",
+"2332": "MILHO ESPIGA UN",
+"1779": "PEPINO JAPONÊS",
+"40476": "PIMENTÃO VERDE",
+"1805": "TOMATE PERA",
+"4961": "UVA VITÓRIA SEM SEMENTE BANDEJA 500G",
+"7897532501203": "OVO DE CODORNA CARTELA 30X1"
+}
 }

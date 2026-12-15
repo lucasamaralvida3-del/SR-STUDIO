@@ -53,7 +53,8 @@ def _assets_root() -> Path:
 
 def bundled_font_paths() -> list[Path]:
     root = _assets_root() / "fonts"
-    names = ("SRAnton-Regular.ttf", "SRData-Regular.ttf", "ArchivoBlack-Regular.ttf", "RobotoCondensed-Regular.ttf")
+    names = ("SRAnton-Regular.ttf", "SRData-Regular.ttf", "ArchivoBlack-Regular.ttf", "RobotoCondensed-Regular.ttf",
+             "SRBarlow-Regular.ttf")
     return [root / name for name in names if (root / name).is_file()]
 
 
@@ -227,7 +228,7 @@ def _create_slot(session, style: str, root_rect: Rect, image_rect: Rect, color: 
                  name_color: str, geometry: dict[str, Any], parent_id: str | None = None) -> SmartSlot:
     page = session.page
     labels = {"card": "Cartão de oferta", "tag": "Oferta em destaque", "strip": "Item da faixa"}
-    root = GraphicsNode(kind=NodeKind.GROUP, name=labels[style],
+    root = GraphicsNode(kind=NodeKind.GROUP, name=labels.get(style, "Oferta"),
                         transform=Transform(x=root_rect.x, y=root_rect.y, width=root_rect.width,
                                             height=root_rect.height),
                         metadata={"manual_item_slot_root": True, "preset_id": f"reference-{style}",
@@ -410,6 +411,10 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         from .layout_memory import layout_learned_slot
         layout_learned_slot(page, slot)
         return
+    if style.startswith("grid"):
+        from .grid_flyers import layout_grid_slot
+        layout_grid_slot(page, slot)
+        return
     root = root_node.rect.normalized()
     geometry = dict(slot.metadata.get("reference_geometry") or {})
 
@@ -556,6 +561,9 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
                 if slot.metadata.get(STYLE_KEY) == "learned":
                     from .layout_memory import place_learned_image
                     place_learned_image(session.document, page, slot)
+                elif str(slot.metadata.get(STYLE_KEY) or "").startswith("grid"):
+                    from .grid_flyers import place_grid_image
+                    place_grid_image(session.document, page, slot)
             has_image = bool(image.asset_id or image.metadata.get("bound_image_source"))
             image.visible = has_image
             image.metadata["placeholder"] = not has_image
@@ -795,6 +803,7 @@ def sheet_validity(document) -> str:
     values = {" ".join(str(p.get("validity") or "").upper().split())
               for p in document.metadata.get("products") or [] if isinstance(p, dict)}
     values.discard("")
+    values = values or {" ".join(str(document.metadata.get("product_catalog_period") or "").upper().split())}
     if len(values) != 1:
         return ""
     text = values.pop()

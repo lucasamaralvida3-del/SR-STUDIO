@@ -42,6 +42,8 @@ ApplicationWindow {
     property var autoProposal: null
     property string autoCampaign: ""
     property string autoCity: ""
+    property string autoModel: "original"
+    property bool autoHighlight: true
     property string lastInspectorNodeId: ""
     property var geometryNode: selectedSmartSlot() && page && page.nodes
         ? (page.nodes[String(selectedSmartSlot().metadata.multi_parent_id ||
@@ -75,6 +77,8 @@ ApplicationWindow {
             autoProposal = result.payload
             autoCampaign = String(result.payload.campaign_id || "")
             autoCity = String(result.payload.city || "")
+            autoModel = String(result.payload.model || "original")
+            autoHighlight = true
             autoPromotionDialog.open()
         }
     }
@@ -82,7 +86,14 @@ ApplicationWindow {
         if (!autoProposal)
             return []
         var learned = autoProposal.learned_pages ? autoProposal.learned_pages[autoCampaign] : null
-        return learned || autoProposal.pages
+        if (learned)
+            return learned
+        if (autoModel === "grade" && autoProposal.grid_pages)
+            return autoHighlight ? autoProposal.grid_pages.highlight : autoProposal.grid_pages.plain
+        return autoProposal.pages
+    }
+    function autoCampaignLearned() {
+        return !!(autoProposal && autoProposal.learned_pages && autoProposal.learned_pages[autoCampaign])
     }
     function optionIndex(options, id) {
         var list = options || []
@@ -141,7 +152,8 @@ ApplicationWindow {
         standardButtons: Dialog.Ok | Dialog.Cancel
         onAccepted: sceneBridge.dispatch(JSON.stringify({
             "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
-            "city":window.autoCity, "date":autoDateField.text.trim()}))
+            "city":window.autoCity, "date":autoDateField.text.trim(),
+            "model":window.autoModel, "auto_highlight":window.autoHighlight}))
         ColumnLayout {
             width: parent.width
             spacing: 10
@@ -165,6 +177,19 @@ ApplicationWindow {
                     currentIndex: autoProposal ? window.optionIndex(autoProposal.campaigns, window.autoCampaign) : 0
                     onActivated: function(index) { window.autoCampaign = String(autoProposal.campaigns[index].id) }
                 }
+                Label {
+                    text: "Modelo"; color: window.uiColor("#243B64", "auto")
+                    visible: !window.autoCampaignLearned()
+                }
+                ComboBox {
+                    objectName: "autoModelChoice"
+                    Layout.fillWidth: true
+                    visible: !window.autoCampaignLearned()
+                    textRole: "label"
+                    model: autoProposal && autoProposal.models ? autoProposal.models : []
+                    currentIndex: autoProposal ? window.optionIndex(autoProposal.models, window.autoModel) : 0
+                    onActivated: function(index) { window.autoModel = String(autoProposal.models[index].id) }
+                }
                 Label { text: "Oferta válida para"; color: window.uiColor("#243B64", "auto") }
                 ComboBox {
                     Layout.fillWidth: true
@@ -179,6 +204,13 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     placeholderText: autoProposal && autoProposal.date ? autoProposal.date : "Ex.: 16/12/2026 ou 16 A 18/12/2026"
                 }
+            }
+            CheckBox {
+                visible: !window.autoCampaignLearned() && window.autoModel === "grade"
+                         && !!(autoProposal && autoProposal.auto_highlights)
+                text: autoProposal ? ("Página própria para as " + autoProposal.auto_highlights + " melhores ofertas") : ""
+                checked: window.autoHighlight
+                onToggled: window.autoHighlight = checked
             }
             Label {
                 Layout.fillWidth: true

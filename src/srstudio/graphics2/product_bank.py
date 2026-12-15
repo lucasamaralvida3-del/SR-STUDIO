@@ -111,6 +111,31 @@ def find_bank_photo(name: str, *, root: Path | None = None) -> dict[str, Any] | 
     return best
 
 
+@lru_cache(maxsize=4)
+def _codes(path: str) -> dict[str, str]:
+    try:
+        codes = json.loads((Path(path) / "index.json").read_text(encoding="utf-8")).get("codes") or {}
+    except (OSError, ValueError):
+        return {}
+    return {str(code): str(name) for code, name in codes.items()}
+
+
+def find_bank_photo_by_code(code: str, names: list[str], *, root: Path | None = None) -> dict[str, Any] | None:
+    """Código da loja conferido numa planilha real; o nome ainda precisa combinar."""
+    base = Path(root) if root is not None else bank_root()
+    known = _codes(str(base)).get(str(code or "").strip())
+    if not known:
+        return None
+    words = {word for word in product_signature(known)[0] if word.isalpha()}
+    measures = {word for word in product_signature(known)[0] if re.fullmatch(r"[\d.]+(G|ML)", word)}
+    for name in names:
+        other = product_signature(name)[0]
+        other_measures = {word for word in other if re.fullmatch(r"[\d.]+(G|ML)", word)}
+        if words & other and not (measures and other_measures and measures != other_measures):
+            return find_bank_photo(known, root=root)
+    return None
+
+
 def _local_copy(source: Path, digest: str) -> Path:
     """Cópia na pasta do usuário: a da instalação muda a cada atualização."""
     from .product_image_library import library_root
@@ -128,15 +153,24 @@ def _local_copy(source: Path, digest: str) -> Path:
 
 
 def bundled_product_image(product: dict[str, Any]) -> dict[str, str] | None:
-    for field in ("name", "display_name", "original_name"):
-        if not product.get(field):
-            continue
-        found = find_bank_photo(str(product[field]))
-        if found is not None:
-            path = str(_local_copy(found["path"], found["sha256"]).resolve())
-            return {"image_path": path, "image": path, "image_linked_by": "sr_bank_name",
-                    "image_bank_name": found["name"]}
-    return None
+    names = [str(product[field]) for field in ("name", "display_name", "original_name") if product.get(field)]
+    others = [str(name) for name in product.get("other_names") or [] if name]
+    found, method = None, ""
+    for name in names:
+        if found := find_bank_photo(name):
+            method = "sr_bank_name"
+            break
+    if found is None and (found := find_bank_photo_by_code(str(product.get("code") or ""), names)):
+        method = "sr_bank_code"
+    if found is None:
+        for name in others:  # nome do mesmo código em outra aba da planilha
+            if found := find_bank_photo(name):
+                method = "sr_bank_other_name"
+                break
+    if found is None:
+        return None
+    path = str(_local_copy(found["path"], found["sha256"]).resolve())
+    return {"image_path": path, "image": path, "image_linked_by": method, "image_bank_name": found["name"]}
 
 
 def bank_inventory() -> list[dict[str, Any]]:

@@ -458,6 +458,9 @@ class GraphicsCommandRouter:
                     apply_learned_promotion, is_learned_campaign, learned_campaigns, learned_preview,
                     plan_learned_pages,
                 )
+                from .grid_flyers import (
+                    MODELS, apply_grid_promotion, default_model, plan_grid_pages, suggest_highlights,
+                )
                 from .reference_flyers import (
                     CAMPAIGN_STYLE, CITIES, LAYOUTS, _is_price, apply_reference_promotion, city_key,
                     reference_campaign_assets, reference_prices, sheet_validity, suggest_campaign,
@@ -476,7 +479,11 @@ class GraphicsCommandRouter:
                 featured = [pid for page in proposal.pages if page.featured for pid in page.product_ids]
                 ordinary = [pid for page in proposal.pages if not page.featured for pid in page.product_ids]
                 learned = learned_campaigns()
-                city = city_key(command.get("city") or document.metadata.get("reference_city"))
+                city = city_key(command.get("city") or document.metadata.get("product_catalog_city")
+                                or document.metadata.get("reference_city"))
+                # Sem estrela marcada, o modelo Grade destaca as melhores ofertas.
+                automatic = [] if featured else suggest_highlights(active)
+                model = str(command.get("model") or "")
                 unpriced = [str(p.get("display_name") or p.get("name") or p.get("original_name") or "")
                             for p in active if not _is_price(reference_prices(p)[0])]
                 payload = {
@@ -491,6 +498,14 @@ class GraphicsCommandRouter:
                                  **{key: learned_preview(key) for key in learned}},
                     # Cada campanha aprendida tem os seus próprios layouts e páginas.
                     "learned_pages": {key: plan_learned_pages(key, ordinary, featured) for key in learned},
+                    "models": [{"id": key, "label": value} for key, value in MODELS.items()],
+                    "model": default_model(campaign, str(document.metadata.get("reference_model") or "")),
+                    "auto_highlights": len(automatic),
+                    "grid_pages": {
+                        "highlight": plan_grid_pages([pid for pid in ordinary if pid not in automatic],
+                                                     featured or automatic),
+                        "plain": plan_grid_pages(ordinary, featured),
+                    },
                     "layout_sources": {str(key): value.source for key, value in LAYOUTS.items()},
                 }
                 if name == "preview_reference_promotion":
@@ -499,10 +514,19 @@ class GraphicsCommandRouter:
                     page_ids = apply_learned_promotion(
                         self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
                         date=str(command.get("date") or ""))
+                elif model == "grade":
+                    if bool(command.get("auto_highlight")) and automatic:
+                        ordinary = [pid for pid in ordinary if pid not in automatic]
+                        featured = automatic
+                    page_ids = apply_grid_promotion(
+                        self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
+                        date=str(command.get("date") or ""))
                 else:
                     page_ids = apply_reference_promotion(
                         self.session, proposal, products, campaign_id=campaign, city=city,
                         date=str(command.get("date") or ""))
+                if model in MODELS and not is_learned_campaign(campaign):
+                    self.session.document.metadata["reference_model"] = model
                 message = "Encarte montado no padrão original."
                 if unpriced:
                     message += f" ATENÇÃO: {len(unpriced)} produto(s) sem preço."
