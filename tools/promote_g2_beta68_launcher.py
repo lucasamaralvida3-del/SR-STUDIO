@@ -36,6 +36,7 @@ RELEASES = {
     73: ("G2 Beta 73 - Compatibilidade Mobile e validação da fila", "Capacidades do protocolo local e validação de pedidos sincronizados para Android Mobile 2.0 Beta 4 e APK experimental 1.2."),
     74: ("G2 Beta 74 - Diagnóstico de pedidos na fila HTTPS", "Mostra protocolos e motivos de pedidos incompatíveis; pedidos válidos do mesmo lote continuam sincronizando."),
     75: ("G2 Beta 75 - Gerenciamento de usuários Mobile", "Criação, redefinição e desativação de contas móveis no PC via fila HTTPS."),
+    76: ("G2 Beta 76 - PIN de 4 dígitos no Mobile", "Contas móveis no PC com PIN numérico a partir de quatro dígitos."),
 }
 REQUIRED = {
     "SR Studio 5.exe",

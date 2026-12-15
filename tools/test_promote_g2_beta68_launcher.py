@@ -130,6 +130,13 @@ class LauncherPromotionTests(unittest.TestCase):
             self.assertEqual(beta75["tag"], "g2-beta-75")
             self.assertIn("usuários", beta75["release_label"])
 
+            pin_bundle = root / "beta76-launcher.zip"
+            pin_manifest = root / "beta76.json"
+            beta76 = prepare(source, pin_bundle, users_manifest, pin_manifest, beta=76)
+            self.assertEqual(beta76["previous_version"], beta75["version"])
+            self.assertEqual(beta76["tag"], "g2-beta-76")
+            self.assertIn("PIN", beta76["release_label"])
+
     def test_missing_embedded_promotion_images_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
