@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 7,
-  "versionName": "2.0-beta4",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-7/SR-Studio-Mobile.apk",
+  "versionCode": 8,
+  "versionName": "2.0-beta5",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-8/SR-Studio-Mobile.apk",
   "size": 1850266,
-  "sha256": "30303121b8294502b57c2038856d6def3eef42db7a4f2542d97b078308bbc727",
-  "notes": "Smart Operations: tarefas locais, histórico do leitor, consulta CSV/TXT, rascunhos offline, prévia ilustrativa, favorito e diagnóstico."
+  "sha256": "730d26133611093f9fd047ec4e6701d0ceb7f393adba36bd9f92ea9512ff459f",
+  "notes": "Diagnóstico de compatibilidade com SR Studio Windows; mantém tarefas, leitor, catálogo e pedidos do Mobile 2.0."
 }
