@@ -152,19 +152,14 @@ public final class CatalogActivity extends Activity {
         try {
             String raw = getSharedPreferences("poster_requests", MODE_PRIVATE).getString(draftKey(), "");
             if (raw.isEmpty()) return;
-            JSONObject draft = new JSONObject(raw);
-            campaignId = draft.optString("campaign");
-            initialSearch = draft.optString("search", initialSearch);
-            JSONObject choices = draft.optJSONObject("selections");
-            if (choices == null) return;
-            for (java.util.Iterator<String> ids = choices.keys(); ids.hasNext();) {
-                String id = ids.next();
-                JSONObject row = choices.optJSONObject(id);
-                if (row == null) continue;
+            CatalogDraftState draft = CatalogDraftState.fromJson(raw);
+            campaignId = draft.campaign;
+            initialSearch = draft.search;
+            for (Map.Entry<String, String> row : draft.copies.entrySet()) {
                 Choice choice = new Choice();
                 choice.selected = true;
-                choice.copies = row.optString("copies", "1");
-                selections.put(id, choice);
+                choice.copies = row.getValue();
+                selections.put(row.getKey(), choice);
             }
         } catch (JSONException ignored) { /* A damaged draft cannot block the catalog. */ }
     }
@@ -172,13 +167,12 @@ public final class CatalogActivity extends Activity {
     private void persistDraft() {
         if (search == null) return;
         try {
-            JSONObject choices = new JSONObject();
+            Map<String, String> choices = new HashMap<>();
             for (Map.Entry<String, Choice> row : selections.entrySet()) {
-                if (row.getValue().selected) choices.put(row.getKey(), new JSONObject().put("copies", row.getValue().copies));
+                if (row.getValue().selected) choices.put(row.getKey(), row.getValue().copies);
             }
-            JSONObject draft = new JSONObject().put("campaign", campaignId)
-                .put("search", search.getText().toString()).put("selections", choices);
-            getSharedPreferences("poster_requests", MODE_PRIVATE).edit().putString(draftKey(), draft.toString()).commit();
+            String draft = new CatalogDraftState(campaignId, search.getText().toString(), choices).toJson().toString();
+            getSharedPreferences("poster_requests", MODE_PRIVATE).edit().putString(draftKey(), draft).commit();
         } catch (JSONException ignored) { }
     }
 
