@@ -2,31 +2,121 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.76",
+  "version": "5.0.0-hybrid.g2beta.77",
   "product_version": "5.0.0",
-  "release_label": "G2 Beta 76 - PIN de 4 dígitos no Mobile",
-  "published_at": "2026-12-15T11:59:47.061334+00:00",
+  "release_label": "G2 Beta 77 - Atualizações rápidas",
+  "published_at": "2026-12-15T18:33:46.969464+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-76/SR_STUDIO_G2_BETA_76_LAUNCHER_BUNDLE.zip",
-    "sha256": "f550215e5c74d34a5878ccf8ec55ac8bd3cb811d71f31928c36993160adccc26",
-    "size": 515474490,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-77/SR_STUDIO_G2_BETA_77_LAUNCHER_BUNDLE.zip",
+    "sha256": "a4657c61841dcda3b58059720b89e0795ecbd45be99dd8d2a8b37e7b8e9ecce0",
+    "size": 515474335,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-76/SR_STUDIO_G2_BETA_76_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-76/SR_STUDIO_G2_BETA_76_LAUNCHER_BUNDLE.zip",
-  "sha256": "f550215e5c74d34a5878ccf8ec55ac8bd3cb811d71f31928c36993160adccc26",
-  "size": 515474490,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-77/SR_STUDIO_G2_BETA_77_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-77/SR_STUDIO_G2_BETA_77_LAUNCHER_BUNDLE.zip",
+  "sha256": "a4657c61841dcda3b58059720b89e0795ecbd45be99dd8d2a8b37e7b8e9ecce0",
+  "size": 515474335,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.75",
+  "previous_version": "5.0.0-hybrid.g2beta.76",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "acc74db857cc5643d83ce652a8dcdc00e2813107",
+  "source_commit": "45469943194f668a247f01ed0a0f02b0ec089495",
   "public_asset_verified": true,
-  "tag": "g2-beta-76",
-  "asset": "SR_STUDIO_G2_BETA_76_LAUNCHER_BUNDLE.zip",
-  "notes": "Contas móveis no PC com PIN numérico a partir de quatro dígitos."
+  "tag": "g2-beta-77",
+  "asset": "SR_STUDIO_G2_BETA_77_LAUNCHER_BUNDLE.zip",
+  "notes": "Pacote incremental no canal Beta para baixar apenas os arquivos alterados.",
+  "delta": {
+    "from_version": "5.0.0-hybrid.g2beta.76",
+    "target_version": "5.0.0-hybrid.g2beta.77",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-77/SR_STUDIO_G2_BETA_77_DELTA.zip",
+    "size": 33613195,
+    "sha256": "64242f3cb7e2153221d7639e690543604cbb583d72fcf985d47d7ee8c8775338",
+    "files": [
+      {
+        "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+        "size": 16771216,
+        "sha256": "6dfe74949443829f4f7691ff61649d7f5ce4a32c78536f9769122b8e841440c3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
+        "size": 1443565,
+        "sha256": "bdb1a5f74d820b202facee9a3909cf84b24c21e16ee898e8f081c635972bf42a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.1.dist-info/RECORD",
+        "size": 4666,
+        "sha256": "27a8f82d5b152e865da5ab590b8881d04396de6c3e20d25b4a9d1f0efb5b5ca0"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+        "size": 129259,
+        "sha256": "e00cc200ac894f3853322b07764a768c61acf87c9de8b9a465b3f5d39a1a7dd5"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+        "size": 60902,
+        "sha256": "1e74cc2b64cacdf586b81665cad05948fa07e4ffec3f94754c7a2db2ddab43d0"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.1.dist-info/RECORD",
+        "size": 4551,
+        "sha256": "ebbdaf279d019056dbfa42da894103beed160fb78a108ab30b580c5fae3a515e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+        "size": 2121,
+        "sha256": "be48660739dc10a86c54cf82e6fd36e8ca7d1e87dbdcd32bacb1b285ab17abf1"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+        "size": 896405,
+        "sha256": "5bf0f70e863beb700c37a51a55c9f49acb29edb524f463e5fad62547ef491b91"
+      },
+      {
+        "path": "SRStudio5/SR Studio 5.exe",
+        "size": 16059987,
+        "sha256": "e4dcf609c4b88cf35a9d84d4902a32d0ec978e26586ad3239919473694ea15e9"
+      },
+      {
+        "path": "SRStudio5/_internal/base_library.zip",
+        "size": 1443565,
+        "sha256": "da90389f1c399817f9ada9dbfda272af5f3bfa0e4ac19bd675171a4955403195"
+      },
+      {
+        "path": "SRStudio5/_internal/httpx2-2.18.1.dist-info/RECORD",
+        "size": 4666,
+        "sha256": "27a8f82d5b152e865da5ab590b8881d04396de6c3e20d25b4a9d1f0efb5b5ca0"
+      },
+      {
+        "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+        "size": 129259,
+        "sha256": "e00cc200ac894f3853322b07764a768c61acf87c9de8b9a465b3f5d39a1a7dd5"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/RECORD",
+        "size": 11729,
+        "sha256": "eaafe85d905c72a59ca34106d6bdc0c77bba91a19c317bf800d2f39df3f25d37"
+      },
+      {
+        "path": "SRStudio5/_internal/tqdm-4.70.1.dist-info/RECORD",
+        "size": 4551,
+        "sha256": "ebbdaf279d019056dbfa42da894103beed160fb78a108ab30b580c5fae3a515e"
+      },
+      {
+        "path": "VERSAO.txt",
+        "size": 11,
+        "sha256": "6deb28245a897a5ca3af917d256fcb3f82e7463c876789c96f836702505e7f33"
+      },
+      {
+        "path": "version.json",
+        "size": 177,
+        "sha256": "fef814a9e91b88a7db008489457eb63929067f343137b42cbd59222203b85a23"
+      }
+    ],
+    "delete": []
+  }
 }
