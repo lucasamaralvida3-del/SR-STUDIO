@@ -139,8 +139,19 @@ jobs:
           current="$(python -c 'import json;print(json.load(open("promotion/current.json"))["sha"])')"
           test "$before" = "$current"
           test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" -f message="Publicar G2 Beta78 Biblioteca unificada" -f branch=main -f sha="$current" -f content="$(base64 -w0 promotion/new.json)" >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" --jq .content | base64 -d > promotion/activated.json
-          cmp promotion/new.json promotion/activated.json
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" -f message="Publicar G2 Beta78 Biblioteca unificada" -f branch=main -f sha="$current" -f content="$(base64 -w0 promotion/new.json)" > promotion/put-response.json
+          python - <<'PY'
+          import hashlib,json
+          payload=open('promotion/new.json','rb').read()
+          expected=hashlib.sha1(f'blob {len(payload)}\0'.encode()+payload).hexdigest()
+          accepted=json.load(open('promotion/put-response.json'))['content']['sha']
+          assert accepted==expected, 'GitHub did not accept the exact manifest bytes'
+          PY
+          for attempt in 1 2 3 4 5; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" --jq .content | base64 -d > promotion/activated.json
+            if cmp -s promotion/new.json promotion/activated.json; then break; fi
+            if [[ "$attempt" == 5 ]]; then echo 'GitHub main still serves a different Beta manifest'; exit 1; fi
+            sleep 3
+          done
           test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
           echo "BETA78_ACTIVATED_STABLE_UNCHANGED"

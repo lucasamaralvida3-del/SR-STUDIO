@@ -1,0 +1,39 @@
+name: Verify published G2 Beta78
+on:
+  push:
+    branches: [release/g2beta78-unified-library]
+    paths: ['.github/workflows/g2-beta78-postpublish-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify official channel and release assets
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" --jq .content | base64 -d > beta.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .content | base64 -d > stable.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-78" > release.json
+          python - <<'PY'
+          import json
+          beta=json.load(open('beta.json'))
+          stable=json.load(open('stable.json'))
+          release=json.load(open('release.json'))
+          assert beta['channel']=='beta' and beta['version']=='5.0.0-hybrid.g2beta.78'
+          assert beta['delta']['from_version']=='5.0.0-hybrid.g2beta.77'
+          assert beta['source_commit']=='23eea6dd205def97733f9e79423ca6eb2513c49e'
+          assert stable['channel']=='stable' and stable['version']=='5.0.0-hybrid.stable3'
+          assert release['tag_name']=='g2-beta-78' and release['prerelease'] and not release['draft']
+          assets={asset['name']: asset for asset in release['assets']}
+          for field, name in [('bundle','SR_STUDIO_G2_BETA_78_LAUNCHER_BUNDLE.zip'),
+                              ('delta','SR_STUDIO_G2_BETA_78_DELTA.zip')]:
+              asset=assets[name]
+              assert asset['size']==beta[field]['size']
+              assert asset['digest']=='sha256:'+beta[field]['sha256']
+              assert beta[field]['url'].endswith('/'+name)
+          print('G2 Beta78 active; full and incremental assets match; Stable unchanged.')
+          PY

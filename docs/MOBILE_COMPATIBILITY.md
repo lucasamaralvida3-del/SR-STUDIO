@@ -4,8 +4,8 @@ Atualizado em 15/12/2026. Esta matriz descreve o código e os manifestos públic
 
 | Produto | Versão publicada | Pacote | Contrato |
 |---|---|---|---|
-| Windows G2 | Beta 76 | Launcher Beta | Receptor local e fila HTTPS versão 1, usuários Mobile com PIN de 4+ dígitos |
-| Android permanente | Mobile 2.0 Beta 6, versionCode 9 | `br.com.srstudio.mobile` | Pedidos e catálogo versão 1, login HTTPS com sessão temporária |
+| Windows G2 | Beta 78 | Launcher Beta | Receptor local e fila HTTPS versão 1, usuários Mobile com PIN de 4+ dígitos |
+| Android permanente | Mobile 2.0 Beta 7, versionCode 10 | `br.com.srstudio.mobile` | Pedidos e catálogo versão 1, sessão persistente protegida no Android Keystore |
 | Android experimental | APK 1.2 | `br.com.srstudio.solicitacoes` | Pedidos manuais e seleção de catálogo versão 1 |
 
 O receptor local oferece `GET /v1/capabilities` com autenticação pelo código da conexão. A resposta inclui `protocol`, `features` e `request_statuses`. Clientes antigos podem ignorar esse recurso e continuar usando as rotas existentes. A fila HTTPS mantém as rotas atuais. O endpoint de capacidades não indica presença em tempo real.
@@ -20,6 +20,8 @@ O relatório 782 é exigido no PC para aprovar, preparar, abrir ou imprimir pedi
 
 Oferecer consulta de estados por protocolo, sincronização incremental e permissões por operação. Validar instalação no aparelho físico.
 
-## Candidata de contas móveis
+## Contas móveis
 
-A branch `feature/mobile-users-auth` contém uma migração para contas por loja, hash de senha bcrypt no Postgres e sessões temporárias com token aleatório. O PC administra as contas usando seu código de receptor. O novo Android exige login HTTPS ao abrir o app e mantém o token apenas na memória do processo. Desativar ou redefinir um usuário invalida suas sessões no servidor. Aplicativos antigos seguem usando o código compartilhado durante a transição e não oferecem revogação individual. A migração e a função hospedada foram aplicadas no Supabase SR Studio Pedidos. Criação, login, acesso, desativação e catálogo legado passaram com uma loja temporária removida ao final. O Android Beta 6 exige conexão HTTPS e novo login após o processo ser encerrado.
+O PC administra contas por loja; o Postgres guarda hash bcrypt do PIN e SHA-256 do token de sessão. O Android Beta 7 exige login HTTPS uma vez e protege a sessão local com Android Keystore. A sessão permanece ativa até saída manual, desativação ou redefinição da conta pelo PC. Clientes antigos mantêm sessões de 12 horas. Aplicativos antigos que usam o código compartilhado continuam compatíveis durante a transição e ainda não oferecem revogação individual por aparelho.
+
+A Beta 78 do Windows muda apenas a navegação visual de produtos, imagens, planilhas e modelos. Não altera o contrato de pedidos versão 1, portanto o Android Beta 7 continua compatível.
