@@ -7,7 +7,7 @@ Atualizado em 15/12/2026. Este registro acompanha o Windows G2, o Mobile e a fil
 | Componente | Canal Beta anterior | Próximo ciclo | Compatibilidade |
 | --- | --- | --- | --- |
 | Windows G2 | Beta 76 | Beta 77 publicada no Launcher Beta; delta de 33.613.195 bytes para quem já tem a Beta 76 | Protocolo de pedidos existente preservado |
-| Android | Mobile 2.0 Beta 6, versionCode 9 | Beta 7, versionCode 10 | Package ID e certificado permanente preservados |
+| Android | Mobile 2.0 Beta 6, versionCode 9 | Beta 7 publicada, versionCode 10 | Package ID e certificado permanente preservados |
 | Relay Supabase | Função `sr-relay` v3 | v4 ativa e migração `sr_relay_persistent_sessions` aplicada | Login legado continua com sessão de 12 horas |
 
 ## Decisões deste ciclo
@@ -25,3 +25,9 @@ Atualizado em 15/12/2026. Este registro acompanha o Windows G2, o Mobile e a fil
 - Testes em aparelho Android e PC Windows físico não foram executados nesta sessão.
 - O Launcher consulta o manifesto a cada abertura. Uma verificação durante a execução do programa e a retomada de downloads interrompidos continuam como melhorias futuras.
 - Próximos ciclos: fila offline de pedidos, acompanhamento de status, notificações, leitura rápida por código de barras, bloqueio opcional por biometria e indicador claro de data do catálogo.
+
+## Publicações oficiais Beta
+
+- Windows G2 Beta77: `g2-beta-77`, manifesto `beta/manifest.json` em `main`.
+- Android Mobile Beta7: `mobile-permanent-beta-10`, APK SHA-256 `372d1b08472a57fa70151b4575b93ed0522a784880327ddd567c7dcaea39ef26`, manifesto `android-updates/mobile/beta.json` em `main`.
+- Stable não recebeu versão nova neste ciclo.
