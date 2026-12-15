@@ -10,6 +10,10 @@ const operations: Record<string, string> = {
   "PUT desktop/pairing": "desktop_pair",
   "POST desktop/sync": "desktop_sync",
   "POST desktop/ack": "desktop_ack",
+  "GET desktop/users": "desktop_users",
+  "POST desktop/users": "desktop_user_upsert",
+  "POST desktop/users/disable": "desktop_user_disable",
+  "POST auth/login": "login",
 };
 
 function reply(status: number, data: unknown) {
@@ -152,6 +156,7 @@ Deno.serve(async (req) => {
     return reply(400, { error: "Identificador do PC inválido." });
   }
   let data: Record<string, unknown> | ReturnType<typeof order> = {};
+  let loginToken = "";
   try {
     if (req.method !== "GET") {
       const body = await readBody(req, op === "desktop_sync" ? 16 * 1024 * 1024 : 512 * 1024);
@@ -161,6 +166,30 @@ Deno.serve(async (req) => {
       if (op === "desktop_pair") {
         if (typeof body.android !== "string" || !TOKEN.test(body.android)) throw new Error("Código Android inválido.");
         data = { android_hash: await hash(body.android) };
+      }
+      if (op === "desktop_user_upsert") {
+        data = {
+          username: text(body.username, 40, "usuário", true).toLowerCase(),
+          display_name: text(body.display_name, 80, "nome", true),
+          role: text(body.role, 8, "perfil", true),
+          password: text(body.password, 128, "senha", true),
+        };
+        if (!/^[a-z0-9._-]{3,40}$/.test(data.username as string) ||
+            !["manager", "operator"].includes(data.role as string) ||
+            (data.password as string).length < 12 ||
+            new TextEncoder().encode(data.password as string).length > 72) {
+          throw new Error("Confira usuário, perfil e senha de 12 a 72 bytes.");
+        }
+      }
+      if (op === "desktop_user_disable") {
+        data = { username: text(body.username, 40, "usuário", true).toLowerCase() };
+      }
+      if (op === "login") {
+        const username = text(body.username, 40, "usuário", true).toLowerCase();
+        const password = text(body.password, 128, "senha", true);
+        loginToken = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+          .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        data = { username, password, token_hash: await hash(loginToken) };
       }
       if (op === "desktop_ack") {
         if (!Array.isArray(body.ids) || body.ids.length > 50 || body.ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
@@ -174,6 +203,29 @@ Deno.serve(async (req) => {
   }
   try {
     const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const rpc = async (operation: string, body: Record<string, unknown>) => {
+      const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/sr_relay_user_call`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },
+        body: JSON.stringify({ p_store: route[1], p_hash: await hash(token), p_instance: instance,
+          p_op: operation, p_body: body }),
+      });
+      if (!response.ok) throw new Error("Autenticação indisponível.");
+      return await response.json();
+    };
+    if (op === "login" || op === "desktop_users" || op === "desktop_user_upsert" || op === "desktop_user_disable") {
+      const result = await rpc(op, data);
+      return reply(result.status, op === "login" && result.status === 200
+        ? { ...result.data, token: loginToken } : result.data);
+    }
+    const sessionToken = req.headers.get("x-sr-session");
+    if (sessionToken && !op.startsWith("desktop_")) {
+      if (!TOKEN.test(sessionToken)) return reply(401, { error: "Sessão inválida." });
+      const session = await rpc("session_check", { token_hash: await hash(sessionToken) });
+      if (session.status !== 200) return reply(session.status, session.data);
+      if (op === "submit") data = { ...data, username: session.data.username,
+        requester: session.data.display_name };
+    }
     const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/sr_relay_call`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },

@@ -13,6 +13,7 @@ from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
+from srstudio.app.mobile_users_view import MobileUsersWindow
 from srstudio.app.professional import _show_splash
 from srstudio.graphics2.full_studio_bridge import launch_graphics_source, launch_studio_project
 from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_saved_session_merge
@@ -54,8 +55,23 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def _build_topbar(self) -> None:
         super()._build_topbar()
         ttk.Button(
+            self.dirty_label.master, text="Usuários Mobile", command=self._open_mobile_users,
+        ).pack(side="left", before=self.dirty_label, padx=(0, 8))
+        ttk.Button(
             self.dirty_label.master, text="Solicitações Android", command=self._open_mobile_requests,
         ).pack(side="left", before=self.dirty_label, padx=(0, 8))
+
+    def _open_mobile_users(self) -> None:
+        if self._mobile_cloud is None:
+            directory = self.data_dir / "android-requests"
+            try:
+                self._init_mobile(directory)
+            except (OSError, sqlite3.Error, ValueError) as exc:
+                messagebox.showerror("Usuários Mobile", str(exc), parent=self)
+                return
+        window = MobileUsersWindow(self, self._mobile_cloud)
+        self._apply_ui_theme()
+        window.lift()
 
     def _open_mobile_requests(self) -> None:
         if self._mobile_window is None:

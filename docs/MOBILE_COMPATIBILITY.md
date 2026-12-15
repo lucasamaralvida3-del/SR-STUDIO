@@ -19,3 +19,7 @@ O relatório 782 é exigido no PC para aprovar, preparar, abrir ou imprimir pedi
 ## Próximo ciclo
 
 Definir identidade e autorização por dispositivo no serviço hospedado com migração para aparelhos pareados. Depois, oferecer consulta de estados por protocolo e sincronização incremental. Validar o Android versionCode 7 e o APK experimental 1.2 antes de mudar rotas.
+
+## Candidata de contas móveis
+
+A branch `feature/mobile-users-auth` contém uma migração para contas por loja, hash de senha bcrypt no Postgres e sessões temporárias com token aleatório. O PC administra as contas usando seu código de receptor. O novo Android exige login HTTPS ao abrir o app e mantém o token apenas na memória do processo. Desativar ou redefinir um usuário invalida suas sessões no servidor. Aplicativos antigos seguem usando o código compartilhado durante a transição e não oferecem revogação individual. A migração e a função hospedada precisam ser testadas e aprovadas antes de publicar o Android que exige login.

@@ -48,7 +48,7 @@ class RelayConnection:
     def call(self, method: str, path: str, data: dict, instance: str) -> dict:
         request = Request(
             f"{self.origin}/v1/stores/{self.store}/v1/desktop/{path}",
-            data=json.dumps(data, ensure_ascii=False).encode(), method=method,
+            data=None if method == "GET" else json.dumps(data, ensure_ascii=False).encode(), method=method,
             headers={
                 "Authorization": f"Bearer {self.token}", "X-SR-PC": instance,
                 "Content-Type": "application/json",
