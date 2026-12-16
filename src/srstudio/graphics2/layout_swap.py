@@ -359,11 +359,13 @@ def _build(session, layout_id: str) -> list[SmartSlot]:
         return [memory.create_learned_slot(session, spec, color, photo_area=memory.spec_photo_area(
             spec, [other for other in layout["slots"] if other is not spec], layout["texts"])) for spec in layout["slots"]]
     slots, strip = [], 0
-    for index, item in enumerate(plan_cells(page, layout_id)):
+    cells = plan_cells(page, layout_id)
+    # Destaques lado a lado usam plaquetas do mesmo tamanho.
+    plate = min((min(ref.PLATE_W, c["rect"].width * .58, c["rect"].height * .62) for c in cells if c["kind"] == "tag"), default=0.0)
+    for index, item in enumerate(cells):
         rect = item["rect"]
         if item["kind"] == "tag":
-            width = min(ref.PLATE_W, rect.width * .58, rect.height * .62)
-            height = ref.PLATE_H * width / ref.PLATE_W
+            width, height = plate, ref.PLATE_H * plate / ref.PLATE_W
             photo = Rect(rect.x, rect.y, rect.width, rect.height - height * .25)
             slots.append(ref.create_tag(session, rect.right - width, rect.bottom - height, width, color, photo,
                                         image_z=10 + index))

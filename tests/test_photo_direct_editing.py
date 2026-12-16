@@ -475,6 +475,8 @@ def test_each_sheet_section_gets_its_own_background_in_the_dialog(editor) -> Non
     assert window.findChild(QObject, "autoSectionChoice").property("visible")
     QMetaObject.invokeMethod(window, "confirmAutoPromotion")
     _wait(app, 300)
+    QMetaObject.invokeMethod(window.findChild(QObject, "autoPromotionDialog"), "close")
+    _wait(app, 300)
     command = next(c for c in bridge.commands if c["name"] == "apply_reference_promotion")
     assert command["by_section"] and [s["remember"] for s in command["sections"]] == [False, False]
     assert [page.name for page in session.document.pages][-2:] == ["Limpeza · 1", "Cervejas · 1"], json.dumps(command)

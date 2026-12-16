@@ -2645,7 +2645,7 @@ ApplicationWindow {
                                 id: keepArtChoice
                                 objectName: "keepArtChoice"
                                 visible: window.layoutOptions.count > 0
-                                text: "Manter fundo, logo e produtos da página"
+                                text: "Manter fundo, logo e produtos"
                                 checked: window.keepPageArt
                                 onToggled: window.keepPageArt = checked
                             }
@@ -2664,7 +2664,7 @@ ApplicationWindow {
                                 Layout.fillHeight: true
                                 clip: true
                                 cellWidth: Math.floor((width - 18) / 2)
-                                cellHeight: Math.round(cellWidth * 1.25) + 26
+                                cellHeight: Math.round(cellWidth * 1.25) + 34
                                 model: window.swapMode ? window.layoutOptions.layouts : []
                                 ScrollBar.vertical: ScrollBar {}
                                 delegate: Item {
@@ -2682,7 +2682,7 @@ ApplicationWindow {
                                         border.color: swapMouse.containsMouse || swapCard.current ? "#365CFF" : window.uiColor("#CFD9EA", "border")
                                         Item {
                                             id: swapSheet
-                                            readonly property real ratio: Math.min((parent.width - 10) / 1080, (parent.height - 30) / 1350)
+                                            readonly property real ratio: Math.min((parent.width - 10) / 1080, (parent.height - 38) / 1350)
                                             width: 1080 * ratio; height: 1350 * ratio
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             y: 5
@@ -2751,7 +2751,7 @@ ApplicationWindow {
                                             x: 5; width: parent.width - 10
                                             anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                                             text: swapCard.modelData.label
-                                            elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                                            wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
                                             font.pixelSize: 10; font.bold: true; color: window.uiColor("#284F8F", "auto")
                                         }
                                         MouseArea {
