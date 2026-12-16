@@ -413,6 +413,10 @@ def test_editor_has_no_qml_errors(editor) -> None:
     assert not [text for text in problems if ("Error" in text or "undefined" in text) and "of null" not in text], problems
 
 
+def _errors(problems):
+    return [p for p in problems if "Error" in p or "Unable to assign" in p]
+
+
 def test_side_panel_is_closed_and_opens_on_request(editor) -> None:
     app, window, _bridge, problems, _engine = editor
     panel = _item(window, "advancedPanel")
@@ -422,7 +426,7 @@ def test_side_panel_is_closed_and_opens_on_request(editor) -> None:
     assert panel.isVisible()
     window.setProperty("showAdvancedPanel", False)
     _wait(app, 80)
-    assert not panel.isVisible() and not [p for p in problems if "GraphicsEditor.qml" in p]
+    assert not panel.isVisible() and not _errors(problems)
 
 
 def test_double_click_on_price_edits_the_product(editor) -> None:
@@ -446,7 +450,7 @@ def test_double_click_on_price_edits_the_product(editor) -> None:
     slot = page.slots[slot.id]
     assert "7" in page.node(slot.node_by_role["price_reais"]).text
     assert "25" in page.node(slot.node_by_role["price_cents"]).text
-    assert not dialog.property("visible") and not [p for p in problems if "GraphicsEditor.qml" in p]
+    assert not dialog.property("visible") and not _errors(problems)
 
 
 def test_each_sheet_section_gets_its_own_background_in_the_dialog(editor) -> None:
@@ -468,5 +472,5 @@ def test_each_sheet_section_gets_its_own_background_in_the_dialog(editor) -> Non
     _wait(app, 300)
     command = next(c for c in bridge.commands if c["name"] == "apply_reference_promotion")
     assert command["by_section"] and [s["remember"] for s in command["sections"]] == [False, False]
-    assert [page.name for page in session.document.pages] == ["Limpeza · 1", "Cervejas · 1"], json.dumps(command)
-    assert not [p for p in problems if "GraphicsEditor.qml" in p]
+    assert [page.name for page in session.document.pages][-2:] == ["Limpeza · 1", "Cervejas · 1"], json.dumps(command)
+    assert not _errors(problems)

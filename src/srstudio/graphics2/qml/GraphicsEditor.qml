@@ -1059,7 +1059,7 @@ ApplicationWindow {
     }
 
     function slotOfNode(id) {
-        return slots().find(function(slot) {
+        return Object.values(page && page.slots ? page.slots : {}).find(function(slot) {
             return Object.values(slot.node_by_role || {}).indexOf(id) >= 0
         }) || null
     }
