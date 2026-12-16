@@ -2,119 +2,264 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.90",
+  "version": "5.0.0-hybrid.g2beta.91",
   "product_version": "5.0.0",
-  "release_label": "G2 Beta 90 - Dois preços",
-  "published_at": "2026-12-16T17:27:22.295159+00:00",
+  "release_label": "G2 Beta 91 - Conferência",
+  "published_at": "2026-12-16T18:19:17.084860+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-90/SR_STUDIO_G2_BETA_90_LAUNCHER_BUNDLE.zip",
-    "sha256": "2400d8cd2294c11e26d46e2fbdd7a30920f00db2eaf7237ec5e17dc084f8bf02",
-    "size": 584325351,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-91/SR_STUDIO_G2_BETA_91_LAUNCHER_BUNDLE.zip",
+    "sha256": "0827515c368aca037387af70e1aac76f98dbdfa7d7dbf5c627f41249d208aa5c",
+    "size": 584449590,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-90/SR_STUDIO_G2_BETA_90_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-90/SR_STUDIO_G2_BETA_90_LAUNCHER_BUNDLE.zip",
-  "sha256": "2400d8cd2294c11e26d46e2fbdd7a30920f00db2eaf7237ec5e17dc084f8bf02",
-  "size": 584325351,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-91/SR_STUDIO_G2_BETA_91_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-91/SR_STUDIO_G2_BETA_91_LAUNCHER_BUNDLE.zip",
+  "sha256": "0827515c368aca037387af70e1aac76f98dbdfa7d7dbf5c627f41249d208aa5c",
+  "size": 584449590,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.89",
+  "previous_version": "5.0.0-hybrid.g2beta.90",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "7d9ed2e05100d167e2bd2af1deac8d78abed8d72",
+  "source_commit": "2b58ef58f6c9a8e986e7916e5deba344008f85d6",
   "public_asset_verified": true,
-  "tag": "g2-beta-90",
-  "asset": "SR_STUDIO_G2_BETA_90_LAUNCHER_BUNDLE.zip",
-  "notes": "Produto com dois preços sai como nos originais: preço do Clube SR em destaque e uma plaquinha NA PROMOÇÃO com o outro preço, no cartão, no destaque e na barra de itens.",
+  "tag": "g2-beta-91",
+  "asset": "SR_STUDIO_G2_BETA_91_LAUNCHER_BUNDLE.zip",
+  "notes": "Conferência do encarte com a planilha antes de exportar, preços novos em encarte pronto sem perder layout nem fotos, e visual com mais cor, ícones novos e animações.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.89",
-    "target_version": "5.0.0-hybrid.g2beta.90",
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-90/SR_STUDIO_G2_BETA_90_DELTA.zip",
-    "size": 34178772,
-    "sha256": "ad03a1bc415f6ed0b10fb144b64dac0ab9e3055b5b853d4da416de5e5bb15346",
+    "from_version": "5.0.0-hybrid.g2beta.90",
+    "target_version": "5.0.0-hybrid.g2beta.91",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-91/SR_STUDIO_G2_BETA_91_DELTA.zip",
+    "size": 34358254,
+    "sha256": "cb9b8703c51524281377abf07364c7f156bc776de0b3f9376bedb14314e64ff6",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 16996482,
-        "sha256": "1f65bfcd411da84f7372099921b2177dcf9b12cc5b84fd16707b3bacca43b410"
+        "size": 17019722,
+        "sha256": "90c23350455110ef9281518ec33058b1af51d52c78dc1ecd8d292bd7f079c79a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "d3ab4f908071c9c66f0c16a89661984574f7c9ab572547e31e9964ff656cceb7"
+        "sha256": "cf9d4f53aa5636906882913c0bc4ba97712a3ffe99289e7b402f0794f39264d3"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "501f62d9e41282c76e2b81bd0cd48fb83176b3551f1d5f740caaee524d7dcc47"
+        "sha256": "20a3d2e458225fbed7fe8aa9026de7b9d106568fa8e93cf10d370457def8b2ee"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "f2f6c5d42d30bc554d2280774d8a0bec3792d0ea6124ec8015767a547cfee9f1"
+        "sha256": "895e8cf7964d6cd2bb6742f74e929cef0857a47033a315741326913e105d1906"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "a01475fa30d8f7f3b0ddce9d053eb96893eb023c9e9915d77f9d39b4742562be"
+        "sha256": "c5f171aa85fb79644b47a6c378e3712831ad1ec0b5976716ecba846966173a69"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GraphicsEditor.qml",
+        "size": 317795,
+        "sha256": "50c103d98b5d6dd804213b2d7cd1c400294cb01b802a9e8ca9424f071fd61539"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/ajustar.png",
+        "size": 984,
+        "sha256": "bed67930f4e495934e19797b51791b9c0c2c667610f52369461be161d8b44ec7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/aviso.png",
+        "size": 2712,
+        "sha256": "210e0a031f413a096d43f04ee1da5c8b2f010906bc4ab6bd6b84e56c0fe8cd82"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/camadas-claro.png",
+        "size": 3979,
+        "sha256": "4d216f561e47d8bfd2e08c944147f64c765fbbd8055dceba68e2b277486202c3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/camadas.png",
+        "size": 4871,
+        "sha256": "1b52a426e819662a4d2284ba03a844a25e5c102a1580041b32a73d3bbbda351a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/certo.png",
+        "size": 4475,
+        "sha256": "34baf876f9f7570b0112fd8bf47a46eefd79420c976bbe4850c98699938e337b"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/conferir-claro.png",
+        "size": 2917,
+        "sha256": "fc3e5832c2008bba84ec1207cad1f34c3ea63fbf62d7ca3a2942d4cf7aee2239"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/cursor.png",
+        "size": 2524,
+        "sha256": "d73c09521c9dabe0ac43263e4129f520cdedfa0e7f6c5e6108255e53516dca84"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/desfazer.png",
+        "size": 2254,
+        "sha256": "a7579023a34716b3492b257561127aa98d69126bce9843e929f103e3e6a85f22"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/exportar-claro.png",
+        "size": 1379,
+        "sha256": "d33ffb884f6a27eb4449c543da46f527f895251a8d64ad51198034a2895c183d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/formas-claro.png",
+        "size": 2063,
+        "sha256": "a1b5a0a2333bdd617d1f7c29410cdfc4572ec68d7c08bddf4f1acb39e51cfb99"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/formas.png",
+        "size": 2625,
+        "sha256": "6b92463de935ad10959c55d506dff0bf1baa8c650cbd9660137032c0064b004a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/foto.png",
+        "size": 2628,
+        "sha256": "db8df5840a35de1922c1d597b8d733eeb04dfb4b0fd917e0a319a8050568efb8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/fundos-claro.png",
+        "size": 2330,
+        "sha256": "e38519cd43686d282505544a363a1d8beabc3c6678c82c9f7d20a78a02028bd5"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/fundos.png",
+        "size": 3013,
+        "sha256": "ba0a957058103a7eaa77291f771ba7f5f6b994a6c80303f75701d73b731efe3d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/layouts-claro.png",
+        "size": 1600,
+        "sha256": "2ad926a38bda2bcc75c14b08baa8c27257c55978ebc26d28027a901ca4b619c7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/layouts.png",
+        "size": 2018,
+        "sha256": "4a756154de979b03a09fcb827345502e68148571243fb3d3448c5a6c13980fcc"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/opcoes.png",
+        "size": 1030,
+        "sha256": "76223ac5f4ff4826026568f29a145f6e9f3cf8570d9c692ecf8d4a3b4543f7b9"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/precos-claro.png",
+        "size": 2263,
+        "sha256": "bac407a9aa7df1ce6053418a737d71c7fa216f8d6b513ee7a9d04485a06d6b66"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/produtos-claro.png",
+        "size": 2090,
+        "sha256": "d286a027238a35fb293a8efbd5f3bacf27d7c02d6863a1b462477aeba57de013"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/produtos.png",
+        "size": 2562,
+        "sha256": "d7b37b00a98ef19c640b848e008c7cda52b1977e66180eeebdc8d84da9176c06"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/projeto-claro.png",
+        "size": 1429,
+        "sha256": "23a63b1620c4c662c9771c5d2299312e8966bb06c9c97b1e0ac6c3b0c58b5511"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/projeto.png",
+        "size": 1636,
+        "sha256": "a54b33323229369b6904d1ee8eb688d3a6ba395bc879e83a30966265827390e4"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/refazer.png",
+        "size": 2233,
+        "sha256": "f841b84a2a3a35f2d5e9043a8f8d8daaed25da7cba49086ecef784450bba7069"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/slots-claro.png",
+        "size": 1609,
+        "sha256": "3d8c43f69e8f03d3c35e5e7ef8640d0beb56e286249625f469bfec4c34a51747"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/slots.png",
+        "size": 1941,
+        "sha256": "5481ab30ea233ad1f414f7bcfb7a01d02efc31be33af5772654d581d031222dd"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/texto-claro.png",
+        "size": 914,
+        "sha256": "b7912ebe071199e2140dc335e376d71f3324a62546900c62fb25d930abbf3317"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/texto.png",
+        "size": 984,
+        "sha256": "895e619fdbbb04485600132b6a5bf50e7f10e7a6a8c32fa2f27b85edd477a992"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/varinha-claro.png",
+        "size": 2170,
+        "sha256": "0bff8d7d11820ef3bb75c7aa84f59b46c5b4c9a435fa97f4ddb2d70118264d8b"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "63599453b399ceb492d682de4eb216e06e405ed678c6e83b6c05adb3be98a232"
+        "sha256": "d531b1458f63aa92f0aaefae37e8685d32fc4c4d70d09f101fedd58ed1c145bc"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "338bf12aa08a3628c2ad260ad0cd48b96009f33dfa374c7e7c6358742e95c983"
+        "sha256": "6bd6f7fdbcfeac436756080046fcc3fed668a33ff700e352a82bce1f41d1ad88"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1314171,
-        "sha256": "13e78a23e002ec64abab80fe57d62629d68fcb54d8edf9ececfee73ee166eb85"
+        "size": 1319515,
+        "sha256": "7097aa233800ba8f415c50b222d0accab2bd015602f5b54c6954f029db7ca2c7"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 16287012,
-        "sha256": "2ee5c28fa4b80d6740cd9f292560076f4bd95016e7b617c74c743f533bba0ba9"
+        "size": 16310251,
+        "sha256": "b3ecd03c11ff5579e988f1289ab367779a08f09b8c7d4f4755abf9686c917d0d"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "3e8cdd82eeb006e5f7547493e747c42ab1877d39f1933a6bb86f893cdf86444f"
+        "sha256": "fd06b054d2416fafcc3276561d30461a91652c9ca2756370a49396f1aa4014b5"
       },
       {
         "path": "SRStudio5/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "501f62d9e41282c76e2b81bd0cd48fb83176b3551f1d5f740caaee524d7dcc47"
+        "sha256": "20a3d2e458225fbed7fe8aa9026de7b9d106568fa8e93cf10d370457def8b2ee"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "f2f6c5d42d30bc554d2280774d8a0bec3792d0ea6124ec8015767a547cfee9f1"
+        "sha256": "895e8cf7964d6cd2bb6742f74e929cef0857a47033a315741326913e105d1906"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/RECORD",
         "size": 11729,
-        "sha256": "230fabd4cf2becc4dd8c2112524b705a2b3728a01d53c24c791b19a02b28f28d"
+        "sha256": "4446247a32fbaddbecb4329405773c95099495539a7de59f615a4237e54132fc"
       },
       {
         "path": "SRStudio5/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "63599453b399ceb492d682de4eb216e06e405ed678c6e83b6c05adb3be98a232"
+        "sha256": "d531b1458f63aa92f0aaefae37e8685d32fc4c4d70d09f101fedd58ed1c145bc"
       },
       {
         "path": "VERSAO.txt",
         "size": 11,
-        "sha256": "9572554ebd9a36b8f98f66a4a280a50328e1a67f20a932b877ff16179b5f5fdc"
+        "sha256": "3c1c9008f3664d78108f6c4454bab84aa0486cf8df2d3f7d6041d3029b0bec32"
       },
       {
         "path": "version.json",
         "size": 177,
-        "sha256": "5a06ab5f8b3a150ea5c1d355f51f3cfa05e867f0865e15061c8d694c89c14576"
+        "sha256": "61ab85bb58b9bed7c05352c5e0f1484c6cc2da775363dd2cded2ea89eb3fe25e"
       }
     ],
     "delete": []
