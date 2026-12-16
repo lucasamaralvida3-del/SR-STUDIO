@@ -147,7 +147,7 @@ def apply_ttk_theme(style, theme: str, names: list[str], original: dict) -> None
         "background": "background", "fieldbackground": "background",
         "troughcolor": "background", "selectbackground": "background",
         "foreground": "foreground", "selectforeground": "foreground",
-        "arrowcolor": "foreground", "bordercolor": "border",
+        "arrowcolor": "foreground", "bordercolor": "border", "indicatorcolor": "background",
         "lightcolor": "border", "darkcolor": "border",
     }
     for name in names:
@@ -164,8 +164,8 @@ def apply_ttk_theme(style, theme: str, names: list[str], original: dict) -> None
             if updates:
                 style.configure(name, **updates)
             mapped = {
-                key: [(state, color_for_theme(str(value), roles[key], theme))
-                      for state, value in values]
+                key: [(*states, color_for_theme(str(value), roles[key], theme))
+                      for *states, value in values]
                 for key, values in state_map.items()
             }
             if mapped:

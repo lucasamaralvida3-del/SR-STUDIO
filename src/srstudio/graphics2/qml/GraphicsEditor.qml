@@ -638,9 +638,13 @@ ApplicationWindow {
     property var flyerCheck: ({"rows": [], "errors": 0, "warnings": 0, "fixable": 0, "placed": 0})
     property bool showCheck: false
     property string pendingExport: ""
-    // PNG exporta só a página aberta; PDF, o encarte inteiro.
+    // O que vai sair: formato, todas as páginas ou só a aberta, e a qualidade das imagens.
+    property string exportFormat: "png"
+    property bool exportAll: true
+    property string exportQuality: "alta"
+    readonly property bool exportsAll: pendingExport === "pdf" || exportAll
     readonly property var checkRows: (flyerCheck.rows || []).filter(function(row) {
-        return pendingExport !== "png" || !row.page_id || row.page_id === scene.active_page_id
+        return pendingExport === "" || exportsAll || !row.page_id || row.page_id === scene.active_page_id
     })
     readonly property int checkErrors: checkRows.filter(function(row) { return row.level === "error" }).length
     function refreshCheck() {
@@ -652,6 +656,19 @@ ApplicationWindow {
         pendingExport = ""
         refreshCheck()
         showCheck = true
+    }
+    function openExport() {
+        try {
+            var saved = JSON.parse(sceneBridge.exportChoiceJson || "{}")
+            if (["png", "jpg", "pdf"].indexOf(saved.format) >= 0) exportFormat = saved.format
+            if (saved.all !== undefined) exportAll = !!saved.all
+            if (["social", "alta", "maxima"].indexOf(saved.quality) >= 0) exportQuality = saved.quality
+        } catch (error) { }
+        exportDialog.open()
+    }
+    function exportSize() {
+        var scale = exportQuality === "maxima" ? 6.25 : exportQuality === "social" ? 2 : 3.125
+        return page ? Math.round(page.width * scale) + " × " + Math.round(page.height * scale) + " px" : ""
     }
     function startExport(kind) {
         // Com algo para conferir, mostra a lista antes; sem nada, vai direto para salvar.
@@ -666,8 +683,14 @@ ApplicationWindow {
         var kind = pendingExport
         pendingExport = ""
         showCheck = false
-        if (kind === "png") exportPngDialog.open()
-        else if (kind === "pdf") exportPdfDialog.open()
+        if (kind === "pdf") {
+            exportPdfDialog.open()
+            return
+        }
+        if (typeof sceneBridge.setExportQuality === "function")
+            sceneBridge.setExportQuality(exportQuality)
+        if (exportAll) exportFolderDialog.open()
+        else if (kind === "png" || kind === "jpg") exportPngDialog.open()
     }
     function goToCheck(row) {
         if (!row.page_id)
@@ -1085,10 +1108,111 @@ ApplicationWindow {
     }
     FileDialog {
         id: exportPngDialog
-        title: "Exportar encarte em PNG"
+        title: "Exportar esta página em " + window.exportFormat.toUpperCase()
         fileMode: FileDialog.SaveFile
-        nameFilters: ["PNG (*.png)"]
+        nameFilters: window.exportFormat === "jpg" ? ["JPG (*.jpg)"] : ["PNG (*.png)"]
+        defaultSuffix: window.exportFormat === "jpg" ? "jpg" : "png"
         onAccepted: sceneBridge.exportPng(selectedFile.toString())
+    }
+    FolderDialog {
+        id: exportFolderDialog
+        title: "Escolha onde criar a pasta do encarte"
+        onAccepted: sceneBridge.exportAllImages(selectedFolder.toString(), window.exportFormat, window.exportQuality)
+    }
+    component ChoiceCard: Rectangle {
+        // Uma opção de uma escolha: a marcada fica com a cor cheia na borda.
+        id: choice
+        property string title: ""
+        property string detail: ""
+        property bool chosen: false
+        property color tone: "#EA580C"
+        signal clicked()
+        Layout.fillWidth: true
+        Layout.preferredWidth: 10
+        implicitHeight: choiceText.implicitHeight + 20
+        radius: 10
+        color: chosen ? Qt.rgba(tone.r, tone.g, tone.b, window.darkMode ? .22 : .09)
+                      : choiceMouse.containsMouse ? window.uiColor("#F1F4FF", "auto") : window.uiColor("#FFFFFF", "auto")
+        border.width: chosen ? 2 : 1
+        border.color: chosen ? tone : window.uiColor("#CFD9EA", "border")
+        Behavior on color { ColorAnimation { duration: 120 } }
+        ColumnLayout {
+            id: choiceText
+            anchors.left: parent.left; anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: 10
+            spacing: 2
+            Label { Layout.fillWidth: true; text: choice.title; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight
+                    color: choice.chosen && !window.darkMode ? Qt.darker(choice.tone, 1.15) : window.uiColor("#152033", "auto") }
+            Label { Layout.fillWidth: true; visible: text !== ""; text: choice.detail; font.pixelSize: 11; wrapMode: Text.WordWrap
+                    color: window.uiColor("#5B6E96", "auto") }
+        }
+        MouseArea { id: choiceMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.clicked() }
+    }
+    Dialog {
+        id: exportDialog
+        objectName: "exportDialog"
+        modal: true
+        anchors.centerIn: parent
+        width: 520
+        padding: 20
+        background: Rectangle { radius: 14; color: window.uiColor("#FFFFFF", "auto"); border.color: window.uiColor("#CFD9EA", "border") }
+        readonly property int pageCount: (window.scene.pages || []).length
+        contentItem: ColumnLayout {
+            spacing: 12
+            RowLayout {
+                Layout.fillWidth: true
+                Label { Layout.fillWidth: true; text: "Exportar encarte"; font.pixelSize: 19; font.bold: true; color: window.uiColor("#152033", "auto") }
+                ToolButton { text: "✕"; onClicked: exportDialog.close() }
+            }
+            Label { text: "Formato"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ChoiceCard { objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp e redes"; chosen: window.exportFormat === "jpg"; onClicked: window.exportFormat = "jpg" }
+                ChoiceCard { objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: window.exportFormat === "png"; onClicked: window.exportFormat = "png" }
+                ChoiceCard { objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: window.exportFormat === "pdf"; onClicked: window.exportFormat = "pdf" }
+            }
+            Label { visible: window.exportFormat !== "pdf"; text: "Páginas"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: window.exportFormat !== "pdf"
+                spacing: 8
+                ChoiceCard { objectName: "exportAllChoice"; title: exportDialog.pageCount === 1 ? "Todas (1 página)" : "Todas (" + exportDialog.pageCount + " páginas)"; detail: "Um arquivo por página, em uma pasta nova"; chosen: window.exportAll; onClicked: window.exportAll = true }
+                ChoiceCard { objectName: "exportOneChoice"; title: "Só a página aberta"; detail: "Você escolhe o nome"; chosen: !window.exportAll; onClicked: window.exportAll = false }
+            }
+            Label { visible: window.exportFormat !== "pdf"; text: "Qualidade"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: window.exportFormat !== "pdf"
+                spacing: 8
+                ChoiceCard { title: "Redes sociais"; detail: "Arquivo pequeno"; chosen: window.exportQuality === "social"; onClicked: window.exportQuality = "social" }
+                ChoiceCard { title: "Alta"; detail: "Recomendada"; chosen: window.exportQuality === "alta"; onClicked: window.exportQuality = "alta" }
+                ChoiceCard { objectName: "exportMaxChoice"; title: "Máxima"; detail: "Cartaz e impressão grande"; chosen: window.exportQuality === "maxima"; onClicked: window.exportQuality = "maxima" }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font.pixelSize: 12
+                color: window.uiColor("#5B6E96", "auto")
+                text: window.exportFormat === "pdf" ? "Todas as páginas em um arquivo só, em 600 dpi."
+                      : "Cada página sai com " + window.exportSize() + (window.exportQuality === "maxima" ? ". Demora mais para gerar." : ".")
+            }
+            LifeButton {
+                objectName: "exportGoButton"
+                Layout.fillWidth: true
+                implicitHeight: 40
+                icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
+                enabled: !sceneBridge.busy
+                label: window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
+                onClicked: {
+                    if (typeof sceneBridge.saveExportChoice === "function")
+                        sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality}))
+                    exportDialog.close()
+                    window.startExport(window.exportFormat)
+                }
+            }
+        }
     }
     property bool showGrid: false
     property bool showRulers: true
@@ -3269,7 +3393,7 @@ ApplicationWindow {
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
                                 Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
-                                Button { text: "PNG"; Layout.fillWidth: true; onClicked: window.startExport("png") }
+                                Button { text: "PNG"; Layout.fillWidth: true; onClicked: { window.exportFormat = "png"; window.startExport("png") } }
                                 Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
                                 Button { text: "Mover página para esquerda"; Layout.fillWidth: true; onClicked: window.moveActivePage(-1) }
                                 Button { text: "Mover página para direita"; Layout.fillWidth: true; onClicked: window.moveActivePage(1) }
@@ -3645,12 +3769,7 @@ ApplicationWindow {
                             icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
                             label: "Exportar"
                             enabled: !!page
-                            onClicked: exportMenu.popup()
-                            Menu {
-                                id: exportMenu
-                                MenuItem { text: "PDF com todas as páginas"; onTriggered: window.startExport("pdf") }
-                                MenuItem { text: "PNG desta página"; onTriggered: window.startExport("png") }
-                            }
+                            onClicked: window.openExport()
                         }
                         Item { Layout.preferredWidth: 10 }
                         ToolButton { text: "−"; onClicked: window.zoomStep(-0.1) }
@@ -4780,24 +4899,40 @@ ApplicationWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 14
-                    width: Math.min(noticeLabel.implicitWidth + 28, parent.width - 40)
-                    height: noticeLabel.implicitHeight + 16
+                    // Exportou: o aviso fica mais tempo e leva direto à pasta.
+                    readonly property bool exported: /(exportad[oa]s? (em|·)|^P(DF|NG) exportado|^JPG exportado)/.test(message) && !!sceneBridge.lastExportFolder
+                    width: Math.min(noticeLabel.implicitWidth + 28 + (exported ? openFolder.width + 10 : 0), parent.width - 40)
+                    height: noticeLabel.implicitHeight + (exported ? 24 : 16)
                     z: 60
                     radius: 9
                     visible: opacity > 0 && message !== ""
                     color: "#F21F2937"
                     Behavior on opacity { NumberAnimation { duration: 250 } }
-                    Timer { id: noticeTimer; interval: notice.message.indexOf("ATENÇÃO") >= 0 ? 12000 : 5000; running: true; onTriggered: notice.opacity = 0 }
+                    Timer { id: noticeTimer; interval: notice.exported ? 20000 : notice.message.indexOf("ATENÇÃO") >= 0 ? 12000 : 5000; running: true; onTriggered: notice.opacity = 0 }
                     Label {
                         id: noticeLabel
-                        anchors.centerIn: parent
-                        width: Math.min(implicitWidth, notice.parent.width - 68)
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, notice.parent.width - 68 - (notice.exported ? openFolder.width + 10 : 0))
                         text: notice.message
                         wrapMode: Text.WordWrap
                         color: "white"
                         font.pixelSize: 12
                     }
                     MouseArea { anchors.fill: parent; onClicked: notice.opacity = 0 }
+                    LifeButton {
+                        id: openFolder
+                        objectName: "openFolderButton"
+                        visible: notice.exported
+                        anchors.right: parent.right
+                        anchors.rightMargin: 7
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitHeight: 28
+                        label: "Abrir pasta"
+                        tone: "#EA580C"; toneEnd: "#F59E0B"
+                        onClicked: sceneBridge.openLastExport()
+                    }
                 }
 
                 component QuickButton: Rectangle {

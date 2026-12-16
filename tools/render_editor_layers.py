@@ -121,6 +121,9 @@ def main() -> int:
             command(window, name="select", node_id=slot.node_by_role["name"])
             window.setProperty("dragHoverPage", session.document.pages[-1].id)
         elif n == 13:
+            window.setProperty("dragHoverPage", "")
+            QMetaObject.invokeMethod(window, "openExport")
+        elif n == 14:
             timer.stop()
             app.quit()
 

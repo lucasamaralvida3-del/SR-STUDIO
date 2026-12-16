@@ -256,6 +256,7 @@ def launch_qt_quick_editor(
         statusChanged = Signal()
         uiThemeChanged = Signal()
         fileJobDone = Signal(bool, str, str, str)
+        fileJobProgress = Signal(str)
         autosaveDone = Signal(bool, str, str)
         backgroundRemovalDone = Signal(bool, str, str, str)
         productImageDone = Signal(bool, str, str, str)
@@ -287,6 +288,8 @@ def launch_qt_quick_editor(
             self._autosave_timer.setInterval(AUTOSAVE_DELAY_MS)
             self._autosave_timer.timeout.connect(self._start_autosave)
             self.fileJobDone.connect(self._finish_file_job)
+            self.fileJobProgress.connect(self._show_file_progress)
+            self._last_export = ""
             self.autosaveDone.connect(self._finish_autosave)
             self.backgroundRemovalDone.connect(self._finish_background_removal)
             self.productImageDone.connect(self._finish_product_image)
@@ -552,9 +555,10 @@ def launch_qt_quick_editor(
                 return
             snapshot = _snapshot_document(session)
             self._busy = True
-            labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando PNG"}
+            labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando imagem",
+                      "images": "Exportando as páginas em"}
             self._status = f"{labels.get(kind, 'Processando')} · {target.name}..."
-            if kind in ("pdf", "png"):
+            if kind in ("pdf", "png", "images"):
                 from .slot_export_audit import inspect_smart_slot_flyer
                 scope = ({snapshot.active_page_id} if kind == "png" else None)
                 warnings = inspect_smart_slot_flyer(snapshot, page_ids=scope)
@@ -577,9 +581,38 @@ def launch_qt_quick_editor(
                 context.source = Path(target)
                 self._reset_autosave_manager(context.source)
                 self._schedule_autosave()
+            if ok and kind in ("pdf", "png", "images"):
+                # "images" devolve a pasta nova junto com o aviso.
+                message, _, folder = message.partition("\n")
+                self._last_export = folder or str(Path(target).parent)
             self._status = message if ok else f"Falha: {message}"
             self.statusChanged.emit()
             self.sceneChanged.emit()
+
+        def _show_file_progress(self, message: str) -> None:
+            if self._busy:
+                self._status = message
+                self.statusChanged.emit()
+
+        @Property(str, notify=statusChanged)
+        def lastExportFolder(self) -> str:
+            return self._last_export
+
+        @Slot()
+        def openLastExport(self) -> None:
+            from PySide6.QtGui import QDesktopServices
+            if not self._last_export or not QDesktopServices.openUrl(QUrl.fromLocalFile(self._last_export)):
+                self._status = "Não foi possível abrir a pasta da exportação."
+                self.statusChanged.emit()
+
+        @Property(str, constant=True)
+        def exportChoiceJson(self) -> str:
+            """Formato, páginas e qualidade usados da última vez."""
+            return str(QSettings("SRStudio", "GraphicsEditor").value("exportChoice", "") or "{}")
+
+        @Slot(str)
+        def saveExportChoice(self, raw: str) -> None:
+            QSettings("SRStudio", "GraphicsEditor").setValue("exportChoice", str(raw)[:400])
 
         @Slot(str)
         def selectNode(self, node_id: str) -> None:
@@ -971,11 +1004,42 @@ def launch_qt_quick_editor(
 
             self._start_file_job("pdf", target, task)
 
+        @Slot(str, str, str)
+        def exportAllImages(self, raw_folder: str, image_format: str, quality: str) -> None:
+            """Todas as páginas, uma por arquivo, em uma pasta nova dentro da escolhida."""
+            parent = _qml_file_path(raw_folder, "", QUrl)
+            if parent is None or not parent.is_dir():
+                self._status = "Escolha uma pasta que exista para salvar as páginas."
+                self.statusChanged.emit()
+                return
+            label = "JPG" if image_format == "jpg" else "PNG"
+
+            def progress(done: int, total: int, name: str) -> None:
+                self.fileJobProgress.emit(f"Exportando {done} de {total} em {label} · {name}")
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .export_center import export_images
+
+                _require_reference_prices(snapshot.pages)
+                folder, reports = export_images(snapshot, output, image_format=image_format, quality_name=quality, progress=progress)
+                count = len(reports)
+                pages = "1 página exportada" if count == 1 else f"{count} páginas exportadas"
+                return f"{pages} em {label} · pasta {folder.name}\n{folder}"
+
+            self._start_file_job("images", parent, task)
+
+        @Slot(str)
+        def setExportQuality(self, quality: str) -> None:
+            self._export_quality = str(quality)
+
         @Slot(str)
         def exportPng(self, raw_target: str) -> None:
-            target = _qml_file_path(raw_target, ".png", QUrl)
+            # A mesma janela de salvar serve para PNG e JPG: vale a extensão escolhida.
+            as_jpeg = str(raw_target).lower().endswith((".jpg", ".jpeg"))
+            target = _qml_file_path(raw_target, ".jpg" if as_jpeg else ".png", QUrl)
             if target is None:
                 return
+            quality = getattr(self, "_export_quality", "alta")
             active_id = session.document.active_page_id
             page_index = next(
                 (index for index, page in enumerate(session.document.pages) if page.id == active_id),
@@ -989,10 +1053,19 @@ def launch_qt_quick_editor(
                 _require_reference_prices([snapshot.pages[page_index]])
                 issues = inspect_smart_slot_flyer(
                     snapshot, page_ids={snapshot.pages[page_index].id})
-                report = render_png(snapshot, output, page_index=page_index, dpi=300)
+                if as_jpeg or quality != "alta":
+                    from .export_center import page_dpi
+                    from .export_center import quality as quality_options
+                    from .export_output import export_jpeg
+                    dpi = page_dpi(snapshot.pages[page_index], quality)
+                    report = (export_jpeg(snapshot, output, page_index=page_index, dpi=dpi,
+                                          quality=int(quality_options(quality)["jpeg"]))
+                              if as_jpeg else render_png(snapshot, output, page_index=page_index, dpi=dpi))
+                else:
+                    report = render_png(snapshot, output, page_index=page_index, dpi=300)
                 counts = len(issues) + len(report.warnings)
                 warning = f" · {counts} aviso(s) de conteúdo/render" if counts else ""
-                return f"PNG exportado · {report.width}×{report.height}px{warning}"
+                return f"{'JPG' if as_jpeg else 'PNG'} exportado · {report.width}×{report.height}px{warning}"
 
             self._start_file_job("png", target, task)
 

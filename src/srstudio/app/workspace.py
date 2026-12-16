@@ -10,7 +10,7 @@ from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
 from srstudio.app.brand import load_logo_photo
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
-from srstudio.app.look import AREAS, configure_controls, icon_label, icon_photo, polish, style_widgets, tile_photo
+from srstudio.app.look import AREAS, GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets, tile_photo
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, normalized_theme
 from srstudio.app.encartes_view import EncartesStudioView
 from srstudio.app.export_view import ExportView
@@ -159,7 +159,8 @@ class SRStudioWorkspace(tk.Tk):
         names = {
             "TFrame", "TLabel", "TButton", "TEntry", "TCombobox", "TCheckbutton",
             "TRadiobutton", "Treeview", "Treeview.Heading", "TScrollbar", "TLabelframe",
-            "TLabelframe.Label", "TNotebook", "TNotebook.Tab",
+            "TLabelframe.Label", "TNotebook", "TNotebook.Tab", "TSpinbox",
+            "Vertical.TScrollbar", "Horizontal.TScrollbar", "Horizontal.TProgressbar", "Vertical.TProgressbar",
             "Primary.TButton", "Secondary.TButton", "Ghost.TButton", "Toolbar.TButton",
         }
 
@@ -610,7 +611,8 @@ class SRStudioWorkspace(tk.Tk):
         for label, icon in (("Produtos", "◇"), ("Imagens", "▧"), ("Planilhas", "▦"), ("Modelos", "▤")):
             active = label == selected
             button = tk.Button(
-                tabs, text=f"{icon}  {label}",
+                tabs, text=f"  {label}", compound="left",
+                image=icon_photo(self, GLYPHS[icon], "#FFFFFF" if active else COLORS.primary, 17) or "",
                 command=lambda tab=label: self._select_library_tab(tab),
                 bg=COLORS.sidebar_active if active else COLORS.surface,
                 fg="white" if active else COLORS.text,

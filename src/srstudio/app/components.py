@@ -100,7 +100,7 @@ def metric_card(
     frame = card(parent)
     top = tk.Frame(frame, bg=COLORS.surface)
     top.pack(fill="x", padx=16, pady=(14, 6))
-    icon_label(top, icon, fg, size=38).pack(side="left")
+    icon_label(top, icon, fg, size=36).pack(side="left")
     if hint:
         pill(top, hint, tone).pack(side="right")
     tk.Label(
@@ -139,7 +139,7 @@ def action_tile(
     frame = card(parent)
     frame.configure(cursor="hand2")
 
-    icon_box = icon_label(frame, icon, fg, size=44, cursor="hand2")
+    icon_box = icon_label(frame, icon, fg, size=40, cursor="hand2")
     icon_box.pack(side="left", padx=(14, 12), pady=12)
 
     text = tk.Frame(frame, bg=COLORS.surface, cursor="hand2")

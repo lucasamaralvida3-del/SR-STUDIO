@@ -32,7 +32,7 @@ AREAS = {
 
 # Símbolos usados como texto nas telas e o ícone que entra no lugar.
 GLYPHS = {
-    "⌂": "inicio", "◈": "central", "▣": "encartes", "▧": "foto", "✓": "certo", "⇧": "exportar", "✦": "varinha",
+    "⌂": "inicio", "◈": "central", "▣": "encartes", "▧": "fundos", "✓": "certo", "⇧": "exportar", "✦": "varinha",
     "⚙": "ajustes", "⚡": "promocao", "▦": "planilha", "◇": "produtos", "▤": "paginas", "!": "aviso", "○": "vazio",
 }
 
@@ -208,7 +208,7 @@ def style_widgets(root: tk.Misc, style: ttk.Style, theme: str = "light") -> None
         kept = photos[name] = {state: ImageTk.PhotoImage(image, master=root) for state, image in states.items()}
         element = f"SR.{name.split('.')[0]}.face"
         style.element_create(element, "image", kept["normal"], ("disabled", kept["disabled"]), ("pressed", kept["pressed"]),
-                             ("active", kept["active"]), ("focus", kept["focus"]), border=12, sticky="nsew")
+                             ("active", kept["active"]), ("focus", kept["focus"]), border=12, padding=0, sticky="nsew")
         style.layout(name, [(element, {"sticky": "nsew", "children": [
             ("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "nsew"})]})]})])
 
@@ -222,7 +222,8 @@ def configure_controls(style: ttk.Style) -> None:
                         lightcolor=c.surface, darkcolor=c.surface, arrowcolor=c.primary, insertcolor=c.primary, padding=(7, 5),
                         selectbackground=c.selection, selectforeground=c.text)
         style.map(name, bordercolor=[("focus", c.primary)], lightcolor=[("focus", c.surface)],
-                  fieldbackground=[("readonly", c.surface), ("disabled", c.surface_pressed)])
+                  fieldbackground=[("readonly", c.surface), ("disabled", c.surface_pressed)],
+                  foreground=[("disabled", c.text_subtle)], selectbackground=[("!focus", c.surface)])
     for name in ("Horizontal.TProgressbar", "Vertical.TProgressbar", "TProgressbar"):
         style.configure(name, background=c.primary, troughcolor=c.surface_pressed, bordercolor=c.surface_pressed,
                         lightcolor=c.primary, darkcolor=c.primary, borderwidth=0, thickness=7)
