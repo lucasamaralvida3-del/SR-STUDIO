@@ -1,4 +1,4 @@
-// Confere a função sr-relay com banco e Storage simulados: deno run -A tools/test_sr_relay_flyers.ts
+// Confere a função sr-relay com banco e Storage simulados: node --experimental-strip-types tools/test_sr_relay_flyers.ts
 const STORE = "000000000000000000000003";
 const ID = "10000000-0000-0000-0000-000000000001";
 const desktop = "d".repeat(43), android = "a".repeat(43), session = "s".repeat(43);
