@@ -581,15 +581,10 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
                     image.style["crop"] = crop
                 else:
                     image.style.pop("crop", None)
-                if slot.metadata.get(STYLE_KEY) == "learned":
-                    from .layout_memory import place_learned_image
-                    place_learned_image(session.document, page, slot)
-                elif str(slot.metadata.get(STYLE_KEY) or "").startswith("grid"):
-                    from .grid_flyers import place_grid_image
-                    place_grid_image(session.document, page, slot)
-                elif has_photo(image):
-                    from .photo_clearance import place_reference_photo
-                    place_reference_photo(session.document, page, slot, force=not same_product)
+                flexible = str(slot.metadata.get(STYLE_KEY) or "") not in {"card", "tag", "strip"}
+                if flexible or has_photo(image):
+                    from .photo_clearance import place_product_photo
+                    place_product_photo(session.document, page, slot, force=not same_product)
             has_image = has_photo(image)
             image.visible = has_image
             image.metadata["placeholder"] = not has_image

@@ -181,6 +181,29 @@ def place_reference_photo(document, page: GraphicsPage, slot: SmartSlot, *, forc
     return True
 
 
+def place_product_photo(document, page: GraphicsPage, slot: SmartSlot, *, force: bool = True) -> bool:
+    """Posição automática em qualquer modelo. Sem ``force``, a foto ajustada à mão fica como está."""
+    from .reference_flyers import STYLE_KEY
+    style = str(slot.metadata.get(STYLE_KEY) or "")
+    if style != "learned" and not style.startswith("grid"):
+        return place_reference_photo(document, page, slot, force=force)
+    node = page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
+    root_node = page.node(str(slot.metadata.get("root_node_id") or ""))
+    if node is None or root_node is None:
+        return False
+    root = root_node.rect.normalized()
+    if not force and node.metadata.get(AUTO_KEY) and not _same(_relative(node.rect, root), node.metadata[AUTO_KEY]):
+        return False
+    if style == "learned":
+        from .layout_memory import place_learned_image
+        place_learned_image(document, page, slot)
+    else:
+        from .grid_flyers import place_grid_image
+        place_grid_image(document, page, slot)
+    node.metadata[AUTO_KEY] = _relative(node.rect, root)
+    return True
+
+
 def upgrade_reference_photo(document, page: GraphicsPage, slot: SmartSlot) -> None:
     """Corrige uma vez os encartes montados até a Beta 84, sem mexer no que foi ajustado à mão."""
     from .reference_flyers import STRIP_PHOTO_Z, STYLE_KEY, layout_reference_slot

@@ -31,6 +31,12 @@ ApplicationWindow {
     property var scene: JSON.parse(sceneBridge.sceneJson)
     property var page: activePage()
     property real zoom: 0.72
+    // Encarte inteiro e centralizado até o usuário escolher outro zoom.
+    property bool autoFitPage: true
+    property bool fittingPage: false
+    onZoomChanged: if (!fittingPage) autoFitPage = false
+    onPageChanged: if (autoFitPage) Qt.callLater(fitPage)
+    onShowRulersChanged: if (autoFitPage) Qt.callLater(fitPage)
     property real productSidebarWidth: sceneBridge.productSidebarWidth
     property string imageMatchReport: ""
     // Beta 42: studio navigation mirrors the supplied SR Studio 5.0 reference.
@@ -843,6 +849,200 @@ ApplicationWindow {
     }
 
 
+    // Arrastar, redimensionar e aumentar com o scroll são desenhados na hora,
+    // sem passar pelo documento; só o resultado final vira um comando (um desfazer).
+    property var liveNodeIds: ({})
+    property real liveDx: 0
+    property real liveDy: 0
+    property string liveRectId: ""
+    property var liveRect: null
+    readonly property var blankNode: ({"id": "", "kind": "", "visible": false, "locked": true, "parent_id": "",
+        "z_index": 0, "text": "", "style": ({}), "metadata": ({}),
+        "transform": ({"x": 0, "y": 0, "width": 1, "height": 1, "rotation": 0})})
+    // Os itens da tela são reaproveitados entre atualizações. Antes, qualquer
+    // atualização (até o salvamento automático) recriava tudo e soltava a foto.
+    property var paintNodes: page ? nodes().filter(function(n) { return effectiveVisible(n) }).sort(function(a, b) { return a.z_index - b.z_index }) : []
+
+    function isProductPhoto(node) {
+        return !!(node && node.kind === "image" && node.metadata && node.metadata.manual_item_slot_child)
+    }
+
+    function beginNodeDrag(node, additive, toggle) {
+        finishPhotoScale()
+        if (!isSelected(node) || additive || toggle)
+            sceneBridge.selectNodeAdvanced(String(node.id), additive, toggle)
+        var ids = ({})
+        function add(id, guard) {
+            var item = page ? page.nodes[id] : null
+            if (!item || ids[id] || guard > 64)
+                return
+            ids[id] = true
+            var children = item.children || []
+            for (var i = 0; i < children.length; ++i)
+                add(String(children[i]), guard + 1)
+        }
+        var chosen = selectedIds()
+        for (var i = 0; i < chosen.length; ++i)
+            if (page.nodes[chosen[i]] && !effectiveLocked(page.nodes[chosen[i]]))
+                add(String(chosen[i]), 0)
+        liveDx = 0
+        liveDy = 0
+        liveNodeIds = ids
+    }
+
+    function commitNodeDrag(node) {
+        var dx = liveDx
+        var dy = liveDy
+        // A foto do produto fica exatamente onde foi solta, sem pular para as guias.
+        if (isProductPhoto(node))
+            sceneBridge.dispatch(JSON.stringify({"name": "move", "dx": dx, "dy": dy, "snap": false}))
+        else
+            sceneBridge.moveSelectionAtZoom(dx, dy, zoom)
+        cancelNodeDrag()
+    }
+
+    function cancelNodeDrag() {
+        liveNodeIds = ({})
+        liveDx = 0
+        liveDy = 0
+    }
+
+    function liveOffset(node, axis) {
+        if (!node || !liveNodeIds[node.id])
+            return 0
+        return axis === "x" ? liveDx : liveDy
+    }
+
+    function photoFullRect(node) {
+        // Foto ampliada dentro da caixa (versões antigas): devolve a caixa inteira dela.
+        var t = node.transform
+        var z = Number(node.style.zoom || 1)
+        var full = {"x": Number(t.x), "y": Number(t.y), "width": Number(t.width), "height": Number(t.height)}
+        if (!isProductPhoto(node) || Math.abs(z - 1) < 0.0001 || node.style.fit === "cover" || node.style.fit === "fill")
+            return full
+        var fx = Number(node.style.focus_x === undefined ? 0.5 : node.style.focus_x)
+        var fy = Number(node.style.focus_y === undefined ? 0.5 : node.style.focus_y)
+        if (node.style.flip_x) fx = 1 - fx
+        if (node.style.flip_y) fy = 1 - fy
+        return {"x": full.x + full.width * (1 - z) * fx, "y": full.y + full.height * (1 - z) * fy,
+                "width": full.width * z, "height": full.height * z}
+    }
+
+    function scalePhoto(node, factor) {
+        if (liveRectId !== String(node.id)) {
+            finishPhotoScale()
+            liveRect = photoFullRect(node)
+            liveRectId = String(node.id)
+        }
+        var now = liveRect
+        var side = Math.max(now.width, now.height)
+        var limit = page ? Math.max(Number(page.width), Number(page.height)) * 1.5 : 2000
+        var f = Math.max(24, Math.min(limit, side * factor)) / side
+        liveRect = {"x": now.x + now.width * (1 - f) / 2, "y": now.y + now.height * (1 - f) / 2,
+                    "width": now.width * f, "height": now.height * f}
+        photoScaleTimer.restart()
+    }
+
+    function finishPhotoScale() {
+        if (!photoScaleTimer.running)
+            return
+        photoScaleTimer.stop()
+        commitPhotoRect()
+    }
+
+    function commitPhotoRect() {
+        var id = liveRectId
+        var rect = liveRect
+        if (id && rect)
+            sceneBridge.dispatch(JSON.stringify({"name": "scale_product_photo", "node_id": id, "x": rect.x, "y": rect.y,
+                                                 "width": rect.width, "height": rect.height}))
+        clearLiveRect()
+    }
+
+    function clearLiveRect() {
+        liveRectId = ""
+        liveRect = null
+    }
+
+    function fitPage() {
+        if (!page || viewport.width < 80 || viewport.height < 80)
+            return
+        fittingPage = true
+        zoom = Math.max(0.12, Math.min(3.5, Math.min((viewport.width - sheet.leftRoom - 40) / page.width,
+                                                     (viewport.height - sheet.topRoom - 32) / page.height)))
+        fittingPage = false
+        autoFitPage = true
+        viewport.contentX = 0
+        viewport.contentY = 0
+    }
+
+    function zoomAt(value, viewX, viewY) {
+        // O ponto sob o cursor continua no lugar.
+        var px = (viewport.contentX + viewX - sheet.x) / zoom
+        var py = (viewport.contentY + viewY - sheet.y) / zoom
+        zoom = Math.max(0.12, Math.min(3.5, value))
+        viewport.contentX = Math.max(0, Math.min(viewport.contentWidth - viewport.width, sheet.x + px * zoom - viewX))
+        viewport.contentY = Math.max(0, Math.min(viewport.contentHeight - viewport.height, sheet.y + py * zoom - viewY))
+    }
+
+    function zoomStep(step) {
+        zoomAt(zoom + step, viewport.width / 2, viewport.height / 2)
+    }
+
+    // Miniaturas: só a página que mudou é redesenhada, e depois que o usuário para de mexer.
+    property var thumbData: []
+    function refreshThumbs() {
+        thumbData = (scene.pages || []).map(function(item) {
+            var list = Object.values(item.nodes || {})
+                .filter(function(n) { return n && n.visible !== false && n.transform && n.kind !== "group" && n.kind !== "path" })
+                .sort(function(a, b) { return a.z_index - b.z_index })
+                .slice(0, 260)
+                .map(function(n) {
+                    var st = n.style || {}
+                    var w = Number(n.transform.width), h = Number(n.transform.height)
+                    return {"k": n.kind, "x": n.transform.x, "y": n.transform.y, "w": w, "h": h, "a": Number(n.transform.rotation || 0),
+                            "c": n.kind === "text" ? (st.color || "#111827") : (st.fill || "transparent"),
+                            "r": Number(st.radius || 0) > 0 ? Number(st.radius) : Number(st.radius_ratio || 0) * Math.min(w, h),
+                            "t": n.kind === "text" ? String(n.text || "") : "", "f": String(st.font_family || "Segoe UI"),
+                            "p": Math.max(4, Number(st.font_size || 20) * (String(st.font_size_unit || "pt") === "pt" ? 1.333333 : 1)),
+                            "s": n.kind === "image" || n.kind === "background" ? String(imageSource(n)) : "",
+                            "m": st.fit === "fill" ? Image.Stretch : st.fit === "cover" ? Image.PreserveAspectCrop : Image.PreserveAspectFit}
+                })
+            return JSON.stringify({"w": Number(item.width || 1080), "h": Number(item.height || 1350), "bg": item.background || "#FFFFFF", "n": list})
+        })
+    }
+    Timer { id: thumbTimer; interval: 450; running: true; onTriggered: window.refreshThumbs() }
+
+    function handleRect(base, dir, dx, dy, keepRatio) {
+        // Mesma conta do comando resize_handle, para a prévia bater com o resultado.
+        var x = base.x, y = base.y, right = base.x + base.width, bottom = base.y + base.height
+        var nx = x, ny = y, nr = right, nb = bottom, least = 4
+        var w = dir.indexOf("w") >= 0, e = dir.indexOf("e") >= 0, n = dir.indexOf("n") >= 0, south = dir.indexOf("s") >= 0
+        if (w) nx = Math.min(right - least, x + dx)
+        if (e) nr = Math.max(x + least, right + dx)
+        if (n) ny = Math.min(bottom - least, y + dy)
+        if (south) nb = Math.max(y + least, bottom + dy)
+        var nw = nr - nx, nh = nb - ny
+        if (keepRatio && base.width > 0 && base.height > 0) {
+            var ratio = base.width / base.height
+            if ((e || w) && !(n || south)) nh = nw / ratio
+            else if ((n || south) && !(e || w)) nw = nh * ratio
+            else {
+                if (Math.abs(nw - base.width) / Math.max(base.width, 1) >= Math.abs(nh - base.height) / Math.max(base.height, 1)) nh = nw / ratio
+                else nw = nh * ratio
+                if (w) nx = right - nw
+                if (n) ny = bottom - nh
+            }
+        }
+        return {"x": nx, "y": ny, "width": Math.max(least, nw), "height": Math.max(least, nh)}
+    }
+
+    Timer {
+        id: photoScaleTimer
+        interval: 220
+        onTriggered: window.commitPhotoRect()
+    }
+
     function clearSlotPreview() {
         activeSlotPreview = null
         activeSlotBaseBounds = null
@@ -1248,6 +1448,7 @@ ApplicationWindow {
         target: sceneBridge
         function onSceneChanged() {
             window.refreshScene()
+            thumbTimer.restart()
             if (window.products().length !== reviewProductCount)
                 Qt.callLater(window.refreshImageBank)
         }
@@ -2495,9 +2696,9 @@ ApplicationWindow {
                         ToolButton { text: "↶"; enabled: !!scene.editor && scene.editor.can_undo; onClicked: sceneBridge.undo() }
                         ToolButton { text: "↷"; enabled: !!scene.editor && scene.editor.can_redo; onClicked: sceneBridge.redo() }
                         Item { Layout.fillWidth: true }
-                        ToolButton { text: "−"; onClicked: zoom = Math.max(0.12, zoom - 0.1) }
+                        ToolButton { text: "−"; onClicked: window.zoomStep(-0.1) }
                         Label { text: Math.round(zoom * 100) + "%"; color: window.uiColor("#1C2B4D", "auto"); font.bold: true; font.pixelSize: 12 }
-                        ToolButton { text: "+"; onClicked: zoom = Math.min(3.5, zoom + 0.1) }
+                        ToolButton { text: "+"; onClicked: window.zoomStep(0.1) }
                         ToolButton { text: "✥"; onClicked: showRulers = !showRulers }
                         ToolButton {
                             text: window.darkMode ? "☀" : "☾"
@@ -2514,8 +2715,11 @@ ApplicationWindow {
                     anchors.topMargin: 52
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    contentWidth: Math.max(width, (page ? page.width : 1080) * zoom + 280)
-                    contentHeight: Math.max(height, (page ? page.height : 1350) * zoom + 250)
+                    objectName: "pageViewport"
+                    contentWidth: Math.max(width, (page ? page.width : 1080) * zoom + sheet.leftRoom + 40)
+                    contentHeight: Math.max(height, (page ? page.height : 1350) * zoom + sheet.topRoom + 32)
+                    onWidthChanged: if (window.autoFitPage) Qt.callLater(window.fitPage)
+                    onHeightChanged: if (window.autoFitPage) Qt.callLater(window.fitPage)
 
                     Item {
                         id: world
@@ -2579,8 +2783,10 @@ ApplicationWindow {
                         Rectangle {
                             id: sheet
                             objectName: "sheet"
-                            x: 140
-                            y: 90
+                            readonly property real leftRoom: showRulers ? 48 : 20
+                            readonly property real topRoom: showRulers ? 40 : 16
+                            x: Math.round(showRulers ? Math.max(leftRoom, (world.width - width) / 2) : (world.width - width) / 2)
+                            y: Math.round(Math.max(topRoom, (world.height - height + topRoom - 16) / 2))
                             width: (page ? page.width : 1080) * zoom
                             height: (page ? page.height : 1350) * zoom
                             color: page ? page.background : "white"
@@ -2600,15 +2806,18 @@ ApplicationWindow {
                             }
 
                             Repeater {
-                                model: page ? nodes().filter(function(n) { return effectiveVisible(n) }).sort(function(a, b) { return a.z_index - b.z_index }) : []
+                                model: window.paintNodes.length
                                 delegate: Item {
                                     id: nodeItem
-                                    required property var modelData
+                                    objectName: "sceneNode-" + String(modelData.id || "")
+                                    required property int index
+                                    readonly property var modelData: window.paintNodes[index] || window.blankNode
+                                    readonly property bool liveSized: window.liveRectId !== "" && window.liveRectId === String(modelData.id)
                                     // During drag move/re-size the *actual slot artwork*,
                                     // including its imported product image, at GPU speed.
-                                    readonly property var fastBounds: window.liveSlotNodeRect(modelData)
-                                    x: Number(fastBounds.x) * zoom
-                                    y: Number(fastBounds.y) * zoom
+                                    readonly property var fastBounds: liveSized && window.liveRect ? window.liveRect : window.liveSlotNodeRect(modelData)
+                                    x: (Number(fastBounds.x) + window.liveOffset(modelData, "x")) * zoom
+                                    y: (Number(fastBounds.y) + window.liveOffset(modelData, "y")) * zoom
                                     width: Math.max(1, Number(fastBounds.width) * zoom)
                                     height: Math.max(1, Number(fastBounds.height) * zoom)
                                     rotation: Number(modelData.transform.rotation || 0)
@@ -2632,6 +2841,8 @@ ApplicationWindow {
                                         onWidthChanged: requestPaint()
                                         onHeightChanged: requestPaint()
                                         onVisibleChanged: if (visible) requestPaint()
+                                        property var paintedNode: modelData
+                                        onPaintedNodeChanged: if (visible) requestPaint()
                                         Component.onCompleted: requestPaint()
                                         onPaint: {
                                             var ctx = getContext("2d")
@@ -2740,7 +2951,7 @@ ApplicationWindow {
                                         visible: modelData.kind === "image" && !!(modelData.metadata && modelData.metadata.manual_item_slot_child)
                                         sourceUrl: imageSource(modelData)
                                         fit: String(modelData.style.fit || "contain")
-                                        imageZoom: Number(modelData.style.zoom || 1)
+                                        imageZoom: nodeItem.liveSized ? 1 : Number(modelData.style.zoom || 1)
                                         zoomFromContain: true
                                         focusX: Number(modelData.style.focus_x === undefined ? 0.5 : modelData.style.focus_x)
                                         focusY: Number(modelData.style.focus_y === undefined ? 0.5 : modelData.style.focus_y)
@@ -2754,15 +2965,16 @@ ApplicationWindow {
                                     MouseArea {
                                         anchors.fill: parent
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        drag.target: parent
+                                        // Deslocamento manual: começa depois de 3 px e a foto acompanha
+                                        // o cursor desde o ponto clicado, sem salto.
+                                        property real pressX: 0
+                                        property real pressY: 0
+                                        property bool dragging: false
                                         // The selection rectangle owns pointer gestures
                                         // only in slot edit mode. In normal mode images
                                         // and text remain independently selectable.
                                         enabled: !smartSlotEditMode && !effectiveLocked(modelData)
                                         preventStealing: true
-                                        // Selecting on press emitted sceneChanged and rebuilt the
-                                        // delegate while Qt still held the drag. This detached
-                                        // drag.target and made moving images feel frozen.
                                         Menu {
                                             id: imageContext
                                             MenuItem {
@@ -2785,42 +2997,66 @@ ApplicationWindow {
                                                 onTriggered: sceneBridge.removeBackground(modelData.id)
                                             }
                                             MenuItem {
-                                                text: "Restaurar zoom"
+                                                text: "Restaurar zoom interno"
+                                                visible: Math.abs(Number(modelData.style.zoom || 1) - 1) > 0.0001
+                                                height: visible ? implicitHeight : 0
                                                 onTriggered: sceneBridge.dispatch(JSON.stringify({"name":"crop", "node_id":modelData.id,
                                                     "fit":"contain", "zoom":1.0, "focus_x":0.5, "focus_y":0.5}))
                                             }
                                         }
-                                        onPressed: {
-                                            if (mouse.button === Qt.RightButton && modelData.kind === "image" &&
-                                                    modelData.metadata && modelData.metadata.manual_item_slot_child)
-                                                imageContext.popup()
+                                        onPressed: function(mouse) {
+                                            dragging = false
+                                            if (mouse.button === Qt.RightButton) {
+                                                if (window.isProductPhoto(modelData))
+                                                    imageContext.popup()
+                                                return
+                                            }
+                                            window.finishPhotoScale()
+                                            var point = mapToItem(sheet, mouse.x, mouse.y)
+                                            pressX = point.x
+                                            pressY = point.y
+                                        }
+                                        onPositionChanged: function(mouse) {
+                                            if (!(mouse.buttons & Qt.LeftButton))
+                                                return
+                                            var point = mapToItem(sheet, mouse.x, mouse.y)
+                                            var dx = point.x - pressX
+                                            var dy = point.y - pressY
+                                            if (!dragging) {
+                                                if (dx * dx + dy * dy < 9)
+                                                    return
+                                                dragging = true
+                                                window.beginNodeDrag(modelData, (mouse.modifiers & Qt.ShiftModifier) !== 0,
+                                                                     (mouse.modifiers & Qt.ControlModifier) !== 0)
+                                            }
+                                            window.liveDx = dx / zoom
+                                            window.liveDy = dy / zoom
+                                        }
+                                        onCanceled: {
+                                            dragging = false
+                                            window.cancelNodeDrag()
                                         }
                                         onWheel: function(wheel) {
-                                            if (modelData.kind !== "image" || !modelData.metadata ||
-                                                    !modelData.metadata.manual_item_slot_child ||
-                                                    !anchorNode || anchorNode.id !== modelData.id) {
+                                            if (!window.isProductPhoto(modelData) || !anchorNode || anchorNode.id !== modelData.id ||
+                                                    (wheel.modifiers & Qt.ControlModifier) !== 0 || wheel.angleDelta.y === 0) {
                                                 wheel.accepted = false
                                                 return
                                             }
-                                            var factor = wheel.angleDelta.y > 0 ? 1.10 : (1 / 1.10)
-                                            var current = Math.max(1, Number(modelData.style.zoom || 1))
-                                            var next = Math.max(1, Math.min(4, current * factor))
-                                            if (Math.abs(next - current) > 0.0001)
-                                                sceneBridge.dispatch(JSON.stringify({"name":"crop", "node_id":modelData.id,
-                                                    "fit":"contain", "zoom":next}))
+                                            // Aumenta ou diminui a foto inteira, a partir do centro.
+                                            window.scalePhoto(modelData, Math.pow(1.08, wheel.angleDelta.y / 120))
                                             wheel.accepted = true
                                         }
-                                        onReleased: {
+                                        onReleased: function(mouse) {
                                             if (mouse.button === Qt.RightButton)
                                                 return
-                                            var dx = (parent.x / zoom) - Number(modelData.transform.x)
-                                            var dy = (parent.y / zoom) - Number(modelData.transform.y)
-                                            var id = String(modelData.id)
+                                            if (dragging) {
+                                                dragging = false
+                                                window.commitNodeDrag(modelData)
+                                                return
+                                            }
                                             var shift = (mouse.modifiers & Qt.ShiftModifier) !== 0
                                             var ctrl = (mouse.modifiers & Qt.ControlModifier) !== 0
-                                            sceneBridge.selectNodeAdvanced(id, shift, ctrl)
-                                            if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001)
-                                                sceneBridge.moveSelectionAtZoom(dx, dy, zoom)
+                                            sceneBridge.selectNodeAdvanced(String(modelData.id), shift, ctrl)
                                         }
                                         onDoubleClicked: {
                                             sceneBridge.selectNodeAdvanced(modelData.id, false, false)
@@ -3138,11 +3374,14 @@ ApplicationWindow {
 
                             Item {
                                 id: selectionOverlay
+                                objectName: "selectionOverlay"
                                 visible: !smartSlotEditMode && anchorNode && page && effectiveVisible(anchorNode)
-                                x: visible ? anchorNode.transform.x * zoom : 0
-                                y: visible ? anchorNode.transform.y * zoom : 0
-                                width: visible ? Math.max(1, anchorNode.transform.width * zoom) : 1
-                                height: visible ? Math.max(1, anchorNode.transform.height * zoom) : 1
+                                readonly property var frame: anchorNode && window.liveRectId === String(anchorNode.id) && window.liveRect
+                                    ? window.liveRect : (anchorNode ? anchorNode.transform : window.blankNode.transform)
+                                x: visible ? (Number(frame.x) + window.liveOffset(anchorNode, "x")) * zoom : 0
+                                y: visible ? (Number(frame.y) + window.liveOffset(anchorNode, "y")) * zoom : 0
+                                width: visible ? Math.max(1, Number(frame.width) * zoom) : 1
+                                height: visible ? Math.max(1, Number(frame.height) * zoom) : 1
                                 rotation: visible ? Number(anchorNode.transform.rotation || 0) : 0
                                 z: 200000
 
@@ -3210,18 +3449,52 @@ ApplicationWindow {
                                             preventStealing: true
                                             property real pressX: 0
                                             property real pressY: 0
-                                            onPressed: { pressX = mouse.x; pressY = mouse.y }
-                                            onReleased: {
-                                                if (!anchorNode) return
-                                                sceneBridge.dispatch(JSON.stringify({
-                                                    "name": "resize_handle",
-                                                    "node_id": anchorNode.id,
-                                                    "handle": modelData.dir,
-                                                    "dx": (mouse.x - pressX) / zoom,
-                                                    "dy": (mouse.y - pressY) / zoom,
-                                                    "keep_ratio": (mouse.modifiers & Qt.ShiftModifier) !== 0
-                                                }))
+                                            property var startRect: null
+                                            property var target: null
+                                            function boundsAt(mouse) {
+                                                var point = mapToItem(sheet, mouse.x, mouse.y)
+                                                var shift = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                                                // Cantos da foto mantêm a proporção; Shift inverte.
+                                                var corner = window.isProductPhoto(target) && modelData.dir.length === 2
+                                                return window.handleRect(startRect, modelData.dir, (point.x - pressX) / zoom,
+                                                                         (point.y - pressY) / zoom, corner ? !shift : shift)
                                             }
+                                            onPressed: function(mouse) {
+                                                window.finishPhotoScale()
+                                                var point = mapToItem(sheet, mouse.x, mouse.y)
+                                                pressX = point.x
+                                                pressY = point.y
+                                                target = anchorNode && !effectiveLocked(anchorNode) ? anchorNode : null
+                                                startRect = target ? window.photoFullRect(target) : null
+                                            }
+                                            onPositionChanged: function(mouse) {
+                                                if (!pressed || !target || !startRect)
+                                                    return
+                                                window.liveRect = boundsAt(mouse)
+                                                window.liveRectId = String(target.id)
+                                            }
+                                            onReleased: function(mouse) {
+                                                if (!target || !startRect || window.liveRectId !== String(target.id)) {
+                                                    window.clearLiveRect()
+                                                    return
+                                                }
+                                                if (window.isProductPhoto(target)) {
+                                                    window.commitPhotoRect()
+                                                } else {
+                                                    var point = mapToItem(sheet, mouse.x, mouse.y)
+                                                    sceneBridge.dispatch(JSON.stringify({
+                                                        "name": "resize_handle",
+                                                        "node_id": target.id,
+                                                        "handle": modelData.dir,
+                                                        "dx": (point.x - pressX) / zoom,
+                                                        "dy": (point.y - pressY) / zoom,
+                                                        "keep_ratio": (mouse.modifiers & Qt.ShiftModifier) !== 0
+                                                    }))
+                                                    window.clearLiveRect()
+                                                }
+                                                target = null
+                                            }
+                                            onCanceled: window.clearLiveRect()
                                         }
                                     }
                                 }
@@ -3233,7 +3506,7 @@ ApplicationWindow {
                         acceptedModifiers: Qt.ControlModifier
                         onWheel: function(event) {
                             var factor = event.angleDelta.y > 0 ? 1.10 : 0.90
-                            window.zoom = Math.max(0.12, Math.min(3.5, window.zoom * factor))
+                            window.zoomAt(window.zoom * factor, point.position.x, point.position.y - viewport.y)
                         }
                     }
                 }
@@ -3246,12 +3519,14 @@ ApplicationWindow {
                 border.color: window.uiColor("#D9E2EF", "border")
 
                 ScrollView {
+                    id: inspectorScroll
                     anchors.fill: parent
+                    anchors.margins: 12
                     clip: true
+                    contentWidth: availableWidth
                     ColumnLayout {
-                        width: parent.width
+                        width: inspectorScroll.availableWidth
                         spacing: 10
-                        anchors.margins: 14
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -3262,6 +3537,15 @@ ApplicationWindow {
                         Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#EDF0F5", "auto") }
                         GroupBox {
                             title: "Produto selecionado"
+                            topPadding: 32
+                            label: Label {
+                                x: 12
+                                y: 8
+                                text: parent ? parent.title : ""
+                                font.bold: true
+                                font.pixelSize: 11
+                                color: window.uiColor("#293957", "auto")
+                            }
                             visible: !!window.propertyProduct()
                             Layout.fillWidth: true
                             background: Rectangle { color: window.uiColor("#F8FAFE", "auto"); radius: 12; border.color: window.uiColor("#DCE6F4", "auto") }
@@ -3299,6 +3583,15 @@ ApplicationWindow {
                         }
                         GroupBox {
                             title: "Smart Slot · Formatação"
+                            topPadding: 32
+                            label: Label {
+                                x: 12
+                                y: 8
+                                text: parent ? parent.title : ""
+                                font.bold: true
+                                font.pixelSize: 11
+                                color: window.uiColor("#293957", "auto")
+                            }
                             Layout.fillWidth: true
                             visible: selectedSlotId !== ""
                             background: Rectangle { color: window.uiColor("#F8FAFE", "auto"); radius: 12; border.color: window.uiColor("#DCE6F4", "auto") }
@@ -3397,6 +3690,15 @@ ApplicationWindow {
                         Label { id: inspectorName; text: "Nada selecionado"; color: window.uiColor("#293957", "auto"); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight; padding: 9; background: Rectangle { color: window.uiColor("#FAFBFE", "auto"); radius: 6; border.color: window.uiColor("#DDE4F0", "auto") } }
                         GroupBox {
                             title: "Posição e dimensões"
+                            topPadding: 32
+                            label: Label {
+                                x: 12
+                                y: 8
+                                text: parent ? parent.title : ""
+                                font.bold: true
+                                font.pixelSize: 11
+                                color: window.uiColor("#293957", "auto")
+                            }
                             visible: !!geometryNode
                             Layout.fillWidth: true
                             background: Rectangle { color: window.uiColor("#F8FAFE", "auto"); radius: 12; border.color: window.uiColor("#DCE6F4", "auto") }
@@ -3469,10 +3771,10 @@ ApplicationWindow {
                 anchors.margins: 13
                 spacing: 12
                 Repeater {
-                    model: scene.pages || []
+                    model: (scene.pages || []).length
                     delegate: Rectangle {
-                        required property var modelData
                         required property int index
+                        readonly property var modelData: (scene.pages || [])[index] || ({})
                         Layout.preferredWidth: 76
                         Layout.preferredHeight: 92
                         radius: 8
@@ -3483,25 +3785,59 @@ ApplicationWindow {
                             anchors.fill: parent
                             anchors.margins: 4
                             spacing: 3
-                            Rectangle {
+                            Item {
+                                id: miniature
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                color: modelData.background || window.uiColor("#FFFFFF", "auto")
-                                border.color: window.uiColor("#DCE3EF", "border")
-                                clip: true
-                                // Miniature representation uses actual document node colors.
-                                Repeater {
-                                    model: Object.values(modelData.nodes || {})
-                                        .filter(function(n) { return n && n.visible !== false && n.transform && n.kind !== "group" })
-                                        .slice(0, 260)
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        visible: modelData.visible !== false
-                                        x: Math.max(0, Number(modelData.transform.x) / Math.max(1, page ? page.width : 1080) * parent.width)
-                                        y: Math.max(0, Number(modelData.transform.y) / Math.max(1, page ? page.height : 1350) * parent.height)
-                                        width: Math.max(1, Number(modelData.transform.width) / Math.max(1, page ? page.width : 1080) * parent.width)
-                                        height: Math.max(1, Number(modelData.transform.height) / Math.max(1, page ? page.height : 1350) * parent.height)
-                                        color: modelData.kind === "image" ? window.uiColor("#E1EAF8", "auto") : (modelData.style ? modelData.style.fill || window.uiColor("#EBEFF7", "auto") : window.uiColor("#EBEFF7", "auto"))
+                                property string raw: window.thumbData[index] || ""
+                                property var art: raw ? JSON.parse(raw) : ({"w": 1080, "h": 1350, "bg": "#FFFFFF", "n": []})
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    readonly property real ratio: Math.min(miniature.width / miniature.art.w, miniature.height / miniature.art.h)
+                                    width: Math.max(1, miniature.art.w * ratio)
+                                    height: Math.max(1, miniature.art.h * ratio)
+                                    color: miniature.art.bg
+                                    border.color: window.uiColor("#DCE3EF", "border")
+                                    clip: true
+                                    // Miniatura fiel: o próprio encarte em escala reduzida.
+                                    Item {
+                                        width: miniature.art.w
+                                        height: miniature.art.h
+                                        scale: parent.ratio
+                                        transformOrigin: Item.TopLeft
+                                        Repeater {
+                                            model: miniature.art.n
+                                            delegate: Item {
+                                                required property var modelData
+                                                x: modelData.x; y: modelData.y
+                                                width: modelData.w; height: modelData.h
+                                                rotation: modelData.a
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: modelData.k === "rect" || modelData.k === "ellipse"
+                                                    color: modelData.c
+                                                    radius: modelData.k === "ellipse" ? width / 2 : modelData.r
+                                                }
+                                                Image {
+                                                    anchors.fill: parent
+                                                    visible: modelData.s !== ""
+                                                    source: modelData.s
+                                                    asynchronous: true
+                                                    fillMode: modelData.m
+                                                    sourceSize.width: Math.max(1, Math.round(modelData.w * 0.2))
+                                                    sourceSize.height: Math.max(1, Math.round(modelData.h * 0.2))
+                                                }
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    visible: modelData.k === "text"
+                                                    text: modelData.t
+                                                    color: modelData.c
+                                                    font.family: modelData.f
+                                                    font.pixelSize: modelData.p
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -3550,14 +3886,13 @@ ApplicationWindow {
                     to: 3.5
                     value: window.zoom
                     Layout.preferredWidth: 120
-                    onMoved: window.zoom = value
+                    onMoved: window.zoomAt(value, viewport.width / 2, viewport.height / 2)
                 }
                 Label { text: Math.round(window.zoom * 100) + "%"; Layout.preferredWidth: 44; color: window.uiColor("#17213E", "auto"); font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
                 ToolButton {
                     text: "⛶"
                     ToolTip.text: "Ajustar zoom à página"; ToolTip.visible: hovered
-                    onClicked: if (page) zoom = Math.max(0.12, Math.min(3.5,
-                        Math.min((workspace.width - 180) / page.width, (workspace.height - 140) / page.height)))
+                    onClicked: window.fitPage()
                 }
             }
         }

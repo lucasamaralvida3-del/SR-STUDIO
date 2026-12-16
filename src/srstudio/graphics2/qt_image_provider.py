@@ -54,9 +54,25 @@ def inject_preview_image_urls(scene: dict[str, Any], document: GraphicsDocument)
             if not original:
                 continue
             metadata["graphics2_preview_original_source"] = original
-            signature = _preview_signature(node, original)
+            signature = (_raw_signature(original) if _is_product_photo(metadata, node.get("style"))
+                         else _preview_signature(node, original))
             metadata["bound_image_source"] = f"image://{PREVIEW_PROVIDER_NAME}/{node.get('id')}/{signature}"
     return scene
+
+
+def _is_product_photo(metadata: dict[str, Any] | None, style: dict[str, Any] | None) -> bool:
+    """Foto de produto: recorte, zoom e foco são feitos pelo SceneImage do QML.
+
+    Entregar a foto já recortada aplicava tudo duas vezes na tela (e não no PDF),
+    e mudar o tamanho recarregava a imagem a cada passo.
+    """
+    metadata = metadata or {}
+    return bool(metadata.get("manual_item_slot_child")) and not metadata.get("clip_path") \
+        and not has_drawingml_fill_rect(style or {})
+
+
+def _raw_signature(source: str) -> str:
+    return sha256(f"foto|{source}|{_source_revision(source)}".encode()).hexdigest()[:16]
 
 
 def create_live_scene_image_provider():
@@ -96,6 +112,7 @@ def create_live_scene_image_provider():
                         "height": float(node.transform.height or 1.0),
                         "style": deepcopy(node.style),
                         "clip_path": deepcopy(node.metadata.get("clip_path")),
+                        "raw": node.kind is NodeKind.IMAGE and _is_product_photo(node.metadata, node.style),
                     }
             with self._lock:
                 self._nodes = snapshot
@@ -114,6 +131,18 @@ def create_live_scene_image_provider():
             image = QtGui.QImage(str(local))
             if image.isNull():
                 return _transparent_image(QtGui, 1, 1)
+            if spec.get("raw"):
+                # Miniaturas pedem um tamanho pequeno; a folha usa a foto em boa definição.
+                side = max(requested_size.width(), requested_size.height()) if requested_size is not None else 0
+                side = min(1600, side) if side > 0 else 1600
+                if max(image.width(), image.height()) > side:
+                    image = image.scaled(side, side, QtCore.Qt.KeepAspectRatio, QtCore.Qt.SmoothTransformation)
+                try:
+                    size.setWidth(image.width())
+                    size.setHeight(image.height())
+                except Exception:
+                    pass
+                return image
             style = dict(spec.get("style") or {})
             image = _apply_crop(image, dict(style.get("crop") or {}), QtCore)
             width, height = _target_size(spec, requested_size)

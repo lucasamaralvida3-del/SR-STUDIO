@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 import copy
 import json
+import math
 
 from .drop_target import find_drop_target
 from .geometry import SnapEngine, SnapSettings
@@ -641,6 +642,22 @@ class GraphicsCommandRouter:
                         repeated.style.pop("crop", None)
                 return CommandResult(True, True, "Quantidade de imagens atualizada.",
                                      {"slot_id": slot_id, "count": count})
+            if name == "scale_product_photo":
+                node_id = str(command.get("node_id") or self.session.anchor_id or "")
+                node = self.session.page.node(node_id)
+                if node is None or node.kind is not NodeKind.IMAGE or not node.metadata.get("manual_item_slot_child"):
+                    return CommandResult(False, False, "Selecione a foto de um produto.")
+                if self.session.effective_locked(node_id):
+                    return CommandResult(False, False, "A imagem está bloqueada.")
+                bounds = [_optional_float(command, key) for key in ("x", "y", "width", "height")]
+                if any(value is None or not math.isfinite(value) for value in bounds) or min(bounds[2:]) <= 0:
+                    return CommandResult(False, False, "Tamanho de foto inválido.")
+                with self.session.transaction("Tamanho da foto"):
+                    t = node.transform
+                    t.x, t.y, t.width, t.height = bounds[0], bounds[1], max(4.0, bounds[2]), max(4.0, bounds[3])
+                    # A foto inteira muda de tamanho: não sobra ampliação dentro da caixa.
+                    node.style["zoom"] = 1.0
+                return CommandResult(True, True, "Tamanho da foto atualizado.", {"node_id": node_id})
             if name == "auto_fit_product_image":
                 from .image_autofit import fitted_product_source, visible_product_crop
                 node_id = str(command.get("node_id") or self.session.anchor_id or "")
@@ -662,8 +679,8 @@ class GraphicsCommandRouter:
                     slot = next((item for item in self.session.page.slots.values()
                                  if item.node_by_role.get("image") == node_id), None)
                     if slot is not None:
-                        from .photo_clearance import place_reference_photo
-                        place_reference_photo(self.session.document, self.session.page, slot)
+                        from .photo_clearance import place_product_photo
+                        place_product_photo(self.session.document, self.session.page, slot)
                 return CommandResult(True, True, "Enquadramento calculado pela transparência.",
                                      {"node_id": node_id, "crop": crop})
             if name == "set_slot_theme":
