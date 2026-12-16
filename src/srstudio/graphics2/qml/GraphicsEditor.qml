@@ -44,6 +44,7 @@ ApplicationWindow {
     property string autoCity: ""
     property string autoModel: "original"
     property bool autoHighlight: true
+    property bool autoByCategory: false
     property string lastInspectorNodeId: ""
     property var geometryNode: selectedSmartSlot() && page && page.nodes
         ? (page.nodes[String(selectedSmartSlot().metadata.multi_parent_id ||
@@ -85,12 +86,14 @@ ApplicationWindow {
     function autoPages() {
         if (!autoProposal)
             return []
-        var learned = autoProposal.learned_pages ? autoProposal.learned_pages[autoCampaign] : null
+        // Mesma estrutura, só que cada página com uma categoria.
+        var source = autoByCategory && autoProposal.categories ? autoProposal.categories : autoProposal
+        var learned = source.learned_pages ? source.learned_pages[autoCampaign] : null
         if (learned)
             return learned
-        if (autoModel === "grade" && autoProposal.grid_pages)
-            return autoHighlight ? autoProposal.grid_pages.highlight : autoProposal.grid_pages.plain
-        return autoProposal.pages
+        if (autoModel === "grade" && source.grid_pages)
+            return autoHighlight ? source.grid_pages.highlight : source.grid_pages.plain
+        return source.pages
     }
     function autoCampaignLearned() {
         return !!(autoProposal && autoProposal.learned_pages && autoProposal.learned_pages[autoCampaign])
@@ -158,7 +161,8 @@ ApplicationWindow {
         onAccepted: sceneBridge.dispatch(JSON.stringify({
             "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
             "city":window.autoCity, "date":autoDateField.text.trim(),
-            "model":window.autoModel, "auto_highlight":window.autoHighlight}))
+            "model":window.autoModel, "auto_highlight":window.autoHighlight,
+            "by_category":window.autoByCategory}))
         ColumnLayout {
             width: parent.width
             spacing: 10
@@ -209,6 +213,20 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     placeholderText: autoProposal && autoProposal.date ? autoProposal.date : "Ex.: 16/12/2026 ou 16 A 18/12/2026"
                 }
+            }
+            CheckBox {
+                objectName: "autoCategoryDialogChoice"
+                text: "Separar por categoria: cada página com um setor"
+                checked: window.autoByCategory
+                onToggled: window.autoByCategory = checked
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: window.autoByCategory && !!(autoProposal && autoProposal.categories)
+                wrapMode: Text.WordWrap
+                text: visible ? autoProposal.categories.groups.map(function(g) { return g.label + " (" + g.count + ")" }).join("  ›  ") : ""
+                color: window.uiColor("#243B64", "auto")
+                font.pixelSize: 11
             }
             CheckBox {
                 visible: !window.autoCampaignLearned() && window.autoModel === "grade"
@@ -277,7 +295,8 @@ ApplicationWindow {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: "Página " + (index + 1) + " · "
+                                wrapMode: Text.WordWrap
+                                text: "Página " + (index + 1) + " · " + (modelData.label ? modelData.label + " · " : "")
                                       + (modelData.featured ? "Destaque exclusivo" : "Layout coletivo")
                                       + " · " + modelData.count + " produto" + (modelData.count === 1 ? "" : "s")
                                 color: window.uiColor("#475569", "auto")
@@ -1232,6 +1251,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         refreshScene()
+        autoByCategory = !!(scene.metadata && scene.metadata.reference_by_category)
         syncInspector()
         Qt.callLater(refreshImageBank)
     }
@@ -1352,12 +1372,28 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             visible: studioSection === 0 && !showProductImageReview
                             spacing: 11
-                            Button {
+                            GridLayout {
+                                // Lado a lado quando o painel tem largura; senão, logo abaixo do botão.
                                 Layout.fillWidth: true
-                                text: "✦  Montar automaticamente"
-                                highlighted: true
-                                enabled: window.products().length > 0
-                                onClicked: window.previewAutoPromotion()
+                                columns: width >= 340 ? 2 : 1
+                                columnSpacing: 8
+                                rowSpacing: 2
+                                Button {
+                                    Layout.fillWidth: true
+                                    text: "✦  Montar automaticamente"
+                                    highlighted: true
+                                    enabled: window.products().length > 0
+                                    onClicked: window.previewAutoPromotion()
+                                }
+                                CheckBox {
+                                    objectName: "autoCategoryChoice"
+                                    text: "Separar por categoria"
+                                    font.pixelSize: 11
+                                    checked: window.autoByCategory
+                                    onToggled: window.autoByCategory = checked
+                                    ToolTip.text: "Cesta básica, higiene, limpeza, bebidas e os demais setores, cada um nas suas páginas"
+                                    ToolTip.visible: hovered
+                                }
                             }
                             Label {
                                 Layout.fillWidth: true

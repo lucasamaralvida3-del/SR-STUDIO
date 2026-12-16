@@ -13,6 +13,7 @@ from typing import Any
 
 from .layout_memory import _fit, _place, _width
 from .model import BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform
+from .product_categories import page_name
 from .reference_flyers import (
     CAMPAIGN_STYLE, CAP, FONT, PAGE_H, PAGE_W, STYLE_KEY, _create_slot, _is_price, _rect_node, apply_reference_art,
     bind_reference_product, city_key, reference_prices, sheet_validity,
@@ -396,7 +397,8 @@ def build_grid_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
 
 
 def apply_grid_promotion(session, products: list[dict], *, campaign_id: str, ordinary: list[str],
-                         featured: list[str] = (), city: str = "", date: str = "") -> list[str]:
+                         featured: list[str] = (), city: str = "", date: str = "",
+                         plan: list[dict[str, Any]] | None = None) -> list[str]:
     """Monta todas as páginas em uma única ação desfazível."""
     by_id = {str(p.get("id") or p.get("product_id")): p for p in products}
     chosen_city = city or str(session.document.metadata.get("reference_city") or "")
@@ -404,8 +406,8 @@ def apply_grid_promotion(session, products: list[dict], *, campaign_id: str, ord
     source_page = session.page
     created: list[str] = []
     with session.transaction("Montar encarte em grade"):
-        for index, planned in enumerate(plan_grid_pages(ordinary, featured), 1):
-            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=f"Encarte {index}")
+        for index, planned in enumerate(plan or plan_grid_pages(ordinary, featured), 1):
+            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=page_name(index, planned))
             session.document.add_page(page)
             apply_reference_art(session, campaign_id, city=chosen_city, date=shown_date, multi=True)
             for slot, code in zip(build_grid_slots(session, planned["count"], campaign_id), planned["product_ids"],

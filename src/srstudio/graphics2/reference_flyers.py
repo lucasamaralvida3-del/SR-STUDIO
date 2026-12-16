@@ -836,6 +836,7 @@ def apply_reference_promotion(session, proposal, products: list[dict], *, campai
     campaign = campaign_id if campaign_id in CAMPAIGN_STYLE else proposal.campaign_id
     if campaign not in CAMPAIGN_STYLE:
         campaign = "ofertas-especiais"
+    from .product_categories import page_name
     by_id = {str(p.get("id") or p.get("product_id")): p for p in products}
     session_city = city or str(session.document.metadata.get("reference_city") or "")
     shown_date = str(date or "").strip() or sheet_validity(session.document)
@@ -843,7 +844,7 @@ def apply_reference_promotion(session, proposal, products: list[dict], *, campai
     created: list[str] = []
     with session.transaction("Montar encarte fiel ao original"):
         for index, planned in enumerate(proposal.pages, 1):
-            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=f"Encarte {index}")
+            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=page_name(index, {"label": planned.label}))
             session.document.add_page(page)
             apply_reference_art(session, campaign, city=session_city, date=shown_date, multi=planned.count > 2)
             slots = build_reference_slots(session, planned.count, campaign)

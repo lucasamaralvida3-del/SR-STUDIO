@@ -71,6 +71,25 @@ def main() -> int:
             assert result.ok, result.message
             sample = sample or session
             save(session.document, session.document.pages[0], campaign)
+    # Planilha grande separada por categoria, nos três tipos de montagem.
+    from srstudio.graphics2.product_categories import category_of_name
+    picked: list[str] = []
+    for category, amount in (("cesta", 16), ("higiene", 7), ("limpeza", 8), ("bebidas", 6), ("acougue", 5)):
+        found = [name for name in names if category_of_name(name) == category]
+        picked += [found[(i * 11) % len(found)] for i in range(amount)]
+    for campaign, model in (("ofertas-economia", "original"), ("ofertas-fim-de-semana", "grade"), ("muito-economia", "")):
+        session = GraphicsSession(GraphicsDocument())
+        session.document.metadata["products"] = [
+            {"id": str(i), "code": f"C{i}", "name": name, "price": (2.99, 12.89, 45.90, 7.48)[i % 4], "unit": "UN",
+             "image_path": str(product_bank.find_bank_photo(name)["path"])} for i, name in enumerate(dict.fromkeys(picked))]
+        result = GraphicsCommandRouter(session).dispatch({
+            "name": "apply_reference_promotion", "campaign_id": campaign, "model": model, "by_category": True,
+            "city": "santa-juliana", "date": "16 A 18/12/2026"})
+        assert result.ok, result.message
+        sample = session
+        for page in session.document.pages:
+            print(campaign, page.name)
+            save(session.document, page, f"categoria-{campaign}")
     steps = iter(("editor.png", "dialogo.png"))
 
     def tick() -> None:

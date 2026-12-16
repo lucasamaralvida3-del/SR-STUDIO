@@ -54,6 +54,7 @@ class ProposedPage:
     mode: str
     product_ids: tuple[str, ...]
     featured: bool = False
+    label: str = ""
 
     @property
     def count(self) -> int:
@@ -61,7 +62,8 @@ class ProposedPage:
 
     def as_dict(self) -> dict:
         return {"mode": self.mode, "count": self.count,
-                "product_ids": list(self.product_ids), "featured": self.featured}
+                "product_ids": list(self.product_ids), "featured": self.featured,
+                **({"label": self.label} if self.label else {})}
 
 
 @dataclass(frozen=True)

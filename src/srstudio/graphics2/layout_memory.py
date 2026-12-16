@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
+from .product_categories import page_name
 from .reference_flyers import (
     ASCENT, CAP, CITIES, DATE_FONT, DESCENT, FONT, PAGE_H, PAGE_W, STYLE_KEY, UPM, _assets_root, bind_reference_product,
     city_key, sheet_validity,
@@ -82,7 +83,8 @@ def learned_preview(campaign_id: str, layout_id: str = "") -> str:
 # --------------------------------------------------------------------------
 # Escolha automática dos layouts
 # --------------------------------------------------------------------------
-def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str] = ()) -> list[dict[str, Any]]:
+def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str] = (), *,
+                       turn: dict[int, int] | None = None) -> list[dict[str, Any]]:
     """Distribui os produtos nos layouts originais, sem sobrar nem repetir.
 
     Destaques ganham página exclusiva. Os demais usam o menor número de páginas,
@@ -115,7 +117,10 @@ def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str
         best.append(min(options, key=lambda item: item[0]))
     chosen = best[total][1] if total else []
 
-    turn = dict.fromkeys(by_count, 0)
+    # ``turn`` compartilhado faz os grupos seguintes usarem os outros layouts.
+    turn = {} if turn is None else turn
+    for capacity in by_count:
+        turn.setdefault(capacity, 0)
 
     def take(capacity: int) -> dict[str, Any]:
         options = by_count[capacity]
@@ -718,9 +723,10 @@ def build_learned_page(session, campaign_id: str, layout_id: str, *, city: str, 
 
 
 def apply_learned_promotion(session, products: list[dict], *, campaign_id: str, ordinary: list[str],
-                            featured: list[str] = (), city: str = "", date: str = "") -> list[str]:
+                            featured: list[str] = (), city: str = "", date: str = "",
+                            plan: list[dict[str, Any]] | None = None) -> list[str]:
     """Monta todas as páginas em uma única ação desfazível."""
-    plan = plan_learned_pages(campaign_id, ordinary, featured)
+    plan = plan or plan_learned_pages(campaign_id, ordinary, featured)
     by_id = {str(p.get("id") or p.get("product_id")): p for p in products}
     chosen_city = city or str(session.document.metadata.get("reference_city") or "")
     shown_date = str(date or "").strip() or sheet_validity(session.document)
@@ -728,7 +734,7 @@ def apply_learned_promotion(session, products: list[dict], *, campaign_id: str, 
     created: list[str] = []
     with session.transaction("Montar encarte com layout aprendido"):
         for index, planned in enumerate(plan, 1):
-            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=f"Encarte {index}")
+            page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=page_name(index, planned))
             session.document.add_page(page)
             slots = build_learned_page(session, campaign_id, planned["layout"], city=chosen_city, date=shown_date,
                                        used=planned["count"])

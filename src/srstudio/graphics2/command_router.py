@@ -453,7 +453,9 @@ class GraphicsCommandRouter:
                 return CommandResult(True, True, "Montagem criada em páginas editáveis.",
                                      {**proposal.as_dict(), "page_ids": page_ids})
             if name in {"preview_reference_promotion", "apply_reference_promotion"}:
-                from .auto_promotion import HighlightStore, propose_promotion
+                from dataclasses import replace
+
+                from .auto_promotion import HighlightStore, ProposedPage, propose_promotion
                 from .layout_memory import (
                     apply_learned_promotion, is_learned_campaign, learned_campaigns, learned_preview,
                     plan_learned_pages,
@@ -481,6 +483,7 @@ class GraphicsCommandRouter:
                 learned = learned_campaigns()
                 city = city_key(command.get("city") or document.metadata.get("product_catalog_city")
                                 or document.metadata.get("reference_city"))
+                by_category = bool(command.get("by_category", document.metadata.get("reference_by_category")))
                 # Sem estrela marcada, o modelo Grade destaca as melhores ofertas.
                 automatic = [] if featured else suggest_highlights(active)
                 model = str(command.get("model") or "")
@@ -508,27 +511,57 @@ class GraphicsCommandRouter:
                     },
                     "layout_sources": {str(key): value.source for key, value in LAYOUTS.items()},
                 }
+                from .product_categories import original_pages, plan_by_category, split_by_category
+                wanted = name == "preview_reference_promotion" or by_category
+                groups = split_by_category(active, [pid for pid in (
+                    str(p.get("id") or p.get("product_id") or "") for p in active) if pid in used]) if wanted else []
+                stars, best = set(featured), set(featured or automatic)
+
+                def learned_plan(key: str) -> list[dict]:
+                    turn: dict[int, int] = {}
+                    return plan_by_category(groups, stars,
+                                            lambda common, starred: plan_learned_pages(key, common, starred, turn=turn))
+                if wanted:
+                    payload["by_category"] = by_category
+                    payload["categories"] = {
+                        "groups": [{"label": group["label"], "count": len(group["ids"])} for group in groups],
+                        "pages": plan_by_category(groups, stars, original_pages),
+                        "grid_pages": {"highlight": plan_by_category(groups, best, plan_grid_pages),
+                                       "plain": plan_by_category(groups, stars, plan_grid_pages)},
+                        "learned_pages": {key: learned_plan(key) for key in (
+                            learned if name == "preview_reference_promotion" else [campaign] if campaign in learned else [])},
+                    }
                 if name == "preview_reference_promotion":
                     return CommandResult(True, False, "Prévia da montagem preparada.", payload)
                 # Modelo lembrado e páginas formam uma só ação: refazer devolve os dois.
                 with self.session.transaction("Montar encarte automático"):
+                    chosen = payload["categories"] if by_category else None
                     if is_learned_campaign(campaign):
                         page_ids = apply_learned_promotion(
                             self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
-                            date=str(command.get("date") or ""))
+                            date=str(command.get("date") or ""),
+                            plan=chosen["learned_pages"][campaign] if chosen else None)
                     elif model == "grade":
-                        if bool(command.get("auto_highlight")) and automatic:
+                        highlight = bool(command.get("auto_highlight")) and bool(automatic)
+                        if highlight:
                             ordinary = [pid for pid in ordinary if pid not in automatic]
                             featured = automatic
                         page_ids = apply_grid_promotion(
                             self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
-                            date=str(command.get("date") or ""))
+                            date=str(command.get("date") or ""),
+                            plan=chosen["grid_pages"]["highlight" if highlight else "plain"] if chosen else None)
                     else:
+                        if chosen:
+                            proposal = replace(proposal, pages=tuple(ProposedPage(
+                                page["mode"], tuple(page["product_ids"]), page["featured"], page["label"])
+                                for page in chosen["pages"]))
                         page_ids = apply_reference_promotion(
                             self.session, proposal, products, campaign_id=campaign, city=city,
                             date=str(command.get("date") or ""))
                     if model in MODELS and not is_learned_campaign(campaign):
                         self.session.document.metadata["reference_model"] = model
+                    if by_category or "reference_by_category" in self.session.document.metadata:
+                        self.session.document.metadata["reference_by_category"] = by_category
                 message = "Encarte montado no padrão original."
                 if unpriced:
                     message += f" ATENÇÃO: {len(unpriced)} produto(s) sem preço."
