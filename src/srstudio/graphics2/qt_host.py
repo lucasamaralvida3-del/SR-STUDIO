@@ -556,9 +556,9 @@ def launch_qt_quick_editor(
             snapshot = _snapshot_document(session)
             self._busy = True
             labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando imagem",
-                      "images": "Exportando as páginas em"}
+                      "images": "Exportando as páginas em", "app": "Preparando para o celular"}
             self._status = f"{labels.get(kind, 'Processando')} · {target.name}..."
-            if kind in ("pdf", "png", "images"):
+            if kind in ("pdf", "png", "images", "app"):
                 from .slot_export_audit import inspect_smart_slot_flyer
                 scope = ({snapshot.active_page_id} if kind == "png" else None)
                 warnings = inspect_smart_slot_flyer(snapshot, page_ids=scope)
@@ -586,6 +586,8 @@ def launch_qt_quick_editor(
                 message, _, folder = message.partition("\n")
                 self._last_export = folder or str(Path(target).parent)
             self._status = message if ok else f"Falha: {message}"
+            if not ok and kind == "app":
+                self._status = message.partition(": ")[2] or message
             self.statusChanged.emit()
             self.sceneChanged.emit()
 
@@ -1027,6 +1029,22 @@ def launch_qt_quick_editor(
                 return f"{pages} em {label} · pasta {folder.name}\n{folder}"
 
             self._start_file_job("images", parent, task)
+
+        @Slot(bool)
+        def shareWithApp(self, all_pages: bool) -> None:
+            """Manda as páginas para o aplicativo do celular."""
+            active_id = session.document.active_page_id
+            indices = None if all_pages else [next((i for i, page in enumerate(session.document.pages) if page.id == active_id), 0)]
+
+            def task(snapshot: GraphicsDocument, _output: Path) -> str:
+                from srstudio.mobile.flyer_share import share_document
+
+                _require_reference_prices(snapshot.pages if indices is None else [snapshot.pages[i] for i in indices])
+                title, count = share_document(snapshot, indices=indices, progress=self.fileJobProgress.emit)
+                pages = "1 página" if count == 1 else f"{count} páginas"
+                return f"Pronto no celular: {title}, {pages}. No app, abra Encartes para compartilhar."
+
+            self._start_file_job("app", Path("celular"), task)
 
         @Slot(str)
         def setExportQuality(self, quality: str) -> None:

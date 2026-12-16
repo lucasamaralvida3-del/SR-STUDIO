@@ -111,6 +111,10 @@ def editor(tmp_path_factory):
             from srstudio.graphics2.layout_library import layout_catalog, slot_catalog
             return json.dumps({"layouts": layout_catalog(), "slots": slot_catalog()})
 
+        @Slot(bool)
+        def shareWithApp(self, all_pages: bool) -> None:
+            self.shared = [*getattr(self, "shared", []), all_pages]
+
         @Slot(result=str)
         def flyerCheckJson(self) -> str:
             from srstudio.graphics2.flyer_check import check_flyer

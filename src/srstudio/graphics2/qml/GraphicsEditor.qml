@@ -683,6 +683,10 @@ ApplicationWindow {
         var kind = pendingExport
         pendingExport = ""
         showCheck = false
+        if (kind === "app") {
+            sceneBridge.shareWithApp(exportAll)
+            return
+        }
         if (kind === "pdf") {
             exportPdfDialog.open()
             return
@@ -1212,6 +1216,30 @@ ApplicationWindow {
                     exportDialog.close()
                     window.startExport(window.exportFormat)
                 }
+            }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: window.uiColor("#E2E8F5", "border") }
+            LifeButton {
+                objectName: "shareAppButton"
+                Layout.fillWidth: true
+                implicitHeight: 40
+                icon: "celular"; tone: "#2C4BFA"; toneEnd: "#7C3AED"
+                enabled: !sceneBridge.busy
+                label: (window.exportAll || window.exportFormat === "pdf") && exportDialog.pageCount > 1
+                       ? "Compartilhar com o app (" + exportDialog.pageCount + " páginas)" : "Compartilhar com o app"
+                onClicked: {
+                    if (window.exportFormat === "pdf")
+                        window.exportAll = true
+                    exportDialog.close()
+                    window.startExport("app")
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                font.pixelSize: 11
+                color: window.uiColor("#5B6E96", "auto")
+                text: "Aparece no celular em Encartes, pronto para WhatsApp e redes."
             }
         }
     }
@@ -4883,7 +4911,8 @@ ApplicationWindow {
                             implicitHeight: 36
                             visible: window.pendingExport !== ""
                             icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
-                            label: window.checkRows.length ? "Exportar " + window.pendingExport.toUpperCase() + " assim mesmo" : "Exportar " + window.pendingExport.toUpperCase()
+                            label: window.pendingExport === "app" ? (window.checkRows.length ? "Compartilhar assim mesmo" : "Compartilhar com o app")
+                                   : window.checkRows.length ? "Exportar " + window.pendingExport.toUpperCase() + " assim mesmo" : "Exportar " + window.pendingExport.toUpperCase()
                             onClicked: window.continueExport()
                         }
                     }

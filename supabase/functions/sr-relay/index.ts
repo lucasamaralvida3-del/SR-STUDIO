@@ -14,7 +14,15 @@ const operations: Record<string, string> = {
   "POST desktop/users": "desktop_user_upsert",
   "POST desktop/users/disable": "desktop_user_disable",
   "POST auth/login": "login",
+  "POST auth/logout": "logout",
+  "GET auth/session": "session_check",
+  "GET flyers": "flyers",
+  "POST desktop/flyers": "desktop_flyer_create",
+  "POST desktop/flyers/ready": "desktop_flyer_ready",
+  "POST desktop/flyers/delete": "desktop_flyer_delete",
 };
+const FLYER_BUCKET = "encartes";
+const FLYER_PAGE_BYTES = 15 * 1024 * 1024;
 
 function reply(status: number, data: unknown) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -99,6 +107,102 @@ function order(body: Record<string, unknown>) {
   };
 }
 
+function flyer(body: Record<string, unknown>) {
+  const id = text(body.id, 36, "encarte", true).toLowerCase();
+  if (!UUID.test(id)) throw new Error("Identificador do encarte inválido.");
+  const title = text(body.title, 120, "nome do encarte", true);
+  if (!Array.isArray(body.pages) || !body.pages.length || body.pages.length > 60) {
+    throw new Error("Envie de 1 a 60 páginas por vez.");
+  }
+  const integer = (value: unknown, maximum: number) => {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > maximum) {
+      throw new Error("Página do encarte inválida.");
+    }
+    return value;
+  };
+  const pages = body.pages.map((value, index) => {
+    const page = record(value);
+    const type = text(page.type, 10, "formato", true);
+    if (type !== "image/jpeg" && type !== "image/png") throw new Error("Use páginas em JPG ou PNG.");
+    return {
+      name: text(page.name, 90, "nome da página", true),
+      type,
+      size: integer(page.size, FLYER_PAGE_BYTES),
+      width: integer(page.width, 20000),
+      height: integer(page.height, 20000),
+      file: `${String(index + 1).padStart(2, "0")}.${type === "image/png" ? "png" : "jpg"}`,
+    };
+  });
+  return { id, title, pages };
+}
+
+async function storage(path: string, method: string, secret: string, body: unknown) {
+  return await fetch(`${Deno.env.get("SUPABASE_URL")}/storage/v1/${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },
+    body: JSON.stringify(body),
+  });
+}
+
+// deno-lint-ignore no-explicit-any
+async function flyers(op: string, secret: string, call: (op: string, body: any) => Promise<any>, data: any) {
+  const base = `${Deno.env.get("SUPABASE_URL")}/storage/v1`;
+  const remove = async (paths: string[]) => {
+    if (paths.length) await storage(`object/${FLYER_BUCKET}`, "DELETE", secret, { prefixes: paths });
+  };
+  if (op === "desktop_flyer_ready") {
+    // Só aparece no celular depois que todas as páginas chegaram inteiras.
+    const found = await call("desktop_flyer_paths", data);
+    if (found.status !== 200) return found;
+    const prefix = found.data.paths[0].slice(0, found.data.paths[0].lastIndexOf("/"));
+    const response = await storage(`object/list/${FLYER_BUCKET}`, "POST", secret, { prefix, limit: 100 });
+    if (!response.ok) throw new Error("Área de encartes indisponível.");
+    const sizes = new Map<string, number>();
+    for (const item of await response.json()) sizes.set(item.name, item.metadata?.size ?? 0);
+    const missing = found.data.pages.filter((page: { file: string; size: number }) => sizes.get(page.file) !== page.size);
+    if (missing.length) return { status: 409, data: { error: `Faltam ${missing.length} página(s). Envie de novo.` } };
+    const done = await call(op, data);
+    return { status: done.status, data: done.status === 200 ? { id: done.data.id } : done.data };
+  }
+  const result = await call(op, data);
+  if (result.status !== 200) return result;
+  if (op === "desktop_flyer_create") {
+    await remove(result.data.removed);
+    const uploads = [];
+    for (const path of result.data.paths) {
+      const response = await fetch(`${base}/object/upload/sign/${FLYER_BUCKET}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}`, "x-upsert": "true" },
+        body: "{}",
+      });
+      if (!response.ok) throw new Error("Área de encartes indisponível.");
+      uploads.push(base + (await response.json()).url);
+    }
+    return { status: 200, data: { id: result.data.id, uploads } };
+  }
+  if (op === "desktop_flyer_delete") {
+    await remove(result.data.paths);
+    return { status: 200, data: { id: result.data.id } };
+  }
+  const paths = result.data.flyers.flatMap((item: { paths: string[] }) => item.paths);
+  const links = new Map<string, string>();
+  if (paths.length) {
+    const response = await storage(`object/sign/${FLYER_BUCKET}`, "POST", secret, { expiresIn: 3600, paths });
+    if (!response.ok) throw new Error("Área de encartes indisponível.");
+    for (const item of await response.json()) if (item.signedURL) links.set(item.path, base + item.signedURL);
+  }
+  // deno-lint-ignore no-explicit-any
+  const listed = result.data.flyers.map((item: any) => ({
+    id: item.id, title: item.title, created_at: item.created_at,
+    // deno-lint-ignore no-explicit-any
+    pages: item.pages.map((page: any, index: number) => ({
+      name: page.name, type: page.type, size: page.size, width: page.width, height: page.height,
+      url: links.get(item.paths[index]) ?? "",
+    })),
+  }));
+  return { status: 200, data: { flyers: listed } };
+}
+
 async function readBody(req: Request, maximum: number) {
   if (req.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
     return reply(415, { error: "Formato da solicitação inválido." });
@@ -155,7 +259,7 @@ Deno.serve(async (req) => {
   if (op.startsWith("desktop_") && (!instance || !UUID.test(instance))) {
     return reply(400, { error: "Identificador do PC inválido." });
   }
-  let data: Record<string, unknown> | ReturnType<typeof order> = {};
+  let data: Record<string, unknown> | ReturnType<typeof order> | ReturnType<typeof flyer> = {};
   let loginToken = "";
   try {
     if (req.method !== "GET") {
@@ -188,7 +292,13 @@ Deno.serve(async (req) => {
         const password = text(body.password, 128, "senha", true);
         loginToken = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
           .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-        data = { username, password, token_hash: await hash(loginToken) };
+        data = { username, password, token_hash: await hash(loginToken), persistent: body.persistent === true };
+      }
+      if (op === "desktop_flyer_create") data = flyer(body);
+      if (op === "desktop_flyer_ready" || op === "desktop_flyer_delete") {
+        const id = text(body.id, 36, "encarte", true).toLowerCase();
+        if (!UUID.test(id)) throw new Error("Identificador do encarte inválido.");
+        data = { id };
       }
       if (op === "desktop_ack") {
         if (!Array.isArray(body.ids) || body.ids.length > 50 || body.ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
@@ -202,8 +312,8 @@ Deno.serve(async (req) => {
   }
   try {
     const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const rpc = async (operation: string, body: Record<string, unknown>) => {
-      const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/sr_relay_user_call`, {
+    const rpc = async (operation: string, body: Record<string, unknown>, name = "sr_relay_user_call") => {
+      const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/${name}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },
         body: JSON.stringify({ p_store: route[1], p_hash: await hash(token), p_instance: instance,
@@ -212,18 +322,30 @@ Deno.serve(async (req) => {
       if (!response.ok) throw new Error("Autenticação indisponível.");
       return await response.json();
     };
+    if (op === "logout" || op === "session_check") {
+      const sessionToken = req.headers.get("x-sr-session");
+      if (!sessionToken || !TOKEN.test(sessionToken)) return reply(401, { error: "Sessão inválida." });
+      const result = await rpc(op, { token_hash: await hash(sessionToken) });
+      return reply(result.status, result.data);
+    }
     if (op === "login" || op === "desktop_users" || op === "desktop_user_upsert" || op === "desktop_user_disable") {
       const result = await rpc(op, data);
       return reply(result.status, op === "login" && result.status === 200
         ? { ...result.data, token: loginToken } : result.data);
     }
     const sessionToken = req.headers.get("x-sr-session");
+    // Os encartes só aparecem para quem entrou com a conta da loja.
+    if (op === "flyers" && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
     if (sessionToken && !op.startsWith("desktop_")) {
       if (!TOKEN.test(sessionToken)) return reply(401, { error: "Sessão inválida." });
       const session = await rpc("session_check", { token_hash: await hash(sessionToken) });
       if (session.status !== 200) return reply(session.status, session.data);
       if (op === "submit") data = { ...data, username: session.data.username,
         requester: session.data.display_name };
+    }
+    if (op === "flyers" || op.startsWith("desktop_flyer_")) {
+      const result = await flyers(op, secret, (name, body) => rpc(name, body, "sr_relay_flyer_call"), data);
+      return reply(result.status, result.data);
     }
     const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/sr_relay_call`, {
       method: "POST",
