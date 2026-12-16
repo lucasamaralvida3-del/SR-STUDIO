@@ -62,9 +62,11 @@ def main() -> int:
             print("api", window.rendererInterface().graphicsApi(), "view", view is not None)
             command(window, name="apply_reference_promotion", campaign_id="quarta-cafe", model="original")
         elif n == 2 and view is not None:
-            view.setProperty("contentY", 420)
+            page = session.document.active_page
+            command(window, name="select", node_id=next(iter(page.slots.values())).node_by_role["image"])
         elif n == 3:
-            window.setProperty("zoom", 1.0)
+            page = session.document.active_page
+            command(window, name="select", node_id=next(iter(page.slots.values())).node_by_role["name"])
         elif n == 4:
             command(window, name="apply_reference_promotion", campaign_id="terca-verde", model="original")
         elif n == 5:

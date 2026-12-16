@@ -2776,7 +2776,7 @@ ApplicationWindow {
                             y: sheet.y + 8
                             width: sheet.width
                             height: sheet.height
-                            color: "#64748B22"
+                            color: "#2264748B"
                             radius: 2
                         }
 
@@ -2965,6 +2965,8 @@ ApplicationWindow {
                                     MouseArea {
                                         anchors.fill: parent
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        // Selecting on press emitted sceneChanged and rebuilt the
+                                        // delegate mid-drag; selection now happens when the drag starts.
                                         // Deslocamento manual: começa depois de 3 px e a foto acompanha
                                         // o cursor desde o ponto clicado, sem salto.
                                         property real pressX: 0
@@ -3886,7 +3888,7 @@ ApplicationWindow {
                     to: 3.5
                     value: window.zoom
                     Layout.preferredWidth: 120
-                    onMoved: window.zoomAt(value, viewport.width / 2, viewport.height / 2)
+                    onMoved: window.zoom = value
                 }
                 Label { text: Math.round(window.zoom * 100) + "%"; Layout.preferredWidth: 44; color: window.uiColor("#17213E", "auto"); font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
                 ToolButton {

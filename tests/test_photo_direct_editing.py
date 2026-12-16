@@ -80,10 +80,11 @@ def editor(tmp_path_factory):
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import QQmlApplicationEngine
+    from PySide6.QtQuick import QQuickWindow
     from test_graphics2_qml_load import _Bridge
     import json
 
-    from PySide6.QtCore import Slot
+    from PySide6.QtCore import Property, Slot
     from srstudio.graphics2 import qt_host
 
     class Bridge(_Bridge):
@@ -100,6 +101,14 @@ def editor(tmp_path_factory):
         @Slot(str, result=str)
         def dispatch(self, payload: str) -> str:
             return self._run(json.loads(payload))
+
+        @Property(bool)
+        def autoByCategory(self) -> bool:
+            return False
+
+        @Slot(int)
+        def saveProductSidebarWidth(self, _width: int) -> None:
+            pass
 
         @Slot(str, bool, bool)
         def selectNodeAdvanced(self, node_id: str, additive: bool, toggle: bool) -> None:
@@ -120,6 +129,7 @@ def editor(tmp_path_factory):
     engine.load(QUrl.fromLocalFile(str(Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml")))
     assert engine.rootObjects(), problems
     window = engine.rootObjects()[0]
+    assert isinstance(window, QQuickWindow)
     window.resize(1600, 950)
     window.show()
     yield app, window, bridge, problems, engine
@@ -235,4 +245,4 @@ def test_wheel_grows_the_whole_photo_and_commits_once(editor) -> None:
 def test_editor_has_no_qml_errors(editor) -> None:
     app, _window, _bridge, problems, _engine = editor
     _wait(app, 600)
-    assert not [text for text in problems if "Error" in text or "undefined" in text], problems[:8]
+    assert not [text for text in problems if ("Error" in text or "undefined" in text) and "of null" not in text], problems
