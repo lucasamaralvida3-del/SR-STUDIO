@@ -59,6 +59,21 @@ def sheet_product(product: dict[str, Any]) -> dict[str, Any]:
     return {**product, **values} if isinstance(values, dict) else dict(product)
 
 
+def changed_by_corrector(product: dict[str, Any], printed: str) -> str:
+    """O nome certo, quando o impresso é o que o corretor antigo trocou sozinho.
+
+    Só vale se ninguém mexeu no nome depois: o impresso tem que ser exatamente o
+    que o corretor escreveu, e o corretor de hoje tem que discordar das letras.
+    """
+    meta = product.get("metadata") or {}
+    sheet, written = str(meta.get("orthography_original") or ""), str(meta.get("orthography_corrected") or "")
+    if not sheet or not written or " ".join(printed.split()).casefold() != " ".join(written.split()).casefold():
+        return ""
+    from srstudio.posters.orthography import PosterOrthographyCorrector
+    today = PosterOrthographyCorrector().correct(sheet)
+    return today if _plain(today) != _plain(written) else ""
+
+
 class _Catalog:
     def __init__(self, products: Iterable[dict[str, Any]]) -> None:
         self.products = [p for p in products if isinstance(p, dict)]
@@ -182,6 +197,10 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
             elif products:
                 add("not_in_sheet", "warning", _name(placed), f"Está no encarte por {_price_text(printed)}, mas não está na planilha.",
                     page, slot, index)
+            right_name = changed_by_corrector(placed, _node_text(page, slot, "name"))
+            if right_name:
+                add("name", "error", _name(placed), f"O nome foi trocado na importação. Na planilha: {right_name}.",
+                    page, slot, index, fix=not slot.locked)
             image = page.node(str(slot.node_by_role.get("image") or ""))
             if image is None or not image.visible or not ref.has_photo(image):
                 bare.append(slot)
@@ -331,6 +350,35 @@ def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, An
     return True
 
 
+def _rename(document, page: GraphicsPage, slot: SmartSlot) -> bool:
+    """Volta o nome da planilha no encarte e na lista; foto, preço e posição ficam."""
+    name = changed_by_corrector(_snapshot(slot), _node_text(page, slot, "name"))
+    if not name:
+        return False
+
+    def right(product: dict[str, Any]) -> None:
+        wrong = str((product.get("metadata") or {}).get("orthography_corrected") or "")
+        for key in ("display_name", "name"):
+            if str(product.get(key) or "").casefold() == wrong.casefold():
+                product[key] = name
+        product["display_name"] = name
+        product["metadata"] = {**(product.get("metadata") or {}), "orthography_corrected": name}
+
+    pid = _id(_snapshot(slot))
+
+    def change() -> None:
+        for key in ("product_snapshot", "original_product_snapshot"):
+            if isinstance(slot.metadata.get(key), dict):
+                slot.metadata[key] = copy.deepcopy(slot.metadata[key])
+                right(slot.metadata[key])
+
+    _relayout_keeping_edits(page, slot, change)
+    for product in document.metadata.get("products") or []:
+        if isinstance(product, dict) and pid and _id(product) == pid and changed_by_corrector(product, _name(product)):
+            right(product)
+    return True
+
+
 def use_sheet_prices(session, *, slot_id: str = "", page_id: str = "", kinds: Iterable[str] = ()) -> int:
     """Corrige no encarte o que a conferência apontou, com o valor da planilha. Uma ação desfazível."""
     wanted = set(kinds)
@@ -351,6 +399,8 @@ def use_sheet_prices(session, *, slot_id: str = "", page_id: str = "", kinds: It
                     if field in values:
                         product[field] = copy.deepcopy(values[field])
                 fixed += _reprice(session, page, slot, values)
+            elif row["kind"] == "name":
+                fixed += _rename(document, page, page.slots[row["slot_id"]])
             else:
                 date, city = _expected(document, [p for slot in _filled(page) if (p := catalog.find(_snapshot(slot)))], sections)
                 if row["kind"] == "date" and date:

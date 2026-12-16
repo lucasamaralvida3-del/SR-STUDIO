@@ -217,6 +217,7 @@ PLATE_TEXT = {  # centro x, linha de base, tamanho (px na plaqueta de 321)
     "decimal": (263.0, 82.5, 52.9, 78.0),
     "unit": (270.2, 159.7, 52.0, 86.0),
 }
+UNIT_RIGHT = 306.0  # margem de dentro da plaqueta
 
 
 def _text_node(page: GraphicsPage, parent: str, name: str, text: str, role: BindingRole | None, z: int,
@@ -503,7 +504,15 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         cx, base, size, max_width = PLATE_TEXT[key]
         px = size * squeeze
         if texts[key]:
-            px = min(px, max_width / max(text_width_em(texts[key]), 1e-6))
+            em = max(text_width_em(texts[key]), 1e-6)
+            px = min(px, max_width / em)
+            if key == "unit" and cx + em * px / 2 > UNIT_RIGHT:
+                # "À LATA", "CADA": encosta na margem de dentro, sem invadir o preço nem a borda.
+                whole = values["integer"]
+                size_int, limit_int = PLATE_TEXT["integer"][2:]
+                width_int = min(size_int * squeeze * text_width_em(texts["integer"]), limit_int) if whole else 0.0
+                px = min(px, (UNIT_RIGHT - PLATE_TEXT["integer"][0] - width_int / 2 - 5.0) / em)
+                cx = UNIT_RIGHT - em * px / 2
         anchor = base - CAP * size / 2
         cy = PLATE_H / 2 + (anchor - PLATE_H / 2) * squeeze + lift
         _set_text(node, texts[key], cx=plate.x + cx * k, cap_center=plate.y + cy * k, size=px * k, color=WHITE)

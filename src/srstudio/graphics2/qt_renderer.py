@@ -85,7 +85,11 @@ def render_png(
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.suffix.lower() != ".png":
         target = target.with_suffix(".png")
-    if not image.save(str(target), "PNG", 100):
+    # No Qt, qualidade 100 grava o PNG sem compressão (57 MB por página). O padrão
+    # tem os mesmos pixels; sem transparência, o canal alpha também não vai.
+    if not transparent:
+        image = image.convertToFormat(QtGui.QImage.Format_RGB32)
+    if not image.save(str(target), "PNG", -1):
         raise RuntimeError(f"Falha ao salvar PNG: {target}")
     return RenderReport(target, "png", 1, width, height, warnings)
 
@@ -264,7 +268,8 @@ def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: st
     if layout is not None:
         painter.save()
         try:
-            painter.setClipRect(rect)
+            if not _text_may_overflow(style):
+                painter.setClipRect(rect)
             for line, x, baseline in layout:
                 painter.drawText(QtCore.QPointF(x, baseline), line)
         finally:
@@ -280,7 +285,18 @@ def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: st
         x, baseline = shape_layout
         painter.drawText(QtCore.QPointF(x, baseline), text)
         return
+    if _text_may_overflow(style):
+        flags |= QtCore.Qt.TextDontClip
     painter.drawText(rect, flags, text)
+
+
+def _text_may_overflow(style: dict) -> bool:
+    """Texto já medido pelo layout: a caixa só posiciona, como no editor.
+
+    O Qt arredonda a letra para pixel inteiro; a linha fica um pouco mais larga
+    que a caixa e a exportação cortava a curva dos parênteses do rodapé.
+    """
+    return bool(style.get("nowrap")) and style.get("fit_inside_box") is False
 
 
 def _device_font(painter, font, QtGui):

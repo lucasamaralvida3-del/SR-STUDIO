@@ -111,6 +111,7 @@ class PosterOrthographyCorrector:
         "SALSIXA": "SALSICHA",
         "SOBRECOCHA": "SOBRECOXA",
         "TRADICONAL": "TRADICIONAL",
+        "PREMIUN": "PREMIUM",
     }
 
     _CANONICAL_WORDS: tuple[str, ...] = (
@@ -163,6 +164,16 @@ class PosterOrthographyCorrector:
         }
     )
 
+    # Palavras certas (ou marcas) parecidas com as do vocabulário acima. Ficam como
+    # estão na planilha: "SABOROSA" não é um "SABORES" digitado errado.
+    _KNOWN_WORDS: frozenset[str] = frozenset(
+        {
+            "ADICIONAL", "BIANCO", "BOTINA", "CARINHAS", "CEREJA", "CEREJAS", "CHOCOLATTO", "DAGRANJA",
+            "DELICITA", "FRISCO", "MAGRINHA", "PIMENTA", "PLASTICA", "RABANADA", "REFRESCO", "RESERVADO",
+            "SABOROSA", "SABOROSO", "SANDWICH", "SUINCO",
+        }
+    )
+
     _PHRASE_FIXES: tuple[tuple[re.Pattern[str], str], ...] = (
         (re.compile(r"\bMACA DO PEITO\b"), "MAÇÃ DO PEITO"),
         (re.compile(r"\bMACA (NACIONAL|GALA|ARGENTINA)\b"), r"MAÇÃ \1"),
@@ -179,7 +190,7 @@ class PosterOrthographyCorrector:
         for word in canonical:
             self._lexicon_by_key.setdefault(self._key(word), word)
         self._lexicon_keys = tuple(self._lexicon_by_key)
-        self._protected_keys = {self._key(word) for word in self._PROTECTED_WORDS}
+        self._protected_keys = {self._key(word) for word in self._PROTECTED_WORDS | self._KNOWN_WORDS}
 
     def correct(self, value: str) -> str:
         text = str(value or "").replace("\r", " ").replace("\n", " ").replace("\t", " ")
@@ -269,34 +280,23 @@ class PosterOrthographyCorrector:
         return next(iter(best)) if len(best) == 1 else ""
 
     def _closest_word(self, key: str) -> str:
-        max_distance = 1 if len(key) <= 7 else 2
-        ranked: list[tuple[int, str, str]] = []
-        for candidate_key in self._lexicon_keys:
-            if abs(len(candidate_key) - len(key)) > max_distance:
-                continue
-            distance = self._damerau_levenshtein(key, candidate_key, max_distance)
-            if distance <= max_distance:
-                ranked.append((distance, candidate_key, self._lexicon_by_key[candidate_key]))
+        """Corrige só o que é claramente erro de digitação: uma letra, no meio da palavra.
 
-        if not ranked:
+        Trocar o nome do produto é pior que deixar passar um erro. Por isso palavra
+        curta, final diferente (RECHEADA/RECHEADO, FOLHAS/FOLHA) e duas letras de
+        diferença (SABOROSA/SABORES) ficam exatamente como estão na planilha.
+        """
+        if len(key) < 7:
             return ""
-        ranked.sort(key=lambda item: (item[0], item[1]))
-        best_distance = ranked[0][0]
-        best_words = {word for distance, _, word in ranked if distance == best_distance}
-        if len(best_words) != 1:
-            return ""
-
-        if best_distance == 2:
-            if len(key) < 8:
-                return ""
-            second_distance = next(
-                (distance for distance, _, word in ranked if word not in best_words),
-                max_distance + 2,
-            )
-            if second_distance <= best_distance:
-                return ""
-
-        return next(iter(best_words))
+        found = {
+            self._lexicon_by_key[candidate]
+            for candidate in self._lexicon_keys
+            if abs(len(candidate) - len(key)) <= 1
+            and candidate[0] == key[0]
+            and candidate[-2:] == key[-2:]
+            and self._damerau_levenshtein(key, candidate, 1) <= 1
+        }
+        return next(iter(found)) if len(found) == 1 else ""
 
     @staticmethod
     def _damerau_levenshtein(left: str, right: str, limit: int) -> int:
