@@ -25,3 +25,7 @@ Em Ajustes → Diagnóstico de conexão, o aplicativo consulta o catálogo e, qu
 ## Mobile 2.0 Beta 6
 
 A tela de login usa uma fotografia original do depósito e a identidade Midnight Gold do SR Studio. O PC cria as contas por loja. O aplicativo solicita usuário e senha por HTTPS, guarda o token da sessão apenas na memória e pede novo login após reiniciar. A migração do serviço hospedado foi aplicada e validada antes da publicação desta versão. Aplicativos antigos continuam com o código compartilhado durante a transição.
+
+## Mobile 2.0 Beta 8
+
+A tela Encartes lista os encartes que o PC (G2 Beta 95 ou mais nova) compartilhou nos últimos 15 dias. O usuário escolhe as páginas, compartilha com outro aplicativo ou salva no álbum SR Studio da galeria (Android 10 ou mais novo). Exige a sessão da conta da loja. As imagens vêm por endereços assinados do mesmo servidor e ficam no cache do aplicativo, apagadas quando o encarte sai da lista. A migração `sr_relay_flyers` e a função `sr-relay` versão 5 foram aplicadas antes da publicação. Pacote, certificado e dados locais são mantidos.
