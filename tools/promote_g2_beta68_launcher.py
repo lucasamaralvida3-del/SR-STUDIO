@@ -43,6 +43,7 @@ RELEASES = {
     80: ("G2 Beta 80 - Memória de layouts e banco de fotos", "Montar automaticamente ganha 12 campanhas com 82 layouts aprendidos dos PPTX originais. A planilha importada já recebe a foto conferida de mais de 400 produtos pelo nome. Fundos traz fundos, logos e personagens dos encartes para usar soltos."),
     81: ("G2 Beta 81 - Planilha real e modelo Grade", "Novo modelo Grade no Montar automaticamente, com destaque automático das melhores ofertas. A data e a cidade são lidas do título da planilha, a coluna 'codigos' é reconhecida e a foto escolhida para um produto continua valendo nas próximas planilhas."),
     82: ("G2 Beta 82 - Acervo completo de encartes", "Montar automaticamente chega a 39 campanhas: Economia, Limpeza, Fim de Semana, Churrasco, Açougue, Bebidas, Baby, Aniversário, Rodeio, Pescados, Páscoa, Ano Novo e outras, tiradas dos PPTX originais. O banco passa de 450 para mais de 1.000 produtos com foto conferida, ligados automaticamente à planilha importada."),
+    83: ("G2 Beta 83 - Refino e velocidade", "Editor mais rápido ao clicar, mover e desfazer, principalmente em encartes com muitos produtos. Nomes pequenos dos encartes ficam maiores quando há espaço livre. Corrige nomes trocados em um layout do Ofertão Fim de Semana, sobras de texto antigo em seis layouts e a leitura de preços como 1,299.90 e 2,99 UN."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
