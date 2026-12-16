@@ -55,6 +55,7 @@ RELEASES = {
     92: ("G2 Beta 92 - Páginas que se ajustam", "Setores com poucos produtos dividem a página com o mais parecido. Um produto pode ir de uma página para outra, e o layout das duas se ajusta sozinho."),
     93: ("G2 Beta 93 - Nomes da planilha e exportação leve", "O nome do produto sai igual ao da planilha. O PNG sai bem mais leve, com a mesma qualidade. Os parênteses do rodapé e o À LATA saem inteiros."),
     94: ("G2 Beta 94 - Exportar tudo de uma vez", "Exporte todas as páginas de uma vez em PNG ou JPG e escolha a qualidade. O SR Studio ganhou o mesmo visual do estúdio de encartes."),
+    95: ("G2 Beta 95 - Encartes no celular", "Em Exportar, o botão Compartilhar com o app envia os encartes prontos para o celular. No app, eles aparecem em Encartes."),
 }
 REQUIRED = {
     "SR Studio 5.exe",

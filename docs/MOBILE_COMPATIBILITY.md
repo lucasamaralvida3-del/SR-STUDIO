@@ -4,8 +4,8 @@ Atualizado em 15/12/2026. Esta matriz descreve o código e os manifestos públic
 
 | Produto | Versão publicada | Pacote | Contrato |
 |---|---|---|---|
-| Windows G2 | Beta 76 | Launcher Beta | Receptor local e fila HTTPS versão 1, usuários Mobile com PIN de 4+ dígitos |
-| Android permanente | Mobile 2.0 Beta 6, versionCode 9 | `br.com.srstudio.mobile` | Pedidos e catálogo versão 1, login HTTPS com sessão temporária |
+| Windows G2 | Beta 95 | Launcher Beta | Receptor local e fila HTTPS versão 1, usuários Mobile com PIN de 4+ dígitos, envio de encartes |
+| Android permanente | Mobile 2.0 Beta 8, versionCode 11 | `br.com.srstudio.mobile` | Pedidos e catálogo versão 1, login HTTPS com sessão persistente, encartes |
 | Android experimental | APK 1.2 | `br.com.srstudio.solicitacoes` | Pedidos manuais e seleção de catálogo versão 1 |
 
 O receptor local oferece `GET /v1/capabilities` com autenticação pelo código da conexão. A resposta inclui `protocol`, `features` e `request_statuses`. Clientes antigos podem ignorar esse recurso e continuar usando as rotas existentes. A fila HTTPS mantém as rotas atuais. O endpoint de capacidades não indica presença em tempo real.
