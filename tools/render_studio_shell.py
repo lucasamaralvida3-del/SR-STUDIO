@@ -55,11 +55,8 @@ def main() -> int:
     failures: list[str] = []
 
     def settle(milliseconds: int) -> None:
-        done = app.tk.call  # mantém a janela viva enquanto os agendamentos rodam
-        flag = []
-        app.after(milliseconds, lambda: flag.append(done))
-        while not flag:
-            app.update()
+        app.after(milliseconds, app.quit)  # o mesmo laço do programa de verdade
+        app.mainloop()
 
     def find(widget, kind):
         if type(widget).__name__ == kind:

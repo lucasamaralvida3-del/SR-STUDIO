@@ -52,6 +52,8 @@ class StudioGalleryView(tk.Frame):
         self._turn = 0
         self._search_after: str | None = None
         self._columns = 0
+        self._ready = False
+        self.bind("<Destroy>", self._closed)
         self.pack(fill="both", expand=True)
         self._build()
         self.reload()
@@ -81,7 +83,7 @@ class StudioGalleryView(tk.Frame):
         self._chip_buttons: dict[str, tk.Button] = {}
         for key, text in (("", "Todas"), *((key, value[0]) for key, value in GROUPS.items())):
             button = tk.Button(self.chips, text=text, command=lambda k=key: self._show_group(k), relief="flat", bd=0,
-                               padx=12, pady=6, cursor="hand2", font=(FONT["family"], FONT["small"]))
+                               bg=COLORS.primary_soft, fg=COLORS.text, padx=12, pady=6, cursor="hand2", font=(FONT["family"], FONT["small"]))
             button.pack(side="left", padx=(0, 6))
             self._chip_buttons[key] = button
 
@@ -134,6 +136,12 @@ class StudioGalleryView(tk.Frame):
             widget.bind("<Button-5>", lambda _e: self.canvas.yview_scroll(2, "units"))
         self._show_detail(None)
 
+    def _closed(self, event) -> None:
+        """Solta as fotos aqui: descartadas por outra tarefa, elas travariam essa tarefa."""
+        if event.widget is self:
+            self._photos.clear()
+            self._big = self._blank = None
+
     def _wheel(self, event) -> str:
         if self.grid_frame.winfo_height() > self.canvas.winfo_height():
             self.canvas.yview_scroll(-int(event.delta / 120) * 2 or (-1 if event.delta > 0 else 1), "units")
@@ -156,6 +164,7 @@ class StudioGalleryView(tk.Frame):
         if turn < self._turn:
             return  # já pediram outra atualização depois desta
         self.gallery = gallery
+        self._ready = True
         if self.group == "missing" and not gallery.count("missing"):
             self.group = ""
         self._refresh(keep_page=True)
@@ -193,7 +202,7 @@ class StudioGalleryView(tk.Frame):
                              bg=COLORS.primary if active else COLORS.primary_soft, fg="#FFFFFF" if active else COLORS.text,
                              activebackground=COLORS.primary_hover if active else COLORS.primary_soft_hover,
                              activeforeground="#FFFFFF" if active else COLORS.text)
-            if key in ("missing", "pending", "chosen") and not count and not active:
+            if key not in ("", "studio") and not count and not active:
                 button.pack_forget()
             elif not button.winfo_manager():
                 button.pack(side="left", padx=(0, 6))
@@ -234,7 +243,9 @@ class StudioGalleryView(tk.Frame):
         if count:
             self.empty.grid_remove()
             return
-        if self.group == "missing":
+        if not self._ready:
+            text = "Abrindo as fotos..."
+        elif self.group == "missing":
             text = "Nenhum produto do projeto está sem foto."
         elif self.search.get().strip():
             text = "Nenhuma foto com essas palavras.\nTente só o nome principal, por exemplo: PICANHA."
@@ -262,6 +273,8 @@ class StudioGalleryView(tk.Frame):
         run_background(self, work, lambda _none: None, lambda _error: None, progress=self._photo_ready, name="sr-gallery-photos")
 
     def _photo_ready(self, ready: tuple[str, Image.Image]) -> None:
+        if self._blank is None:
+            return
         path, image = ready
         photo = self._photos[path] = ImageTk.PhotoImage(image, master=self)
         items = self._page_items()

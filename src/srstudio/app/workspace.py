@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import gc
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from srstudio import __version__
+from srstudio import __release_label__, __version__
 from srstudio.app.ai_view import SRIAView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
@@ -453,6 +454,9 @@ class SRStudioWorkspace(tk.Tk):
     def _clear(self) -> None:
         for child in self.content.winfo_children():
             child.destroy()
+        # As imagens da tela fechada precisam ser soltas por esta thread: soltas por
+        # uma tarefa em segundo plano, elas fazem essa tarefa esperar a janela.
+        self.after_idle(gc.collect)
 
     def _page_root(self) -> tk.Frame:
         root = tk.Frame(self.content, bg=COLORS.bg)
@@ -829,7 +833,7 @@ class SRStudioWorkspace(tk.Tk):
         rows = (
             ("Dados locais", str(self.data_dir), "Pasta de projetos, cache e banco local"),
             ("Autosave", "30 segundos", "Salvamento automático da sessão ativa"),
-            ("Versão", __version__, "Versão única usada pelo app, build e instalador"),
+            ("Versão", __release_label__, f"Instalada neste computador · {__version__}"),
             ("Modo", "Professional / Development", "Canal atual desta instalação"),
             ("Registro de erros", "Nenhum erro registrado" if not log.is_file() else f"Último em {datetime.fromtimestamp(log.stat().st_mtime):%d/%m/%Y %H:%M}",
              str(log)),

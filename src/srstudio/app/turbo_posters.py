@@ -229,7 +229,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
                 self.image_library,
                 self._image_bank_cloud,
                 on_changed=self._mark_changed,
-            )
+            ).pack_configure(padx=0, pady=(10, 0))
             return
         StudioGalleryView(body, self.image_library, lambda: self.project.products, group=group,
                           on_review=lambda: self._images_content(body, review=True))
