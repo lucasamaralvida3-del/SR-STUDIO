@@ -338,48 +338,33 @@ def _layout_info(page: GraphicsPage, slot: SmartSlot, area: tuple[float, float, 
 
 
 def place_grid_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
-    """Maior foto possível ao lado ou acima da plaqueta."""
-    from PIL import Image
-
-    from .image_autofit import fitted_product_source
+    """Maior foto possível sem invadir a plaqueta nem o selo de informação."""
+    from .photo_clearance import best_photo_rect, photo_silhouette
     found, node = _scale(page, slot), page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
     if found is None or node is None:
         return
     root, k, _geometry = found
-    try:
-        with Image.open(fitted_product_source(document, node)) as image:
-            width, height = image.size
-    except (OSError, ValueError, AttributeError, TypeError):
-        width, height = 1, 1
-    crop = node.style.get("crop") or {}
-    if isinstance(crop, dict):
-        width *= max(.05, 1 - float(crop.get("l", 0) or 0) - float(crop.get("r", 0) or 0))
-        height *= max(.05, 1 - float(crop.get("t", 0) or 0) - float(crop.get("b", 0) or 0))
     style, state = str(slot.metadata[STYLE_KEY]), dict(slot.metadata.get("grid_layout") or {})
     plate = Rect(*state["plate"])
+    plates = [plate]
     if style == "grid-card":
         body, pad = Rect(*state["body"]), 8 * k
-        top, left = body.y + pad, body.x + pad
-        areas = [
-            Rect(left, top, plate.x + plate.width * .30 - left, body.bottom - pad - top),
-            Rect(left, top, body.width - 2 * pad, plate.y + plate.height * .25 - top),
-        ]
+        area = Rect(body.x + pad, body.y + pad, body.width - 2 * pad, body.height - 2 * pad)
         if "info" in state:  # o selo de clube/limite também não cobre o produto
-            info = Rect(*state["info"])
-            start = info.right - info.width * .10
-            areas = [Rect(start, top, max(1.0, plate.x + plate.width * .30 - start), areas[0].height),
-                     Rect(left, top, body.width - 2 * pad,
-                          max(1.0, min(areas[1].bottom, info.y + info.height * .30) - top))]
+            plates.append(Rect(*state["info"]))
     elif style == "grid-single":
-        areas = [Rect(root.x, root.y, root.width * .80, root.height)]
+        area = Rect(root.x, root.y, root.width * .80, root.height)
+        label = _parts(page, slot).get("label")
+        if label is not None:
+            plates = [Rect(min(label.rect.x, plate.x), label.rect.y, max(label.rect.width, plate.width),
+                           plate.bottom - label.rect.y)]
     else:
         top = state["name_bottom"]
-        areas = [Rect(root.x + 6 * k, top, root.width - 12 * k, plate.y - 8 * k - top)]
-    area = max(areas, key=lambda a: min(a.width / width, a.height / height))
-    scale = min(area.width / width, area.height / height)
-    node.transform.width, node.transform.height = width * scale, height * scale
-    node.transform.x = area.x + (area.width - width * scale) / 2
-    node.transform.y = area.y + (area.height - height * scale) / 2
+        area, plates = Rect(root.x + 6 * k, top, root.width - 12 * k, plate.y - 8 * k - top), []
+    silhouette = photo_silhouette(document, node)
+    photo = best_photo_rect(silhouette, area, plates) if silhouette else area
+    node.transform.x, node.transform.y = photo.x, photo.y
+    node.transform.width, node.transform.height = photo.width, photo.height
 
 
 # --------------------------------------------------------------------------

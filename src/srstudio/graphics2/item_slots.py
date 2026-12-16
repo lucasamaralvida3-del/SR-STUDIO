@@ -597,6 +597,7 @@ def refresh_all_item_slots(document) -> None:
     # Version 2 is idempotent; later payload refreshes are effectively O(1).
     from .slot_limpeza_blue import upgrade_limpeza_blue_slot
     from .reference_fidelity import migrate_reference_slot, migrate_multi_parent, repair_beta56_slot_art
+    from .photo_clearance import upgrade_reference_photo
     presets = _builtins()
 
     for page in document.pages:
@@ -608,6 +609,7 @@ def refresh_all_item_slots(document) -> None:
                 upgrade_limpeza_blue_slot(page, slot)
             migrate_reference_slot(page, slot, presets)
             repair_beta56_slot_art(page, slot)
+            upgrade_reference_photo(document, page, slot)
             refresh_item_slot_metadata(page, slot)
 
 

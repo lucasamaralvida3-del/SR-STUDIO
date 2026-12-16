@@ -45,6 +45,16 @@ Item {
 
     clip: true
 
+    // Cada recorte cria um lote próprio na placa de vídeo. Foto que cabe na
+    // caixa não precisa dele: assim ela é desenhada na mesma sequência da
+    // plaqueta e do preço. Zoom e "cobrir" continuam recortando.
+    Binding {
+        target: root
+        property: "clip"
+        value: false
+        when: sourceImage.width <= root.width + 0.5 && sourceImage.height <= root.height + 0.5
+    }
+
     Image {
         id: probeImage
         source: root.sourceUrl

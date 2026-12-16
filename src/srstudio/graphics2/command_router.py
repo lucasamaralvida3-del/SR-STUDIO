@@ -659,6 +659,11 @@ class GraphicsCommandRouter:
                     node.style["zoom"] = 1.0
                     node.style["focus_x"] = 0.5
                     node.style["focus_y"] = 0.5
+                    slot = next((item for item in self.session.page.slots.values()
+                                 if item.node_by_role.get("image") == node_id), None)
+                    if slot is not None:
+                        from .photo_clearance import place_reference_photo
+                        place_reference_photo(self.session.document, self.session.page, slot)
                 return CommandResult(True, True, "Enquadramento calculado pela transparência.",
                                      {"node_id": node_id, "crop": crop})
             if name == "set_slot_theme":

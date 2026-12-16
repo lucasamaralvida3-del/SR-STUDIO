@@ -654,6 +654,13 @@ def place_learned_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
             h = min(h, max(visible, height * scale))
     node.transform.width, node.transform.height = width * scale, height * scale
     node.transform.x, node.transform.y = x + (w - width * scale) / 2, y + h - height * scale
+    # Preço e nome são impressos por cima; se o produto sumir atrás deles, ele sobe ou diminui.
+    from .photo_clearance import clear_of_texts, photo_silhouette
+    silhouette = photo_silhouette(document, node)
+    if silhouette:
+        photo = clear_of_texts(silhouette, page, slot, node.rect, Rect(x, y, w, area[3] * sy))
+        node.transform.x, node.transform.y = photo.x, photo.y
+        node.transform.width, node.transform.height = photo.width, photo.height
 
 
 # --------------------------------------------------------------------------

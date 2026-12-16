@@ -285,7 +285,7 @@ def _create_slot(session, style: str, root_rect: Rect, image_rect: Rect, color: 
             "reference_extra": {"info": info.id, "pill": pill.id, "pill_text": pill_text.id},
             # Geometria relativa à raiz: sobrevive a mover, redimensionar e duplicar.
             "reference_geometry": geometry, "color_hex": color, "state": "empty", "product_snapshot": {},
-            "price_mode": "auto", "price_variant": "one",
+            "price_mode": "auto", "price_variant": "one", "photo_clearance": 85,
         })
     root.metadata["item_slot_id"] = slot.id
     page.slots[slot.id] = slot
@@ -341,10 +341,11 @@ def create_tag(session, x: float, y: float, width: float, color: str, image: Rec
         ]
 
     return _create_slot(session, "tag", root, image, color, decorate=decorate, image_z=image_z, name_color=color,
-                        geometry={"plate": _rel(plate, root)})
+                        geometry={"plate": _rel(plate, root), "photo": _rel(image, root)})
 
 
 STRIP_TOP, STRIP_BAND_Y, STRIP_BAND_H = 1010.0, 1219.0, 66.0
+STRIP_PHOTO_Z = 30  # atrás da faixa de preços (35)
 
 
 def strip_columns(count: int, dense: bool = False) -> tuple[list[float], list[float]]:
@@ -383,7 +384,7 @@ def create_strip(session, count: int, color: str, name_color: str, *, dense: boo
         image_top = 1088.0 if dense else 1042.0
         image = Rect(root.x + 6, image_top, root.width - 12, 1222.0 - image_top)
         slots.append(_create_slot(
-            session, "strip", root, image, color, decorate=lambda _root: [], image_z=45, name_color=name_color,
+            session, "strip", root, image, color, decorate=lambda _root: [], image_z=STRIP_PHOTO_Z, name_color=name_color,
             geometry={"dense": dense}, parent_id=group.id))
     return slots
 
@@ -509,7 +510,11 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         side = frame.width
         lines, px = fit_name(raw_name, side * .79, (side * .135, side * .083, side * .058),
                              single_min=side * .095)
-        _set_text(name_node, lines, cx=frame.x + side * .5, cap_center=frame.y + side * .101, size=px)
+        # O cabeçalho tem 57,7 de 310: o bloco do nome nunca encosta no painel branco.
+        room, rows = side * .150, len(lines)
+        px = min(px, room / (CAP + LINE_SPACING * (rows - 1)))
+        _set_text(name_node, lines, cx=frame.x + side * .5,
+                  cap_center=frame.y + side * (.101 if rows == 1 else .098), size=px)
     else:
         lines, px = fit_name(raw_name, plate.width * .90, (plate.width * .184, plate.width * .127, plate.width * .085))
         shift = -14 * k if promo_value else 0.0
@@ -529,6 +534,10 @@ def _layout_pill(pill, pill_text, text: str, *, cx: float, cy: float, max_width:
     pill.transform.width, pill.transform.height = width, height
     pill.style["radius_ratio"] = .42
     _set_text(pill_text, text, cx=cx, cap_center=cy, size=px, color=color)
+
+
+def has_photo(node: GraphicsNode) -> bool:
+    return bool(node.asset_id or node.metadata.get("bound_image_source"))
 
 
 def is_reference_slot(slot: SmartSlot | None) -> bool:
@@ -578,7 +587,10 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
                 elif str(slot.metadata.get(STYLE_KEY) or "").startswith("grid"):
                     from .grid_flyers import place_grid_image
                     place_grid_image(session.document, page, slot)
-            has_image = bool(image.asset_id or image.metadata.get("bound_image_source"))
+                elif has_photo(image):
+                    from .photo_clearance import place_reference_photo
+                    place_reference_photo(session.document, page, slot, force=not same_product)
+            has_image = has_photo(image)
             image.visible = has_image
             image.metadata["placeholder"] = not has_image
         refresh_item_slot_metadata(page, slot)

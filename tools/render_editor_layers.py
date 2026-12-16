@@ -60,7 +60,7 @@ def main() -> int:
         # Mesma sequência da loja: montar com a janela aberta, rolar, trocar o zoom e montar de novo.
         if n == 1:
             print("api", window.rendererInterface().graphicsApi(), "view", view is not None)
-            command(window, name="apply_reference_promotion", campaign_id="cafe-com-pao", model="original")
+            command(window, name="apply_reference_promotion", campaign_id="quarta-cafe", model="original")
         elif n == 2 and view is not None:
             view.setProperty("contentY", 420)
         elif n == 3:
