@@ -187,5 +187,5 @@ def test_grid_texts_and_prices_stay_inside_their_slot(count):
             assert root.x - 14 <= node.rect.center_x <= root.right + 14, (count, node.name)
             assert 0 <= node.rect.center_y <= 1300, (count, node.name)
         shown = " ".join(n.text for n in texts).replace("\n", " ")
-        assert "129" in shown and "134,59" in shown and "LIMITE 6 UN POR CPF" in shown
+        assert "129" in shown and "NA PROMOÇÃO R$ 134 ,59 CADA" in shown and "LIMITE 6 UN POR CPF" in shown
         assert page.node(slot.node_by_role[BindingRole.UNIT.value]).text == "CADA"

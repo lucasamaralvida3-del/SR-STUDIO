@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
+from .promo_plate import hide_second_price, show_second_price
 
 PAGE_W, PAGE_H = 1080.0, 1350.0
 WHITE = "#FFFFFF"
@@ -475,18 +476,29 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             bottom - (1285.0 - 1034.0) * k - CAP * px / 2 + (LINE_SPACING * px) * (rows - 1) / 2)
         _set_text(name_node, lines, cx=cx, cap_center=center, size=px)
         plate = Rect(root.x, bottom - STRIP_BAND_H * k, root.width, STRIP_BAND_H * k)
-        pill_parts = [f"PROMOÇÃO R$ {promo_value} · CLUBE SR:" if promo_value else "", info_value]
-        _layout_pill(pill, pill_text, " · ".join(part for part in pill_parts if part), cx=cx,
-                     cy=plate.y - 6 * k, max_width=root.width - 6 * k, size=12.5 * k,
-                     color=str(slot.metadata.get("color_hex") or "#000000"))
-        if info is not None:
-            info.visible = False
+        free = Rect(root.x, plate.y, root.width, 0)
+        if promo_value:
+            # Plaquinha à direita, em cima da barra, e "NO CLUBE SR" em pé ao lado do preço.
+            width = 79.0 * size / 47.2 * k
+            x = min(cx + 62.5 * size / 47.2 * k - width / 2, root.right - width - 2 * k)
+            second = show_second_price(page, slot, promo_value, x=x, y=plate.y - .57 * width, width=width, z_index=34)
+            free = Rect(root.x, plate.y, second.x - root.x, 0)
+            if info is not None:
+                info.visible = True
+                _set_text(info, "NO CLUBE SR", cx=second.x + width / 2, cap_center=plate.y + 33 * k, size=11.5 * k,
+                          color=WHITE)
+                info.transform.rotation = 90.0
+        else:
+            hide_second_price(page, slot)
+            if info is not None:
+                info.visible = False
+        _layout_pill(pill, pill_text, info_value, cx=free.x + free.width / 2, cy=plate.y - 6 * k,
+                     max_width=free.width - 6 * k, size=12.5 * k, color=str(slot.metadata.get("color_hex") or "#000000"))
         return
 
     plate = _abs(geometry.get("plate") or (0, 0, 1, 1), root)
     k = plate.width / PLATE_W
-    two_rows = bool(info_value) or bool(promo_value)
-    squeeze, lift = (.88, -10.0) if two_rows else (1.0, 0.0)
+    squeeze, lift = (.88, -10.0) if info_value else (1.0, 0.0)
     for key, node in values.items():
         cx, base, size, max_width = PLATE_TEXT[key]
         px = size * squeeze
@@ -499,11 +511,22 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         label = " · ".join(part for part in ("NO CLUBE SR" if promo_value else "", info_value) if part)
         info.visible = bool(label)
         if label:
-            px = min(22.0, 285.0 / max(text_width_em(label), 1e-6))
-            _set_text(info, label, cx=plate.x + plate.width / 2, cap_center=plate.y + 174 * k, size=px * k, color=WHITE)
-    _layout_pill(pill, pill_text, f"PROMOÇÃO R$ {promo_value}" if promo_value else "", cx=plate.x + plate.width * .62,
-                 cy=plate.y - 2 * k, max_width=plate.width * .74, size=24 * k,
-                 color=str(slot.metadata.get("color_hex") or "#000000"))
+            px = min(24.0 if promo_value else 22.0, 252.0 / max(text_width_em(label), 1e-6))
+            info.transform.rotation = 0.0
+            _set_text(info, label, cx=plate.x + plate.width / 2, cap_center=plate.y + (174 if info_value else 177) * k,
+                      size=px * k, color=WHITE)
+    _layout_pill(pill, pill_text, "", cx=0, cy=0, max_width=1, size=1, color=WHITE)
+    if not promo_value:
+        hide_second_price(page, slot)
+    elif style == "card":
+        # Em cima da plaqueta, saindo pela lateral do cartão.
+        show_second_price(page, slot, promo_value, x=plate.x + 130 * k, y=plate.y - 84.5 * k, width=143 * k, z_index=39)
+    else:
+        # No destaque, ao lado da plaqueta, alinhada embaixo: em cima fica o nome.
+        x = plate.x - 137 * k
+        if x < 6:
+            x = plate.right - 14 * k
+        show_second_price(page, slot, promo_value, x=x, y=plate.y + 98 * k, width=165 * k, z_index=39)
 
     if style == "card":
         frame = _abs(geometry.get("frame") or (0, 0, 1, 1), root)
@@ -517,8 +540,7 @@ def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
                   cap_center=frame.y + side * (.101 if rows == 1 else .098), size=px)
     else:
         lines, px = fit_name(raw_name, plate.width * .90, (plate.width * .184, plate.width * .127, plate.width * .085))
-        shift = -14 * k if promo_value else 0.0
-        _set_text(name_node, lines, cx=plate.x + plate.width * .5, cap_center=plate.y - 47 * k + shift, size=px)
+        _set_text(name_node, lines, cx=plate.x + plate.width * .5, cap_center=plate.y - 47 * k, size=px)
 
 
 def _layout_pill(pill, pill_text, text: str, *, cx: float, cy: float, max_width: float, size: float, color: str) -> None:

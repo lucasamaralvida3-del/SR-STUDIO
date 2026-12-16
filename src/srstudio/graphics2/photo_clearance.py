@@ -190,6 +190,8 @@ def _regions(page: GraphicsPage, slot: SmartSlot, root: Rect) -> tuple[Rect, lis
     from . import reference_flyers as ref
     style = str(slot.metadata.get(ref.STYLE_KEY) or "")
     geometry = dict(slot.metadata.get("reference_geometry") or {})
+    # A plaquinha "NA PROMOÇÃO" pode encostar na foto, mas não esconder o produto.
+    second = [ref._abs(slot.metadata["second_price_rect"], root)] if slot.metadata.get("second_price_rect") else []
     if style == "strip":
         dense = bool(geometry.get("dense"))
         origin, first = (1056.0, 1088.0) if dense else (ref.STRIP_TOP, 1042.0)
@@ -203,7 +205,7 @@ def _regions(page: GraphicsPage, slot: SmartSlot, root: Rect) -> tuple[Rect, lis
             rows = str(name.text).count("\n")
             baseline = name.transform.y + (ref.ASCENT / ref.UPM + ref.LINE_SPACING * rows) * size
             top = max(root.y, baseline + size * .10 + 3 * k)
-        return Rect(old.x, top, old.width, max(1.0, band - 3 * k - top)), [], old
+        return Rect(old.x, top, old.width, max(1.0, band - 3 * k - top)), second, old
     if style == "card":
         frame = ref._abs(geometry["frame"], root)
         k = frame.width / 310.0
@@ -215,7 +217,7 @@ def _regions(page: GraphicsPage, slot: SmartSlot, root: Rect) -> tuple[Rect, lis
         k = plate.width / ref.PLATE_W
         area = ref._abs(geometry["photo"], root)
         label = Rect(plate.x + 2 * k, plate.y - 99 * k, plate.width - 4 * k, plate.height + 99 * k)
-        return area, [label], area
+        return area, [label, *second], area
     return None
 
 
@@ -267,6 +269,10 @@ def place_product_photo(document, page: GraphicsPage, slot: SmartSlot, *, force:
 def upgrade_reference_photo(document, page: GraphicsPage, slot: SmartSlot) -> None:
     """Corrige uma vez os encartes montados até a Beta 84, sem mexer no que foi ajustado à mão."""
     from .reference_flyers import STRIP_PHOTO_Z, STYLE_KEY, layout_reference_slot
+    if slot.metadata.get("reference_promo") and not slot.metadata.get("second_price_rect") and not slot.locked \
+            and str(slot.metadata.get(STYLE_KEY) or "") in {"card", "tag", "strip"}:
+        layout_reference_slot(page, slot)  # encarte salvo com o selo branco das versões anteriores
+        place_reference_photo(document, page, slot, force=False)
     if int(slot.metadata.get(FIT_KEY) or 0) >= FIT_REVISION:
         return
     slot.metadata[FIT_KEY] = FIT_REVISION

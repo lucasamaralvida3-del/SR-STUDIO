@@ -84,7 +84,9 @@ def test_club_price_limit_and_unit_are_never_lost():
             assert (texts["price_reais"], texts["price_cents"], texts["unit"]) == ("6", ",99", "UN")
             extra = slot.metadata["reference_extra"]
             shown = " ".join(page.node(extra[k]).text for k in ("info", "pill_text") if page.node(extra[k]).visible)
-            assert "7,50" in shown and "CLUBE" in shown and "LIMITE 3 UN POR CPF" in shown
+            second = "".join(page.node(extra[k]).text for k in ("second_label", "second_integer", "second_cents")
+                             if page.node(extra[k]).visible)
+            assert second == "NA PROMOÇÃO7,50" and "CLUBE" in shown and "LIMITE 3 UN POR CPF" in shown
 
 
 def test_price_mode_one_uses_regular_price_and_returns():

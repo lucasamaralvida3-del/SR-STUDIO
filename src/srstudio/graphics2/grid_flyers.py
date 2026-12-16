@@ -14,8 +14,9 @@ from typing import Any
 from .layout_memory import _fit, _place, _width
 from .model import BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform
 from .product_categories import page_name
+from .promo_plate import hide_second_price, show_second_price
 from .reference_flyers import (
-    CAMPAIGN_STYLE, CAP, FONT, PAGE_H, PAGE_W, STYLE_KEY, _create_slot, _is_price, _rect_node, apply_reference_art,
+    CAMPAIGN_STYLE, CAP, FONT, PAGE_H, PAGE_W, STYLE_KEY, _abs, _create_slot, _is_price, _rect_node, apply_reference_art,
     bind_reference_product, city_key, reference_prices, sheet_validity,
 )
 
@@ -295,6 +296,19 @@ def layout_grid_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         info_area = (root.x + 8 * k, root.right - 8 * k, plate.y - 3 * k)
         free = {"name_bottom": root.y + (74 if len(lines) > 1 else 52) * k}
     slot.metadata["grid_layout"] = {"plate": [plate.x, plate.y, plate.width, plate.height], **free}
+    promo = str(slot.metadata.get("reference_promo") or "")
+    if not promo:
+        hide_second_price(page, slot)
+    elif style == "grid-single":
+        wide = .50 * plate.width
+        x = plate.x - wide * .86 if plate.x - wide * .86 > 6 else plate.right - wide * .1
+        show_second_price(page, slot, promo, x=x, y=plate.bottom - .6 * wide, width=wide, z_index=39)
+    else:
+        wide = 79.0 / 47.2 * height * .72 if style == "grid-strip" else min(.52 * plate.width, 130 * k)
+        second = show_second_price(page, slot, promo, x=plate.right - wide - (4 if style == "grid-strip" else 12) * k,
+                                   y=plate.y - .57 * wide, width=wide, z_index=34 if style == "grid-strip" else 38)
+        if style == "grid-strip":
+            info_area = (info_area[0], second.x - 4 * k, info_area[2])
     info = _layout_info(page, slot, info_area, color, k, single_row=style == "grid-strip",
                         centered=style != "grid-card")
     if info is not None and style == "grid-single":
@@ -316,7 +330,7 @@ def _layout_info(page: GraphicsPage, slot: SmartSlot, area: tuple[float, float, 
     if pill is None or text is None:
         return None
     promo, limit = str(slot.metadata.get("reference_promo") or ""), str(slot.metadata.get("reference_info") or "")
-    rows = [row for row in ("PREÇO DO CLUBE SR" if promo else "", f"PROMOÇÃO R$ {promo}" if promo else "", limit) if row]
+    rows = [row for row in ("NO CLUBE SR" if promo else "", limit) if row]
     pill.visible = text.visible = bool(rows)
     if not rows:
         text.text = ""
@@ -346,7 +360,8 @@ def place_grid_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
     root, k, _geometry = found
     style, state = str(slot.metadata[STYLE_KEY]), dict(slot.metadata.get("grid_layout") or {})
     plate = Rect(*state["plate"])
-    plates = [plate]
+    second = [_abs(slot.metadata["second_price_rect"], root)] if slot.metadata.get("second_price_rect") else []
+    plates = [plate, *second]
     if style == "grid-card":
         body, pad = Rect(*state["body"]), 8 * k
         area = Rect(body.x + pad, body.y + pad, body.width - 2 * pad, body.height - 2 * pad)
@@ -357,7 +372,7 @@ def place_grid_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
         label = _parts(page, slot).get("label")
         if label is not None:
             plates = [Rect(min(label.rect.x, plate.x), label.rect.y, max(label.rect.width, plate.width),
-                           plate.bottom - label.rect.y)]
+                           plate.bottom - label.rect.y), *second]
     else:
         top = state["name_bottom"]
         area, plates = Rect(root.x + 6 * k, top, root.width - 12 * k, plate.y - 8 * k - top), []

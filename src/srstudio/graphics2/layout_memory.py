@@ -601,10 +601,8 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
 
     # Informação sem lugar no layout original vira um selo discreto, nunca some.
     parts = []
-    if club and not show_promo:
-        parts.append(f"PROMOÇÃO R$ {promo_value} · CLUBE SR")
-    elif club and "club" not in spec:
-        parts.append("PREÇO DO CLUBE SR")
+    if club and "club" not in spec:
+        parts.append("NO CLUBE SR")
     if limit and "limit" not in spec:
         parts.append(limit)
     pill, pill_text = page.node(str(extra.get("pill") or "")), page.node(str(extra.get("pill_text") or ""))
@@ -647,6 +645,15 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             pill.transform.width, pill.transform.height = wide * k, tall * k
             pill.transform.x = root.x + (cx - ox) * sx - pill.transform.width / 2
             pill.transform.y = root.y + (bottom - oy) * sy - pill.transform.height / 2
+    from .promo_plate import hide_second_price, place_second_price
+    if club and promo_value and not show_promo:
+        box = price_plate or [spec["integer"]["cx"] - spec["integer"]["px"], spec["integer"]["cy"] - spec["integer"]["px"] * .5,
+                              spec["integer"]["px"] * 2, spec["integer"]["px"]]
+        place_second_price(page, slot, promo_value, size=spec["integer"]["px"] * k, price=Rect(
+            root.x + (box[0] - ox) * sx, root.y + (box[1] - oy) * sy, box[2] * sx, box[3] * sy))
+    else:
+        hide_second_price(page, slot)
+
 
 
 def place_learned_image(document, page: GraphicsPage, slot: SmartSlot) -> None:

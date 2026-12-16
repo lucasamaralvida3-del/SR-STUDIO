@@ -37,6 +37,7 @@ def main() -> int:
     session = GraphicsSession(GraphicsDocument())
     session.document.metadata["products"] = [
         {"id": str(i), "code": f"L{i}", "name": name, "price": (3.99, 6.64, 8.73, 4.86)[i % 4], "unit": "UN",
+         "app_price": (3.79, None, 8.49, 4.66)[i % 4],
          "image_path": str((product_bank.find_bank_photo(name) or {}).get("path", ""))} for i, name in enumerate(NAMES)]
     ticks = {"n": 0}
 
