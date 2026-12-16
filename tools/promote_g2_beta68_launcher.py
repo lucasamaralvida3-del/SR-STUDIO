@@ -53,6 +53,7 @@ RELEASES = {
     90: ("G2 Beta 90 - Dois preços", "Produto com dois preços sai como nos originais: preço do Clube SR em destaque e uma plaquinha NA PROMOÇÃO com o outro preço, no cartão, no destaque e na barra de itens."),
     91: ("G2 Beta 91 - Conferência", "Conferência do encarte com a planilha antes de exportar, preços novos em encarte pronto sem perder layout nem fotos, e visual com mais cor, ícones novos e animações."),
     92: ("G2 Beta 92 - Páginas que se ajustam", "Setores com poucos produtos dividem a página com o mais parecido. Um produto pode ir de uma página para outra, e o layout das duas se ajusta sozinho."),
+    93: ("G2 Beta 93 - Nomes da planilha e exportação leve", "O nome do produto sai igual ao da planilha. O PNG sai bem mais leve, com a mesma qualidade. Os parênteses do rodapé e o À LATA saem inteiros."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
