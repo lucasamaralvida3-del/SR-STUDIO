@@ -621,6 +621,9 @@ def _drag_offer(app, window, session, target):
     """Arrasta a foto ou o nome de uma oferta da página aberta até a miniatura da outra página."""
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
+    from PySide6.QtCore import QMetaObject
+    QMetaObject.invokeMethod(window, "fitPage")
+    _wait(app, 250)
     slot = next(s for s in session.page.slots.values() if s.product_id)
     start = _center(_item(window, f"sceneNode-{slot.node_by_role['name']}"))
     index = [p.id for p in session.document.pages].index(target.id)
@@ -629,6 +632,7 @@ def _drag_offer(app, window, session, target):
     for step in range(1, 13):
         QTest.mouseMove(window, start + QPoint((end.x() - start.x()) * step // 12, (end.y() - start.y()) * step // 12))
         app.processEvents()
-    assert window.property("dragHoverPage") == target.id
+    assert window.property("manipulating"), (start, end, window.width(), window.height(), window.property("zoom"))
+    assert window.property("dragHoverPage") == target.id, (start, end, index, window.property("inlineTextId"))
     QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, end)
     _wait(app, 500)
