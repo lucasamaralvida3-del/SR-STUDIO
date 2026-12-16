@@ -66,7 +66,7 @@ class SRStudioApp(tk.Tk):
         brand = tk.Frame(self.sidebar, bg=COLORS.sidebar)
         brand.pack(fill="x", padx=20, pady=(24, 26))
         tk.Label(brand, text="SR", bg=COLORS.primary, fg="white", font=(FONT["family"], 20, "bold"), width=3).pack(side="left")
-        tk.Label(brand, text="SR Studio 5.0", bg=COLORS.sidebar, fg="white", font=(FONT["family"], 14, "bold")).pack(side="left", padx=12)
+        tk.Label(brand, text="SR Studio 5.0", bg=COLORS.sidebar, fg=COLORS.text, font=(FONT["family"], 14, "bold")).pack(side="left", padx=12)
 
         self.nav_buttons: dict[str, tk.Button] = {}
         for label, icon in NAVIGATION:
@@ -77,7 +77,7 @@ class SRStudioApp(tk.Tk):
                 anchor="w",
                 command=lambda name=label, fn=command: self._navigate(name, fn),
                 bg=COLORS.sidebar,
-                fg="white",
+                fg=COLORS.sidebar_text,
                 activebackground=COLORS.sidebar_active,
                 activeforeground="white",
                 bd=0,
@@ -91,8 +91,8 @@ class SRStudioApp(tk.Tk):
 
         footer = tk.Frame(self.sidebar, bg=COLORS.sidebar_dark)
         footer.pack(side="bottom", fill="x", padx=14, pady=18)
-        tk.Label(footer, text="✦ SR Studio Professional", bg=COLORS.sidebar_dark, fg="white", font=(FONT["family"], 9, "bold")).pack(anchor="w", padx=12, pady=(12, 5))
-        self.footer_status = tk.Label(footer, text="Projeto protegido por autosave", bg=COLORS.sidebar_dark, fg="#DCE8FF", font=(FONT["family"], 8))
+        tk.Label(footer, text="✦ SR Studio Professional", bg=COLORS.sidebar_dark, fg=COLORS.text, font=(FONT["family"], 9, "bold")).pack(anchor="w", padx=12, pady=(12, 5))
+        self.footer_status = tk.Label(footer, text="Projeto protegido por autosave", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_text, font=(FONT["family"], 8))
         self.footer_status.pack(anchor="w", padx=12, pady=(0, 12))
 
         self.main = tk.Frame(self, bg=COLORS.bg)
@@ -147,7 +147,8 @@ class SRStudioApp(tk.Tk):
     def _navigate(self, name: str, fn) -> None:
         self._active_nav = name
         for label, button in self.nav_buttons.items():
-            button.configure(bg=COLORS.sidebar_active if label == name else COLORS.sidebar)
+            button.configure(bg=COLORS.sidebar_active if label == name else COLORS.sidebar,
+                             fg="white" if label == name else COLORS.sidebar_text)
         fn()
 
     def _clear_content(self) -> None:

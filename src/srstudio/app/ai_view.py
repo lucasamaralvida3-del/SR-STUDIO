@@ -5,6 +5,7 @@ from tkinter import messagebox, ttk
 
 from srstudio.app.components import card, divider, page_header, pill
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.look import icon_label
 from srstudio.core.models import StudioProject
 from srstudio.editor.controller import EditorController
 from srstudio.intelligence.commands import CommandPlanner, PlannedAction
@@ -39,15 +40,7 @@ class SRIAView(tk.Frame):
         composer.pack(fill="x", pady=(0, 14))
         heading = tk.Frame(composer, bg=COLORS.surface)
         heading.pack(fill="x", padx=18, pady=(16, 9))
-        tk.Label(
-            heading,
-            text="✦",
-            bg=COLORS.purple_soft,
-            fg=COLORS.purple,
-            font=(FONT["family"], 14, "bold"),
-            padx=9,
-            pady=7,
-        ).pack(side="left", padx=(0, 10))
+        icon_label(heading, "✦", COLORS.purple, size=40).pack(side="left", padx=(0, 10))
         text = tk.Frame(heading, bg=COLORS.surface)
         text.pack(side="left", fill="x", expand=True)
         tk.Label(
@@ -143,18 +136,9 @@ class SRIAView(tk.Frame):
     @staticmethod
     def _panel_heading(parent: tk.Widget, title: str, detail: str, icon: str, tone: str) -> None:
         fg = COLORS.purple if tone == "purple" else COLORS.primary
-        soft = COLORS.purple_soft if tone == "purple" else COLORS.primary_soft
         heading = tk.Frame(parent, bg=COLORS.surface)
         heading.pack(fill="x", padx=16, pady=(15, 12))
-        tk.Label(
-            heading,
-            text=icon,
-            bg=soft,
-            fg=fg,
-            font=(FONT["family"], 12, "bold"),
-            padx=8,
-            pady=6,
-        ).pack(side="left", padx=(0, 10))
+        icon_label(heading, icon, fg, size=36).pack(side="left", padx=(0, 10))
         text = tk.Frame(heading, bg=COLORS.surface)
         text.pack(side="left", fill="x", expand=True)
         tk.Label(
@@ -187,13 +171,7 @@ class SRIAView(tk.Frame):
         if not self.planned:
             empty = tk.Frame(self.plan_body, bg=COLORS.surface)
             empty.pack(fill="x", pady=28)
-            tk.Label(
-                empty,
-                text="✦",
-                bg=COLORS.surface,
-                fg=COLORS.text_subtle,
-                font=(FONT["family"], 25),
-            ).pack()
+            icon_label(empty, "✦", COLORS.purple, size=50).pack()
             tk.Label(
                 empty,
                 text="Nenhum plano criado",

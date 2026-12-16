@@ -8,7 +8,9 @@ from srstudio import __version__
 from srstudio.app.ai_view import SRIAView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
-from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
+from srstudio.app.brand import load_logo_photo
+from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
+from srstudio.app.look import AREAS, configure_controls, icon_label, icon_photo, polish, style_widgets, tile_photo
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, normalized_theme
 from srstudio.app.encartes_view import EncartesStudioView
 from srstudio.app.export_view import ExportView
@@ -42,6 +44,7 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme = normalized_theme(self._ui_theme_settings.theme)
         self._ui_theme_style_original: dict = {}
         self._ui_theme_refresh_queued = False
+        self._polish_queued = False
         self.title(f"SR Studio {__version__} Professional")
         self.geometry("1580x960")
         self.minsize(1280, 800)
@@ -68,6 +71,7 @@ class SRStudioWorkspace(tk.Tk):
         self._style()
         self._shell()
         self.bind_all("<Map>", self._queue_ui_theme_refresh, add="+")
+        self.bind_all("<Map>", self._queue_polish, add="+")
         self.bind("<FocusIn>", self._sync_ui_theme_from_disk, add="+")
         self._register_commands()
         self._bind_shortcuts()
@@ -101,11 +105,7 @@ class SRStudioWorkspace(tk.Tk):
             borderwidth=0,
             font=(FONT["family"], FONT["body"], "bold"),
         )
-        style.map(
-            "Primary.TButton",
-            background=[("pressed", COLORS.primary_pressed), ("active", COLORS.primary_hover)],
-            foreground=[("disabled", "#B9C5D6")],
-        )
+        style.map("Primary.TButton", foreground=[("disabled", COLORS.text_subtle)])
         style.configure(
             "Secondary.TButton",
             background=COLORS.primary_soft,
@@ -114,7 +114,6 @@ class SRStudioWorkspace(tk.Tk):
             borderwidth=0,
             font=(FONT["family"], FONT["body"], "bold"),
         )
-        style.map("Secondary.TButton", background=[("active", COLORS.primary_soft_hover)])
         style.configure(
             "Ghost.TButton",
             background=COLORS.surface,
@@ -124,11 +123,6 @@ class SRStudioWorkspace(tk.Tk):
             bordercolor=COLORS.border,
             font=(FONT["family"], FONT["body"]),
         )
-        style.map(
-            "Ghost.TButton",
-            background=[("active", COLORS.surface_hover)],
-            bordercolor=[("active", COLORS.border_strong)],
-        )
         style.configure(
             "Toolbar.TButton",
             background=COLORS.surface_alt,
@@ -137,7 +131,11 @@ class SRStudioWorkspace(tk.Tk):
             borderwidth=0,
             font=(FONT["family"], FONT["small"]),
         )
-        style.map("Toolbar.TButton", background=[("active", COLORS.surface_pressed)])
+        # A cor do botão vem da imagem de cantos redondos; o fundo do estilo é só o que aparece atrás dos cantos.
+        for name in ("Primary.TButton", "Secondary.TButton", "Ghost.TButton", "Toolbar.TButton"):
+            style.configure(name, background=COLORS.surface)
+        configure_controls(style)
+        style_widgets(self, style, self._ui_theme)
 
     def _queue_ui_theme_refresh(self, _event=None) -> None:
         if self._ui_theme != "dark" or self._ui_theme_refresh_queued:
@@ -145,8 +143,18 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_refresh_queued = True
         self.after_idle(self._apply_ui_theme)
 
+    def _queue_polish(self, _event=None) -> None:
+        if not self._polish_queued:
+            self._polish_queued = True
+            self.after_idle(self._polish)
+
+    def _polish(self) -> None:
+        self._polish_queued = False
+        polish(self)
+
     def _apply_ui_theme(self) -> None:
         self._ui_theme_refresh_queued = False
+        style_widgets(self, ttk.Style(self), self._ui_theme)
         apply_widget_theme(self, self._ui_theme)
         names = {
             "TFrame", "TLabel", "TButton", "TEntry", "TCombobox", "TCheckbutton",
@@ -168,6 +176,7 @@ class SRStudioWorkspace(tk.Tk):
 
         collect(self)
         apply_ttk_theme(ttk.Style(self), self._ui_theme, sorted(names), self._ui_theme_style_original)
+        self._queue_polish()
 
     def _sync_ui_theme_from_disk(self, _event=None) -> None:
         settings = self._ui_theme_store.load()
@@ -210,113 +219,77 @@ class SRStudioWorkspace(tk.Tk):
         self.content.bind("<<SRProjectChanged>>", lambda _e: self._refresh_dirty())
 
     def _build_sidebar(self) -> None:
-        brand = tk.Frame(self.sidebar, bg=COLORS.sidebar)
-        brand.pack(fill="x", padx=18, pady=(20, 18))
-
-        logo = tk.Label(
-            brand,
-            text="SR",
-            width=3,
-            bg=COLORS.primary,
-            fg="white",
-            font=(FONT["family"], 18, "bold"),
-            padx=2,
-            pady=7,
-        )
-        logo.pack(side="left")
-        brand_text = tk.Frame(brand, bg=COLORS.sidebar)
-        brand_text.pack(side="left", padx=11)
-        tk.Label(
-            brand_text,
-            text="SR Studio",
-            bg=COLORS.sidebar,
-            fg="white",
-            font=(FONT["family"], 14, "bold"),
-        ).pack(anchor="w")
-        tk.Label(
-            brand_text,
-            text="PROFESSIONAL",
-            bg=COLORS.sidebar,
-            fg=COLORS.sidebar_muted,
-            font=(FONT["family"], 7, "bold"),
-        ).pack(anchor="w", pady=(1, 0))
-
+        self._sidebar_brand()
         self.nav_buttons: dict[str, tk.Button] = {}
         self.nav_indicators: dict[str, tk.Frame] = {}
         for section, labels in NAV_SECTIONS:
-            tk.Label(
-                self.sidebar,
-                text=section,
-                bg=COLORS.sidebar,
-                fg=COLORS.sidebar_muted,
-                font=(FONT["family"], 7, "bold"),
-                anchor="w",
-            ).pack(fill="x", padx=20, pady=(13, 5))
+            self._nav_section(section)
             for label in labels:
-                row = tk.Frame(self.sidebar, bg=COLORS.sidebar)
-                row.pack(fill="x", padx=10, pady=1)
-                indicator = tk.Frame(row, bg=COLORS.sidebar, width=3)
-                indicator.pack(side="left", fill="y", pady=5)
-                button = tk.Button(
-                    row,
-                    text=f"  {NAV_ICONS[label]}    {label}",
-                    anchor="w",
-                    command=lambda name=label: self.navigate(name),
-                    bg=COLORS.sidebar,
-                    fg=COLORS.sidebar_text,
-                    activebackground=COLORS.sidebar_hover,
-                    activeforeground="white",
-                    bd=0,
-                    relief="flat",
-                    padx=10,
-                    pady=8,
-                    font=(FONT["family"], FONT["small"]),
-                    cursor="hand2",
-                )
-                button.pack(side="left", fill="x", expand=True)
-                button.bind("<Enter>", lambda _e, b=button, name=label: self._nav_hover(b, name, True))
-                button.bind("<Leave>", lambda _e, b=button, name=label: self._nav_hover(b, name, False))
-                self.nav_buttons[label] = button
-                self.nav_indicators[label] = indicator
+                self._nav_item(label)
+        self._sidebar_footer()
 
-        footer = tk.Frame(
-            self.sidebar,
-            bg=COLORS.sidebar_dark,
-            highlightbackground="#18457D",
-            highlightthickness=1,
+    def _sidebar_brand(self) -> None:
+        brand = tk.Frame(self.sidebar, bg=COLORS.sidebar)
+        brand.pack(fill="x", padx=16, pady=(16, 8))
+        self._brand_sidebar_photo = load_logo_photo(self, 50)
+        if self._brand_sidebar_photo is not None:
+            logo = tk.Label(brand, image=self._brand_sidebar_photo, bg=COLORS.sidebar, bd=0)
+        else:
+            logo = tk.Label(brand, text="SR", width=3, bg=COLORS.primary, fg="white", font=(FONT["family"], 18, "bold"), padx=2, pady=7)
+        logo.pack(side="left")
+        text = tk.Frame(brand, bg=COLORS.sidebar)
+        text.pack(side="left", padx=11)
+        tk.Label(text, text="SR Studio", bg=COLORS.sidebar, fg=COLORS.text, font=(FONT["family"], 14, "bold")).pack(anchor="w")
+        tk.Label(text, text="PROFESSIONAL", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], 7, "bold")).pack(anchor="w", pady=(1, 0))
+
+    def _nav_section(self, title: str) -> None:
+        tk.Label(self.sidebar, text=title, bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], 7, "bold"),
+                 anchor="w").pack(fill="x", padx=20, pady=(11, 3))
+
+    def _nav_item(self, label: str, text: str = "", *, size: int = 32) -> None:
+        row = tk.Frame(self.sidebar, bg=COLORS.sidebar)
+        row.pack(fill="x", padx=(0, 10), pady=1)
+        indicator = tk.Frame(row, bg=COLORS.sidebar, width=4)
+        indicator.pack(side="left", fill="y", pady=6)
+        button = tk.Button(
+            row, text=f"   {text or label}", justify="left", anchor="w", command=lambda name=label: self.navigate(name),
+            bg=COLORS.sidebar, fg=COLORS.sidebar_text, activebackground=COLORS.sidebar_hover, activeforeground=COLORS.text,
+            bd=0, relief="flat", padx=12, pady=3, font=(FONT["family"], FONT["small"], "bold"), cursor="hand2",
         )
-        footer.pack(side="bottom", fill="x", padx=12, pady=14)
+        button._sr_tile_size = size
+        button.pack(side="left", fill="x", expand=True)
+        button.bind("<Enter>", lambda _e, b=button, name=label: self._nav_hover(b, name, True))
+        button.bind("<Leave>", lambda _e, b=button, name=label: self._nav_hover(b, name, False))
+        self.nav_buttons[label] = button
+        self.nav_indicators[label] = indicator
+        self._nav_tile(label, .10)
+
+    def _nav_tile(self, label: str, strength: float) -> None:
+        button = self.nav_buttons[label]
+        icon, tone = AREAS.get(label, ("projeto", COLORS.primary))
+        photo = tile_photo(self, icon, tone, button._sr_tile_size, strength)
+        if photo is not None:
+            button.configure(image=photo, compound="left")
+
+    def _paint_nav(self, name: str) -> None:
+        """Só a área aberta fica com a cor cheia, como no estúdio de encartes."""
+        for label, button in self.nav_buttons.items():
+            active = label == name
+            tone = AREAS.get(label, ("", COLORS.primary))[1]
+            button.configure(bg=COLORS.sidebar, fg=tone if active else COLORS.sidebar_text)
+            self._nav_tile(label, 1 if active else .10)
+            self.nav_indicators[label].configure(bg=tone if active else COLORS.sidebar)
+
+    def _sidebar_footer(self) -> None:
+        footer = tk.Frame(self.sidebar, bg=COLORS.sidebar_dark, highlightbackground=COLORS.border, highlightthickness=1)
+        footer.pack(side="bottom", fill="x", padx=12, pady=12)
         top = tk.Frame(footer, bg=COLORS.sidebar_dark)
-        top.pack(fill="x", padx=11, pady=(10, 4))
-        tk.Label(
-            top,
-            text="●",
-            bg=COLORS.sidebar_dark,
-            fg="#49D395",
-            font=(FONT["family"], 8),
-        ).pack(side="left")
-        tk.Label(
-            top,
-            text="Studio protegido",
-            bg=COLORS.sidebar_dark,
-            fg="white",
-            font=(FONT["family"], 8, "bold"),
-        ).pack(side="left", padx=(5, 0))
-        self.sidebar_status = tk.Label(
-            footer,
-            text="Autosave ativo",
-            bg=COLORS.sidebar_dark,
-            fg=COLORS.sidebar_muted,
-            font=(FONT["family"], 8),
-        )
-        self.sidebar_status.pack(anchor="w", padx=11)
-        tk.Label(
-            footer,
-            text=f"v{__version__}",
-            bg=COLORS.sidebar_dark,
-            fg="#7FA6D8",
-            font=(FONT["family"], 7),
-        ).pack(anchor="w", padx=11, pady=(2, 10))
+        top.pack(fill="x", padx=12, pady=(9, 3))
+        tk.Label(top, text="●", bg=COLORS.sidebar_dark, fg=COLORS.success, font=(FONT["family"], 8)).pack(side="left")
+        tk.Label(top, text="Studio protegido", bg=COLORS.sidebar_dark, fg=COLORS.text, font=(FONT["family"], 8, "bold")).pack(side="left", padx=(5, 0))
+        self.sidebar_status = tk.Label(footer, text="Autosave ativo", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_text, font=(FONT["family"], 8))
+        self.sidebar_status.pack(anchor="w", padx=12)
+        tk.Label(footer, text=f"v{__version__}", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_muted, font=(FONT["family"], 7)).pack(anchor="w", padx=12, pady=(2, 9))
 
     def _build_topbar(self) -> None:
         topbar = tk.Frame(
@@ -326,6 +299,7 @@ class SRStudioWorkspace(tk.Tk):
             highlightbackground=COLORS.border,
             highlightthickness=1,
         )
+        topbar._sr_square = True
         topbar.grid(row=0, column=0, sticky="ew")
         topbar.grid_propagate(False)
         topbar.columnconfigure(1, weight=1)
@@ -349,9 +323,13 @@ class SRStudioWorkspace(tk.Tk):
         )
         self.topbar_subtitle.pack(anchor="w", pady=(2, 0))
 
+        search = tk.Frame(topbar, bg=COLORS.surface_alt, highlightbackground=COLORS.border, highlightthickness=1)
+        search.grid(row=0, column=1, padx=18, pady=14, sticky="ew")
         command = tk.Button(
-            topbar,
-            text="⌕   Buscar comandos, projetos e ações                         Ctrl + K",
+            search,
+            text="   Buscar comandos, projetos e ações                         Ctrl + K",
+            image=icon_photo(self, "buscar", COLORS.primary, 18) or "",
+            compound="left",
             anchor="w",
             command=self.open_palette,
             relief="flat",
@@ -364,7 +342,7 @@ class SRStudioWorkspace(tk.Tk):
             padx=14,
             cursor="hand2",
         )
-        command.grid(row=0, column=1, padx=18, pady=15, ipadx=42, ipady=7)
+        command.pack(fill="both", expand=True, padx=3, pady=3, ipady=5)
 
         right = tk.Frame(topbar, bg=COLORS.surface)
         right.grid(row=0, column=2, padx=(12, 22), pady=12, sticky="e")
@@ -399,7 +377,7 @@ class SRStudioWorkspace(tk.Tk):
     def _nav_hover(self, button: tk.Button, name: str, entering: bool) -> None:
         if name == self._active_nav:
             return
-        button.configure(bg=COLORS.sidebar_hover if entering else COLORS.sidebar)
+        self._nav_tile(name, .22 if entering else .10)
 
     def _register_commands(self) -> None:
         commands = (
@@ -446,14 +424,7 @@ class SRStudioWorkspace(tk.Tk):
             self._library_tab = library_routes[name]
             name = "Biblioteca"
         self._active_nav = name
-        for label, button in self.nav_buttons.items():
-            active = label == name
-            button.configure(
-                bg=COLORS.sidebar_active if active else COLORS.sidebar,
-                fg="white" if active else COLORS.sidebar_text,
-                font=(FONT["family"], FONT["small"], "bold" if active else "normal"),
-            )
-            self.nav_indicators[label].configure(bg="#77A7FF" if active else COLORS.sidebar)
+        self._paint_nav(name)
         title, subtitle = PAGE_META.get(name, (name, "SR Studio Professional"))
         self.topbar_title.configure(text=title)
         self.topbar_subtitle.configure(text=subtitle)
@@ -643,8 +614,8 @@ class SRStudioWorkspace(tk.Tk):
                 command=lambda tab=label: self._select_library_tab(tab),
                 bg=COLORS.sidebar_active if active else COLORS.surface,
                 fg="white" if active else COLORS.text,
-                activebackground=COLORS.sidebar_hover,
-                activeforeground="white",
+                activebackground=COLORS.primary_hover if active else COLORS.sidebar_hover,
+                activeforeground="white" if active else COLORS.text,
                 font=(FONT["family"], FONT["small"], "bold" if active else "normal"),
                 relief="flat", bd=0, padx=16, pady=11, cursor="hand2",
             )
@@ -1127,15 +1098,7 @@ class SRStudioWorkspace(tk.Tk):
         heading = tk.Frame(parent, bg=COLORS.surface)
         heading.pack(fill="x", padx=16, pady=(15, 11))
         if icon:
-            tk.Label(
-                heading,
-                text=icon,
-                bg=COLORS.purple_soft,
-                fg=COLORS.purple,
-                font=(FONT["family"], 11, "bold"),
-                padx=7,
-                pady=5,
-            ).pack(side="left", padx=(0, 9))
+            icon_label(heading, icon, COLORS.purple, size=34).pack(side="left", padx=(0, 10))
         text = tk.Frame(heading, bg=COLORS.surface)
         text.pack(side="left", fill="x", expand=True)
         tk.Label(
@@ -1157,13 +1120,7 @@ class SRStudioWorkspace(tk.Tk):
     def _empty_table(parent: tk.Widget, title: str, detail: str) -> None:
         empty = tk.Frame(parent, bg=COLORS.surface)
         empty.pack(fill="both", expand=True, padx=16, pady=22)
-        tk.Label(
-            empty,
-            text="○",
-            bg=COLORS.surface,
-            fg=COLORS.text_subtle,
-            font=(FONT["family"], 24),
-        ).pack()
+        icon_label(empty, "○", COLORS.primary, size=52).pack()
         tk.Label(
             empty,
             text=title,

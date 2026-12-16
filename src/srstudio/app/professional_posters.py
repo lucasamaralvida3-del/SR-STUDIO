@@ -745,21 +745,7 @@ class SRStudioPosterProfessional(SRStudioProfessional):
 
     def _show_poster_module(self, name: str, kind: PosterKind) -> None:
         self._active_nav = name
-        for label, button in self.nav_buttons.items():
-            active = label == name
-            if active:
-                active_bg = PRIMARY_WORKFLOWS.get(label, {}).get("hover", COLORS.sidebar_active)
-            else:
-                active_bg = self._nav_base_bg(label)
-            button.configure(
-                bg=active_bg,
-                fg="white" if active or label in PRIMARY_WORKFLOWS else COLORS.sidebar_text,
-                font=(FONT["family"], FONT["small"], "bold" if active else "normal")
-                if label not in PRIMARY_WORKFLOWS
-                else (FONT["family"], 9, "bold"),
-            )
-            self.nav_indicators[label].configure(bg="#9FC0FF" if active else COLORS.sidebar)
-
+        self._paint_nav(name)
         title, subtitle = PAGE_META[name]
         self.topbar_title.configure(text=title)
         self.topbar_subtitle.configure(text=subtitle)

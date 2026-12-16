@@ -5,6 +5,7 @@ from tkinter import ttk
 from typing import Callable
 
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.look import icon_label, round_card
 
 
 TONE_COLORS = {
@@ -95,20 +96,11 @@ def metric_card(
     tone: str = "primary",
     hint: str = "",
 ) -> tk.Frame:
-    fg, soft = TONE_COLORS.get(tone, TONE_COLORS["primary"])
+    fg = TONE_COLORS.get(tone, TONE_COLORS["primary"])[0]
     frame = card(parent)
     top = tk.Frame(frame, bg=COLORS.surface)
     top.pack(fill="x", padx=16, pady=(14, 6))
-    icon_box = tk.Label(
-        top,
-        text=icon,
-        width=3,
-        bg=soft,
-        fg=fg,
-        font=(FONT["family"], 12, "bold"),
-        pady=5,
-    )
-    icon_box.pack(side="left")
+    icon_label(top, icon, fg, size=38).pack(side="left")
     if hint:
         pill(top, hint, tone).pack(side="right")
     tk.Label(
@@ -128,6 +120,12 @@ def metric_card(
     return frame
 
 
+def _edge(frame: tk.Frame, color: str) -> None:
+    frame.configure(highlightbackground=color)
+    if getattr(frame, "_sr_corners", None):
+        round_card(frame)
+
+
 def action_tile(
     parent: tk.Widget,
     *,
@@ -137,21 +135,12 @@ def action_tile(
     command: Callable[[], object],
     tone: str = "primary",
 ) -> tk.Frame:
-    fg, soft = TONE_COLORS.get(tone, TONE_COLORS["primary"])
+    fg = TONE_COLORS.get(tone, TONE_COLORS["primary"])[0]
     frame = card(parent)
     frame.configure(cursor="hand2")
 
-    icon_label = tk.Label(
-        frame,
-        text=icon,
-        width=3,
-        bg=soft,
-        fg=fg,
-        font=(FONT["family"], 14, "bold"),
-        pady=7,
-        cursor="hand2",
-    )
-    icon_label.pack(side="left", padx=(14, 12), pady=14)
+    icon_box = icon_label(frame, icon, fg, size=44, cursor="hand2")
+    icon_box.pack(side="left", padx=(14, 12), pady=12)
 
     text = tk.Frame(frame, bg=COLORS.surface, cursor="hand2")
     text.pack(side="left", fill="both", expand=True, pady=12)
@@ -185,23 +174,17 @@ def action_tile(
     )
     arrow.pack(side="right", padx=(8, 14))
 
-    widgets = (frame, icon_label, text, title_label, detail_label, arrow)
+    widgets = (frame, icon_box, text, title_label, detail_label, arrow)
     for widget in widgets:
         widget.bind("<Button-1>", lambda _event, fn=command: fn())
-        widget.bind("<Enter>", lambda _event, f=frame: f.configure(highlightbackground=COLORS.border_strong))
-        widget.bind("<Leave>", lambda _event, f=frame: f.configure(highlightbackground=COLORS.border))
+        widget.bind("<Enter>", lambda _event, f=frame: _edge(f, fg))
+        widget.bind("<Leave>", lambda _event, f=frame: _edge(f, COLORS.border))
     return frame
 
 
 def empty_state(parent: tk.Widget, title: str, detail: str, icon: str = "○") -> tk.Frame:
     frame = tk.Frame(parent, bg=COLORS.surface)
-    tk.Label(
-        frame,
-        text=icon,
-        bg=COLORS.surface,
-        fg=COLORS.text_subtle,
-        font=(FONT["family"], 26),
-    ).pack(pady=(28, 8))
+    icon_label(frame, icon, COLORS.primary, size=54).pack(pady=(28, 8))
     tk.Label(
         frame,
         text=title,

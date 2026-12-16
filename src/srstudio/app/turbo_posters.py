@@ -12,6 +12,7 @@ import srstudio.app.responsive_posters as responsive
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
+from srstudio.app.look import icon_photo
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app.mobile_users_view import MobileUsersWindow
 from srstudio.app.professional import _show_splash
@@ -55,10 +56,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def _build_topbar(self) -> None:
         super()._build_topbar()
         ttk.Button(
-            self.dirty_label.master, text="Usuários Mobile", command=self._open_mobile_users,
+            self.dirty_label.master, text="Usuários Mobile", image=icon_photo(self, "usuarios", "#0D9488", 18) or "", compound="left", command=self._open_mobile_users,
         ).pack(side="left", before=self.dirty_label, padx=(0, 8))
         ttk.Button(
-            self.dirty_label.master, text="Solicitações Android", command=self._open_mobile_requests,
+            self.dirty_label.master, text="Solicitações Android", image=icon_photo(self, "celular", "#7C3AED", 18) or "", compound="left", command=self._open_mobile_requests,
         ).pack(side="left", before=self.dirty_label, padx=(0, 8))
 
     def _open_mobile_users(self) -> None:
@@ -216,16 +217,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         """Keep the inherited shell navigation state coherent for an override."""
 
         self._active_nav = name
-        for label, button in self.nav_buttons.items():
-            active = label == name
-            try:
-                button.configure(
-                    bg="#173D72" if active else "#102A4D",
-                    fg="white" if active else "#D5E3F5",
-                )
-                self.nav_indicators[label].configure(bg="#77A7FF" if active else "#102A4D")
-            except (KeyError, tk.TclError):
-                pass
+        self._paint_nav(name)
         if hasattr(self, "topbar_title"):
             self.topbar_title.configure(text="Studio de Encartes")
         if hasattr(self, "topbar_subtitle"):

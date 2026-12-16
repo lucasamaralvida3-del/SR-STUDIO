@@ -43,6 +43,7 @@ where = ["src"]
 srstudio = [
   "assets/brand/*.png",
   "assets/brand/*.ico",
+  "assets/brand/icones/*.png",
   "assets/poster_templates/legacy/manifest.json",
   "assets/poster_templates/legacy/models/*.pptx",
   "assets/poster_templates/legacy/engines/*.ps1",
