@@ -7,4 +7,5 @@
 - **Android** Mobile 2.0 Beta 8 (`versionCode` 11): tela Encartes, escolha de páginas, compartilhar e salvar na galeria
   (Android 10 ou mais novo).
 - Requer a Beta 95 no PC e a Beta 8 no celular. Versões anteriores dos dois continuam funcionando.
-- Pendente: primeiro envio real do PC para um aparelho físico.
+- Conferido em 16/12/2026 em aparelho físico: login, lista e páginas no celular, com encartes colocados direto no servidor.
+- Pendente: primeiro envio pelo botão do PC.
