@@ -3965,6 +3965,7 @@ ApplicationWindow {
                                         flipY: !!modelData.style.flip_y
                                     }
                                     MouseArea {
+                                        id: nodeMouse
                                         anchors.fill: parent
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                                         // Selecting on press emitted sceneChanged and rebuilt the
@@ -4038,7 +4039,7 @@ ApplicationWindow {
                                             }
                                             window.dragTo(dx / zoom, dy / zoom, (mouse.modifiers & Qt.ControlModifier) !== 0,
                                                           (mouse.modifiers & Qt.ShiftModifier) !== 0)
-                                            window.trackOfferOverStrip(this, mouse.x, mouse.y, modelData)
+                                            window.trackOfferOverStrip(nodeMouse, mouse.x, mouse.y, modelData)
                                         }
                                         onCanceled: {
                                             dragging = false
