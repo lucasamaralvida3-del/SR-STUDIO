@@ -42,6 +42,7 @@ RELEASES = {
     79: ("G2 Beta 79 - Encartes fiéis aos originais", "Montar automaticamente recria Terça Verde, Quarta Café com Pão, Quinta Filé e Ofertas Especiais no padrão original: fundo, selo, fonte, cores, cidade e data. Corrige preço do clube no Slot Único e a leitura de unidade e colunas de preço da planilha."),
     80: ("G2 Beta 80 - Memória de layouts e banco de fotos", "Montar automaticamente ganha 12 campanhas com 82 layouts aprendidos dos PPTX originais. A planilha importada já recebe a foto conferida de mais de 400 produtos pelo nome. Fundos traz fundos, logos e personagens dos encartes para usar soltos."),
     81: ("G2 Beta 81 - Planilha real e modelo Grade", "Novo modelo Grade no Montar automaticamente, com destaque automático das melhores ofertas. A data e a cidade são lidas do título da planilha, a coluna 'codigos' é reconhecida e a foto escolhida para um produto continua valendo nas próximas planilhas."),
+    82: ("G2 Beta 82 - Acervo completo de encartes", "Montar automaticamente chega a 39 campanhas: Economia, Limpeza, Fim de Semana, Churrasco, Açougue, Bebidas, Baby, Aniversário, Rodeio, Pescados, Páscoa, Ano Novo e outras, tiradas dos PPTX originais. O banco passa de 450 para mais de 1.000 produtos com foto conferida, ligados automaticamente à planilha importada."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
