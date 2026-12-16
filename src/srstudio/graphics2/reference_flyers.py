@@ -737,8 +737,8 @@ LAYOUTS: dict[int, ReferenceLayout] = {
                        cards=((722.0, 547.0, 229.0), (722.0, 794.0, 229.0), (722.0, 1043.0, 229.0)), source="original"),
     5: ReferenceLayout(cards=((84.0, 552.0, 310.0), (582.0, 552.0, 310.0), (30.0, 950.0, 247.8),
                               (374.7, 950.0, 247.8), (719.0, 950.0, 247.8)), source="derivado"),
-    6: ReferenceLayout(cards=(*((x, y + 95.0, s) for x, y, s in _ROW_A), *((x, y + 150.0, s) for x, y, s in _ROW_B)),
-                       source="derivado"),
+    # Seis cartões em duas fileiras deixavam a página vazia: usa o destaque com faixa, como o original de 7.
+    6: ReferenceLayout(tags=(_HERO7,), cards=((693.0, 537.5, 217.8), (693.0, 772.0, 217.8)), strip=3, source="derivado"),
     7: ReferenceLayout(tags=(_HERO7,), cards=((693.0, 537.5, 217.8), (693.0, 772.0, 217.8)), strip=4, source="original"),
     8: ReferenceLayout(tags=(_HERO7,), cards=((693.0, 537.5, 217.8), (693.0, 772.0, 217.8)), strip=5, source="derivado"),
     9: ReferenceLayout(tags=((307.0, 824.0, 189.0, (36.0, 560.0, 440.0, 350.0)),),

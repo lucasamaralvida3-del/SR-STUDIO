@@ -246,3 +246,9 @@ def test_letter_spacing_does_not_depend_on_export_resolution(tmp_path):
         left, _, right, _ = _ink(Image.open(path).convert("RGB"), box, (255, 255, 255))
         widths.append(right - left)
     assert abs(widths[0] - widths[1]) <= 1, widths
+
+
+def test_six_products_fill_the_page_instead_of_two_loose_rows():
+    session, _, _ = _build(_products(6))
+    styles = [slot.metadata["reference_style"] for slot in session.document.pages[0].slots.values()]
+    assert sorted(styles) == ["card", "card", "strip", "strip", "strip", "tag"]
