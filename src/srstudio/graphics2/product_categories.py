@@ -18,7 +18,18 @@ CATEGORIES: dict[str, str] = {
     "casa": "Casa e utilidades",
 }
 MIXED_LABEL = "Outras ofertas"
-MIN_GROUP = 3  # menos que isso não sustenta uma página própria
+MIN_GROUP = 6  # menos que isso deixa a página vazia: junta com o setor mais parecido
+
+# Nome curto para páginas com mais de um setor: "Açougue e frios".
+_SHORT = {"cesta": "Mercearia", "higiene": "Higiene", "limpeza": "Limpeza", "bebidas": "Bebidas", "frios": "Frios",
+          "acougue": "Açougue", "hortifruti": "Hortifruti", "padaria": "Padaria", "casa": "Casa"}
+# Quanto dois setores combinam na mesma página (0 = nada a ver).
+_AFFINITY = {frozenset(pair): value for value, pairs in {
+    3: (("higiene", "limpeza"), ("frios", "acougue"), ("frios", "padaria")),
+    2: (("casa", "limpeza"), ("acougue", "hortifruti"), ("frios", "hortifruti"), ("padaria", "cesta"), ("bebidas", "cesta")),
+    1: (("casa", "higiene"), ("casa", "cesta"), ("frios", "cesta"), ("hortifruti", "cesta"), ("padaria", "hortifruti"),
+        ("padaria", "acougue"), ("padaria", "bebidas"), ("bebidas", "frios"), ("bebidas", "acougue")),
+}.items() for pair in pairs}
 
 # Ordem da cesta: o que todo mundo procura primeiro abre o encarte.
 _STAPLES = ("arroz", "feijao", "acucar", "oleo", "cafe", "leite", "macarrao", "farinha", "flocao", "fuba", "sal",
@@ -46,7 +57,7 @@ _RULES: tuple[tuple[str, str], ...] = (
                 r"|hastes?|cotonete|algodao|hidratante|body|talco|aparelho|barbear|prestobarba|grisway|banheira"
                 r"|kit (protetor|tresemme|elseve|pantene|shampoo|sh|seda|dove|skala|higiene|desodorante)|gel seduction|gel|prudence|preservativo|tintura"
                 r"|coloracao|acetona|esmalte|mascara capilar|kolene|oleo (corporal|capilar)"),
-    ("frios", r"pizza(?! (caseira|sr))|sanduiche congelado|waffle|dadinho batata|pao de queijo congelado|batata palito"),
+    ("frios", r"big chicken|chicken|pizza(?! (caseira|sr))|sanduiche congelado|waffle|dadinho batata|pao de queijo congelado|batata palito"),
     ("padaria", r"mini salgados|cuscuz recheado|mingau no pote|pao de (queijo|batata|mel)|pao frances|pao (caseiro|doce|sirio|ovo|de forma|hamburguer|hot)|pao|paes|paozinho"
                 r"|bolo(?! .*mistura)|bolinho|rosca|sequilhos|sonho|donuts|torta|quiche|churros|broa|chippa|salgado|coxinha de|enroladinho"
                 r"|pastelzinho|lanche|sanduiche|hamburguer artesanal|pizza|milk shake|milk|cappuccino expres\w*|expresso|cafe expresso"
@@ -61,7 +72,7 @@ _RULES: tuple[tuple[str, str], ...] = (
               r"|manteiga|iogurte|bebida lactea|beb lactea|danone|petit|leite fermentado|yakult|creme de ricota|ricota|nata"
               r"|massa (para |p )?(pastel|lasanha)(?! cristal)|lasanha|pizza congelada|batata (palito|palha|bem|mccain|noisette|smile|congelada)"
               r"|hamburguer|empanado|steak|nuggets|aneis|acai|sorvete|picole|rondelli|pao de queijo congelado|miudos de batata|chicken"),
-    ("acougue", r"acem|alcatra|almondega|asa|bacon|barriga|bife|bifao|bisteca|bucho|carne|contra ?file|coracao|costela|costelinha"
+    ("acougue", r"incope|inc pescados|acem|alcatra|almondega|asa|bacon|barriga|bife|bifao|bisteca|bucho|carne|contra ?file|coracao|costela|costelinha"
                 r"|coxa|coxao|coxinha|cupim|dobradinha|espeto|figado|file|filezinho|frango|galeto|jerked|lagarto|linguica|lingueca"
                 r"|linguca|lombo|maca (do|de) peito|maminha|meio da asa|miudos|mocoto|moela|musculo|orelha|paleta|panceta|patinho|pe de"
                 r"|pe|peito|pernil|pescoco|picanha|ponta|posta|pururuca|rabada|rabo|salsicha|sambiquira|sobrecoxa|suan|tulipa"
@@ -127,24 +138,49 @@ def _staple_rank(product: dict[str, Any]) -> int:
 
 
 def split_by_category(products: list[dict[str, Any]], ids: list[str]) -> list[dict[str, Any]]:
-    """[{"category", "label", "ids"}] na ordem dos encartes; grupos pequenos vão juntos no fim."""
+    """[{"category", "label", "ids", "of"}] na ordem dos encartes.
+
+    Setor com poucos produtos se junta ao mais parecido, para nenhuma página sair vazia.
+    """
     by_id = {str(p.get("id") or p.get("product_id") or ""): p for p in products}
     groups: dict[str, list[str]] = {key: [] for key in CATEGORIES}
     for code in ids:
         groups[category_of(by_id.get(code) or {})].append(code)
     groups["cesta"].sort(key=lambda code: _staple_rank(by_id.get(code) or {}))
-    result, mixed = [], []
-    for key, codes in groups.items():
-        if len(codes) >= MIN_GROUP:
-            result.append({"category": key, "label": CATEGORIES[key], "ids": codes})
-        elif codes:
-            mixed.append((key, codes))
-    if len(mixed) == 1:
-        key, codes = mixed[0]
-        result.append({"category": key, "label": CATEGORIES[key], "ids": codes})
-    elif mixed:
-        result.append({"category": "misto", "label": MIXED_LABEL, "ids": [code for _, codes in mixed for code in codes]})
+    order = list(CATEGORIES)
+    found = [{key: codes} for key, codes in groups.items() if codes]
+
+    def size(group: dict[str, list[str]]) -> int:
+        return sum(map(len, group.values()))
+
+    def affinity(one: dict[str, list[str]], other: dict[str, list[str]]) -> int:
+        return max(_AFFINITY.get(frozenset((a, b)), 0) for a in one for b in other)
+
+    while len(found) > 1 and size(small := min(found, key=size)) < MIN_GROUP:
+        others = [group for group in found if group is not small]
+        # O mais parecido; no empate, o menor, para não empurrar tudo para um setor só.
+        partner = max(others, key=lambda group: (affinity(small, group), -size(group)))
+        partner.update(small)
+        found = others
+    found.sort(key=lambda group: order.index(max(group, key=lambda key: len(group[key]))))
+    result = []
+    for group in found:
+        # O maior setor abre; os menores completam o fim, juntos na mesma página.
+        keys = sorted(group, key=lambda key: (-len(group[key]), order.index(key)))
+        result.append({"category": keys[0] if len(keys) == 1 else "misto", "label": mixed_label(keys),
+                       "ids": [code for key in keys for code in group[key]],
+                       "of": {code: key for key in keys for code in group[key]}})
     return result
+
+
+def mixed_label(keys: list[str]) -> str:
+    """"Açougue e frios"; com muitos setores juntos, "Outras ofertas"."""
+    if len(keys) == 1:
+        return CATEGORIES[keys[0]]
+    if len(keys) > 3:
+        return MIXED_LABEL
+    names = [_SHORT[key] if index == 0 else _SHORT[key].lower() for index, key in enumerate(keys)]
+    return ", ".join(names[:-1]) + f" e {names[-1]}"
 
 
 def label_pages(pages: list[dict[str, Any]], label: str) -> list[dict[str, Any]]:
@@ -161,12 +197,19 @@ def page_name(index: int, planned: dict[str, Any]) -> str:
 
 
 def plan_by_category(groups: list[dict[str, Any]], featured: set[str], planner: Callable) -> list[dict[str, Any]]:
-    """Aplica o planejador do modelo dentro de cada categoria; nenhuma página mistura setores."""
+    """Aplica o planejador do modelo dentro de cada grupo e dá a cada página o nome do que ela tem."""
     pages: list[dict[str, Any]] = []
     for group in groups:
         ordinary = [code for code in group["ids"] if code not in featured]
         starred = [code for code in group["ids"] if code in featured]
-        pages += label_pages(planner(ordinary, starred), group["label"])
+        planned, of = planner(ordinary, starred), group.get("of") or {}
+        named: dict[str, list[dict[str, Any]]] = {}
+        for page in planned:
+            keys = list(dict.fromkeys(of[code] for code in page["product_ids"] if code in of))
+            named.setdefault(mixed_label(keys) if keys else group["label"], []).append(page)
+        for label, same in named.items():
+            label_pages(same, label)
+        pages += planned
     return pages
 
 

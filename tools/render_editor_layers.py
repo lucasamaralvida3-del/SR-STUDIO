@@ -114,6 +114,13 @@ def main() -> int:
             QMetaObject.invokeMethod(bridge_of(window), "setUiTheme", Q_ARG(str, "dark"))
         elif n == 12:
             QMetaObject.invokeMethod(bridge_of(window), "setUiTheme", Q_ARG(str, "light"))
+            window.setProperty("showCheck", False)
+            page = session.document.pages[-2]
+            command(window, name="select_page", page_id=page.id)
+            slot = next(iter(session.page.slots.values()))
+            command(window, name="select", node_id=slot.node_by_role["name"])
+            window.setProperty("dragHoverPage", session.document.pages[-1].id)
+        elif n == 13:
             timer.stop()
             app.quit()
 

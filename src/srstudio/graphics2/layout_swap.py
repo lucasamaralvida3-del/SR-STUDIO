@@ -175,20 +175,23 @@ def _legible(cells: list[dict[str, Any]]) -> bool:
     return all(c["side"] >= least if c["kind"] == "card" else min(c["rect"].width, c["rect"].height) >= 200 for c in cells)
 
 
-def layout_options(page: GraphicsPage) -> dict[str, Any]:
-    """Layouts para a quantidade de produtos da página, com o desenho de onde fica cada um."""
-    count = len(_filled(page))
+def layout_options(page: GraphicsPage, count: int | None = None) -> dict[str, Any]:
+    """Layouts para a quantidade de produtos (a da página, por padrão), com o desenho de onde fica cada um."""
+    count = len(_filled(page)) if count is None else count
     rows: list[dict[str, Any]] = []
     if _is_learned_page(page):
         # Outras páginas da mesma campanha entram com o desenho original.
         own = _learned(str(page.metadata.get("layout_memory") or ""))
         for layout in own[0]["layouts"] if own else ():
-            if layout["background"] == own[1]["background"] and len(layout["slots"]) == count:
-                rows.append({"id": f"pptx:{layout['id']}", "label": "Original da campanha", "count": count, "cells": [
-                    {"k": "card", **_numbers(memory._bounds(spec))} for spec in layout["slots"]]})
+            spare = len(layout["slots"]) - count
+            if layout["background"] == own[1]["background"] and 0 <= spare <= memory.MAX_EMPTY and count > spare:
+                rows.append({"id": f"pptx:{layout['id']}", "label": "Original da campanha", "count": count, "spare": spare,
+                             "cells": [{"k": "card", **_numbers(memory._bounds(spec))} for spec in layout["slots"][:count]]})
     elif count in ref.LAYOUTS and str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE:
         rows.append({"id": f"sr:{count}", "label": "Padrão SR", "count": count,
                      "cells": [{"k": kind, **_numbers(rect)} for kind, rect in _native(count)]})
+    if _is_grid_page(page) and 1 <= count <= GRID_MAX:
+        rows.insert(0, {"id": f"grid:{count}", "label": "Grade", "count": count, "cells": _grid_cells(count)})
     for kit in _compositions(count):
         if kit.strip and _is_learned_page(page):
             continue  # a barra encosta no rodapé, que só existe nos fundos do padrão SR
@@ -198,6 +201,27 @@ def layout_options(page: GraphicsPage) -> dict[str, Any]:
                          "cells": [{"k": c["kind"], **_numbers(c["rect"])} for c in cells]})
     return {"count": count, "layouts": rows, "color": _colors(page)[0], "art": _art_ids(page), "page_id": page.id,
             "current": str((page.metadata.get("reference_layout") or {}).get("layout") or "")}
+
+
+GRID_MAX = 9
+MAX_PRODUCTS = 17  # o maior dos encartes originais
+
+
+def _is_grid_page(page: GraphicsPage) -> bool:
+    layout = page.metadata.get("reference_layout") or {}
+    return str(layout.get("layout") or "").startswith("grid:") or any(
+        str(slot.metadata.get(ref.STYLE_KEY) or "").startswith("grid") for slot in page.slots.values())
+
+
+def _grid_cells(count: int) -> list[dict[str, Any]]:
+    from . import grid_flyers as grid
+    if count == 1:
+        return [{"k": "tag", **_numbers(grid._px(Rect(90, 660, 1150, 790)))}]
+    cells, strip = grid._cells(count)
+    rows = [{"k": "card", **_numbers(grid._px(cell))} for cell, _size in cells]
+    width = (grid.RIGHT - grid.LEFT) / max(1, strip)
+    return rows + [{"k": "strip", **_numbers(grid._px(Rect(grid.LEFT + i * width, grid.STRIP_TOP, width,
+                                                           grid.STRIP_BOTTOM - grid.STRIP_TOP)))} for i in range(strip)]
 
 
 def _native(count: int) -> list[tuple[str, Rect]]:
@@ -348,16 +372,19 @@ def _restore(session, slot: SmartSlot, kept: dict[str, Any]) -> None:
 # --------------------------------------------------------------------------
 # Troca
 # --------------------------------------------------------------------------
-def _build(session, layout_id: str) -> list[SmartSlot]:
+def _build(session, layout_id: str, count: int) -> list[SmartSlot]:
     page = session.page
     color, strip_name = _colors(page)
     campaign = str(page.metadata.get("campaign_id") or "")
     if layout_id.startswith("sr:"):
         return ref.build_reference_slots(session, int(layout_id.removeprefix("sr:")), campaign)
+    if layout_id.startswith("grid:"):
+        from .grid_flyers import build_grid_slots
+        return build_grid_slots(session, count, campaign)
     if layout_id.startswith("pptx:"):
         layout = _learned(layout_id)[1]
         return [memory.create_learned_slot(session, spec, color, photo_area=memory.spec_photo_area(
-            spec, [other for other in layout["slots"] if other is not spec], layout["texts"])) for spec in layout["slots"]]
+            spec, [other for other in layout["slots"] if other is not spec], layout["texts"])) for spec in layout["slots"][:count]]
     slots, strip = [], 0
     cells = plan_cells(page, layout_id)
     # Destaques lado a lado usam plaquetas do mesmo tamanho.
@@ -387,6 +414,26 @@ def _build(session, layout_id: str) -> list[SmartSlot]:
     return slots
 
 
+def _rebuild(session, page_id: str, kept: list[dict[str, Any]], layout_id: str) -> GraphicsPage:
+    """Refaz só as ofertas da página, na ordem recebida; a arte não é tocada."""
+    document = session.document
+    active, document.active_page_id = document.active_page_id, page_id
+    page = session.page
+    for tree in {_slot_tree(page, slot) for slot in page.slots.values()} - {""}:
+        page.remove_node(tree, recursive=True)
+    page.slots.clear()
+    if kept:
+        _toggle_item_bars(page, visible=layout_id.startswith("pptx:"))
+        slots = _build(session, layout_id, len(kept))
+        for slot, item in zip(slots, kept, strict=True):
+            _restore(session, slot, item)
+        page.metadata["reference_layout"] = {"count": len(slots), "source": "troca", "layout": layout_id}
+    else:
+        page.metadata.pop("reference_layout", None)
+    document.active_page_id = active
+    return page
+
+
 def swap_page_layout(session, layout_id: str, *, page_id: str = "") -> dict[str, Any]:
     """Uma única ação desfazível; nenhum produto entra nem sai da página."""
     document = session.document
@@ -398,15 +445,141 @@ def swap_page_layout(session, layout_id: str, *, page_id: str = "") -> dict[str,
         raise ValueError("Este layout não serve para a quantidade de produtos da página.")
     with session.transaction("Trocar layout da página"):
         document.active_page_id = target.id
-        page = session.page
-        kept = [_remembered(page, page.slots[slot.id]) for slot in filled]
-        for tree in {_slot_tree(page, slot) for slot in page.slots.values()} - {""}:
-            page.remove_node(tree, recursive=True)
-        page.slots.clear()
-        _toggle_item_bars(page, visible=layout_id.startswith("pptx:"))
-        slots = _build(session, layout_id)
-        for slot, item in zip(slots, kept, strict=True):
-            _restore(session, slot, item)
-        page.metadata["reference_layout"] = {"count": len(slots), "source": "troca", "layout": layout_id}
+        page = _rebuild(session, target.id, [_remembered(target, slot) for slot in filled], layout_id)
         session.clear_selection()
-    return {"kept": len(kept), "page_id": page.id}
+    return {"kept": len(filled), "page_id": page.id}
+
+
+# --------------------------------------------------------------------------
+# Produto de uma página para outra: as duas se ajustam
+# --------------------------------------------------------------------------
+def adapted_layout(page: GraphicsPage, count: int) -> str:
+    """Layout para a nova quantidade, o mais parecido possível com o que a página já usa."""
+    rows = layout_options(page, count)["layouts"] if count <= MAX_PRODUCTS else []
+    if not rows:
+        return ""
+    current = str((page.metadata.get("reference_layout") or {}).get("layout") or "")
+    if not current.startswith("kit:"):
+        # Padrão SR, Grade e originais da campanha continuam na própria família.
+        own = [row for row in rows if not row["id"].startswith("kit:")]
+        return min(own, key=lambda row: row.get("spare", 0))["id"] if own else rows[0]["id"]
+    try:
+        old = _parse(current)
+    except ValueError:
+        return rows[0]["id"]
+
+    def likeness(row: dict[str, Any]) -> float:
+        if not row["id"].startswith("kit:"):
+            return .5
+        new = _parse(row["id"])
+        return (3 * (new.heroes == old.heroes) + 1.5 * (new.place == old.place) + 2 * (bool(new.strip) == bool(old.strip))
+                - .4 * abs(new.strip - old.strip) - .2 * abs(sum(new.rows) - sum(old.rows))
+                - .3 * abs(len(new.rows) - len(old.rows)))
+
+    return max(rows, key=likeness)["id"]
+
+
+def _is_automatic(page: GraphicsPage) -> bool:
+    """Página montada por layout; a feita slot a slot pelo usuário não é rearrumada."""
+    return bool(page.metadata.get("reference_layout") or page.metadata.get("auto_promotion"))
+
+
+def _where(document, product_id: str, near: GraphicsPage) -> tuple[GraphicsPage, SmartSlot] | None:
+    """Em que página do mesmo encarte o produto está."""
+    group = str(near.metadata.get("assembly_id") or "")
+    for page in document.pages:
+        if page is near or group and str(page.metadata.get("assembly_id") or "") != group:
+            continue
+        for slot in _filled(page):
+            if slot.product_id == product_id:
+                return page, slot
+    return None
+
+
+def _take_out(session, page: GraphicsPage, slot: SmartSlot) -> bool:
+    """Tira a oferta e fecha o espaço dela. Devolve True se a página ficou vazia e saiu do encarte."""
+    document = session.document
+    if not _is_automatic(page) or not ref.is_reference_slot(slot):
+        if ref.is_reference_slot(slot):
+            ref.release_reference_slot(session, page, slot)
+        else:
+            tree = _slot_tree(page, slot)
+            if tree:
+                page.remove_node(tree, recursive=True)
+            page.slots.pop(slot.id, None)
+        return False
+    rest = [_remembered(page, item) for item in _filled(page) if item.id != slot.id]
+    if not rest and len(document.pages) > 1:
+        document.pages.remove(page)
+        if document.active_page_id == page.id:
+            document.active_page_id = document.pages[0].id
+        return True
+    _rebuild(session, page.id, rest, adapted_layout(page, len(rest)) if rest else "")
+    return False
+
+
+def send_to_page(session, *, page_id: str, product_id: str = "", slot_id: str = "") -> dict[str, Any]:
+    """Leva o produto para a página e ajusta o layout dela; a página de onde ele saiu também se ajusta."""
+    document = session.document
+    target = document.page(page_id) or session.page
+    origin = None
+    if slot_id:
+        origin = next(((page, page.slots[slot_id]) for page in document.pages if slot_id in page.slots), None)
+        if origin is None or not origin[1].product_id:
+            raise ValueError("Escolha uma oferta com produto.")
+        product_id = origin[1].product_id
+    if origin is not None and origin[0] is target or any(s.product_id == product_id for s in target.slots.values()):
+        raise ValueError("Este produto já está nesta página.")
+    origin = origin or _where(document, product_id, target)
+    if origin is not None and origin[1].locked:
+        raise ValueError("A oferta está bloqueada na outra página.")
+    if origin is not None:
+        item = _remembered(*origin)
+    else:
+        product = next((p for p in document.metadata.get("products") or [] if isinstance(p, dict)
+                        and str(p.get("id") or p.get("product_id") or "") == product_id), None)
+        if product is None:
+            raise ValueError("Produto não encontrado.")
+        item = {"product": copy.deepcopy(product), "photo": None, "price_mode": None, "locked": False}
+    empty = next((slot for slot in target.slots.values() if not slot.product_id and ref.is_reference_slot(slot)
+                  and not slot.locked), None)
+    filled = _filled(target)
+    automatic = _is_automatic(target) or not target.slots
+    layout = "" if empty is not None or not automatic else adapted_layout(target, len(filled) + 1)
+    if empty is None and automatic and not layout:
+        raise ValueError(f"Esta página já tem {len(filled)} produtos, o máximo que cabe com leitura boa. Use outra página.")
+    name = str(item["product"].get("display_name") or item["product"].get("name") or item["product"].get("original_name") or "Produto")
+    with session.transaction("Levar produto para a página"):
+        removed = ""
+        source_name = origin[0].name if origin else ""
+        if origin is not None and _take_out(session, *origin):
+            removed = source_name
+        document.active_page_id = target.id
+        if empty is not None:
+            _restore(session, empty, item)
+        elif automatic:
+            _rebuild(session, target.id, [*(_remembered(target, slot) for slot in filled), item], layout)
+        else:
+            from .layout_library import add_library_slot
+            _restore(session, add_library_slot(session, "sr:card")[0], item)
+        session.clear_selection()
+        slot = next(s for s in session.page.slots.values() if s.product_id == product_id)
+    return {"page_id": target.id, "slot_id": slot.id, "name": name, "count": len(_filled(session.page)),
+            "from": source_name, "removed_page": removed, "node_id": str(slot.node_by_role.get("image") or "")}
+
+
+def remove_from_page(session, slot_id: str) -> dict[str, Any]:
+    """Tira a oferta da página e ajusta o layout; o produto volta para "Fora do encarte"."""
+    document = session.document
+    found = next(((page, page.slots[slot_id]) for page in document.pages if slot_id in page.slots), None)
+    if found is None:
+        raise ValueError("Oferta não encontrada.")
+    page, slot = found
+    if slot.locked:
+        raise ValueError("Esta oferta está bloqueada.")
+    product = slot.metadata.get("product_snapshot") or {}
+    name = str(product.get("display_name") or product.get("name") or "O produto")
+    with session.transaction("Tirar produto da página"):
+        gone = _take_out(session, page, slot)
+        session.clear_selection()
+    return {"name": name, "removed_page": page.name if gone else "", "count": 0 if gone else len(_filled(page))}

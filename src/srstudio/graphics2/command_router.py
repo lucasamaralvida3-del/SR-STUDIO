@@ -804,6 +804,22 @@ class GraphicsCommandRouter:
                                          page_id=str(command.get("page_id") or ""), kinds=command.get("kinds") or ())
                 text = "1 item corrigido" if fixed == 1 else f"{fixed} itens corrigidos"
                 return CommandResult(True, bool(fixed), f"{text} pela planilha.", {"fixed": fixed})
+            if name in {"send_to_page", "remove_from_page"}:
+                from .layout_swap import remove_from_page, send_to_page
+                try:
+                    if name == "remove_from_page":
+                        found = remove_from_page(self.session, str(command.get("slot_id") or ""))
+                        message = f"{found['name']} saiu da página."
+                    else:
+                        found = send_to_page(self.session, page_id=str(command.get("page_id") or ""),
+                                             product_id=str(command.get("product_id") or ""),
+                                             slot_id=str(command.get("slot_id") or ""))
+                        message = f"{found['name']} entrou na página, agora com {found['count']} produto{'s' if found['count'] > 1 else ''}."
+                except ValueError as exc:
+                    return CommandResult(False, False, str(exc))
+                if found["removed_page"]:
+                    message += f" A página \"{found['removed_page']}\" ficou vazia e saiu do encarte."
+                return CommandResult(True, True, message, found)
             if name == "layout_options":
                 from .layout_swap import layout_options
                 return CommandResult(True, False, "", layout_options(self.session.page))
@@ -925,6 +941,10 @@ class GraphicsCommandRouter:
                     float(command.get("y") or 0.0),
                     magnet_distance=max(0.0, float(command.get("magnet_distance") or 0.0)),
                 )
+                if target is None and command.get("adapt"):
+                    # Solto no fundo da página: entra como mais uma oferta e o layout se ajusta.
+                    return self.dispatch({"name": "send_to_page", "page_id": self.session.page.id,
+                                          "product_id": str(command.get("product_id") or "")})
                 if target is None:
                     return CommandResult(False, False, "Nenhum Smart Slot encontrado nesta posição.")
                 bind_command: dict[str, Any] = {"name": "move_product", "slot_id": target.slot_id}

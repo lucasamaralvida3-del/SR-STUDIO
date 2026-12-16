@@ -101,6 +101,8 @@ def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str
 
     def page_cost(capacity: int, used: int) -> float:
         base = 1.0 + (0.6 if capacity == 1 else 0.3 if capacity == 2 else 0.0)
+        if total > 5:  # com produtos de sobra, nenhuma página sai com meia dúzia de espaços vazios
+            base += 0.3 * max(0, 5 - used)
         return base + 0.4 * (capacity - used)
 
     best: list[tuple[float, list[tuple[int, int]]]] = [(0.0, [])]

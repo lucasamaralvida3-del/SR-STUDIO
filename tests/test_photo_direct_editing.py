@@ -580,3 +580,55 @@ def test_price_update_dialog_lists_changes_before_applying(editor, tmp_path) -> 
     shown = {p.node(s.node_by_role["price_reais"]).text for p in session.document.pages for s in p.slots.values() if s.product_id}
     assert shown == {"4"}, _json.dumps(sorted(shown))
     assert not _errors(problems)
+
+
+def test_product_dragged_to_a_thumbnail_or_the_background_adapts_the_pages(editor) -> None:
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    app, window, bridge, problems, _engine = editor
+    window.setProperty("showCheck", False)
+    window.setProperty("studioSection", 0)
+    bridge._run({"name": "apply_reference_promotion", "by_section": True, "model": "original"})
+    session = bridge.router.session
+    if len(session.document.pages) < 2:
+        bridge._run({"name": "duplicate_page"})
+    pages = [p for p in session.document.pages if p.metadata.get("assembly_id") and p.slots][-2:]
+    first, second = pages
+    counts = len(first.slots), len(second.slots)
+    bridge._run({"name": "select_page", "page_id": first.id})
+    _wait(app, 700)
+    _drag_offer(app, window, session, second)
+    first, second = (session.document.page(p.id) for p in pages)
+    assert (len(first.slots), len(second.slots)) == (counts[0] - 1, counts[1] + 1)
+    assert bridge.commands[-1]["name"] == "send_to_page"
+    assert session.document.active_page_id == second.id
+    bridge._run({"name": "undo"})
+    _wait(app, 300)
+    assert [len(session.document.page(p.id).slots) for p in pages] == list(counts)
+    # Botões do item: tirar da página fecha o espaço.
+    page = session.page
+    slot = next(s for s in page.slots.values() if s.product_id)
+    bridge.selectNodeAdvanced(slot.node_by_role["name"], False, False)
+    _wait(app, 250)
+    assert _item(window, "movePageButton").isVisible()
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, _center(_item(window, "removeOfferButton")))
+    _wait(app, 300)
+    assert len(session.page.slots) == len(page.slots) - 1 or slot.id not in session.page.slots
+    assert QPoint is not None and not _errors(problems)
+
+
+def _drag_offer(app, window, session, target):
+    """Arrasta a foto ou o nome de uma oferta da página aberta até a miniatura da outra página."""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    slot = next(s for s in session.page.slots.values() if s.product_id)
+    start = _center(_item(window, f"sceneNode-{slot.node_by_role['name']}"))
+    index = [p.id for p in session.document.pages].index(target.id)
+    end = _center(_item(window, f"pageLayoutButton-{index}"))
+    QTest.mousePress(window, Qt.LeftButton, Qt.NoModifier, start)
+    for step in range(1, 13):
+        QTest.mouseMove(window, start + QPoint((end.x() - start.x()) * step // 12, (end.y() - start.y()) * step // 12))
+        app.processEvents()
+    assert window.property("dragHoverPage") == target.id
+    QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, end)
+    _wait(app, 500)

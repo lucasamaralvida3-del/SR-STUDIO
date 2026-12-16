@@ -545,9 +545,13 @@ ApplicationWindow {
 
     // Produtos que estão em algum slot deste projeto.
     property var placedProducts: {
+        // produto -> número da página; se estiver em mais de uma, a que está aberta.
         var found = ({})
-        ;(scene && scene.pages ? scene.pages : []).forEach(function(item) {
-            Object.values(item.slots || {}).forEach(function(slot) { if (slot.product_id) found[slot.product_id] = true })
+        ;(scene && scene.pages ? scene.pages : []).forEach(function(item, index) {
+            Object.values(item.slots || {}).forEach(function(slot) {
+                if (slot.product_id && (!found[slot.product_id] || item.id === scene.active_page_id))
+                    found[slot.product_id] = index + 1
+            })
         })
         return found
     }
@@ -563,6 +567,8 @@ ApplicationWindow {
             return (!query || searchable.indexOf(query) !== -1)
                 && (productFilter === "Todos os produtos"
                     || (productFilter === "Fora do encarte" && !isPlaced(p) && !inactiveProduct(p))
+                    || (productFilter === "Em outra página" && isPlaced(p)
+                        && placedProducts[String(p.id || p.product_id || "")] !== pageNumber(scene.active_page_id))
                     || (productFilter === "Com imagem" && state === "linked")
                     || (productFilter === "Aguardando confirmação" && state === "pending")
                     || (productFilter === "Sem imagem disponível" && state === "missing"))
@@ -1632,6 +1638,22 @@ ApplicationWindow {
         run({"name": "duplicate", "dx": dx, "dy": dy})
     }
 
+    function trackOfferOverStrip(item, x, y, node) {
+        dragHoverPage = productOfNode(node) ? pageAt(item, x, y) : ""
+        if (page && dragHoverPage === page.id)
+            dragHoverPage = ""
+    }
+    function dropOfferOnStrip(node) {
+        var target = dragHoverPage
+        dragHoverPage = ""
+        if (!target)
+            return false
+        var slot = slotOfNode(String(node.id))
+        cancelNodeDrag()
+        sendToPage(target, "", slot.id)
+        return true
+    }
+
     function cancelNodeDrag() {
         liveNodeIds = ({})
         liveDx = 0
@@ -1975,7 +1997,7 @@ ApplicationWindow {
     }
 
     function slotAtDocumentPoint(x, y) {
-        var available = slots()
+        var available = Object.values(page && page.slots ? page.slots : {})
         var winner = null
         var winnerArea = 1e30
         for (var i = 0; i < available.length; ++i) {
@@ -1991,6 +2013,53 @@ ApplicationWindow {
         return winner
     }
 
+    // ---- Produto de uma página para outra ----------------------------------
+    property string dragHoverPage: ""
+    property bool dragOverSheet: false
+    readonly property int pageOfferCount: Object.values(page && page.slots ? page.slots : {}).filter(function(slot) { return !!slot.product_id }).length
+    function pageNumber(pageId) {
+        return (scene.pages || []).findIndex(function(item) { return item.id === pageId }) + 1
+    }
+    function pageAt(item, x, y) {
+        // Miniatura que está debaixo do cursor.
+        for (var i = 0; i < pageStrip.count; ++i) {
+            var card = pageStrip.itemAt(i)
+            if (!card) continue
+            var point = item.mapToItem(card, x, y)
+            if (point.x >= 0 && point.y >= 0 && point.x <= card.width && point.y <= card.height)
+                return String(card.modelData.id || "")
+        }
+        return ""
+    }
+    function offerCount(pageId) {
+        var found = (scene.pages || [])[pageNumber(pageId) - 1]
+        return Object.values(found && found.slots ? found.slots : {}).filter(function(slot) { return !!slot.product_id }).length
+    }
+    function sendToPage(pageId, productId, slotId) {
+        finishPhotoScale()
+        smartSlotEditMode = false
+        smartSlotInspectionMode = false
+        selectedSlotId = ""
+        return run({"name": "send_to_page", "page_id": String(pageId), "product_id": String(productId || ""), "slot_id": String(slotId || "")})
+    }
+    function addProductHere(product) {
+        // Com uma vaga vazia escolhida, entra nela; senão a página ganha mais um espaço.
+        var slot = selectedSlotId && page && page.slots ? page.slots[selectedSlotId] : null
+        if (slot && !slot.product_id)
+            bindProduct(product)
+        else if (page)
+            sendToPage(page.id, product.id || product.product_id, "")
+    }
+    function dragHint() {
+        if (dragHoverPage)
+            return "Solte na página " + pageNumber(dragHoverPage) + " (fica com " + (offerCount(dragHoverPage) + 1) + ")"
+        if (dragHoverSlotId)
+            return page.slots[dragHoverSlotId] && page.slots[dragHoverSlotId].product_id ? "Solte para trocar o produto" : "Solte para aplicar o produto"
+        if (dragOverSheet)
+            return "Solte para adicionar (fica com " + (pageOfferCount + 1) + ")"
+        return "Leve até a página ou uma miniatura"
+    }
+
     function beginProductDrag(sourceItem, mouseX, mouseY, product) {
         draggedProduct = product
         productDragActive = true
@@ -2004,7 +2073,9 @@ ApplicationWindow {
         var globalPoint = sourceItem.mapToItem(window.contentItem, mouseX, mouseY)
         productDragX = globalPoint.x
         productDragY = globalPoint.y
-        if (!page || !sheet) {
+        dragHoverPage = pageAt(sourceItem, mouseX, mouseY)
+        dragOverSheet = false
+        if (dragHoverPage || !page || !sheet) {
             dragHoverSlotId = ""
             return
         }
@@ -2015,10 +2086,17 @@ ApplicationWindow {
         }
         var target = slotAtDocumentPoint(sheetPoint.x / zoom, sheetPoint.y / zoom)
         dragHoverSlotId = target ? target.id : ""
+        dragOverSheet = true
     }
 
     function finishProductDrag(sourceItem, mouseX, mouseY, product) {
         if (!sourceItem || !product || !page || !sheet) {
+            cancelProductDrag()
+            return
+        }
+        var overPage = pageAt(sourceItem, mouseX, mouseY)
+        if (overPage) {
+            sendToPage(overPage, product.id || product.product_id, "")
             cancelProductDrag()
             return
         }
@@ -2031,7 +2109,8 @@ ApplicationWindow {
                     "product_id": productId,
                     "x": point.x / zoom,
                     "y": point.y / zoom,
-                    "magnet_distance": 12 / Math.max(zoom, 0.01)
+                    "magnet_distance": 4 / Math.max(zoom, 0.01),
+                    "adapt": true
                 }))
                 try {
                     var result = JSON.parse(resultRaw)
@@ -2049,6 +2128,8 @@ ApplicationWindow {
     }
 
     function cancelProductDrag() {
+        dragHoverPage = ""
+        dragOverSheet = false
         productDragActive = false
         draggedProduct = null
         dragHoverSlotId = ""
@@ -2407,7 +2488,7 @@ ApplicationWindow {
                             }
                             ComboBox {
                                 Layout.fillWidth: true
-                                model: ["Todos os produtos","Fora do encarte","Com imagem","Aguardando confirmação","Sem imagem disponível"]
+                                model: ["Todos os produtos","Fora do encarte","Em outra página","Com imagem","Aguardando confirmação","Sem imagem disponível"]
                                 onActivated: productFilter = currentText
                             }
                             RowLayout {
@@ -2572,7 +2653,7 @@ ApplicationWindow {
                                                 Label {
                                                     id: placedLabel
                                                     anchors.centerIn: parent
-                                                    text: productCard.inactive ? "Inativo neste encarte" : productCard.placed ? "No encarte" : "Fora do encarte"
+                                                    text: productCard.inactive ? "Inativo neste encarte" : productCard.placed ? "Página " + window.placedProducts[String(productCard.modelData.id || productCard.modelData.product_id || "")] : "Fora do encarte"
                                                     color: productCard.inactive ? window.uiColor("#64748B", "auto")
                                                            : productCard.placed ? window.uiColor("#0F7A4D", "auto") : window.uiColor("#A15C00", "auto")
                                                     font.pixelSize: 10
@@ -2589,14 +2670,14 @@ ApplicationWindow {
                                                     Layout.preferredWidth: 29
                                                     Layout.preferredHeight: 27
                                                     ToolTip.visible: hovered
-                                                    ToolTip.text: productCard.inactive ? "Reativar produto" : "Adicionar ao Smart Slot selecionado"
+                                                    ToolTip.text: productCard.inactive ? "Reativar produto" : "Adicionar a esta página (o layout se ajusta)"
                                                     onClicked: {
                                                         window.inspectorProduct = productCard.productData
                                                         if (productCard.inactive)
                                                             sceneBridge.dispatch(JSON.stringify({"name":"set_product_active", "active":true,
                                                                 "product_id":String(productCard.productData.id || productCard.productData.product_id || "")}))
-                                                        else if (selectedSlotId)
-                                                            bindProduct(productCard.productData)
+                                                        else
+                                                            window.addProductHere(productCard.productData)
                                                     }
                                                 }
                                                 ToolButton {
@@ -3668,8 +3749,8 @@ ApplicationWindow {
                             width: (page ? page.width : 1080) * zoom
                             height: (page ? page.height : 1350) * zoom
                             color: page ? page.background : "white"
-                            border.color: productDragActive && dragHoverSlotId ? "#16A34A" : "#BFCBDA"
-                            border.width: productDragActive && dragHoverSlotId ? 2 : 1
+                            border.color: productDragActive && (dragHoverSlotId || dragOverSheet) ? "#16A34A" : "#BFCBDA"
+                            border.width: productDragActive && (dragHoverSlotId || dragOverSheet) ? 2 : 1
                             clip: false
 
                             Repeater {
@@ -3957,9 +4038,11 @@ ApplicationWindow {
                                             }
                                             window.dragTo(dx / zoom, dy / zoom, (mouse.modifiers & Qt.ControlModifier) !== 0,
                                                           (mouse.modifiers & Qt.ShiftModifier) !== 0)
+                                            window.trackOfferOverStrip(this, mouse.x, mouse.y, modelData)
                                         }
                                         onCanceled: {
                                             dragging = false
+                                            window.dragHoverPage = ""
                                             window.cancelNodeDrag()
                                         }
                                         onWheel: function(wheel) {
@@ -3977,6 +4060,8 @@ ApplicationWindow {
                                                 return
                                             if (dragging) {
                                                 dragging = false
+                                                if (window.dropOfferOnStrip(modelData))
+                                                    return
                                                 // Alt + arrastar: solta uma cópia e o original volta ao lugar.
                                                 if (copying || (mouse.modifiers & Qt.AltModifier) !== 0)
                                                     window.commitNodeCopy()
@@ -4798,6 +4883,34 @@ ApplicationWindow {
                         QuickButton { label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
                         QuickButton { label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }
                         QuickButton { label: "Excluir"; hint: "Delete"; onClicked: window.run({"name": "delete"}) }
+                        QuickButton {
+                            objectName: "movePageButton"
+                            visible: !!window.productOfNode(anchorNode)
+                            label: "Mudar de página"
+                            hint: "Leva este produto para outra página; as duas se ajustam. Também dá para arrastar até a miniatura."
+                            onClicked: movePageMenu.popup()
+                            Menu {
+                                id: movePageMenu
+                                Instantiator {
+                                    model: (scene.pages || []).filter(function(item) { return page && item.id !== page.id })
+                                    delegate: MenuItem {
+                                        required property var modelData
+                                        text: "Página " + window.pageNumber(modelData.id) + ": " + (modelData.name || "") + " (" + window.offerCount(modelData.id) + " produtos)"
+                                        onTriggered: window.sendToPage(modelData.id, "", window.slotOfNode(String(anchorNode.id)).id)
+                                    }
+                                    onObjectAdded: function(index, object) { movePageMenu.insertItem(index, object) }
+                                    onObjectRemoved: function(index, object) { movePageMenu.removeItem(object) }
+                                }
+                                MenuItem { enabled: false; visible: (scene.pages || []).length < 2; height: visible ? implicitHeight : 0; text: "Este encarte só tem uma página" }
+                            }
+                        }
+                        QuickButton {
+                            objectName: "removeOfferButton"
+                            visible: !!window.productOfNode(anchorNode)
+                            label: "Tirar da página"
+                            hint: "O produto volta para a lista e o layout fecha o espaço dele"
+                            onClicked: window.run({"name": "remove_from_page", "slot_id": window.slotOfNode(String(anchorNode.id)).id})
+                        }
                         QuickButton { label: "Mais…"; hint: "Posição exata, tipografia e cores do slot"; onClicked: window.showAdvancedPanel = !window.showAdvancedPanel }
                     }
                 }
@@ -5066,6 +5179,7 @@ ApplicationWindow {
                 anchors.margins: 13
                 spacing: 12
                 Repeater {
+                    id: pageStrip
                     model: (scene.pages || []).length
                     delegate: Rectangle {
                         required property int index
@@ -5073,12 +5187,23 @@ ApplicationWindow {
                         Layout.preferredWidth: 76
                         Layout.preferredHeight: 92
                         radius: 8
-                        scale: pageMouse.containsMouse || pageLayoutMouse.containsMouse ? 1.05 : 1
+                        readonly property bool receiving: window.dragHoverPage !== "" && window.dragHoverPage === modelData.id
+                        z: receiving ? 5 : 0
+                        scale: receiving ? 1.16 : pageMouse.containsMouse || pageLayoutMouse.containsMouse ? 1.05 : 1
                         Behavior on scale { NumberAnimation { duration: 120 } }
                         readonly property int problems: (window.flyerCheck.rows || []).filter(function(row) { return row.page_id === modelData.id && row.level === "error" }).length
                         color: window.uiColor("#FDFEFF", "auto")
-                        border.color: modelData.id === scene.active_page_id ? window.uiColor("#365CFF", "border") : window.uiColor("#E2E7F2", "border")
-                        border.width: modelData.id === scene.active_page_id ? 2 : 1
+                        border.color: receiving ? "#16A34A" : modelData.id === scene.active_page_id ? window.uiColor("#365CFF", "border") : window.uiColor("#E2E7F2", "border")
+                        border.width: receiving ? 3 : modelData.id === scene.active_page_id ? 2 : 1
+                        Rectangle {
+                            visible: parent.receiving
+                            z: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top; anchors.topMargin: 26
+                            width: receivingLabel.implicitWidth + 14; height: 22; radius: 11
+                            color: "#16A34A"
+                            Text { id: receivingLabel; anchors.centerIn: parent; text: "+1 = " + (window.offerCount(modelData.id) + 1); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                        }
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 4
@@ -5210,8 +5335,8 @@ ApplicationWindow {
                 ToolButton { text: "▦"; checkable: true; checked: showGrid; onClicked: showGrid = checked; ToolTip.text: "Grade"; ToolTip.visible: hovered }
                 Label {
                     visible: productDragActive
-                    text: dragHoverSlotId ? "Solte para aplicar o produto" : "Arraste sobre um card"
-                    color: dragHoverSlotId ? window.uiColor("#16A34A", "auto") : window.uiColor("#2954F9", "auto")
+                    text: window.dragHint()
+                    color: dragHoverSlotId || dragHoverPage || dragOverSheet ? window.uiColor("#16A34A", "auto") : window.uiColor("#2954F9", "auto")
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -5265,7 +5390,7 @@ ApplicationWindow {
         radius: 8
         color: window.uiColor("#FFFFFFF4", "auto")
         border.width: 2
-        border.color: dragHoverSlotId ? window.uiColor("#16A34A", "border") : window.uiColor("#0F5BD8", "border")
+        border.color: dragHoverSlotId || dragHoverPage || dragOverSheet ? window.uiColor("#16A34A", "border") : window.uiColor("#0F5BD8", "border")
         opacity: 0.94
 
         RowLayout {
@@ -5291,7 +5416,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 spacing: 2
                 Label { Layout.fillWidth: true; text: productLabel(draggedProduct); color: window.uiColor("#111827", "auto"); font.bold: true; font.pixelSize: 11; elide: Text.ElideRight }
-                Label { text: dragHoverSlotId ? "Soltar no card" : "Arraste até um Smart Slot"; color: dragHoverSlotId ? window.uiColor("#16A34A", "auto") : window.uiColor("#0F5BD8", "auto"); font.bold: true; font.pixelSize: 10 }
+                Label { text: window.dragHint(); color: dragHoverSlotId || dragHoverPage || dragOverSheet ? window.uiColor("#16A34A", "auto") : window.uiColor("#0F5BD8", "auto"); font.bold: true; font.pixelSize: 10 }
             }
         }
     }

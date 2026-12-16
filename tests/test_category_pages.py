@@ -20,7 +20,9 @@ SHEET = {
     "bebidas": ["CERVEJA SKOL 350ML", "REFRIGERANTE GOLE 2L", "SUCO DEL VALLE 1L", "ÁGUA MINERAL 500ML"],
     "acougue": ["ACÉM BOVINO"], "hortifruti": ["BANANA PRATA", "TOMATE PERA"],
 }
-ORDER = ["cesta", "higiene", "limpeza", "bebidas", "misto"]
+# Beta 92: setor com menos de 6 produtos divide a página com o mais parecido.
+ORDER = ["cesta", "limpos", "resto"]
+TOGETHER = {"higiene": "limpos", "limpeza": "limpos", "bebidas": "resto", "acougue": "resto", "hortifruti": "resto"}
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +40,7 @@ def _products():
 
 def _expected(name):
     category = next(key for key, names in SHEET.items() if name in names)
-    return category if category in ORDER else "misto"
+    return TOGETHER.get(category, category)
 
 
 @pytest.mark.parametrize("category, names", SHEET.items())
@@ -65,10 +67,10 @@ def test_sheet_section_wins_unless_ambiguous():
     assert category_of({"name": "SABONETE LUX", "department": "HIGIENE E LIMPEZA"}) == "higiene"
 
 
-def test_groups_follow_the_requested_order_and_small_ones_share_the_last_page():
+def test_groups_follow_the_requested_order_and_small_ones_share_a_page():
     products = _products()
     groups = split_by_category(products, [p["id"] for p in products])
-    assert [group["category"] for group in groups] == ORDER
+    assert [group["label"] for group in groups] == ["Cesta básica", "Higiene e limpeza", "Bebidas, hortifruti e açougue"]
     names = {p["id"]: p["name"] for p in products}
     assert [names[code] for code in groups[0]["ids"][:5]] == [
         "ARROZ PATOSUL 5KG", "FEIJÃO CARIOCA 1KG", "AÇÚCAR DELTA 5KG", "ÓLEO DE SOJA ABC 900ML", "CAFÉ IRAÍ 500G"]
@@ -76,7 +78,7 @@ def test_groups_follow_the_requested_order_and_small_ones_share_the_last_page():
 
 @pytest.mark.parametrize("campaign, model", [
     ("ofertas-economia", "original"), ("ofertas-economia", "grade"), ("muito-economia", ""), ("fim-de-ano", "")])
-def test_no_page_mixes_sectors_and_preview_matches_the_result(campaign, model):
+def test_pages_only_mix_grouped_sectors_and_preview_matches_the_result(campaign, model):
     session = GraphicsSession(GraphicsDocument())
     products = session.document.metadata["products"] = _products()
     names = {p["id"]: p["name"] for p in products}
