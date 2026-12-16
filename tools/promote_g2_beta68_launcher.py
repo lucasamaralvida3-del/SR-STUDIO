@@ -51,6 +51,7 @@ RELEASES = {
     88: ("G2 Beta 88 - Enunciados", "Planilha com vários enunciados: cada um sai com o seu fundo. Arrastar um produto para um slot ocupado move o produto, e o que estava ali volta para a lista. Favoritos valem só para a planilha em que foram marcados. A barra lateral direita saiu; nome e preço são editados no próprio item."),
     89: ("G2 Beta 89 - Trocar layout", "Botão Trocar layout na página: muda só a posição das ofertas e mantém fundo, logo, produtos e fotos. Enunciados e favoritos também funcionam quando a planilha foi aberta na tela de Cartazes."),
     90: ("G2 Beta 90 - Dois preços", "Produto com dois preços sai como nos originais: preço do Clube SR em destaque e uma plaquinha NA PROMOÇÃO com o outro preço, no cartão, no destaque e na barra de itens."),
+    91: ("G2 Beta 91 - Conferência", "Conferência do encarte com a planilha antes de exportar, preços novos em encarte pronto sem perder layout nem fotos, e visual com mais cor, ícones novos e animações."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
