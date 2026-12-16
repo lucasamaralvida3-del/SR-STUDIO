@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -25,9 +26,10 @@ def main() -> int:
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
     from PySide6.QtCore import QTimer
     from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQml import qmlContext
+    from PySide6.QtQuick import QQuickItem
 
     from srstudio.graphics2 import product_bank
-    from srstudio.graphics2.command_router import GraphicsCommandRouter
     from srstudio.graphics2.model import GraphicsDocument
     from srstudio.graphics2.operations import GraphicsSession
     from srstudio.graphics2.qt_host import launch_qt_quick_editor
@@ -36,25 +38,41 @@ def main() -> int:
     session.document.metadata["products"] = [
         {"id": str(i), "code": f"L{i}", "name": name, "price": (3.99, 6.64, 8.73, 4.86)[i % 4], "unit": "UN",
          "image_path": str((product_bank.find_bank_photo(name) or {}).get("path", ""))} for i, name in enumerate(NAMES)]
-    result = GraphicsCommandRouter(session).dispatch(
-        {"name": "apply_reference_promotion", "campaign_id": "cafe-com-pao", "model": "original"})
-    assert result.ok, result.message
     ticks = {"n": 0}
+
+    def command(window, **payload) -> None:
+        bridge = qmlContext(window).contextProperty("sceneBridge")
+        bridge.dispatch(json.dumps(payload))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
         if not windows:
             return
-        ticks["n"] += 1
         window = windows[0]
-        print("api", window.rendererInterface().graphicsApi())
-        window.grabWindow().save(str(root / f"editor-{args.graphics_api}-{ticks['n']}.png"))
-        if ticks["n"] >= 2:
+        ticks["n"] += 1
+        n = ticks["n"]
+        view = next((item for item in window.findChildren(QQuickItem)
+                     if item.metaObject().className().startswith("QQuickFlickable")
+                     and float(item.property("contentHeight") or 0) > 1100
+                     and float(item.property("width") or 0) > 500), None)
+        if n > 1:
+            window.grabWindow().save(str(root / f"editor-{args.graphics_api}-{n}.png"))
+        # Mesma sequência da loja: montar com a janela aberta, rolar, trocar o zoom e montar de novo.
+        if n == 1:
+            print("api", window.rendererInterface().graphicsApi(), "view", view is not None)
+            command(window, name="apply_reference_promotion", campaign_id="cafe-com-pao", model="original")
+        elif n == 2 and view is not None:
+            view.setProperty("contentY", 420)
+        elif n == 3:
+            window.setProperty("zoom", 1.0)
+        elif n == 4:
+            command(window, name="apply_reference_promotion", campaign_id="terca-verde", model="original")
+        elif n == 5:
             timer.stop()
             app.quit()
 
     timer = QTimer()
-    timer.setInterval(7000)
+    timer.setInterval(6000)
     timer.timeout.connect(tick)
     timer.start()
     launch_qt_quick_editor(session.document, graphics_api=args.graphics_api)
