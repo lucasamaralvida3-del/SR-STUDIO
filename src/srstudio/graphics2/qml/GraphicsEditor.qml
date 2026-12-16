@@ -83,6 +83,10 @@ ApplicationWindow {
             autoPromotionDialog.open()
         }
     }
+    function chooseByCategory(value) {
+        autoByCategory = value
+        sceneBridge.saveAutoByCategory(value)
+    }
     function autoPages() {
         if (!autoProposal)
             return []
@@ -218,7 +222,7 @@ ApplicationWindow {
                 objectName: "autoCategoryDialogChoice"
                 text: "Separar por categoria: cada página com um setor"
                 checked: window.autoByCategory
-                onToggled: window.autoByCategory = checked
+                onToggled: window.chooseByCategory(checked)
             }
             Label {
                 Layout.fillWidth: true
@@ -259,7 +263,7 @@ ApplicationWindow {
                            "Use Banco SR ou adicione fotos antes de confirmar.")
                         : "Todas as fotos dos produtos ativos estão vinculadas."
                 }
-                color: window.uiColor("#A52C19", "auto")
+                color: text.indexOf("ATENÇÃO") === 0 ? window.uiColor("#A52C19", "auto") : window.uiColor("#12805C", "auto")
                 font.bold: true
                 font.pixelSize: 12
             }
@@ -1251,7 +1255,9 @@ ApplicationWindow {
 
     Component.onCompleted: {
         refreshScene()
-        autoByCategory = !!(scene.metadata && scene.metadata.reference_by_category)
+        // O projeto aberto manda; projeto novo segue a última escolha do usuário.
+        var saved = scene.metadata ? scene.metadata.reference_by_category : undefined
+        autoByCategory = saved === undefined ? sceneBridge.autoByCategory : !!saved
         syncInspector()
         Qt.callLater(refreshImageBank)
     }
@@ -1390,7 +1396,7 @@ ApplicationWindow {
                                     text: "Separar por categoria"
                                     font.pixelSize: 11
                                     checked: window.autoByCategory
-                                    onToggled: window.autoByCategory = checked
+                                    onToggled: window.chooseByCategory(checked)
                                     ToolTip.text: "Cesta básica, higiene, limpeza, bebidas e os demais setores, cada um nas suas páginas"
                                     ToolTip.visible: hovered
                                 }

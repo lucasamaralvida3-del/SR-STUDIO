@@ -340,6 +340,14 @@ def launch_qt_quick_editor(
             settings = QSettings("SRStudio", "GraphicsEditor")
             settings.setValue("productsSidebarWidth", max(340, min(565, width)))
 
+        @Property(bool, constant=True)
+        def autoByCategory(self) -> bool:
+            return str(QSettings("SRStudio", "GraphicsEditor").value("autoByCategory", "false")).lower() == "true"
+
+        @Slot(bool)
+        def saveAutoByCategory(self, value: bool) -> None:
+            QSettings("SRStudio", "GraphicsEditor").setValue("autoByCategory", "true" if value else "false")
+
         @Slot()
         def refreshProductImages(self) -> None:
             """Resolve photos only for spreadsheet items, never load full bank into UI."""
