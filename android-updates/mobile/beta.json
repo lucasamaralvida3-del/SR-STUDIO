@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 10,
-  "versionName": "2.0-beta7",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-10/SR-Studio-Mobile.apk",
-  "size": 1993683,
-  "sha256": "372d1b08472a57fa70151b4575b93ed0522a784880327ddd567c7dcaea39ef26",
-  "notes": "Sessão persistente protegida e retomada da seleção de cartazes após fechar o aplicativo."
+  "versionCode": 11,
+  "versionName": "2.0-beta8",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-11/SR-Studio-Mobile.apk",
+  "size": 2005971,
+  "sha256": "f16ea6e7523d9f99bdc760ab73e6d7204ae69c81cf9183e5022fed8d7e6d960b",
+  "notes": "Encartes prontos do PC no celular: veja, compartilhe no WhatsApp e em outros apps, ou salve na galeria."
 }
