@@ -7,18 +7,6 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
       PGPASSWORD: postgres
     steps:
@@ -30,6 +18,8 @@ jobs:
       - run: deno run -A --no-check tools/test_sr_relay_flyers.ts
       - name: Apply relay migrations and verify login
         run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "alter user postgres password 'postgres'"
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create schema extensions; create role anon; create role authenticated; create role service_role;'
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261214175626_sr_relay.sql
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261214180116_sr_relay_disambiguate_order.sql
