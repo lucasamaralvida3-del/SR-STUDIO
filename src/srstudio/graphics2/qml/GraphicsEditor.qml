@@ -4037,9 +4037,10 @@ ApplicationWindow {
                                                 dragging = true
                                                 window.beginNodeDrag(modelData, false, false)
                                             }
+                                            // Antes de mover: depois, o próprio item já mudou de lugar.
+                                            window.trackOfferOverStrip(nodeMouse, mouse.x, mouse.y, modelData)
                                             window.dragTo(dx / zoom, dy / zoom, (mouse.modifiers & Qt.ControlModifier) !== 0,
                                                           (mouse.modifiers & Qt.ShiftModifier) !== 0)
-                                            window.trackOfferOverStrip(nodeMouse, mouse.x, mouse.y, modelData)
                                         }
                                         onCanceled: {
                                             dragging = false
