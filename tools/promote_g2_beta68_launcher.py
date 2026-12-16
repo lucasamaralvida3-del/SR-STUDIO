@@ -52,6 +52,7 @@ RELEASES = {
     89: ("G2 Beta 89 - Trocar layout", "Botão Trocar layout na página: muda só a posição das ofertas e mantém fundo, logo, produtos e fotos. Enunciados e favoritos também funcionam quando a planilha foi aberta na tela de Cartazes."),
     90: ("G2 Beta 90 - Dois preços", "Produto com dois preços sai como nos originais: preço do Clube SR em destaque e uma plaquinha NA PROMOÇÃO com o outro preço, no cartão, no destaque e na barra de itens."),
     91: ("G2 Beta 91 - Conferência", "Conferência do encarte com a planilha antes de exportar, preços novos em encarte pronto sem perder layout nem fotos, e visual com mais cor, ícones novos e animações."),
+    92: ("G2 Beta 92 - Páginas que se ajustam", "Setores com poucos produtos dividem a página com o mais parecido. Um produto pode ir de uma página para outra, e o layout das duas se ajusta sozinho."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
