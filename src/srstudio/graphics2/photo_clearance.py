@@ -67,7 +67,7 @@ def _covered(table, photo: Rect, obstacle: Rect) -> float:
     return (table[y1][x1] - table[y0][x1] - table[y1][x0] + table[y0][x0]) / max(1, table[-1][-1])
 
 
-def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect]) -> Rect:
+def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float = SOFT_LIMIT) -> Rect:
     """Maior foto que deixa as plaquetas livres; empate fica com a mais central."""
     ratio, table = silhouette
     plates = list(plates)
@@ -85,7 +85,7 @@ def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect]) -> Rect:
             photo = Rect(area.x + (area.width - w) * fx, area.y + (area.height - h) * fy, w, h)
             soft = sum(_covered(table, photo, plate) for plate in plates)
             hard = sum(_covered(table, photo, text) for text in texts)
-            if soft <= SOFT_LIMIT and not hard:
+            if soft <= limit and not hard:
                 return photo
             if fallback is None or soft + hard < fallback[0] - 1e-9:
                 fallback = (soft + hard, photo)
@@ -172,7 +172,9 @@ def place_reference_photo(document, page: GraphicsPage, slot: SmartSlot, *, forc
     if not force and not _same(_relative(node.rect, root), node.metadata.get(AUTO_KEY) or _relative(old, root)):
         return False
     silhouette = photo_silhouette(document, node)
-    rect = best_photo_rect(silhouette, area, plates) if silhouette else area
+    # A etiqueta do destaque é branca: sobre fundo claro, qualquer mordida no produto aparece.
+    limit = .004 if slot.metadata.get("reference_style") == "tag" else SOFT_LIMIT
+    rect = best_photo_rect(silhouette, area, plates, limit) if silhouette else area
     node.transform.x, node.transform.y = rect.x, rect.y
     node.transform.width, node.transform.height = rect.width, rect.height
     node.metadata[AUTO_KEY] = _relative(rect, root)
