@@ -2,119 +2,384 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.93",
+  "version": "5.0.0-hybrid.g2beta.94",
   "product_version": "5.0.0",
-  "release_label": "G2 Beta 93 - Nomes da planilha e exportação leve",
-  "published_at": "2026-12-16T20:50:16.542724+00:00",
+  "release_label": "G2 Beta 94 - Exportar tudo de uma vez",
+  "published_at": "2026-12-16T21:10:07.533260+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-93/SR_STUDIO_G2_BETA_93_LAUNCHER_BUNDLE.zip",
-    "sha256": "a150c965cc4fa29c55721d60aded6dc36fa08a5e51d39b5926be1066cefad7f4",
-    "size": 584478595,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-94/SR_STUDIO_G2_BETA_94_LAUNCHER_BUNDLE.zip",
+    "sha256": "0511ef0f0738e7cdbc76b167789a556229dc93c58e2fd2c4ab9f3f7e1744fac5",
+    "size": 584570547,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-93/SR_STUDIO_G2_BETA_93_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-93/SR_STUDIO_G2_BETA_93_LAUNCHER_BUNDLE.zip",
-  "sha256": "a150c965cc4fa29c55721d60aded6dc36fa08a5e51d39b5926be1066cefad7f4",
-  "size": 584478595,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-94/SR_STUDIO_G2_BETA_94_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-94/SR_STUDIO_G2_BETA_94_LAUNCHER_BUNDLE.zip",
+  "sha256": "0511ef0f0738e7cdbc76b167789a556229dc93c58e2fd2c4ab9f3f7e1744fac5",
+  "size": 584570547,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.92",
+  "previous_version": "5.0.0-hybrid.g2beta.93",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "2d6d45a8dbd471fa397a2ba908d087f4da41fb2c",
+  "source_commit": "8d9b58ecc81bf1bf8bde06e63a190aaed0677844",
   "public_asset_verified": true,
-  "tag": "g2-beta-93",
-  "asset": "SR_STUDIO_G2_BETA_93_LAUNCHER_BUNDLE.zip",
-  "notes": "O nome do produto sai igual ao da planilha. O PNG sai bem mais leve, com a mesma qualidade. Os parênteses do rodapé e o À LATA saem inteiros.",
+  "tag": "g2-beta-94",
+  "asset": "SR_STUDIO_G2_BETA_94_LAUNCHER_BUNDLE.zip",
+  "notes": "Exporte todas as páginas de uma vez em PNG ou JPG e escolha a qualidade. O SR Studio ganhou o mesmo visual do estúdio de encartes.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.92",
-    "target_version": "5.0.0-hybrid.g2beta.93",
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-93/SR_STUDIO_G2_BETA_93_DELTA.zip",
-    "size": 34253655,
-    "sha256": "91e4323ca2ee580cd1e333e4e35e99d590e1994f118b2c6e535c51ff3d504d21",
+    "from_version": "5.0.0-hybrid.g2beta.93",
+    "target_version": "5.0.0-hybrid.g2beta.94",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-94/SR_STUDIO_G2_BETA_94_DELTA.zip",
+    "size": 34408860,
+    "sha256": "7fa7bd6f21b4d04aa20965e595e9f6e1712b6f5a675955d91d3bed6b9180d86d",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 17032740,
-        "sha256": "045d5fcdd95d2df1c92b24c7ff19d2231a313f9b74a51098c764aa9f09c05ed0"
+        "size": 17040756,
+        "sha256": "2cedd1d6684933a2ad8e471532dc559db26fdda2cc95e74453dc9c9dbaf4c748"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "0f5cd995510fd6598027e1ef9b8b9136954b5dcd050d973f96d6141240f49ec1"
+        "sha256": "a1a8bcd94562209ca68a1e53d89371c04a23a23decdc38aba237eebbed3868e9"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "93574c52c1ff94bc63caf8d30e9a2278465b6688a1b7b732ac0cc9877024e749"
+        "sha256": "5869155ffdf92a21d0b2ae7925f03f4cb0ca218e4e53750414291f347173ad87"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "715b47fa26e43735406c621101b1b734600a134059cb0f15037330226c0f7605"
+        "sha256": "d16350a0a534da3d9c47947dfe98575af221c8513bb3f1f7f9fb30aff60fd3e9"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "1b8b2b3433ea841cc8d09e04b7d86894c66ce689ed5c8e822e41dfb33ee74a22"
+        "sha256": "3fcc9fd847c819f08d8e5e4150a6fc8d1fad82d6891f3e9c32e4ed514e0d264f"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/ajustes.png",
+        "size": 469,
+        "sha256": "9476a6f53b12fadc0367de5a06ca169d4e429f65b07ab852979cbf2389caad07"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/atacado.png",
+        "size": 1393,
+        "sha256": "5d5656f5e5e686a2f2e840be60b9195e0529a5ccb0f67a90576fb061c298baff"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/aviso.png",
+        "size": 1279,
+        "sha256": "960e002cee7d7422024f752e31d86ff89156724de427a9b17246418ce2308e9b"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/biblioteca.png",
+        "size": 1054,
+        "sha256": "82fa1cfda073faeed92fe4beec331e0aa01f6ad11525e4c161d9cd9da78e5968"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/buscar.png",
+        "size": 970,
+        "sha256": "0c771ce5aab0e41355a32f67e88a457704bad3dc592443ccbf0d0e7dbdd723c1"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/camadas.png",
+        "size": 1367,
+        "sha256": "afa5d1977a9524edee7a8716c0f2ddfb637898b42f7645cc4e568a6baac4969a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/celular.png",
+        "size": 665,
+        "sha256": "36fe46f542d210a164d85af5ac95cc7beed2b7a82a032a0ba58b2f3b2c129cb1"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/central.png",
+        "size": 779,
+        "sha256": "3d91ec2fb581dc92bc5abdec36d6459f315b32eca545e06562cfc9b83ef85ccc"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/certo.png",
+        "size": 1769,
+        "sha256": "ed5f11d2bad44430b826bb16ef9ead9f67fde21b03f9b772e66c68a7d218af6d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/conferir.png",
+        "size": 1524,
+        "sha256": "4489147f43f5c4be2a35dc781b0a03c1b43ca63cb9d7deb69047123c87133c49"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/encartes.png",
+        "size": 788,
+        "sha256": "636a33e18e708e8868756ec7c1dd73a73a65eaf415cf6a7cf6dbb6c77cbdfd42"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/exportar.png",
+        "size": 544,
+        "sha256": "c150941c618600fec439b92f08fde155df75437078c29a5a73e56fda2b1e63aa"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/foto.png",
+        "size": 1129,
+        "sha256": "98ee999e9c7099fbbf66902ac03024b370ec889bcd825c59ff85b6979fe4c1d7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/fundos.png",
+        "size": 1227,
+        "sha256": "b4972967791096b31780552a1dfa395326c6d0bb317052b8f323a810bb2b29a8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/inicio.png",
+        "size": 850,
+        "sha256": "9bb80151dcd3d1fd1033628a2eb1d6f85039452271ae9b357dc3a8df07b30b09"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/layouts.png",
+        "size": 750,
+        "sha256": "a0c955be3e500e363ddeb2b15e3f16293ed0c8dee5fd9bf03a02bc2e29976b53"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/paginas.png",
+        "size": 693,
+        "sha256": "e6a7f1ba34aaa8f0465e4be03c80fdab090280427d396a72c04a26b5d61c0969"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/planilha.png",
+        "size": 641,
+        "sha256": "2f6d3cd4b660d6abe20dd104ad783f7c178b25a733f3dc2f04065b9f924231dd"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/precos.png",
+        "size": 1209,
+        "sha256": "d8d1b86d186bebf2006d9683aebe9bd85f6f10be4e745abd0aa747497666d39b"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/produtos.png",
+        "size": 999,
+        "sha256": "a8700b3491e77f716554632f71724c3e1e2a41c51eb5579172225a707ed88dab"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/projeto.png",
+        "size": 663,
+        "sha256": "09335ca11ad53448ca290a991e0f3a17aaaed9e3a900b83c1b321d0bc40c2c09"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/promocao.png",
+        "size": 1224,
+        "sha256": "d166065f2644fa6a4d8ee89d400b95279df1a10e1682b50019e48a60947bad72"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/slots.png",
+        "size": 763,
+        "sha256": "b5a074b08849dfae5eda37aa2ea9fa8705b19a2aae85ffdc3d5ca96956306925"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/usuarios.png",
+        "size": 1592,
+        "sha256": "8ef261e95a624bf7f5bdf914e9731fef3514fc1a25b481240aa537fa553760ef"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/varinha.png",
+        "size": 873,
+        "sha256": "2d8ee67ae58cf081140115b74ca72e961280af02ee39180cb015157736515e34"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/vazio.png",
+        "size": 923,
+        "sha256": "14f1eadf6f066febd7efd724a5ca6eba992a97562f9755bac5ad330f2ceac648"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GraphicsEditor.qml",
+        "size": 333886,
+        "sha256": "29e218512e7d64171c73e801f5f0fe86f8e4b5c667d927e942dea7bc6512307f"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "38aa366ee5e2478d45d0b757a6104ab1887ba5a80463223c3a0e1595a0138c36"
+        "sha256": "f6da2b8d32ddb5e3a15fc183e0d2258e90f1cf6dc52f5500f94de0d7290b8346"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "deeeaafa270dc1967508b688c5251b29ca4c832bc6d7120a4e073eb2c4e3c8b0"
+        "sha256": "5d910771b8addbfc1489d05d1c1159ef0d25422fc16206a4dd67f4a6007f3a63"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1319515,
-        "sha256": "98941955ada286c81b7be27ec928993120bba92b8e3b93fb783b01ff01946bc2"
+        "size": 1324409,
+        "sha256": "04eed6fa8524549aa0c5ca6f56dc74e6b32dc0b8c954ac7120cdafcf573dee4b"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 16323269,
-        "sha256": "f21da129182cfd8af88e51e43b3408a19a7949cba483accb2570fb1738980ce7"
+        "size": 16340924,
+        "sha256": "522b99f0805366da851735f7da9f6a3c212864945bc5d825d7dbccdd823ce93e"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "a911ff41682520c0c9e1b133ec78f0f6c46364105cac5f1b92fabef658e3c1c6"
+        "sha256": "adbb14b42febb2ca1c2e7838f4fec4a800ffa32567f860e2df1420a129389eaa"
       },
       {
         "path": "SRStudio5/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "93574c52c1ff94bc63caf8d30e9a2278465b6688a1b7b732ac0cc9877024e749"
+        "sha256": "5869155ffdf92a21d0b2ae7925f03f4cb0ca218e4e53750414291f347173ad87"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "715b47fa26e43735406c621101b1b734600a134059cb0f15037330226c0f7605"
+        "sha256": "d16350a0a534da3d9c47947dfe98575af221c8513bb3f1f7f9fb30aff60fd3e9"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/RECORD",
         "size": 11729,
-        "sha256": "7e895d110717d7175b914d0cc132da570a7de39410154ca3e2e131e466d80f0d"
+        "sha256": "bcaef53386a3a9c33e2ca19010163c9372059227a48b06faa209b2f28b13cba6"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/ajustes.png",
+        "size": 469,
+        "sha256": "9476a6f53b12fadc0367de5a06ca169d4e429f65b07ab852979cbf2389caad07"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/atacado.png",
+        "size": 1393,
+        "sha256": "5d5656f5e5e686a2f2e840be60b9195e0529a5ccb0f67a90576fb061c298baff"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/aviso.png",
+        "size": 1279,
+        "sha256": "960e002cee7d7422024f752e31d86ff89156724de427a9b17246418ce2308e9b"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/biblioteca.png",
+        "size": 1054,
+        "sha256": "82fa1cfda073faeed92fe4beec331e0aa01f6ad11525e4c161d9cd9da78e5968"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/buscar.png",
+        "size": 970,
+        "sha256": "0c771ce5aab0e41355a32f67e88a457704bad3dc592443ccbf0d0e7dbdd723c1"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/camadas.png",
+        "size": 1367,
+        "sha256": "afa5d1977a9524edee7a8716c0f2ddfb637898b42f7645cc4e568a6baac4969a"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/celular.png",
+        "size": 665,
+        "sha256": "36fe46f542d210a164d85af5ac95cc7beed2b7a82a032a0ba58b2f3b2c129cb1"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/central.png",
+        "size": 779,
+        "sha256": "3d91ec2fb581dc92bc5abdec36d6459f315b32eca545e06562cfc9b83ef85ccc"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/certo.png",
+        "size": 1769,
+        "sha256": "ed5f11d2bad44430b826bb16ef9ead9f67fde21b03f9b772e66c68a7d218af6d"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/conferir.png",
+        "size": 1524,
+        "sha256": "4489147f43f5c4be2a35dc781b0a03c1b43ca63cb9d7deb69047123c87133c49"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/encartes.png",
+        "size": 788,
+        "sha256": "636a33e18e708e8868756ec7c1dd73a73a65eaf415cf6a7cf6dbb6c77cbdfd42"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/exportar.png",
+        "size": 544,
+        "sha256": "c150941c618600fec439b92f08fde155df75437078c29a5a73e56fda2b1e63aa"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/foto.png",
+        "size": 1129,
+        "sha256": "98ee999e9c7099fbbf66902ac03024b370ec889bcd825c59ff85b6979fe4c1d7"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/fundos.png",
+        "size": 1227,
+        "sha256": "b4972967791096b31780552a1dfa395326c6d0bb317052b8f323a810bb2b29a8"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/inicio.png",
+        "size": 850,
+        "sha256": "9bb80151dcd3d1fd1033628a2eb1d6f85039452271ae9b357dc3a8df07b30b09"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/layouts.png",
+        "size": 750,
+        "sha256": "a0c955be3e500e363ddeb2b15e3f16293ed0c8dee5fd9bf03a02bc2e29976b53"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/paginas.png",
+        "size": 693,
+        "sha256": "e6a7f1ba34aaa8f0465e4be03c80fdab090280427d396a72c04a26b5d61c0969"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/planilha.png",
+        "size": 641,
+        "sha256": "2f6d3cd4b660d6abe20dd104ad783f7c178b25a733f3dc2f04065b9f924231dd"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/precos.png",
+        "size": 1209,
+        "sha256": "d8d1b86d186bebf2006d9683aebe9bd85f6f10be4e745abd0aa747497666d39b"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/produtos.png",
+        "size": 999,
+        "sha256": "a8700b3491e77f716554632f71724c3e1e2a41c51eb5579172225a707ed88dab"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/projeto.png",
+        "size": 663,
+        "sha256": "09335ca11ad53448ca290a991e0f3a17aaaed9e3a900b83c1b321d0bc40c2c09"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/promocao.png",
+        "size": 1224,
+        "sha256": "d166065f2644fa6a4d8ee89d400b95279df1a10e1682b50019e48a60947bad72"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/slots.png",
+        "size": 763,
+        "sha256": "b5a074b08849dfae5eda37aa2ea9fa8705b19a2aae85ffdc3d5ca96956306925"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/usuarios.png",
+        "size": 1592,
+        "sha256": "8ef261e95a624bf7f5bdf914e9731fef3514fc1a25b481240aa537fa553760ef"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/varinha.png",
+        "size": 873,
+        "sha256": "2d8ee67ae58cf081140115b74ca72e961280af02ee39180cb015157736515e34"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/vazio.png",
+        "size": 923,
+        "sha256": "14f1eadf6f066febd7efd724a5ca6eba992a97562f9755bac5ad330f2ceac648"
       },
       {
         "path": "SRStudio5/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "38aa366ee5e2478d45d0b757a6104ab1887ba5a80463223c3a0e1595a0138c36"
+        "sha256": "f6da2b8d32ddb5e3a15fc183e0d2258e90f1cf6dc52f5500f94de0d7290b8346"
       },
       {
         "path": "VERSAO.txt",
         "size": 11,
-        "sha256": "8159d7f1744b55067162922dfb338646a1849c737d65d9eafe7e1362b97d8a16"
+        "sha256": "0b38c46d70015e816dbf5fb2f55729474468672fe55cad12f50515f6873c1667"
       },
       {
         "path": "version.json",
         "size": 177,
-        "sha256": "c3aa42be724d3d62dfa87b0558bde7b2aee4f3f8fdbcbd9bb98d9bb85adaa2e5"
+        "sha256": "0163ed916ef853e9b050f903670867f6948d06be4a548e129f6bb37f50719981"
       }
     ],
     "delete": []
