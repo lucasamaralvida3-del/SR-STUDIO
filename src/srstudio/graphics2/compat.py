@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from srstudio.core.models import StudioProject
+from srstudio.core.money import price_text
 
 from .legacy_sync import LEGACY_SOURCE_FINGERPRINT_KEY, fingerprint_studio_project
 from .model import BindingRole, CoordinateUnit, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, SmartSlot, Transform, _id
@@ -50,14 +51,12 @@ def from_studio_project(project: StudioProject) -> GraphicsDocument:
 def _price_parts(value: Any) -> tuple[str, str]:
     if value in (None, ""):
         return "", ""
-    text = str(value).strip().replace("R$", "").replace(" ", "")
-    if "," in text and "." in text:
-        text = text.replace(".", "").replace(",", ".")
-    elif "," in text:
-        text = text.replace(",", ".")
+    text = price_text(value, unit_tail=True)
     try:
         amount = Decimal(text).quantize(Decimal("0.01"))
     except (InvalidOperation, ValueError):
+        return "", ""
+    if not amount.is_finite():
         return "", ""
     whole, cents = f"{amount:.2f}".split(".")
     return whole, f",{cents}"

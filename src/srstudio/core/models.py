@@ -6,23 +6,22 @@ from pathlib import Path
 from typing import Any
 import uuid
 
+from .money import price_text
 
-def to_decimal(value: Any) -> Decimal | None:
+
+def to_decimal(value: Any, *, unit_tail: bool = False) -> Decimal | None:
     if value in (None, ""):
         return None
     if isinstance(value, Decimal):
-        return value
-    text = str(value).strip().replace("R$", "").replace(" ", "")
+        return value if value.is_finite() else None
+    text = price_text(value, unit_tail=unit_tail)
     if not text:
         return None
-    if "," in text and "." in text:
-        text = text.replace(".", "").replace(",", ".")
-    elif "," in text:
-        text = text.replace(",", ".")
     try:
-        return Decimal(text)
+        amount = Decimal(text)
     except InvalidOperation:
         return None
+    return amount if amount.is_finite() else None
 
 
 @dataclass(slots=True)
@@ -48,10 +47,10 @@ class Product:
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.price = to_decimal(self.price)
-        self.app_price = to_decimal(self.app_price)
-        self.wholesale_price = to_decimal(self.wholesale_price)
-        self.retail_price = to_decimal(self.retail_price)
+        self.price = to_decimal(self.price, unit_tail=True)
+        self.app_price = to_decimal(self.app_price, unit_tail=True)
+        self.wholesale_price = to_decimal(self.wholesale_price, unit_tail=True)
+        self.retail_price = to_decimal(self.retail_price, unit_tail=True)
         self.unit = (self.unit or "UN").upper().strip()
         if not self.display_name:
             self.display_name = self._initial_display_name()

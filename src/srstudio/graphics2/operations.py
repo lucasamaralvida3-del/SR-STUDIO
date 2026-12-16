@@ -6,6 +6,8 @@ from math import cos, radians, sin
 from typing import Any, Iterator
 import copy
 
+from srstudio.core.money import price_text
+
 from .history import TransactionHistory
 from .image_crop import update_crop
 from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
@@ -16,14 +18,12 @@ from .preflight import assert_document_integrity
 def _price_parts(value: Any) -> tuple[str, str]:
     if value in (None, ""):
         return "", ""
-    text = str(value).strip().replace("R$", "").replace(" ", "")
-    if "," in text and "." in text:
-        text = text.replace(".", "").replace(",", ".")
-    elif "," in text:
-        text = text.replace(",", ".")
+    text = price_text(value, unit_tail=True)
     try:
         amount = Decimal(text).quantize(Decimal("0.01"))
     except (InvalidOperation, ValueError):
+        return "", ""
+    if not amount.is_finite():  # "nan"/"inf" vindos da planilha contam como sem preço
         return "", ""
     whole, cents = f"{amount:.2f}".split(".")
     return whole, f",{cents}"

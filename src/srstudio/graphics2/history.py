@@ -2,9 +2,34 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-import copy
 
-from .model import GraphicsDocument
+from .model import GraphicsDocument, plain_copy
+
+
+def _share(new: dict[str, Any], old: dict[str, Any], keys: tuple[str, ...] = ()) -> dict[str, Any]:
+    """Reaproveita em ``new`` os trechos idênticos a ``old``.
+
+    Mover um item muda um elemento; sem isso cada ação guardaria duas cópias do
+    projeto inteiro. Os snapshots nunca são alterados: desfazer/refazer copia.
+    """
+    result = {}
+    for key, value in new.items():
+        other = old.get(key)
+        if other is value:
+            result[key] = value
+        elif key in keys and isinstance(value, dict) and isinstance(other, dict):
+            result[key] = _share(value, other)
+        else:
+            result[key] = other if type(other) is type(value) and other == value else value
+    return result
+
+
+def _share_document(new: dict[str, Any], old: dict[str, Any]) -> dict[str, Any]:
+    result = _share(new, old, ("metadata", "assets"))
+    previous = {page["id"]: page for page in old.get("pages") or []}
+    result["pages"] = [_share(page, previous.get(page["id"], {}), ("nodes", "slots", "metadata"))
+                       for page in new.get("pages") or []]
+    return result
 
 
 @dataclass(slots=True)
@@ -39,12 +64,14 @@ class TransactionHistory:
         return self._redo[-1].label if self._redo else ""
 
     def capture(self, document: GraphicsDocument) -> dict[str, Any]:
-        return copy.deepcopy(document.to_dict())
+        return document.to_dict()  # já é uma cópia independente
 
     def push(self, label: str, before: dict[str, Any], after: dict[str, Any]) -> None:
         if before == after:
             return
-        self._undo.append(HistoryEntry(label=label, before=copy.deepcopy(before), after=copy.deepcopy(after)))
+        if self._undo:
+            before = _share_document(before, self._undo[-1].after)
+        self._undo.append(HistoryEntry(label=label, before=before, after=_share_document(after, before)))
         if len(self._undo) > self.limit:
             del self._undo[: len(self._undo) - self.limit]
         self._redo.clear()
@@ -54,14 +81,14 @@ class TransactionHistory:
             return current
         entry = self._undo.pop()
         self._redo.append(entry)
-        return GraphicsDocument.from_dict(copy.deepcopy(entry.before))
+        return GraphicsDocument.from_dict(plain_copy(entry.before))
 
     def redo(self, current: GraphicsDocument) -> GraphicsDocument:
         if not self._redo:
             return current
         entry = self._redo.pop()
         self._undo.append(entry)
-        return GraphicsDocument.from_dict(copy.deepcopy(entry.after))
+        return GraphicsDocument.from_dict(plain_copy(entry.after))
 
     def clear(self) -> None:
         self._undo.clear()

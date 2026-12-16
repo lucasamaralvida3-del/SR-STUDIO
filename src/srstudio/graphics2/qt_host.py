@@ -294,6 +294,10 @@ def launch_qt_quick_editor(
             self.historicalImageBankDone.connect(self._finish_historical_bank_import)
             self._bg_running = False
             self._slot_previews_json: str | None = None
+            # Vários painéis leem a mesma cena a cada mudança: ela é montada uma
+            # vez só. Conectado antes do QML, então sempre limpa primeiro.
+            self._scene_json_cache: str | None = None
+            self.sceneChanged.connect(self._forget_scene_json)
             self._image_bank_cache_key = None
             self._image_bank_cache = None
 
@@ -374,8 +378,16 @@ def launch_qt_quick_editor(
                     self._status = f"Prévias dos Smart Slots: {type(exc).__name__}: {exc}"
             return self._slot_previews_json
 
+        def _forget_scene_json(self) -> None:
+            self._scene_json_cache = None
+
         @Property(str, notify=sceneChanged)
         def sceneJson(self) -> str:
+            if self._scene_json_cache is None:
+                self._scene_json_cache = self._build_scene_json()
+            return self._scene_json_cache
+
+        def _build_scene_json(self) -> str:
             preview_provider.sync_document(session.document)
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.

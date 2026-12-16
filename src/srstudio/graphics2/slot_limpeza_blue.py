@@ -12,6 +12,8 @@ PPTX, nao substitui SmartSlots importados e nao altera o formato .srscene.
 from copy import deepcopy
 from typing import Any
 
+from srstudio.core.money import price_text
+
 from .model import BindingRole, GraphicsNode, NodeKind, Rect, Transform
 from .operations import GraphicsSession, _price_parts
 
@@ -316,9 +318,7 @@ def _price_variant(product: dict[str, Any]) -> tuple[str, object, object | None]
     distinct = []
     for candidate in candidates:
         try:
-            raw = str(candidate).strip().replace("R$", "").replace(" ", "")
-            normalized = raw.replace(".", "").replace(",", ".") if "," in raw else raw
-            numeric = round(float(normalized), 2)
+            numeric = round(float(price_text(candidate, unit_tail=True)), 2)
         except ValueError:
             numeric = str(candidate).strip().casefold()
         if numeric not in distinct:

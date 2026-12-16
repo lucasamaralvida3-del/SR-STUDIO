@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-LEARNED = ("muito-economia", "folia-economia", "ano-novo", "fim-de-ano", "hohoho-ofertas", "pascoa", "pescados",
+LEARNED = ("fds-ofertao", "terca-verde-hortifruti", "muito-economia", "folia-economia", "ano-novo", "fim-de-ano", "hohoho-ofertas", "pascoa", "pescados",
            "acougue-cortes", "bateu-a-fome", "cafe-quentinho-chef", "oferta-quente")
 
 

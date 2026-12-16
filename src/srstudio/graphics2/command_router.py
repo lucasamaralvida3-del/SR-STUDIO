@@ -510,23 +510,25 @@ class GraphicsCommandRouter:
                 }
                 if name == "preview_reference_promotion":
                     return CommandResult(True, False, "Prévia da montagem preparada.", payload)
-                if is_learned_campaign(campaign):
-                    page_ids = apply_learned_promotion(
-                        self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
-                        date=str(command.get("date") or ""))
-                elif model == "grade":
-                    if bool(command.get("auto_highlight")) and automatic:
-                        ordinary = [pid for pid in ordinary if pid not in automatic]
-                        featured = automatic
-                    page_ids = apply_grid_promotion(
-                        self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
-                        date=str(command.get("date") or ""))
-                else:
-                    page_ids = apply_reference_promotion(
-                        self.session, proposal, products, campaign_id=campaign, city=city,
-                        date=str(command.get("date") or ""))
-                if model in MODELS and not is_learned_campaign(campaign):
-                    self.session.document.metadata["reference_model"] = model
+                # Modelo lembrado e páginas formam uma só ação: refazer devolve os dois.
+                with self.session.transaction("Montar encarte automático"):
+                    if is_learned_campaign(campaign):
+                        page_ids = apply_learned_promotion(
+                            self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
+                            date=str(command.get("date") or ""))
+                    elif model == "grade":
+                        if bool(command.get("auto_highlight")) and automatic:
+                            ordinary = [pid for pid in ordinary if pid not in automatic]
+                            featured = automatic
+                        page_ids = apply_grid_promotion(
+                            self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
+                            date=str(command.get("date") or ""))
+                    else:
+                        page_ids = apply_reference_promotion(
+                            self.session, proposal, products, campaign_id=campaign, city=city,
+                            date=str(command.get("date") or ""))
+                    if model in MODELS and not is_learned_campaign(campaign):
+                        self.session.document.metadata["reference_model"] = model
                 message = "Encarte montado no padrão original."
                 if unpriced:
                     message += f" ATENÇÃO: {len(unpriced)} produto(s) sem preço."

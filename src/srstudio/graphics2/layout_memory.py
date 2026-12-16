@@ -26,6 +26,7 @@ from .reference_flyers import (
 
 STYLE = "learned"
 REVISION = 80
+READABLE = 15.0  # px na página de 1080: abaixo disso o nome procura mais espaço
 MAX_EMPTY = 3  # vagas que um layout pode deixar ocultas para fechar a conta
 _FONT_FILES = {
     FONT: "SRAnton-Regular.ttf", DATE_FONT: "SRData-Regular.ttf",
@@ -70,6 +71,7 @@ def is_learned_campaign(campaign_id: str) -> bool:
     return str(campaign_id or "") in _memory()
 
 
+@lru_cache(maxsize=512)
 def learned_preview(campaign_id: str, layout_id: str = "") -> str:
     layouts = _memory()[campaign_id]["layouts"]
     layout = next((item for item in layouts if item["id"] == layout_id), layouts[0])
@@ -542,10 +544,25 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         shared = plate[1] + plate[3] > price_box["cy"]  # a mesma plaqueta leva nome e preço
         if not shared:
             height = min(max(height, min(plate[3] * .8, block * 1.6)), max(plate[3] * .9, name["px"] * .9))
+    if name.get("safe_h"):  # faixa pintada no próprio fundo
+        height = min(height, float(name["safe_h"]))
+    if plate:  # a última linha não escapa por baixo (nem por cima) da plaqueta
+        inner = 2 * min(name["cy"] - plate[1], plate[1] + plate[3] - name["cy"]) - 4
+        if inner >= block * .85:
+            height = min(height, inner)
     over_price = spec["integer"]["cy"] - spec["integer"]["px"] * .45 - name["cy"]
     if over_price > 0:  # nome acima do preço: nunca desce até os números
         height = min(height, max(2 * over_price, name["px"] * .9))
     lines, size = _fit(raw, name, width, height)
+    room = name.get("room")
+    moved = room and name.get("room_color")  # nome espremido na faixa: sobe para cima da foto
+    if room and (moved or size < READABLE):
+        # Letra miúda no original: usa o espaço livre medido em volta do nome.
+        wider, larger = _fit(raw, {**name, "px": max(name["px"], READABLE)}, room[2], room[3])
+        if moved or larger > size * 1.08:
+            lines, size = wider, larger
+            center_x, name["cy"] = room[0] + room[2] / 2, room[1] + room[3] / 2
+            name["color"] = moved or name["color"]
     put(slot.node_by_role[BindingRole.NAME.value], lines, name, center_x, name["cy"], size,
         min(max(name["adv"], 1.0), 1.12) if len(lines) > 1 else 1.06)
 

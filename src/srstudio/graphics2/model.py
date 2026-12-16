@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from enum import StrEnum
+from dataclasses import asdict, dataclass, field, fields, is_dataclass
+from enum import Enum, StrEnum
 from typing import Any, Iterable
 import copy
 import uuid
@@ -9,6 +9,45 @@ import uuid
 
 def _id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex}"
+
+
+_ATOMS = frozenset({str, int, float, bool, type(None)})
+
+
+def plain_copy(value: Any) -> Any:
+    """Cópia independente de dados simples (dict/list), bem mais rápida que ``copy.deepcopy``."""
+    kind = type(value)
+    if kind in _ATOMS:
+        return value
+    if kind is dict:
+        return {key: item if type(item) in _ATOMS else plain_copy(item) for key, item in value.items()}
+    if kind is list:
+        return [item if type(item) in _ATOMS else plain_copy(item) for item in value]
+    return copy.deepcopy(value)
+
+
+def _plain_fields(value: Any) -> Any:
+    """Equivale a ``dataclasses.asdict``, com o mesmo resultado."""
+    kind = type(value)
+    if kind in _ATOMS:
+        return value
+    if kind is dict:
+        return {key: item if type(item) in _ATOMS else _plain_fields(item) for key, item in value.items()}
+    if kind is list:
+        return [item if type(item) in _ATOMS else _plain_fields(item) for item in value]
+    names = _FIELD_NAMES.get(kind)
+    if names is not None:
+        return {name: _plain_fields(getattr(value, name)) for name in names}
+    if isinstance(value, Enum):
+        return value
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    if kind is tuple:
+        return tuple(_plain_fields(item) for item in value)
+    return copy.deepcopy(value)
+
+
+_FIELD_NAMES: dict[type, tuple[str, ...]] = {}
 
 
 class CoordinateUnit(StrEnum):
@@ -401,7 +440,7 @@ class GraphicsDocument:
 
     def to_dict(self) -> dict[str, Any]:
         def encode_node(node: GraphicsNode) -> dict[str, Any]:
-            data = asdict(node)
+            data = _plain_fields(node)
             data["kind"] = node.kind.value
             data["binding_role"] = node.binding_role.value if node.binding_role else None
             return data
@@ -410,17 +449,17 @@ class GraphicsDocument:
             "id": self.id,
             "name": self.name,
             "active_page_id": self.active_page_id,
-            "metadata": copy.deepcopy(self.metadata),
-            "assets": {key: asdict(value) for key, value in self.assets.items()},
+            "metadata": plain_copy(self.metadata),
+            "assets": {key: _plain_fields(value) for key, value in self.assets.items()},
             "pages": [
                 {
                     "id": page.id, "name": page.name, "width": page.width, "height": page.height,
                     "unit": page.unit.value, "background": page.background,
                     "nodes": {key: encode_node(value) for key, value in page.nodes.items()},
                     "roots": list(page.roots),
-                    "slots": {key: asdict(value) for key, value in page.slots.items()},
+                    "slots": {key: _plain_fields(value) for key, value in page.slots.items()},
                     "guides_x": list(page.guides_x), "guides_y": list(page.guides_y),
-                    "metadata": copy.deepcopy(page.metadata),
+                    "metadata": plain_copy(page.metadata),
                 }
                 for page in self.pages
             ],
@@ -460,3 +499,7 @@ class GraphicsDocument:
             assets=assets, active_page_id=str(data.get("active_page_id") or ""),
             metadata=dict(data.get("metadata") or {}),
         )
+
+
+_FIELD_NAMES.update({kind: tuple(item.name for item in fields(kind))
+                     for kind in (Transform, AssetRef, GraphicsNode, SmartSlot)})
