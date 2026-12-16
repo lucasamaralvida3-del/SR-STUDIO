@@ -82,3 +82,19 @@ def test_one_photo_file_never_serves_unrelated_products():
         shared[item["image"]] = shared.get(item["image"], words) & words
     used = [item["image"] for item in items]
     assert [image for image, words in shared.items() if used.count(image) > 1 and not words] == []
+
+
+def test_catalog_gets_bank_photo_but_saved_slot_is_not_changed_on_reopen():
+    from srstudio.graphics2.item_slots import bind_product_to_item_slot, create_item_slot, refresh_all_item_slots
+    from srstudio.graphics2.legacy_image_bank_bridge import hydrate_legacy_bank
+    from srstudio.graphics2.model import GraphicsPage
+    product = {"id": "OMO", "name": "SABÃO EM PÓ OMO 2,2KG", "price": "32,86", "unit": "UN"}
+    document = GraphicsDocument()
+    document.add_page(GraphicsPage(width=1080, height=1350))
+    document.metadata["products"] = [dict(product)]
+    session = GraphicsSession(document)
+    slot = create_item_slot(session, "multi-cell-beta44")
+    bind_product_to_item_slot(session, slot.id, dict(product))
+    refresh_all_item_slots(document)
+    assert "image_path" not in session.page.slots[slot.id].metadata["original_product_snapshot"]
+    assert hydrate_legacy_bank(document) == 1 and document.metadata["products"][0]["image_path"]

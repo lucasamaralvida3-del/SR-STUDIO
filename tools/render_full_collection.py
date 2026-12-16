@@ -43,7 +43,7 @@ def main() -> int:
         for _ in range(count):
             name = names[(cursor * 37) % len(names)]
             row = {"id": str(cursor), "code": f"T{cursor}", "name": name, "price": (2.99, 12.89, 45.90, 7.48)[cursor % 4],
-                   "unit": "UN", "image_path": product_bank.find_bank_photo(name)["path"]}
+                   "unit": "UN", "image_path": str(product_bank.find_bank_photo(name)["path"])}
             if cursor % 3 == 0:
                 row.update(club_price=round(row["price"] * .9, 2), cpf_limit=6)
             rows.append(row)

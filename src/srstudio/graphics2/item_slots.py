@@ -1007,7 +1007,7 @@ def bind_product_to_item_slot(session: GraphicsSession, slot_id: str, product: d
         # another product's name or use historical images pending review.
         from .legacy_image_bank_bridge import complete_product_image
         try:
-            product = complete_product_image(product)
+            product = complete_product_image(product, bundled=False)
         except (OSError, ValueError):
             product = dict(product)  # Corrupt/unavailable bank must not block price edits.
         # Automatic 1/2-price variation shares the price parsing semantics

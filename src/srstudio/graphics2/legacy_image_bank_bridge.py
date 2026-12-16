@@ -153,8 +153,13 @@ def _link_by_name(product: dict[str, Any], links: dict[str, dict]) -> dict | Non
 
 def complete_product_image(product: dict[str, Any], *,
                            root: Path | None = None,
-                           manual_links: dict[str, dict] | None = None) -> dict[str, Any]:
-    """Add an image only when the product lacks a usable existing one."""
+                           manual_links: dict[str, dict] | None = None,
+                           bundled: bool = True) -> dict[str, Any]:
+    """Add an image only when the product lacks a usable existing one.
+
+    ``bundled=False`` ignora o banco que vem com o programa: o catálogo já o usa
+    ao importar ou abrir, e reaplicar um slot salvo não pode mudar o projeto.
+    """
     payload = dict(product)
     current = str(payload.get("image_path") or payload.get("image") or "").strip()
     if current:
@@ -179,7 +184,7 @@ def complete_product_image(product: dict[str, Any], *,
         })
         return payload
     match = approved_legacy_image(payload, root=root)
-    if match is None and root is None:
+    if match is None and root is None and bundled:
         # Fotos conferidas dos encartes originais: só com o mesmo produto,
         # a mesma marca e o mesmo peso. O banco do usuário sempre vence.
         from .product_bank import bundled_product_image
