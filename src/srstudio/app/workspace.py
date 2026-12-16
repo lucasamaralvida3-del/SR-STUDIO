@@ -999,6 +999,7 @@ class SRStudioWorkspace(tk.Tk):
             self.dirty_label.configure(text="●  Alterado", fg=COLORS.warning, bg=COLORS.warning_soft)
         else:
             self.dirty_label.configure(text="●  Salvo", fg=COLORS.success, bg=COLORS.success_soft)
+        self._queue_ui_theme_refresh()
 
     def _mark_changed(self) -> None:
         self.session.mark_dirty()

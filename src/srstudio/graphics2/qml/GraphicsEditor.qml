@@ -1128,6 +1128,7 @@ ApplicationWindow {
         property color tone: "#EA580C"
         signal clicked()
         Layout.fillWidth: true
+        Layout.fillHeight: true
         Layout.preferredWidth: 10
         implicitHeight: choiceText.implicitHeight + 20
         radius: 10
@@ -1169,7 +1170,7 @@ ApplicationWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                ChoiceCard { objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp e redes"; chosen: window.exportFormat === "jpg"; onClicked: window.exportFormat = "jpg" }
+                ChoiceCard { objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp"; chosen: window.exportFormat === "jpg"; onClicked: window.exportFormat = "jpg" }
                 ChoiceCard { objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: window.exportFormat === "png"; onClicked: window.exportFormat = "png" }
                 ChoiceCard { objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: window.exportFormat === "pdf"; onClicked: window.exportFormat = "pdf" }
             }
