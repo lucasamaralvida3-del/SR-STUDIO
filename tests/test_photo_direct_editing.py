@@ -597,6 +597,7 @@ def test_product_dragged_to_a_thumbnail_or_the_background_adapts_the_pages(edito
     counts = len(first.slots), len(second.slots)
     bridge._run({"name": "select_page", "page_id": first.id})
     _wait(app, 700)
+    _drag_offer.problems = problems
     _drag_offer(app, window, session, second)
     first, second = (session.document.page(p.id) for p in pages)
     assert (len(first.slots), len(second.slots)) == (counts[0] - 1, counts[1] + 1)
@@ -633,6 +634,8 @@ def _drag_offer(app, window, session, target):
         QTest.mouseMove(window, start + QPoint((end.x() - start.x()) * step // 12, (end.y() - start.y()) * step // 12))
         app.processEvents()
     assert window.property("manipulating"), (start, end, window.width(), window.height(), window.property("zoom"))
-    assert window.property("dragHoverPage") == target.id, (start, end, index, window.property("inlineTextId"))
+    assert window.property("dragHoverPage") == target.id, (
+        start, end, index, _drag_offer.problems[-6:], window.property("pageOfferCount"), slot.product_id,
+        session.document.active_page_id == target.id, _item(window, f"pageLayoutButton-{index}").parentItem().property("width"))
     QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, end)
     _wait(app, 500)
