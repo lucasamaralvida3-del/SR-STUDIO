@@ -575,8 +575,8 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
                 if source:
                     image.metadata["bound_image_source"] = source
                 image.style.update({"fit": "contain", "zoom": 1.0, "focus_x": .5, "focus_y": .5})
-                from .image_autofit import fitted_product_source, visible_product_crop
-                crop = visible_product_crop(fitted_product_source(session.document, image), padding=.004)
+                from .image_autofit import fitted_product_source, product_content_crop
+                crop = product_content_crop(fitted_product_source(session.document, image))
                 if crop:
                     image.style["crop"] = crop
                 else:

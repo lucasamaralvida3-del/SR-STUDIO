@@ -157,14 +157,15 @@ def test_multi_count_command_validates_user_input_without_mutation():
 
 
 def test_multi_variations_and_layout_labels_are_exposed_in_editor():
+    # Beta 86: a pedido do usuário, as abas Slots e Layouts passaram a mostrar só os
+    # modelos dos PPTX. Os comandos antigos continuam valendo para projetos salvos.
     from pathlib import Path
     root = Path(__file__).resolve().parents[1] / "src/srstudio/graphics2"
     qml = (root / "qml/GraphicsEditor.qml").read_text("utf-8")
-    assert 'from: 2; to: 8; value: 5; editable: true' in qml
-    assert 'name":"set_multi_item_count"' in qml
-    assert 'name":"apply_promotion_layout"' in qml
-    assert '7 · Individual + 2 Únicos + Multi-4' in qml
-    assert '11 · 6 Únicos + Multi-5' in qml
+    router = (root / "command_router.py").read_text("utf-8")
+    assert '"set_multi_item_count"' in router and '"apply_promotion_layout"' in router
+    assert '"name": "apply_library_layout"' in qml and 'id: layoutLibraryGrid' in qml
+    assert '"name": "add_library_slot"' in qml and 'id: slotLibraryGrid' in qml
 
 
 def test_multi_resize_is_idempotent_at_same_size():

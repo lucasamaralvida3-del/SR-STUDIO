@@ -1,0 +1,179 @@
+{
+ "slots": [
+  {
+   "id": "pptx:fds-ofertao-3#7",
+   "label": "Preço com círculo",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:fds-ofertao-4#3",
+   "label": "Preço em pílula",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:acougue-premiado-1#4",
+   "label": "Pílula com R$ redondo",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:fim-de-ano-4#6",
+   "label": "Pílula clara",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:fds-santa-juliana-3#3",
+   "label": "Pílula dourada",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:quinta-do-file-2#2",
+   "label": "Nome e círculo",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:quinta-do-file-1#0",
+   "label": "Círculo à direita",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:acougue-cortes-1#10",
+   "label": "Nome e preço lado a lado",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:pescados-1#5",
+   "label": "Etiqueta azul",
+   "group": "Foto em cima"
+  },
+  {
+   "id": "pptx:bateu-a-fome-3#1",
+   "label": "Etiqueta dupla bege",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:acougue-premiado-4#1",
+   "label": "Etiqueta dupla marrom",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:terca-verde-hortifruti-3#6",
+   "label": "Etiqueta terracota",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:quinta-do-file-2#1",
+   "label": "Etiqueta com foto grande",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:fds-ofertao-3#13",
+   "label": "Placa vermelha",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:fds-ofertao-4#10",
+   "label": "Placa no canto",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:fim-de-ano-3#10",
+   "label": "Placa bege",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:cafe-quentinho-3#7",
+   "label": "Placa com nome em cima",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:fds-santa-juliana-2#3",
+   "label": "Etiqueta caramelo",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:cafe-natal-23#0",
+   "label": "Etiqueta bege",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:folia-economia-2#5",
+   "label": "Etiqueta clara",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:limpeza-natal-5#5",
+   "label": "Etiqueta azul e bege",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:acougue-cortes-2#6",
+   "label": "Balão branco",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:fds-ofertao-2#14",
+   "label": "Balão com nome fora",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:acougue-premiado-2#0",
+   "label": "Etiqueta compacta",
+   "group": "Foto ao lado"
+  },
+  {
+   "id": "pptx:ano-novo-2#3",
+   "label": "Tábua com arco",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:fds-santa-juliana-5#0",
+   "label": "Tábua de madeira",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:cafe-quentinho-4#2",
+   "label": "Selo de madeira",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:terca-verde-hortifruti-4#0",
+   "label": "Selo de madeira grande",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:hora-da-gelada-1#1",
+   "label": "Tampinha",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:natal-economia-5#11",
+   "label": "Tronco de Natal",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:natal-economia-6#4",
+   "label": "Vitrine de Natal",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:natal-economia-17#0",
+   "label": "Faixa de Natal",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:limpeza-2#0",
+   "label": "Bolha azul",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:acougue-cortes-1#3",
+   "label": "Arco laranja",
+   "group": "Temáticos"
+  },
+  {
+   "id": "pptx:acougue-cortes-1#6",
+   "label": "Círculo laranja",
+   "group": "Temáticos"
+  }
+ ]
+}

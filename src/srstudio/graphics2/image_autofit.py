@@ -60,6 +60,50 @@ def visible_product_crop(source: str, *, padding: float = 0.025) -> dict[str, fl
         return {}
 
 
+def product_content_crop(source: str, *, padding: float = .004) -> dict[str, float]:
+    """Recorte do produto em si, para a foto ocupar a área toda do cartão.
+
+    Além da transparência, ignora sombra quase invisível e a borda branca das
+    fotos sem recorte. Na dúvida, devolve o recorte conservador.
+    """
+    try:
+        from PIL import Image, ImageChops
+        path = source_path(source)
+        if not path.is_file():
+            return {}
+        with Image.open(path) as opened:
+            width, height = opened.size
+            if width < 8 or height < 8:
+                return {}
+            small = opened.convert("RGBA")
+            small.thumbnail((400, 400))
+        sw, sh = small.size
+        alpha = small.getchannel("A")
+        if alpha.getextrema()[0] < 200:
+            mask = alpha.point(lambda p: 255 if p >= 36 else 0)
+        else:
+            corners = [small.getpixel(p)[:3] for p in ((0, 0), (sw - 1, 0), (0, sh - 1), (sw - 1, sh - 1))]
+            if min(min(corner) for corner in corners) < 240:
+                return visible_product_crop(source, padding=padding)
+            white = Image.new("RGB", small.size, "white")
+            mask = ImageChops.difference(small.convert("RGB"), white).convert("L").point(lambda p: 255 if p >= 14 else 0)
+        # Linhas e colunas com um ou dois pontos soltos são ruído.
+        columns = mask.resize((sw, 1), Image.BOX).tobytes()
+        rows = mask.resize((1, sh), Image.BOX).tobytes()
+        xs = [i for i, value in enumerate(columns) if value * sh >= 255 * 2]
+        ys = [i for i, value in enumerate(rows) if value * sw >= 255 * 2]
+        if not xs or not ys:
+            return visible_product_crop(source, padding=padding)
+        left, right = max(0.0, xs[0] / sw - padding), min(1.0, (xs[-1] + 1) / sw + padding)
+        top, bottom = max(0.0, ys[0] / sh - padding), min(1.0, (ys[-1] + 1) / sh + padding)
+        if (right - left) * (bottom - top) < .02:
+            return visible_product_crop(source, padding=padding)
+        result = {"l": left, "t": top, "r": 1 - right, "b": 1 - bottom}
+        return result if max(result.values()) >= .015 else {}
+    except (OSError, ValueError, ImportError):
+        return {}
+
+
 def fitted_product_source(document, node) -> str:
     source = str(node.metadata.get("bound_image_source") or "").strip()
     if source:

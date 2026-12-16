@@ -116,7 +116,7 @@ def test_campaign_art_replacement_is_idempotent_and_uses_supplied_file(tmp_path:
 def test_qml_has_campaign_editor_and_true_multi_previews():
     source = (Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text(encoding="utf-8")
     for term in ("Fundos Promocionais", "Selos Promocionais", "set_slot_theme",
-                 "set_campaign_date", "set_campaign_art", "layout-nine"):
-        # Layout is listed as a raw mode in the actual model, not this exact ID.
-        assert (term in source if term != "layout-nine" else '"mode":"nine"' in source)
+                 "set_campaign_date", "set_campaign_art", "layoutLibraryGrid"):
+        # Beta 86: os layouts prontos vêm da biblioteca dos PPTX.
+        assert term in source
     assert "id: multiPreviewCard" not in source

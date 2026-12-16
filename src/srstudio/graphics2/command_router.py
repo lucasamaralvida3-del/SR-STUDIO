@@ -642,6 +642,20 @@ class GraphicsCommandRouter:
                         repeated.style.pop("crop", None)
                 return CommandResult(True, True, "Quantidade de imagens atualizada.",
                                      {"slot_id": slot_id, "count": count})
+            if name == "add_library_slot":
+                from .layout_library import add_library_slot
+                slots = add_library_slot(self.session, str(command.get("library_id") or ""),
+                                         x=_optional_float(command, "x"), y=_optional_float(command, "y"))
+                return CommandResult(True, True, "Slot adicionado. Arraste um produto para dentro dele.",
+                                     {"slot_ids": [slot.id for slot in slots]})
+            if name == "apply_library_layout":
+                from .layout_library import apply_library_layout
+                found = apply_library_layout(self.session, str(command.get("layout_id") or ""),
+                                             fill=bool(command.get("fill", True)))
+                message = "Layout aplicado."
+                if found["pages"] > 1:
+                    message = f"Layout aplicado em {found['pages']} páginas para não perder nenhum produto."
+                return CommandResult(True, True, message, found)
             if name == "scale_product_photo":
                 node_id = str(command.get("node_id") or self.session.anchor_id or "")
                 node = self.session.page.node(node_id)

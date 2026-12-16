@@ -14,6 +14,7 @@ from typing import Any, Iterable
 from .model import BindingRole, GraphicsPage, Rect, SmartSlot
 
 SOFT_LIMIT = .05  # parte do produto que pode ficar atrás da plaqueta
+HARD_LIMIT = 0.0  # parte do produto que pode alcançar a região dos números
 _GRID = 56
 AUTO_KEY = "auto_photo_rect"
 FIT_KEY = "photo_clearance"
@@ -67,7 +68,8 @@ def _covered(table, photo: Rect, obstacle: Rect) -> float:
     return (table[y1][x1] - table[y0][x1] - table[y1][x0] + table[y0][x0]) / max(1, table[-1][-1])
 
 
-def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float = SOFT_LIMIT) -> Rect:
+def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float = SOFT_LIMIT,
+                    sway: float = .5) -> Rect:
     """Maior foto que deixa as plaquetas livres; empate fica com a mais central."""
     ratio, table = silhouette
     plates = list(plates)
@@ -76,7 +78,7 @@ def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float
     # Números e letras começam a ~10% da borda da plaqueta.
     texts = [Rect(p.x + p.height * .10, p.y + p.height * .10, p.width - p.height * .20, p.height * .80) for p in plates]
     steps = [i / 8 for i in range(9)]
-    spots = sorted(((fx, fy) for fx in steps for fy in steps), key=lambda f: ((f[0] - .5) ** 2 + (f[1] - .5) ** 2, f))
+    spots = sorted(((fx, fy) for fx in steps for fy in steps if abs(fx - .5) <= sway), key=lambda f: ((f[0] - .5) ** 2 + (f[1] - .5) ** 2, f))
     fallback: tuple[float, Rect] | None = None
     for step in range(26):
         scale = 1 - step * .025
@@ -85,11 +87,62 @@ def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float
             photo = Rect(area.x + (area.width - w) * fx, area.y + (area.height - h) * fy, w, h)
             soft = sum(_covered(table, photo, plate) for plate in plates)
             hard = sum(_covered(table, photo, text) for text in texts)
-            if soft <= limit and not hard:
+            if soft <= limit and hard <= HARD_LIMIT:
                 return photo
             if fallback is None or soft + hard < fallback[0] - 1e-9:
                 fallback = (soft + hard, photo)
     return fallback[1] if fallback else area
+
+
+def free_photo_area(photo: Rect, obstacles: Iterable[Rect], frames: Iterable[Rect], page: Rect, *,
+                    growth: float = .45) -> Rect:
+    """Espaço que a foto pode ocupar: cresce a partir da caixa original até encostar em algo.
+
+    A caixa original tem a forma do produto que estava nela. Um produto deitado
+    numa caixa em pé ficava minúsculo; com a área livre ele mantém a mesma escala.
+    """
+    bounds = page
+    for frame in frames:  # cartão que contém a foto: ela não sai dele
+        if frame.x <= photo.x + 2 and frame.y <= photo.y + 2 and frame.right >= photo.right - 2 \
+                and frame.bottom >= photo.bottom - 2:
+            left, top = max(bounds.x, frame.x + 3), max(bounds.y, frame.y + 3)
+            bounds = Rect(left, top, min(bounds.right, frame.right - 3) - left, min(bounds.bottom, frame.bottom - 3) - top)
+
+    def overlap(a: Rect, b: Rect) -> bool:
+        return min(a.right, b.right) - max(a.x, b.x) > 0 and min(a.bottom, b.bottom) - max(a.y, b.y) > 0
+    blocked = [item for item in obstacles if not overlap(photo, item)]
+    x0, y0, x1, y1 = photo.x, photo.y, photo.right, photo.bottom
+    reach_x, reach_y = photo.width * growth / 2, photo.height * growth / 2
+    steps = 24
+    alive = {"left", "right", "top"}  # a base fica onde o original apoia o produto
+    for _ in range(steps):
+        for side in ("left", "right", "top"):
+            if side not in alive:
+                continue
+            nx0, ny0, nx1, ny1 = x0, y0, x1, y1
+            if side == "left":
+                nx0 -= reach_x / steps
+            elif side == "right":
+                nx1 += reach_x / steps
+            else:
+                ny0 -= reach_y / steps
+            grown = Rect(nx0, ny0, nx1 - nx0, ny1 - ny0)
+            outside = (side == "left" and nx0 < bounds.x) or (side == "right" and nx1 > bounds.right) \
+                or (side == "top" and ny0 < bounds.y)
+            if outside or any(overlap(grown, item) for item in blocked):
+                alive.discard(side)
+            else:
+                x0, y0, x1, y1 = nx0, ny0, nx1, ny1
+    return Rect(x0, y0, x1 - x0, y1 - y0)
+
+
+def balanced_size(ratio: float, original: Rect, area: Rect) -> tuple[float, float]:
+    """Mesmo peso visual da foto original, sem passar da área livre."""
+    mass = original.width * original.height * .92
+    width = (mass * ratio) ** .5
+    width = min(width, area.width, area.height * ratio)
+    width = max(width, min(original.width, original.height * ratio))  # nunca menor que antes
+    return width, width / ratio
 
 
 def text_ink(node) -> Rect:
@@ -110,7 +163,11 @@ def clear_of_texts(silhouette, page: GraphicsPage, slot: SmartSlot, current: Rec
     hidden = sum(_covered(table, current, text) for text in texts)
     if hidden <= SOFT_LIMIT:
         return current
-    best = best_photo_rect(silhouette, area, texts)
+    # Continua alinhada com o próprio preço: sobe ou diminui, sem fugir para o lado.
+    center = current.x + current.width / 2
+    half = max(current.width / 2, min(center - area.x, area.right - center))
+    bottom = min(area.bottom, current.bottom)
+    best = best_photo_rect(silhouette, Rect(center - half, area.y, half * 2, max(1.0, bottom - area.y)), texts, sway=.13)
     if best.width < current.width * .55 or sum(_covered(table, best, text) for text in texts) > hidden * .5:
         return current
     return best

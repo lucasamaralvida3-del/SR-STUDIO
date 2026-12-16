@@ -67,9 +67,15 @@ def main() -> int:
         elif n == 3:
             page = session.document.active_page
             command(window, name="select", node_id=next(iter(page.slots.values())).node_by_role["name"])
+            window.setProperty("studioSection", 2)
         elif n == 4:
-            command(window, name="apply_reference_promotion", campaign_id="terca-verde", model="original")
+            window.setProperty("studioSection", 1)
+            command(window, name="apply_library_layout", layout_id="pptx:pescados-2")
         elif n == 5:
+            command(window, name="add_page")
+            command(window, name="add_library_slot", library_id="sr:card", x=300, y=300)
+            command(window, name="add_library_slot", library_id="sr:strip-4")
+        elif n == 6:
             timer.stop()
             app.quit()
 

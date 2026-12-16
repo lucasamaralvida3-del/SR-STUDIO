@@ -16,7 +16,7 @@ import math
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
 from .product_categories import page_name
@@ -314,7 +314,33 @@ def _bounds(spec: dict[str, Any]) -> Rect:
 _EXTRA_Z = 2500
 
 
-def create_learned_slot(session, spec: dict[str, Any], color: str) -> SmartSlot:
+def _spec_rect(item: dict[str, Any]) -> Rect:
+    height = item["px"] * (0.9 + item["adv"] * (item["lines"] - 1))
+    return Rect(item["cx"] - item["w"] / 2, item["cy"] - height / 2, item["w"], height)
+
+
+_TEXT_KEYS = ("name", "integer", "cents", "currency", "unit", "club", "limit")
+
+
+def spec_photo_area(spec: dict[str, Any], others: Iterable[dict[str, Any]] = (), texts: Iterable[dict[str, Any]] = (),
+                    *, inside: Rect | None = None) -> Rect:
+    """Área livre da foto, considerando os textos da oferta, as vizinhas e os textos da página."""
+    from .photo_clearance import free_photo_area
+    plates = [Rect(*plate["rect"]) for plate in spec["plates"]]
+    photo = Rect(*spec["image"])
+    obstacles = [_spec_rect(spec[key]) for key in _TEXT_KEYS if key in spec]
+    for other in others:
+        obstacles.append(Rect(*other["image"]))
+        obstacles += [Rect(*plate["rect"]) for plate in other["plates"]]
+        obstacles += [_spec_rect(other[key]) for key in _TEXT_KEYS if key in other]
+    obstacles += [_spec_rect(item) for item in texts]
+    obstacles += [plate for plate in plates if any(
+        plate.x <= item.x + item.width / 2 <= plate.right and plate.y <= item.y + item.height / 2 <= plate.bottom
+        for item in (_spec_rect(spec[key]) for key in ("name", "integer") if key in spec))]
+    return free_photo_area(photo, obstacles, plates, inside or Rect(8, 8, PAGE_W - 16, PAGE_H - 16))
+
+
+def create_learned_slot(session, spec: dict[str, Any], color: str, *, photo_area: Rect | None = None) -> SmartSlot:
     page = session.page
     bounds = _bounds(spec)
     root = GraphicsNode(kind=NodeKind.GROUP, name="Oferta",
@@ -371,7 +397,9 @@ def create_learned_slot(session, spec: dict[str, Any], color: str) -> SmartSlot:
                             "decimal_node": roles["cents"], "unit_node": roles.get("unit", ""), "combined_value": ""},
             "reference_extra": {"pill": pill.id, "pill_text": pill_text.id, **extra},
             "reference_geometry": {"root": [bounds.x, bounds.y, bounds.width, bounds.height], "spec": _geometry(spec),
-                                   "promo_nodes": promo_nodes},
+                                   "promo_nodes": promo_nodes,
+                                   **({"photo_area": [photo_area.x, photo_area.y, photo_area.width, photo_area.height]}
+                                      if photo_area is not None else {})},
             "color_hex": color, "state": "empty", "product_snapshot": {}, "price_mode": "auto", "price_variant": "one",
         })
     root.metadata["item_slot_id"] = slot.id
@@ -643,22 +671,30 @@ def place_learned_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
         height *= max(.05, 1 - float(crop.get("t", 0) or 0) - float(crop.get("b", 0) or 0))
     root, (ox, oy, ow, oh) = root_node.rect.normalized(), geometry["root"]
     sx, sy = root.width / max(ow, 1e-6), root.height / max(oh, 1e-6)
-    x, y, w, h = root.x + (area[0] - ox) * sx, root.y + (area[1] - oy) * sy, area[2] * sx, area[3] * sy
-    scale = min(w / width, h / height)
+
+    def scaled(box) -> Rect:
+        return Rect(root.x + (box[0] - ox) * sx, root.y + (box[1] - oy) * sy, box[2] * sx, box[3] * sy)
+    from .photo_clearance import balanced_size
+    box = scaled(area)
+    free = scaled(geometry.get("photo_area") or area)
+    ratio = width / height
+    w, h = balanced_size(ratio, box, free)
+    base = box.bottom
     spec = geometry["spec"]
     integer = spec["integer"]
     if area[0] <= integer["cx"] <= area[0] + area[2] and integer["cy"] > area[1] + area[3] * .5:
         # O preço fica na frente da foto: produto baixo sobe para não sumir atrás dele.
-        visible = root.y + (integer["cy"] - integer["px"] * .5 - oy) * sy - y
-        if height * scale < visible * 1.15:
-            h = min(h, max(visible, height * scale))
-    node.transform.width, node.transform.height = width * scale, height * scale
-    node.transform.x, node.transform.y = x + (w - width * scale) / 2, y + h - height * scale
+        visible = root.y + (integer["cy"] - integer["px"] * .5 - oy) * sy - box.y
+        if h < visible * 1.15:
+            base = min(base, box.y + max(visible, h))
+    node.transform.width, node.transform.height = w, h
+    node.transform.x = min(max(box.x + (box.width - w) / 2, free.x), max(free.x, free.right - w))
+    node.transform.y = max(min(base, free.bottom) - h, min(free.y, box.y))
     # Preço e nome são impressos por cima; se o produto sumir atrás deles, ele sobe ou diminui.
     from .photo_clearance import clear_of_texts, photo_silhouette
     silhouette = photo_silhouette(document, node)
     if silhouette:
-        photo = clear_of_texts(silhouette, page, slot, node.rect, Rect(x, y, w, area[3] * sy))
+        photo = clear_of_texts(silhouette, page, slot, node.rect, free)
         node.transform.x, node.transform.y = photo.x, photo.y
         node.transform.width, node.transform.height = photo.width, photo.height
 
@@ -713,7 +749,9 @@ def build_learned_page(session, campaign_id: str, layout_id: str, *, city: str, 
     })
     for item in layout["overlays"]:
         _image_node(session, "Arte da campanha", item["art"], item["rect"], int(item["z"]))
-    slots = [create_learned_slot(session, spec, campaign["color"]) for spec in layout["slots"][:used]]
+    specs = layout["slots"][:used]
+    slots = [create_learned_slot(session, spec, campaign["color"], photo_area=spec_photo_area(
+        spec, [other for other in layout["slots"] if other is not spec], layout["texts"])) for spec in specs]
     labels = {"date": "Data da promoção", "city": "Cidade da oferta", "footer": "Validade e estoque"}
     for spec in layout["texts"]:
         if spec["role"] not in labels:

@@ -106,6 +106,11 @@ def editor(tmp_path_factory):
         def autoByCategory(self) -> bool:
             return False
 
+        @Property(str)
+        def libraryCatalogJson(self) -> str:
+            from srstudio.graphics2.layout_library import layout_catalog, slot_catalog
+            return json.dumps({"layouts": layout_catalog(), "slots": slot_catalog()})
+
         @Slot(int)
         def saveProductSidebarWidth(self, _width: int) -> None:
             pass
@@ -192,6 +197,7 @@ def test_drag_follows_the_cursor_and_survives_a_scene_refresh(editor) -> None:
     from PySide6.QtTest import QTest
     app, window, bridge, _problems, _engine = editor
     _slot, image = _first(bridge.router.session)
+    x_before = image.transform.x
     zoom = window.property("zoom")
     item = _item(window, f"sceneNode-{image.id}")
     start, x0, y0 = _center(item), item.x(), item.y()
@@ -211,7 +217,7 @@ def test_drag_follows_the_cursor_and_survives_a_scene_refresh(editor) -> None:
     QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, start + QPoint(40, 30))
     app.processEvents()
     moved = bridge.router.session.page.node(image.id)
-    assert moved.transform.x - image.transform.x == pytest.approx(40 / zoom, abs=2 / zoom)
+    assert moved.transform.x - x_before == pytest.approx(40 / zoom, abs=2 / zoom)
     assert [c["name"] for c in bridge.commands].count("move") == 1
     assert _item(window, f"sceneNode-{image.id}") is item or item.x() - x0 == pytest.approx(40, abs=1.5)
 
@@ -221,6 +227,7 @@ def test_wheel_grows_the_whole_photo_and_commits_once(editor) -> None:
     from PySide6.QtGui import QWheelEvent
     app, window, bridge, _problems, _engine = editor
     _slot, image = _first(bridge.router.session)
+    doc_width = image.transform.width
     bridge.selectNodeAdvanced(image.id, False, False)
     _wait(app, 50)
     item = _item(window, f"sceneNode-{image.id}")
@@ -236,10 +243,23 @@ def test_wheel_grows_the_whole_photo_and_commits_once(editor) -> None:
     _wait(app, 400)
     grown = bridge.router.session.page.node(image.id)
     assert grown.transform.width / grown.transform.height == pytest.approx(width / height, rel=.01)
-    assert grown.transform.width == pytest.approx(image.transform.width * 1.08 ** 4, rel=.01)
+    assert grown.transform.width == pytest.approx(doc_width * 1.08 ** 4, rel=.01)
     assert [c["name"] for c in bridge.commands] == ["scale_product_photo"]
     after = _center(item)
     assert abs(after.x() - center.x()) <= 2 and abs(after.y() - center.y()) <= 2
+
+
+def test_library_tabs_show_thumbnails_and_insert(editor) -> None:
+    app, window, bridge, _problems, _engine = editor
+    for section, name, at_least in ((1, "slotLibraryGrid", 30), (2, "layoutLibraryGrid", 100)):
+        window.setProperty("studioSection", section)
+        _wait(app, 500)
+        grid = _item(window, name)
+        assert grid.property("count") >= at_least
+        shown = [item for item in _walk(grid) if "QQuickImage" in item.metaObject().className()]
+        assert shown and all(int(item.property("status").value if hasattr(item.property("status"), "value")
+                                 else item.property("status")) == 1 for item in shown[:4])
+    window.setProperty("studioSection", 0)
 
 
 def test_editor_has_no_qml_errors(editor) -> None:

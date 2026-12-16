@@ -457,27 +457,6 @@ ApplicationWindow {
         }
     }
 
-    function selectedMultiRootId() {
-        if (!page)
-            return ""
-        var slot = (page.slots || {})[selectedSlotId] || null
-        var fromSlot = slot && slot.metadata ? String(slot.metadata.multi_parent_id || "") : ""
-        if (fromSlot && page.nodes[fromSlot])
-            return fromSlot
-        var node = selectedNode()
-        return node && node.metadata && node.metadata.multi_slot_beta44 ? node.id : ""
-    }
-
-    function changeMultiSlotCount() {
-        var rootId = selectedMultiRootId()
-        if (!rootId)
-            return
-        sceneBridge.dispatch(JSON.stringify({
-            "name":"set_multi_item_count", "root_node_id":rootId,
-            "count":existingMultiCount.value
-        }))
-    }
-
     function createMultiSlot(count, dropX, dropY) {
         var modes = ["auto", "one", "two"]
         var mode = modes[slotPriceMode.currentIndex] || "auto"
@@ -494,6 +473,43 @@ ApplicationWindow {
         }
     }
 
+    property var libraryCatalog: {
+        try { return JSON.parse(sceneBridge.libraryCatalogJson || "{}") } catch (error) { return ({}) }
+    }
+
+    function libraryGroups(items) {
+        var found = []
+        ;(items || []).forEach(function(item) { if (found.indexOf(item.group) < 0) found.push(item.group) })
+        return found
+    }
+
+    function filteredLayouts(group, amount) {
+        var range = [[1, 999], [1, 1], [2, 4], [5, 7], [8, 10], [11, 999]][Math.max(0, amount)]
+        return (libraryCatalog.layouts || []).filter(function(item) {
+            return (!group || item.group === group) && item.count >= range[0] && item.count <= range[1]
+        })
+    }
+
+    function applyLibraryLayout(id, fill) {
+        finishPhotoScale()
+        smartSlotEditMode = false
+        smartSlotInspectionMode = false
+        selectedSlotId = ""
+        sceneBridge.dispatch(JSON.stringify({"name": "apply_library_layout", "layout_id": id, "fill": fill}))
+    }
+
+    function addLibrarySlot(id, centerX, centerY) {
+        var result = JSON.parse(sceneBridge.dispatch(JSON.stringify({
+            "name": "add_library_slot", "library_id": id,
+            "x": centerX === undefined ? null : centerX, "y": centerY === undefined ? null : centerY
+        })))
+        if (result.ok && result.payload) {
+            selectedSlotId = String((result.payload.slot_ids || [""])[0])
+            smartSlotEditMode = true
+            smartSlotInspectionMode = true
+        }
+    }
+
     function placeSlotAt(kind, sourceItem, mouseX, mouseY) {
         if (!page || !sheet)
             return
@@ -502,6 +518,10 @@ ApplicationWindow {
         var docY = point.y / zoom
         if (docX < 0 || docY < 0 || docX > page.width || docY > page.height)
             return
+        if (kind.indexOf(":") > 0) {
+            addLibrarySlot(kind, docX, docY)
+            return
+        }
         var w = kind === "blue" ? 418 : (kind === "individual" ? 460 : page.width * .94)
         var h = kind === "blue" ? 320 : (kind === "individual" ? 490 :
                      Math.min(page.height * .31, 315, w / 4.75))
@@ -589,10 +609,6 @@ ApplicationWindow {
     property bool showGrid: true
     property bool showRulers: true
     property real gridStep: 50
-    // Bitmap miniatures rendered by the SAME Python/Qt slot constructors
-    // used on the scene canvas; no placeholder QML designs.
-    property var slotPreviewCatalog: sceneBridge && sceneBridge.slotPreviewsJson
-                                     ? JSON.parse(sceneBridge.slotPreviewsJson) : ({})
     property string selectedSlotId: ""
     property var campaignIds: ["terca-verde", "quarta-cafe", "quinta-file", "churrasco"]
     function campaignArtworkList(kind) {
@@ -619,6 +635,7 @@ ApplicationWindow {
     property var inspectorProduct: null
     property bool slotDragActive: false
     property string slotDragKey: ""
+    property string slotDragLabel: ""
     property real slotDragX: 0
     property real slotDragY: 0
     property string inspectorStatus: ""
@@ -2140,97 +2157,84 @@ ApplicationWindow {
                         }
 
                         }
-                        ScrollView {
+                        ColumnLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             visible: studioSection === 2
-                            clip: true
-                            ColumnLayout {
-                                width: 235
-                                spacing: 9
-                                Label { text: "Layouts promocionais"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                Label { text: "Organiza Smart Slots reais da página, sem apagar produtos."; color: window.uiColor("#64748B", "auto"); wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label { text: "Logo (%)"; color: window.uiColor("#425072", "auto") }
-                                    SpinBox { id: logoReservePercent; from: 15; to: 50; value: 24; editable: true; Layout.fillWidth: true }
-                                }
-                                ComboBox {
-                                    id: layoutPriceMode
-                                    Layout.fillWidth: true
-                                    model: ["Preços automáticos", "Um preço", "Dois preços"]
-                                }
-                                Repeater {
-                                    model: [
-                                        {"label":"Destaque individual", "mode":"individual"},
-                                        {"label":"11 · 6 Únicos + Multi-5", "mode":"eleven"},
-                                        {"label":"9 · Únicos + Multi-5", "mode":"nine"},
-                                        {"label":"7 · Individual + 2 Únicos + Multi-4", "mode":"seven"},
-                                        {"label":"6 · Slots Únicos", "mode":"six"},
-                                        {"label":"10 · Destaque + 3 Únicos + Multi-6", "mode":"custom"}
-                                    ]
-                                    delegate: Rectangle {
-                                        id: previewLayoutCard
-                                        required property var modelData
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 153
-                                        color: window.uiColor("#FFFFFF", "auto")
-                                        border.color: window.uiColor("#CFD9EA", "border")
+                            spacing: 8
+                            Label {
+                                text: "Clique para montar a página com o layout. Os produtos que já estão nela são mantidos."
+                                color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                            ComboBox {
+                                id: layoutGroupChoice
+                                Layout.fillWidth: true
+                                model: ["Todos os encartes"].concat(window.libraryGroups(window.libraryCatalog.layouts))
+                            }
+                            ComboBox {
+                                id: layoutCountChoice
+                                Layout.fillWidth: true
+                                model: ["Qualquer quantidade", "1 produto", "2 a 4 produtos", "5 a 7 produtos", "8 a 10 produtos", "11 ou mais"]
+                            }
+                            CheckBox {
+                                id: layoutFillChoice
+                                checked: true
+                                text: "Completar com a planilha"
+                                ToolTip.visible: hovered
+                                ToolTip.text: "As vagas que sobrarem recebem os próximos produtos que ainda não estão em nenhuma página."
+                            }
+                            GridView {
+                                id: layoutLibraryGrid
+                                objectName: "layoutLibraryGrid"
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                cellWidth: Math.floor(width / 2)
+                                cellHeight: Math.round(cellWidth * 1.25) + 34
+                                model: window.filteredLayouts(layoutGroupChoice.currentIndex > 0 ? layoutGroupChoice.currentText : "",
+                                                              layoutCountChoice.currentIndex)
+                                ScrollBar.vertical: ScrollBar {}
+                                delegate: Item {
+                                    required property var modelData
+                                    width: layoutLibraryGrid.cellWidth
+                                    height: layoutLibraryGrid.cellHeight
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
                                         radius: 9
-                                        Label {
-                                            x: 8; y: 5
-                                            font.bold: true
-                                            color: window.uiColor("#284F8F", "auto")
-                                            text: previewLayoutCard.modelData.label
+                                        color: layoutCardMouse.containsMouse ? window.uiColor("#EFF3FF", "auto") : window.uiColor("#FFFFFF", "auto")
+                                        border.color: layoutCardMouse.containsMouse ? "#365CFF" : window.uiColor("#CFD9EA", "border")
+                                        Image {
+                                            x: 5; y: 5
+                                            width: parent.width - 10; height: parent.height - 38
+                                            source: modelData.preview_url || ""
+                                            fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
+                                            smooth: true
                                         }
-                                        Rectangle {
-                                            id: previewPoster
-                                            x: 38; y: 29; width: parent.width - 76; height: 119
-                                            color: window.uiColor("#F8FAFC", "auto")
-                                            border.color: window.uiColor("#DFE7F2", "border")
-
-                                            Image {
-                                                anchors.fill: parent
-                                                source: window.slotPreviewCatalog["layout-" + previewLayoutCard.modelData.mode] || ""
-                                                fillMode: Image.PreserveAspectFit
-                                                asynchronous: true
-                                                cache: false
-                                                smooth: true
-                                            }
+                                        Label {
+                                            x: 5; width: parent.width - 10
+                                            anchors.bottom: parent.bottom; anchors.bottomMargin: 17
+                                            text: modelData.group
+                                            elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                                            font.pixelSize: 10; font.bold: true; color: window.uiColor("#284F8F", "auto")
+                                        }
+                                        Label {
+                                            x: 5; width: parent.width - 10
+                                            anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+                                            text: modelData.count + (modelData.count === 1 ? " produto" : " produtos")
+                                            horizontalAlignment: Text.AlignHCenter
+                                            font.pixelSize: 9; color: window.uiColor("#64748B", "auto")
                                         }
                                         MouseArea {
+                                            id: layoutCardMouse
                                             anchors.fill: parent
+                                            hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: sceneBridge.dispatch(JSON.stringify({
-                                                "name":"apply_promotion_layout", "reuse_existing":true,
-                                                "mode":previewLayoutCard.modelData.mode,
-                                                "logo_reserved":logoReservePercent.value / 100,
-                                                "price_mode":["auto","one","two"][layoutPriceMode.currentIndex]
-                                            }))
+                                            onClicked: window.applyLibraryLayout(modelData.id, layoutFillChoice.checked)
                                         }
                                     }
-                                }
-                                Label { text: "Tema para os layouts"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                Label { text: "O layout reutiliza os Smart Slots reais, sem criar novas famílias."; color: window.uiColor("#64748B", "auto"); wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                                Button {
-                                    Layout.fillWidth: true; text: "Cor da campanha selecionada · página inteira"
-                                    onClicked: sceneBridge.dispatch(JSON.stringify({
-                                        "name":"set_slot_theme", "theme":window.campaignIds[campaignCampaignChoice.currentIndex], "entire_page":true
-                                    }))
-                                }
-                                Label { text: "Auto Layout"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                SpinBox { id: autoLayoutCount; from: 1; to: 24; value: 6; editable: true; Layout.fillWidth: true }
-                                Button {
-                                    Layout.fillWidth: true
-                                    text: "Criar Auto Layout"
-                                    onClicked: sceneBridge.dispatch(JSON.stringify({
-                                        "name":"apply_promotion_layout", "reuse_existing":true,
-                                        "mode":"auto",
-                                        "count":autoLayoutCount.value,
-                                        "variation":window.autoLayoutVariation++,
-                                        "logo_reserved":logoReservePercent.value / 100,
-                                        "price_mode":["auto","one","two"][layoutPriceMode.currentIndex]
-                                    }))
                                 }
                             }
                         }
@@ -2263,208 +2267,118 @@ ApplicationWindow {
                                 Button { text: "Mover página para direita"; Layout.fillWidth: true; onClicked: window.moveActivePage(1) }
                             }
                         }
-                        ScrollView {
+                        ColumnLayout {
                             Layout.fillHeight: true
                             Layout.fillWidth: true
                             visible: studioSection === 1
-                            clip: true
-                            ColumnLayout {
-                                width: 235
-                                spacing: 11
-                                // Visual thumbnails stay scrollable on laptop screens.
-
-                            Repeater {
-                                model: [
-                                    {"key":"blue", "label":"Slot Único", "count":0},
-                                    {"key":"individual", "label":"Smart Slot Individual", "count":0},
-                                    {"key":"multi5", "label":"Multi Itens — 5 produtos", "count":5},
-                                    {"key":"multi6", "label":"Multi Itens — 6 produtos", "count":6}
-                                ]
-                                delegate: Rectangle {
-                                    id: canonicalSlotPreviewCard
+                            spacing: 8
+                            Label {
+                                text: "Arraste para a página ou clique para inserir. Depois arraste um produto para dentro do slot."
+                                color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                            ComboBox {
+                                id: slotGroupChoice
+                                Layout.fillWidth: true
+                                model: ["Todos os modelos"].concat(window.libraryGroups(window.libraryCatalog.slots))
+                            }
+                            GridView {
+                                id: slotLibraryGrid
+                                objectName: "slotLibraryGrid"
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                cellWidth: Math.floor(width / 2)
+                                cellHeight: cellWidth + 12
+                                model: (window.libraryCatalog.slots || []).filter(function(item) {
+                                    return slotGroupChoice.currentIndex <= 0 || item.group === slotGroupChoice.currentText
+                                })
+                                ScrollBar.vertical: ScrollBar {}
+                                delegate: Item {
+                                    id: slotCard
                                     required property var modelData
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: modelData.key === "individual" ? 177 : 130
-                                    color: window.uiColor("#FFFFFF", "auto")
-                                    border.color: window.uiColor("#CFD9EA", "border")
-                                    radius: 10
-                                    Label {
-                                        x: 10; y: 6; width: parent.width - 20; height: 22
-                                        text: canonicalSlotPreviewCard.modelData.label
-                                        font.bold: true; color: window.uiColor("#284F8F", "auto")
-                                    }
-                                    Image {
-                                        id: realSlotThumbnail
-                                        x: 8; y: 29
-                                        width: parent.width - 16; height: parent.height - 35
-                                        source: window.slotPreviewCatalog[
-                                            canonicalSlotPreviewCard.modelData.key
-                                            + ((slotPriceMode.currentIndex === 2
-                                                && canonicalSlotPreviewCard.modelData.key !== "blue")
-                                                ? "-two" : "")
-                                        ] || ""
-                                        fillMode: Image.PreserveAspectFit
-                                        asynchronous: true
-                                        cache: false
-                                        smooth: true
-                                    }
-                                    Label {
-                                        anchors.centerIn: realSlotThumbnail
-                                        visible: realSlotThumbnail.status === Image.Error ||
-                                                 realSlotThumbnail.source.toString() === ""
-                                        text: "Prévia não disponível"
-                                        font.pixelSize: 11; color: window.uiColor("#64748B", "auto")
-                                    }
-                                    MouseArea {
-                                        id: slotPaletteMouse
+                                    width: slotLibraryGrid.cellWidth
+                                    height: slotLibraryGrid.cellHeight
+                                    Rectangle {
                                         anchors.fill: parent
-                                        cursorShape: Qt.OpenHandCursor
-                                        preventStealing: true
-                                        property real originX: 0
-                                        property real originY: 0
-                                        property bool dragging: false
-                                        onPressed: {
-                                            originX = mouse.x; originY = mouse.y
-                                            dragging = false
+                                        anchors.margins: 4
+                                        radius: 9
+                                        color: slotPaletteMouse.containsMouse ? window.uiColor("#EFF3FF", "auto") : window.uiColor("#FFFFFF", "auto")
+                                        border.color: slotPaletteMouse.containsMouse ? "#365CFF" : window.uiColor("#CFD9EA", "border")
+                                        Image {
+                                            x: 5; y: 5
+                                            width: parent.width - 10; height: parent.height - 27
+                                            source: slotCard.modelData.preview_url || ""
+                                            fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
+                                            smooth: true
                                         }
-                                        onPositionChanged: {
-                                            if (!pressed) return
-                                            var distance = Math.hypot(mouse.x-originX, mouse.y-originY)
-                                            if (!dragging && distance >= 7)
-                                                dragging = true
-                                            if (dragging) {
-                                                window.slotDragActive = true
-                                                window.slotDragKey = canonicalSlotPreviewCard.modelData.key
-                                                var point = mapToItem(window.contentItem, mouse.x, mouse.y)
-                                                window.slotDragX = point.x
-                                                window.slotDragY = point.y
+                                        Label {
+                                            x: 5; width: parent.width - 10
+                                            anchors.bottom: parent.bottom; anchors.bottomMargin: 5
+                                            text: slotCard.modelData.label
+                                            elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                                            font.pixelSize: 10; font.bold: true; color: window.uiColor("#284F8F", "auto")
+                                        }
+                                        MouseArea {
+                                            id: slotPaletteMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.OpenHandCursor
+                                            preventStealing: true
+                                            property real originX: 0
+                                            property real originY: 0
+                                            property bool dragging: false
+                                            onPressed: function(mouse) {
+                                                originX = mouse.x; originY = mouse.y
+                                                dragging = false
+                                            }
+                                            onPositionChanged: function(mouse) {
+                                                if (!pressed) return
+                                                if (!dragging && Math.hypot(mouse.x - originX, mouse.y - originY) >= 7)
+                                                    dragging = true
+                                                if (dragging) {
+                                                    window.slotDragActive = true
+                                                    window.slotDragKey = slotCard.modelData.id
+                                                    window.slotDragLabel = slotCard.modelData.label
+                                                    var point = mapToItem(window.contentItem, mouse.x, mouse.y)
+                                                    window.slotDragX = point.x
+                                                    window.slotDragY = point.y
+                                                }
+                                            }
+                                            onReleased: function(mouse) {
+                                                if (dragging)
+                                                    window.placeSlotAt(slotCard.modelData.id, slotPaletteMouse, mouse.x, mouse.y)
+                                                else
+                                                    window.addLibrarySlot(slotCard.modelData.id)
+                                                dragging = false
+                                                window.slotDragActive = false
+                                            }
+                                            onCanceled: {
+                                                dragging = false
+                                                window.slotDragActive = false
                                             }
                                         }
-                                        onReleased: {
-                                            var key = canonicalSlotPreviewCard.modelData.key
-                                            if (dragging) {
-                                                window.placeSlotAt(key, slotPaletteMouse, mouse.x, mouse.y)
-                                            } else if (key === "blue") {
-                                                window.createBlueSlot()
-                                            } else if (key === "individual") {
-                                                window.createIndividualSlot()
-                                            } else {
-                                                window.createMultiSlot(canonicalSlotPreviewCard.modelData.count)
-                                            }
-                                            dragging = false; window.slotDragActive = false
-                                        }
-                                        onCanceled: {
-                                            dragging = false; window.slotDragActive = false
-                                        }
                                     }
-                                }
-                            }
-                            Label {
-                                visible: studioSection === 1
-                                text: "Multi Itens flexível (2 a 8 produtos)"
-                                color: window.uiColor("#284F8F", "auto"); font.bold: true
-                            }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                visible: studioSection === 1
-                                SpinBox {
-                                    id: multiSlotItemCount
-                                    Layout.fillWidth: true
-                                    from: 2; to: 8; value: 5; editable: true
-                                }
-                                Button {
-                                    text: "Criar Multi"
-                                    onClicked: window.createMultiSlot(multiSlotItemCount.value)
-                                }
-                            }
-                            Label {
-                                visible: studioSection === 1
-                                text: "Ajustar a faixa Multi selecionada"
-                                font.pixelSize: 11; color: window.uiColor("#64748B", "auto")
-                            }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                visible: studioSection === 1
-                                SpinBox {
-                                    id: existingMultiCount
-                                    from: 2; to: 8; editable: true
-                                    Layout.fillWidth: true
-                                    value: {
-                                        var root = page && page.nodes ? page.nodes[window.selectedMultiRootId()] : null
-                                        return root && root.metadata ? Number(root.metadata.multi_count || 5) : 5
-                                    }
-                                }
-                                Button {
-                                    text: "Aplicar"
-                                    enabled: !!window.selectedMultiRootId()
-                                    onClicked: window.changeMultiSlotCount()
-                                }
-                            }
-                            Label {
-                                visible: studioSection === 1
-                                Layout.fillWidth: true
-                                font.pixelSize: 10
-                                color: window.uiColor("#7C5A21", "auto")
-                                wrapMode: Text.WordWrap
-                                text: "Para reduzir a faixa, os espaços que serão removidos precisam estar vazios. Os demais produtos e preços são preservados."
-                            }
-                            Label {
-                                visible: studioSection === 1
-                                text: "Preços dos novos slots"
-                                color: window.uiColor("#284F8F", "auto"); font.bold: true
-                            }
-                            ComboBox {
-                                id: slotPriceMode
-                                visible: studioSection === 1
-                                Layout.fillWidth: true
-                                model: ["Automático", "1 preço", "2 preços"]
-                                currentIndex: 0
-                            }
-                            Label { visible: studioSection === 1; text: "Cores e Estilos"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                            ComboBox {
-                                id: slotThemeChoice
-                                visible: studioSection === 1; Layout.fillWidth: true
-                                model: ["Azul SR", "Verde Terça Verde", "Marrom Quarta Café", "Vinho Quinta Filé", "Vermelho Churrasco", "Personalizada"]
-                            }
-                            TextField {
-                                id: slotCustomColor
-                                visible: studioSection === 1 && slotThemeChoice.currentIndex === 5
-                                Layout.fillWidth: true; text: "#075D08"; placeholderText: "#RRGGBB"
-                            }
-                            RowLayout {
-                                visible: studioSection === 1; Layout.fillWidth: true
-                                Button {
-                                    Layout.fillWidth: true; text: "Selecionado"
-                                    enabled: selectedSlotId !== ""
-                                    onClicked: sceneBridge.dispatch(JSON.stringify({
-                                        "name":"set_slot_theme", "slot_id":selectedSlotId,
-                                        "theme":slotThemeChoice.currentIndex === 5 ? slotCustomColor.text :
-                                            (["azul", "terca-verde", "quarta-cafe", "quinta-file", "churrasco"][slotThemeChoice.currentIndex])
-                                    }))
-                                }
-                                Button {
-                                    Layout.fillWidth: true; text: "Página inteira"
-                                    onClicked: sceneBridge.dispatch(JSON.stringify({
-                                        "name":"set_slot_theme", "entire_page":true,
-                                        "theme":slotThemeChoice.currentIndex === 5 ? slotCustomColor.text :
-                                            (["azul", "terca-verde", "quarta-cafe", "quinta-file", "churrasco"][slotThemeChoice.currentIndex])
-                                    }))
                                 }
                             }
                             Button {
-                                visible: studioSection === 1
                                 Layout.fillWidth: true
-                                text: "Aplicar modo de preço ao slot selecionado"
-                                enabled: selectedSlotId !== ""
-                                onClicked: {
-                                    var modes = ["auto", "one", "two"]
-                                    sceneBridge.dispatch(JSON.stringify({
-                                        "name":"set_item_price_mode",
-                                        "slot_id":selectedSlotId,
-                                        "mode":modes[slotPriceMode.currentIndex]
-                                    }))
-                                }
+                                checkable: true
+                                checked: smartSlotEditMode
+                                text: smartSlotEditMode ? "Concluir: voltar a mexer nas fotos" : "Mover e redimensionar slots"
+                                onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked }
                             }
+                            // Só aparece com um slot selecionado.
+                            ComboBox {
+                                id: slotPriceMode
+                                visible: selectedSlotId !== ""
+                                Layout.fillWidth: true
+                                model: ["Preço automático", "1 preço", "2 preços"]
+                                onActivated: sceneBridge.dispatch(JSON.stringify({
+                                    "name":"set_item_price_mode", "slot_id":selectedSlotId,
+                                    "mode":["auto", "one", "two"][currentIndex]
+                                }))
                             }
                         }
                         ColumnLayout {
@@ -3915,9 +3829,7 @@ ApplicationWindow {
         opacity: .96
         Label {
             anchors.centerIn: parent
-            text: "Soltar · " + (window.slotDragKey === "blue" ? "Slot Único" :
-                  window.slotDragKey === "individual" ? "Individual" :
-                  window.slotDragKey === "multi5" ? "Multi 5" : "Multi 6")
+            text: "Soltar · " + window.slotDragLabel
             color: window.uiColor("#164FAF", "auto")
             font.bold: true
         }

@@ -373,6 +373,11 @@ def launch_qt_quick_editor(
             self.sceneChanged.emit()
 
         @Property(str, constant=True)
+        def libraryCatalogJson(self) -> str:
+            from .layout_library import layout_catalog, slot_catalog
+            return json.dumps({"layouts": layout_catalog(), "slots": slot_catalog()}, ensure_ascii=False)
+
+        @Property(str, constant=True)
         def slotPreviewsJson(self) -> str:
             # Build preview files once, using the exact runtime scene
             # constructors and production QPainter renderer. No separately
