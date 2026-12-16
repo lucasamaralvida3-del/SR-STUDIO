@@ -56,6 +56,7 @@ RELEASES = {
     93: ("G2 Beta 93 - Nomes da planilha e exportação leve", "O nome do produto sai igual ao da planilha. O PNG sai bem mais leve, com a mesma qualidade. Os parênteses do rodapé e o À LATA saem inteiros."),
     94: ("G2 Beta 94 - Exportar tudo de uma vez", "Exporte todas as páginas de uma vez em PNG ou JPG e escolha a qualidade. O SR Studio ganhou o mesmo visual do estúdio de encartes."),
     95: ("G2 Beta 95 - Encartes no celular", "Em Exportar, o botão Compartilhar com o app envia os encartes prontos para o celular. No app, eles aparecem em Encartes."),
+    96: ("G2 Beta 96 - Mais estável e fotos na Biblioteca", "As fotos do estúdio de encartes aparecem em Biblioteca, Imagens, com busca, troca de foto e produtos sem foto. O SR Studio não trava mais ao abrir o estúdio, importar campanha e gerar PNG. O banco de imagens se recupera sozinho se o arquivo for danificado. O PDF de Atacado respeita a quantidade de cópias."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
