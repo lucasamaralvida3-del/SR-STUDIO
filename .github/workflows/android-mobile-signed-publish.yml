@@ -115,13 +115,13 @@ jobs:
           if previous.exists(): assert code>int(json.loads(previous.read_text())['versionCode'])
           tag=f'mobile-permanent-beta-{code}'
           url=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{p.name}"
-          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Sessão persistente protegida e retomada da seleção de cartazes após fechar o aplicativo.')
+          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Encartes prontos do PC no celular: veja, compartilhe no WhatsApp e em outros apps, ou salve na galeria.')
           pathlib.Path('candidate/manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           pathlib.Path('candidate/tag.txt').write_text(tag)
           PY
           tag="$(cat candidate/tag.txt)"
           if gh release view "$tag" >/dev/null 2>&1; then echo 'Release já existe; não sobrescrever.'; exit 1; fi
-          gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_SHA" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "Sessão protegida persistente e retomada da seleção de cartazes. APK assinado com o certificado permanente e atualização sem perda dos dados locais."
+          gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_SHA" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "Encartes prontos do PC no celular: veja, compartilhe no WhatsApp e em outros apps, ou salve na galeria. APK assinado com o certificado permanente."
           url="$(python -c 'import json;print(json.load(open("candidate/manifest.json"))["url"])')"
           curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/verify.apk"
           cmp candidate/SR-Studio-Mobile.apk "$RUNNER_TEMP/verify.apk"

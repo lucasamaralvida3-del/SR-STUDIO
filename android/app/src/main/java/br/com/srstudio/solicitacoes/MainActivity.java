@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
         TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
         edition.setLetterSpacing(.08f);brandText.addView(edition);
         brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("Beta 7",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
+        TextView version=label("Beta 8",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
         page.addView(brandRow);
         LinearLayout header = column();
         header.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -168,6 +168,11 @@ public final class MainActivity extends Activity {
         PremiumUi.icon(this,scanButton,"scan",INK,26,false);
         scanButton.setOnClickListener(v -> scan("product"));
         add(page,scanButton,14);
+        add(page, label("ENCARTES", 12, YELLOW, true), 20);
+        Button flyersButton=PremiumUi.tile(this,"Ver e compartilhar encartes","flyer",false);
+        PremiumUi.icon(this,flyersButton,"flyer",YELLOW,26,false);
+        flyersButton.setOnClickListener(v->startActivity(new Intent(this,FlyersActivity.class)));
+        add(page,flyersButton,8);
         add(page, label("CARTAZES", 12, YELLOW, true), 20);
         LinearLayout cardRow = new LinearLayout(this);
         promotionButton=PremiumUi.tile(this,"Promoções","tag",false);

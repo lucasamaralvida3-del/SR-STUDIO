@@ -1,1 +1,1 @@
-Publicação Beta 4 Smart Operations: versionCode 7; manter certificado e pacote da Beta 3.
+Publicação Beta 8 Encartes: versionCode 11; manter certificado e pacote permanentes.

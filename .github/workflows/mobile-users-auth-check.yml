@@ -1,7 +1,7 @@
 name: Mobile users auth candidate
 on:
   push:
-    branches: [feature/mobile-users-auth, feature/mobile-pin-4, feature/mobile-persistent-auth, feature/mobile-resume-session]
+    branches: [feature/mobile-users-auth, feature/mobile-pin-4, feature/mobile-persistent-auth, feature/mobile-resume-session, feature/mobile-encartes]
 permissions:
   contents: read
 jobs:
@@ -27,6 +27,7 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/sr-relay/index.ts
+      - run: deno run -A --no-check tools/test_sr_relay_flyers.ts
       - name: Apply relay migrations and verify login
         run: |
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create schema extensions; create role anon; create role authenticated; create role service_role;'
@@ -37,6 +38,9 @@ jobs:
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tools/test_sr_relay_users.sql
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261215130000_sr_relay_persistent_sessions.sql
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tools/test_sr_relay_persistent_session.sql
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "create schema storage; create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[])"
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261216200000_sr_relay_flyers.sql
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tools/test_sr_relay_flyers.sql
   desktop:
     runs-on: ubuntu-latest
     steps:

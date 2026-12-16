@@ -1,7 +1,7 @@
 name: SR Studio Mobile 2.0 Beta candidate
 on:
   push:
-    branches: [release/android-mobile-2-premium]
+    branches: [release/android-mobile-2-premium, feature/mobile-encartes]
     paths: ['android/**', '.github/workflows/android-mobile-2-premium.yml']
 permissions:
   contents: read
@@ -39,16 +39,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate
-          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/SR-Studio-Mobile-2.0-beta7-dev.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs candidate/SR-Studio-Mobile-2.0-beta7-dev.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/SR-Studio-Mobile-2.0-beta7-dev.apk | tee candidate/badging.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/SR-Studio-Mobile-2.0-beta8-dev.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs candidate/SR-Studio-Mobile-2.0-beta8-dev.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging candidate/SR-Studio-Mobile-2.0-beta8-dev.apk | tee candidate/badging.txt
           grep -q "name='br.com.srstudio.mobile.debug'" candidate/badging.txt
-          grep -q "versionName='2.0-beta7'" candidate/badging.txt
-          grep -q "versionCode='10'" candidate/badging.txt
+          grep -q "versionName='2.0-beta8'" candidate/badging.txt
+          grep -q "versionCode='11'" candidate/badging.txt
           (cd candidate && sha256sum *.apk > SHA256.txt)
           printf 'source_commit=%s\n' "$GITHUB_SHA" > candidate/provenance.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SR-Studio-Mobile-2.0-beta7-dev-candidate
+          name: SR-Studio-Mobile-2.0-beta8-dev-candidate
           path: candidate/
           if-no-files-found: error

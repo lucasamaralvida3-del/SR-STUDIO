@@ -206,6 +206,57 @@ final class PosterApi {
         return open(path, true);
     }
 
+    /** Encartes que o PC compartilhou, do mais novo para o mais antigo. */
+    java.util.List<FlyerFiles.Flyer> flyers() throws Exception {
+        if (!cloud) throw new IllegalArgumentException("Os encartes precisam da conexão HTTPS da loja.");
+        HttpURLConnection connection = connect("/v1/flyers");
+        try {
+            connection.setReadTimeout(20000);
+            int http = connection.getResponseCode();
+            if (http == 401) throw new IllegalArgumentException("Sua sessão terminou. Saia e entre de novo na conta.");
+            if (http == 404) throw new IllegalStateException("O servidor da loja ainda não tem a área de encartes.");
+            if (http != 200) throw new IllegalStateException("Encartes indisponíveis agora. Tente de novo.");
+            try (InputStream input = connection.getInputStream()) {
+                return FlyerFiles.parse(read(input), address.toLowerCase(java.util.Locale.ROOT));
+            }
+        } finally { connection.disconnect(); }
+    }
+
+    interface Progress { void update(long bytes); }
+
+    /** Baixa uma página inteira ou nada. O endereço já vem assinado e expira sozinho. */
+    static void download(FlyerFiles.Page page, java.io.File target, Progress progress) throws Exception {
+        if (target.isFile() && target.length() == page.size) {
+            progress.update(page.size);
+            return;
+        }
+        java.io.File part = new java.io.File(target.getPath() + ".part");
+        HttpURLConnection connection = (HttpURLConnection) new URL(page.url).openConnection();
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(30000);
+        connection.setInstanceFollowRedirects(false);
+        boolean complete = false;
+        try {
+            if (connection.getResponseCode() != 200) throw new java.io.IOException("Não foi possível baixar a página. Atualize a lista.");
+            long total = 0;
+            try (InputStream input = connection.getInputStream(); OutputStream output = new java.io.FileOutputStream(part)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > page.size) throw new java.io.IOException("A página recebida é maior que o esperado.");
+                    output.write(buffer, 0, count);
+                    progress.update(total);
+                }
+            }
+            if (total != page.size || !part.renameTo(target)) throw new java.io.IOException("A página chegou incompleta. Tente de novo.");
+            complete = true;
+        } finally {
+            connection.disconnect();
+            if (!complete) part.delete();
+        }
+    }
+
     private HttpURLConnection open(String path, boolean authenticated) throws Exception {
         URL url = new URL(endpoint + path);
         HttpURLConnection connection = (HttpURLConnection) (

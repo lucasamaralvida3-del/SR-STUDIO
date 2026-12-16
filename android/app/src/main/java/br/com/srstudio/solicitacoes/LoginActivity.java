@@ -177,7 +177,7 @@ public final class LoginActivity extends Activity {
         LinearLayout.LayoutParams configureParams = new LinearLayout.LayoutParams(-1, dp(54));
         configureParams.topMargin = dp(13);
         panel.addView(configure, configureParams);
-        TextView version = label("SR Studio Mobile 2.0 Beta 7", 12, MUTED, false);
+        TextView version = label("SR Studio Mobile 2.0 Beta 8", 12, MUTED, false);
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, dp(17), 0, 0);
         panel.addView(version);
