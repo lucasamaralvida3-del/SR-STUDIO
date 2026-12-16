@@ -2190,7 +2190,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
-                                cellWidth: Math.floor(width / 2)
+                                cellWidth: Math.floor((width - 18) / 2)
                                 cellHeight: Math.round(cellWidth * 1.25) + 34
                                 model: window.filteredLayouts(layoutGroupChoice.currentIndex > 0 ? layoutGroupChoice.currentText : "",
                                                               layoutCountChoice.currentIndex)
@@ -2288,7 +2288,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
-                                cellWidth: Math.floor(width / 2)
+                                cellWidth: Math.floor((width - 18) / 2)
                                 cellHeight: cellWidth + 12
                                 model: (window.libraryCatalog.slots || []).filter(function(item) {
                                     return slotGroupChoice.currentIndex <= 0 || item.group === slotGroupChoice.currentText
@@ -2709,14 +2709,12 @@ ApplicationWindow {
                             clip: false
 
                             Repeater {
-                                visible: showGrid
-                                model: page ? Math.ceil(page.width / gridStep) + 1 : 0
-                                delegate: Rectangle { x: index * gridStep * zoom; y: 0; width: 1; height: sheet.height; color: "#CBD5E144" }
+                                model: showGrid && page ? Math.floor((page.width - 1) / gridStep) + 1 : 0
+                                delegate: Rectangle { x: index * gridStep * zoom; y: 0; width: 1; height: sheet.height; color: "#8894A3B8" }
                             }
                             Repeater {
-                                visible: showGrid
-                                model: page ? Math.ceil(page.height / gridStep) + 1 : 0
-                                delegate: Rectangle { x: 0; y: index * gridStep * zoom; width: sheet.width; height: 1; color: "#CBD5E144" }
+                                model: showGrid && page ? Math.floor((page.height - 1) / gridStep) + 1 : 0
+                                delegate: Rectangle { x: 0; y: index * gridStep * zoom; width: sheet.width; height: 1; color: "#8894A3B8" }
                             }
 
                             Repeater {

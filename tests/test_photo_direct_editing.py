@@ -257,8 +257,7 @@ def test_library_tabs_show_thumbnails_and_insert(editor) -> None:
         grid = _item(window, name)
         assert grid.property("count") >= at_least
         shown = [item for item in _walk(grid) if "QQuickImage" in item.metaObject().className()]
-        assert shown and all(int(item.property("status").value if hasattr(item.property("status"), "value")
-                                 else item.property("status")) == 1 for item in shown[:4])
+        assert shown and all(float(item.property("paintedWidth") or 0) > 1 for item in shown[:4])
     window.setProperty("studioSection", 0)
 
 
