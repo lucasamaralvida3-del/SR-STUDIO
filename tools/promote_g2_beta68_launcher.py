@@ -47,6 +47,7 @@ RELEASES = {
     84: ("G2 Beta 84 - Encarte por categoria", "Nova opção Separar por categoria ao lado do Montar automaticamente: cesta básica e continuação, higiene, limpeza, bebidas e os demais setores, cada um nas suas páginas. Funciona em todas as campanhas, mostra a divisão na prévia e dá o nome do setor a cada página. A opção fica lembrada."),
     85: ("G2 Beta 85 - Foto sem cobrir preço", "Corrige a foto do produto cobrindo o preço ou o nome, nos cartões, no destaque, no modelo Grade e na faixa de vários itens. A foto usa o maior tamanho que deixa preço e nome livres. Encartes antigos são corrigidos ao abrir; foto movida à mão é mantida. Nos modelos aprendidos, produtos baixos não somem mais atrás do preço."),
     86: ("G2 Beta 86 - Layouts e slots prontos", "Novas abas Layouts e Slots com os modelos dos PPTX, todos com miniatura: 130 layouts prontos e 40 slots para montar à mão. Foto acompanha o mouse, o scroll aumenta a foto inteira e cada produto ocupa melhor o espaço livre. Encarte aparece inteiro e centralizado, miniaturas das páginas fiéis e sem os layouts vagos de 5 e 6 produtos."),
+    87: ("G2 Beta 87 - Edição livre", "Corrige as fotos achatadas ou cortadas na tela. A foto enche o cartão e passa por trás do preço, como nos encartes originais. Edição manual no estilo do Canva: barra de ferramentas no item, guias de alinhamento, texto editado na página, corte pela lateral, laço de seleção, cópia com Alt, setas do teclado e imagem solta do computador."),
 }
 REQUIRED = {
     "SR Studio 5.exe",

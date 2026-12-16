@@ -1110,6 +1110,13 @@ ApplicationWindow {
         cancelNodeDrag()
     }
 
+    function commitNodeCopy() {
+        var dx = liveDx
+        var dy = liveDy
+        cancelNodeDrag()
+        run({"name": "duplicate", "dx": dx, "dy": dy})
+    }
+
     function cancelNodeDrag() {
         liveNodeIds = ({})
         liveDx = 0
@@ -3208,11 +3215,6 @@ ApplicationWindow {
                                                     return
                                                 dragging = true
                                                 window.beginNodeDrag(modelData, false, false)
-                                                if (copying || (mouse.modifiers & Qt.AltModifier) !== 0) {
-                                                    // Alt + arrastar: leva uma cópia.
-                                                    window.run({"name": "duplicate", "dx": 0, "dy": 0})
-                                                    window.collectSelection()
-                                                }
                                             }
                                             window.dragTo(dx / zoom, dy / zoom, (mouse.modifiers & Qt.ControlModifier) !== 0,
                                                           (mouse.modifiers & Qt.ShiftModifier) !== 0)
@@ -3236,7 +3238,11 @@ ApplicationWindow {
                                                 return
                                             if (dragging) {
                                                 dragging = false
-                                                window.commitNodeDrag(modelData)
+                                                // Alt + arrastar: solta uma cópia e o original volta ao lugar.
+                                                if (copying || (mouse.modifiers & Qt.AltModifier) !== 0)
+                                                    window.commitNodeCopy()
+                                                else
+                                                    window.commitNodeDrag(modelData)
                                                 return
                                             }
                                             var shift = (mouse.modifiers & Qt.ShiftModifier) !== 0
