@@ -54,7 +54,7 @@ class PromotionWorkbookImporter:
                 product_col = headers.get("PRODUTO") or headers.get("PRODUTOS")
                 if not product_col:
                     continue
-                code_col = headers.get("EAN") or headers.get("CODIGO") or headers.get("COD")
+                code_col = headers.get("EAN") or headers.get("CODIGO") or headers.get("CODIGOS") or headers.get("COD")
                 retail_col = (
                     headers.get("VENDA")
                     or headers.get("PRECO_VENDA")

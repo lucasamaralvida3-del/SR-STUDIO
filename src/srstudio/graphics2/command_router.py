@@ -43,6 +43,8 @@ class GraphicsCommandRouter:
         self.session = session
         # Open-time migration is deliberately outside the undo stack.
         self.integrity_repair = repair_legacy_cross_page_ids(self.session.document)
+        from .sheet_sections import adopt_studio_sheet
+        adopt_studio_sheet(self.session.document)
         # Non-destructive Beta63 -> Beta64 compatibility: old Individual
         # sheets kept a visible repeated PNG without any explicit user choice.
         # Keep the node/asset for the context-menu toggle, just hide the copy.
@@ -532,7 +534,8 @@ class GraphicsCommandRouter:
                     reference_campaign_assets, reference_prices, sheet_validity, suggest_campaign,
                 )
                 document = self.session.document
-                from .sheet_sections import section_campaign, split_sections
+                from .sheet_sections import adopt_studio_sheet, left_out_of_posters, section_campaign, split_sections
+                adopt_studio_sheet(document)
                 sections = split_sections(document)
                 section = next((item for item in sections if item["key"] == command.get("_section")), None)
                 if len(sections) > 1 and "_section" not in command and (
@@ -573,6 +576,7 @@ class GraphicsCommandRouter:
                     **proposal.as_dict(), "campaign_id": campaign, "city": city, "missing_price": unpriced,
                     "promo_missing": [str(p.get("display_name") or p.get("name") or p.get("original_name") or "")
                                       for p in active if (p.get("metadata") or {}).get("promo_missing")],
+                    "left_out": left_out_of_posters(document) if name == "preview_reference_promotion" else [],
                     "date": (section or {}).get("date") or sheet_validity(document),
                     "background_id": f"ref:{campaign}:background",
                     "campaigns": [{"id": key, "label": value["label"]} for key, value in CAMPAIGN_STYLE.items()]
@@ -781,6 +785,16 @@ class GraphicsCommandRouter:
                                          x=_optional_float(command, "x"), y=_optional_float(command, "y"))
                 return CommandResult(True, True, "Slot adicionado. Arraste um produto para dentro dele.",
                                      {"slot_ids": [slot.id for slot in slots]})
+            if name == "layout_options":
+                from .layout_swap import layout_options
+                return CommandResult(True, False, "", layout_options(self.session.page))
+            if name == "swap_page_layout":
+                from .layout_swap import swap_page_layout
+                page_id = str(command.get("page_id") or "")
+                if page_id and not any(item.id == page_id for item in self.session.document.pages):
+                    return CommandResult(False, False, "Página não encontrada.")
+                found = swap_page_layout(self.session, str(command.get("layout_id") or ""), page_id=page_id)
+                return CommandResult(True, True, "Layout trocado. Fundo, logo, produtos e fotos foram mantidos.", found)
             if name == "apply_library_layout":
                 from .layout_library import apply_library_layout
                 found = apply_library_layout(self.session, str(command.get("layout_id") or ""),

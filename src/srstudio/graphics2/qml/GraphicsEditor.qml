@@ -88,6 +88,7 @@ ApplicationWindow {
             autoHighlight = true
             autoSuggested = autoCampaign
             sectionChoices = ({})
+            categoryInsideSections = false
             autoBySection = !!(result.payload.sections && result.payload.sections.length > 1)
             autoPromotionDialog.open()
         }
@@ -99,6 +100,9 @@ ApplicationWindow {
     // Planilha com vários enunciados: cada um com as suas páginas e o seu fundo.
     property bool autoBySection: false
     property string autoSuggested: ""
+    // Com enunciados, a categoria só divide por dentro de cada um, e só se for pedida aqui.
+    property bool categoryInsideSections: false
+    readonly property bool splitByCategory: autoSections.length ? categoryInsideSections : autoByCategory
     property var sectionChoices: ({})
     readonly property var autoSections: autoBySection && autoProposal && autoProposal.sections ? autoProposal.sections : []
     function sectionCampaign(section) {
@@ -117,7 +121,7 @@ ApplicationWindow {
             "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
             "city":window.autoCity, "date":autoDateField.text.trim(),
             "model":window.autoModel, "auto_highlight":window.autoHighlight,
-            "by_category":window.autoByCategory}
+            "by_category":window.splitByCategory}
         if (autoSections.length) {
             command.by_section = true
             command.sections = autoSections.map(function(section) {
@@ -148,7 +152,7 @@ ApplicationWindow {
         if (!autoProposal)
             return []
         // Mesma estrutura, só que cada página com uma categoria.
-        var source = autoByCategory && autoProposal.categories ? autoProposal.categories : autoProposal
+        var source = splitByCategory && autoProposal.categories ? autoProposal.categories : autoProposal
         var learned = source.learned_pages ? source.learned_pages[autoCampaign] : null
         if (learned)
             return learned
@@ -238,6 +242,24 @@ ApplicationWindow {
                 checked: window.autoBySection
                 onToggled: window.autoBySection = checked
             }
+            Label {
+                visible: !!(autoProposal && !(autoProposal.sections && autoProposal.sections.length > 1))
+                text: "Nenhum enunciado separado nesta planilha: todas as páginas usam o mesmo fundo."
+                color: window.uiColor("#64748B", "auto")
+                font.pixelSize: 11
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !!(autoProposal && autoProposal.left_out && autoProposal.left_out.length)
+                wrapMode: Text.WordWrap
+                text: visible ? ("ATENÇÃO: " + autoProposal.left_out.length + " produto(s) da planilha ficaram de fora, porque a tela de Cartazes "
+                                 + "não traz item com a PROMOÇÃO em branco (" + autoProposal.left_out.slice(0, 3).join(", ")
+                                 + (autoProposal.left_out.length > 3 ? "..." : "") + "). Para incluir todos com o preço de VENDA, "
+                                 + "importe a planilha em Projeto › Importar PPTX / Planilha.") : ""
+                color: window.uiColor("#A52C19", "auto")
+                font.bold: true
+                font.pixelSize: 12
+            }
             Repeater {
                 model: window.autoSections
                 delegate: RowLayout {
@@ -313,13 +335,18 @@ ApplicationWindow {
             }
             CheckBox {
                 objectName: "autoCategoryDialogChoice"
-                text: "Separar por categoria: cada página com um setor"
-                checked: window.autoByCategory
-                onToggled: window.chooseByCategory(checked)
+                text: window.autoSections.length ? "Dentro de cada enunciado, separar também por categoria"
+                                                 : "Separar por categoria: cada página com um setor"
+                checked: window.splitByCategory
+                onToggled: {
+                    if (window.autoSections.length) window.categoryInsideSections = checked
+                    else window.chooseByCategory(checked)
+                    checked = Qt.binding(function() { return window.splitByCategory })
+                }
             }
             Label {
                 Layout.fillWidth: true
-                visible: window.autoByCategory && !!(autoProposal && autoProposal.categories)
+                visible: window.autoByCategory && !window.autoSections.length && !!(autoProposal && autoProposal.categories)
                 wrapMode: Text.WordWrap
                 text: visible ? autoProposal.categories.groups.map(function(g) { return g.label + " (" + g.count + ")" }).join("  ›  ") : ""
                 color: window.uiColor("#243B64", "auto")
@@ -599,6 +626,37 @@ ApplicationWindow {
         return (libraryCatalog.layouts || []).filter(function(item) {
             return (!group || item.group === group) && item.count >= range[0] && item.count <= range[1]
         })
+    }
+
+    // ---- Trocar o layout da página mantendo fundo, logo, produtos e fotos ----
+    property bool keepPageArt: true
+    property var layoutOptions: ({"count": 0, "layouts": []})
+    readonly property bool swapMode: studioSection === 2 && keepPageArt && layoutOptions.count > 0
+    function refreshLayoutOptions() {
+        if (studioSection !== 2 || typeof sceneBridge.layoutOptionsJson !== "function")
+            return
+        try { layoutOptions = JSON.parse(sceneBridge.layoutOptionsJson()) } catch (error) { layoutOptions = {"count": 0, "layouts": []} }
+    }
+    onStudioSectionChanged: refreshLayoutOptions()
+    // Arte da página (fundo, logo, data) para desenhar as miniaturas.
+    readonly property var layoutArt: {
+        var ids = layoutOptions.art || []
+        var index = (scene.pages || []).findIndex(function(item) { return item.id === scene.active_page_id })
+        var raw = swapMode && index >= 0 ? thumbData[index] : ""
+        return raw ? JSON.parse(raw).n.filter(function(n) { return ids.indexOf(n.i) >= 0 && n.k !== "text" }) : []
+    }
+    function openPageLayouts(pageId) {
+        sceneBridge.dispatch(JSON.stringify({"name": "select_page", "page_id": pageId}))
+        keepPageArt = true
+        studioSection = 2
+        refreshLayoutOptions()
+    }
+    function swapPageLayout(id) {
+        finishPhotoScale()
+        smartSlotEditMode = false
+        smartSlotInspectionMode = false
+        selectedSlotId = ""
+        return run({"name": "swap_page_layout", "layout_id": id, "page_id": String(scene.active_page_id || "")})
     }
 
     function applyLibraryLayout(id, fill) {
@@ -1413,7 +1471,7 @@ ApplicationWindow {
                 .map(function(n) {
                     var st = n.style || {}
                     var w = Number(n.transform.width), h = Number(n.transform.height)
-                    return {"k": n.kind, "x": n.transform.x, "y": n.transform.y, "w": w, "h": h, "a": Number(n.transform.rotation || 0),
+                    return {"i": n.id, "k": n.kind, "x": n.transform.x, "y": n.transform.y, "w": w, "h": h, "a": Number(n.transform.rotation || 0),
                             "c": n.kind === "text" ? (st.color || "#111827") : (st.fill || "transparent"),
                             "r": Number(st.radius || 0) > 0 ? Number(st.radius) : Number(st.radius_ratio || 0) * Math.min(w, h),
                             "t": n.kind === "text" ? String(n.text || "") : "", "f": String(st.font_family || "Segoe UI"),
@@ -1424,7 +1482,7 @@ ApplicationWindow {
             return JSON.stringify({"w": Number(item.width || 1080), "h": Number(item.height || 1350), "bg": item.background || "#FFFFFF", "n": list})
         })
     }
-    Timer { id: thumbTimer; interval: 450; running: true; onTriggered: window.refreshThumbs() }
+    Timer { id: thumbTimer; interval: 450; running: true; onTriggered: { window.refreshThumbs(); window.refreshLayoutOptions() } }
 
     function handleRect(base, dir, dx, dy, keepRatio) {
         // Mesma conta do comando resize_handle, para a prévia bater com o resultado.
@@ -2583,23 +2641,150 @@ ApplicationWindow {
                             Layout.fillHeight: true
                             visible: studioSection === 2
                             spacing: 8
+                            CheckBox {
+                                id: keepArtChoice
+                                objectName: "keepArtChoice"
+                                visible: window.layoutOptions.count > 0
+                                text: "Manter fundo, logo e produtos da página"
+                                checked: window.keepPageArt
+                                onToggled: window.keepPageArt = checked
+                            }
                             Label {
-                                text: "Clique para montar a página com o layout. Os produtos que já estão nela são mantidos."
+                                visible: window.swapMode
+                                text: "Página com " + window.layoutOptions.count + (window.layoutOptions.count === 1 ? " produto" : " produtos")
+                                      + ". Clique em um layout para mudar só a posição. Ctrl+Z volta."
+                                color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
+                                wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                            GridView {
+                                id: swapGrid
+                                objectName: "swapGrid"
+                                visible: window.swapMode
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                cellWidth: Math.floor((width - 18) / 2)
+                                cellHeight: Math.round(cellWidth * 1.25) + 26
+                                model: window.swapMode ? window.layoutOptions.layouts : []
+                                ScrollBar.vertical: ScrollBar {}
+                                delegate: Item {
+                                    id: swapCard
+                                    required property var modelData
+                                    readonly property bool current: modelData.id === window.layoutOptions.current
+                                    width: swapGrid.cellWidth
+                                    height: swapGrid.cellHeight
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+                                        radius: 9
+                                        color: swapMouse.containsMouse ? window.uiColor("#EFF3FF", "auto") : window.uiColor("#FFFFFF", "auto")
+                                        border.width: swapCard.current ? 2 : 1
+                                        border.color: swapMouse.containsMouse || swapCard.current ? "#365CFF" : window.uiColor("#CFD9EA", "border")
+                                        Item {
+                                            id: swapSheet
+                                            readonly property real ratio: Math.min((parent.width - 10) / 1080, (parent.height - 30) / 1350)
+                                            width: 1080 * ratio; height: 1350 * ratio
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 5
+                                            clip: true
+                                            Item {
+                                                width: 1080; height: 1350
+                                                scale: swapSheet.ratio
+                                                transformOrigin: Item.TopLeft
+                                                Rectangle { anchors.fill: parent; color: page ? (page.background || "#FFFFFF") : "#FFFFFF" }
+                                                Repeater {
+                                                    model: window.layoutArt
+                                                    delegate: Item {
+                                                        required property var modelData
+                                                        x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
+                                                        Rectangle { anchors.fill: parent; visible: modelData.k === "rect"; color: modelData.c; radius: modelData.r }
+                                                        Image {
+                                                            anchors.fill: parent
+                                                            visible: modelData.s !== ""
+                                                            source: modelData.s
+                                                            asynchronous: true
+                                                            fillMode: modelData.m
+                                                            sourceSize.width: Math.max(1, Math.round(modelData.w * 0.2))
+                                                            sourceSize.height: Math.max(1, Math.round(modelData.h * 0.2))
+                                                        }
+                                                    }
+                                                }
+                                                Repeater {
+                                                    model: swapCard.modelData.cells
+                                                    delegate: Item {
+                                                        required property var modelData
+                                                        x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
+                                                        Rectangle {
+                                                            visible: modelData.k !== "strip"
+                                                            width: parent.width * (modelData.k === "card" ? .75 : .96)
+                                                            height: parent.height * .97
+                                                            radius: 30
+                                                            color: modelData.k === "card" ? "#FFFFFF" : "#B3FFFFFF"
+                                                            border.width: modelData.k === "card" ? 14 : 8
+                                                            border.color: window.layoutOptions.color
+                                                        }
+                                                        Rectangle {
+                                                            visible: modelData.k !== "strip"
+                                                            anchors.right: parent.right; anchors.bottom: parent.bottom
+                                                            width: modelData.k === "card" ? parent.width * .54 : Math.min(320, parent.width * .55)
+                                                            height: width * .6
+                                                            radius: 34
+                                                            color: window.layoutOptions.color
+                                                        }
+                                                        Rectangle {
+                                                            visible: modelData.k === "strip"
+                                                            x: 10; width: parent.width - 20; height: parent.height - 76
+                                                            radius: 20
+                                                            color: "#D9FFFFFF"
+                                                            border.width: 6; border.color: window.layoutOptions.color
+                                                        }
+                                                        Rectangle {
+                                                            visible: modelData.k === "strip"
+                                                            y: parent.height - 66; width: parent.width; height: 66
+                                                            color: window.layoutOptions.color
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Label {
+                                            x: 5; width: parent.width - 10
+                                            anchors.bottom: parent.bottom; anchors.bottomMargin: 5
+                                            text: swapCard.modelData.label
+                                            elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                                            font.pixelSize: 10; font.bold: true; color: window.uiColor("#284F8F", "auto")
+                                        }
+                                        MouseArea {
+                                            id: swapMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: window.swapPageLayout(swapCard.modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                            Label {
+                                visible: !window.swapMode
+                                text: "Clique para montar a página com o layout. Os produtos que já estão nela são mantidos, mas o fundo muda."
                                 color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
                                 wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
                             ComboBox {
                                 id: layoutGroupChoice
+                                visible: !window.swapMode
                                 Layout.fillWidth: true
                                 model: ["Todos os encartes"].concat(window.libraryGroups(window.libraryCatalog.layouts))
                             }
                             ComboBox {
                                 id: layoutCountChoice
+                                visible: !window.swapMode
                                 Layout.fillWidth: true
                                 model: ["Qualquer quantidade", "1 produto", "2 a 4 produtos", "5 a 7 produtos", "8 a 10 produtos", "11 ou mais"]
                             }
                             CheckBox {
                                 id: layoutFillChoice
+                                visible: !window.swapMode
                                 checked: true
                                 text: "Completar com a planilha"
                                 ToolTip.visible: hovered
@@ -2608,6 +2793,7 @@ ApplicationWindow {
                             GridView {
                                 id: layoutLibraryGrid
                                 objectName: "layoutLibraryGrid"
+                                visible: !window.swapMode
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
@@ -4484,7 +4670,36 @@ ApplicationWindow {
                                 color: modelData.id === scene.active_page_id ? window.uiColor("#2954F9", "auto") : window.uiColor("#79849D", "auto")
                             }
                         }
-                        MouseArea { anchors.fill: parent; onClicked: sceneBridge.dispatch(JSON.stringify({"name":"select_page","page_id":modelData.id})) }
+                        MouseArea {
+                            id: pageMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: function(mouse) {
+                                if (mouse.button === Qt.RightButton)
+                                    window.openPageLayouts(modelData.id)
+                                else
+                                    sceneBridge.dispatch(JSON.stringify({"name":"select_page","page_id":modelData.id}))
+                            }
+                        }
+                        Rectangle {
+                            objectName: "pageLayoutButton-" + index
+                            visible: (pageMouse.containsMouse || pageLayoutMouse.containsMouse || modelData.id === scene.active_page_id)
+                                     && Object.keys(modelData.slots || {}).length > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 19
+                            width: 70; height: 18; radius: 9
+                            color: pageLayoutMouse.containsMouse ? "#1D3FD8" : "#365CFF"
+                            Label { anchors.centerIn: parent; text: "Trocar layout"; font.pixelSize: 9; font.bold: true; color: "white" }
+                            MouseArea {
+                                id: pageLayoutMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.openPageLayouts(modelData.id)
+                            }
+                        }
                     }
                 }
                 Rectangle {

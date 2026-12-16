@@ -90,6 +90,13 @@ def main() -> int:
             page = session.document.active_page
             command(window, name="select", node_id=next(iter(page.slots.values())).node_by_role["price_reais"])
         elif n == 8:
+            page = session.document.pages[-2]
+            command(window, name="select_page", page_id=page.id)
+            window.setProperty("studioSection", 2)
+        elif n == 9:
+            from srstudio.graphics2.layout_swap import layout_options
+            command(window, name="swap_page_layout", layout_id=layout_options(session.page)["layouts"][-2]["id"])
+        elif n == 10:
             timer.stop()
             app.quit()
 

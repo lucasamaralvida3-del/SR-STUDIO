@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -34,14 +35,74 @@ def section_label(title: str) -> str:
     return " ".join(words).title() or "Ofertas"
 
 
+def _section_of(product: dict[str, Any]) -> tuple[str, int]:
+    """Enunciado do produto, seja qual for a tela em que a planilha foi aberta.
+
+    A tela de Cartazes tem o próprio leitor e guarda o título em
+    ``source_campaign_title``; a de Encartes, em ``section``.
+    """
+    title = str(_meta(product, "section") or "").strip()
+    if title:
+        return title, int(_meta(product, "section_number") or 0)
+    if product.get("source") == "promotion_workbook":
+        return str(_meta(product, "source_campaign_title") or product.get("campaign") or "").strip(), 0
+    return "", 0
+
+
+def adopt_studio_sheet(document) -> bool:
+    """Produtos vindos da tela de Cartazes: assume a planilha deles (cidade, nome do arquivo e favoritos)."""
+    from collections import Counter
+
+    from .auto_promotion import HighlightStore
+    found = [p for p in document.metadata.get("products") or []
+             if isinstance(p, dict) and p.get("source") == "promotion_workbook" and _meta(p, "source_file")]
+    if not found:
+        return False
+    source = Counter(str(_meta(p, "source_file")) for p in found).most_common(1)[0][0]
+    previous = str(document.metadata.get("product_catalog_source") or "")
+    if source == previous:
+        return False
+    title = next(str(_meta(p, "source_campaign_title") or "") for p in found if str(_meta(p, "source_file")) == source)
+    HighlightStore().start_sheet(source, previous)
+    document.metadata["product_catalog_source"] = source
+    city = sheet_context(title, source)["city"]
+    if city:
+        document.metadata["product_catalog_city"] = city
+    else:
+        document.metadata.pop("product_catalog_city", None)
+    return True
+
+
+@lru_cache(maxsize=8)
+def _sheet_rows(source: str, _stamp: int) -> tuple[tuple[str, int], ...]:
+    from srstudio.importers.excel.reader import ExcelImporter
+    parsed = ExcelImporter().import_file(source)
+    return tuple((str(item["name"]), int(item["source_row"])) for item in parsed.products)
+
+
+def left_out_of_posters(document) -> list[str]:
+    """Produtos que a tela de Cartazes não traz porque a coluna PROMOÇÃO está vazia."""
+    found = [p for p in document.metadata.get("products") or []
+             if isinstance(p, dict) and p.get("source") == "promotion_workbook"]
+    source = str(document.metadata.get("product_catalog_source") or "")
+    if not found or not source.lower().endswith((".xlsx", ".xlsm")):
+        return []
+    try:
+        rows = _sheet_rows(source, Path(source).stat().st_mtime_ns)
+    except Exception:  # aviso é conveniência: planilha movida ou aberta não impede a montagem
+        return []
+    present = {int(_meta(p, "source_row") or 0) for p in found}
+    return [name for name, row in rows if row not in present] if any(row in present for _name, row in rows) else []
+
+
 def split_sections(document) -> list[dict[str, Any]]:
     """Blocos da planilha, na ordem em que aparecem. Planilha sem enunciado devolve lista vazia."""
     found: dict[str, dict[str, Any]] = {}
     for product in document.metadata.get("products") or []:
         if not isinstance(product, dict):
             continue
-        title = str(_meta(product, "section") or "")
-        key = f"{_meta(product, 'section_number') or 0}:{section_key(title)}"
+        title, number = _section_of(product)
+        key = f"{number}:{section_key(title)}"
         item = found.setdefault(key, {"key": key, "title": title, "label": section_label(title) if title else "Outras ofertas",
                                       "ids": []})
         item["ids"].append(str(product.get("id") or product.get("product_id") or ""))

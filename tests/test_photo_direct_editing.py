@@ -111,6 +111,11 @@ def editor(tmp_path_factory):
             from srstudio.graphics2.layout_library import layout_catalog, slot_catalog
             return json.dumps({"layouts": layout_catalog(), "slots": slot_catalog()})
 
+        @Slot(result=str)
+        def layoutOptionsJson(self) -> str:
+            from srstudio.graphics2.layout_swap import layout_options
+            return json.dumps(layout_options(self.router.session.page))
+
         @Slot(int)
         def saveProductSidebarWidth(self, _width: int) -> None:
             pass
@@ -473,4 +478,37 @@ def test_each_sheet_section_gets_its_own_background_in_the_dialog(editor) -> Non
     command = next(c for c in bridge.commands if c["name"] == "apply_reference_promotion")
     assert command["by_section"] and [s["remember"] for s in command["sections"]] == [False, False]
     assert [page.name for page in session.document.pages][-2:] == ["Limpeza · 1", "Cervejas · 1"], json.dumps(command)
+    assert not _errors(problems)
+
+
+def test_page_layout_is_swapped_from_the_page_strip(editor) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    app, window, bridge, problems, _engine = editor
+    session = bridge.router.session
+    index = next(i for i, page in enumerate(session.document.pages) if any(s.product_id for s in page.slots.values()))
+    page = session.document.pages[index]
+    before = [s.product_id for s in page.slots.values()]
+    bridge._run({"name": "select_page", "page_id": page.id})
+    _wait(app, 600)
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, _center(_item(window, f"pageLayoutButton-{index}")))
+    _wait(app, 700)
+    assert window.property("studioSection") == 2 and window.property("swapMode") is True
+    grid = _item(window, "swapGrid")
+    assert grid.isVisible() and grid.property("count") >= 2
+    assert not _item(window, "layoutLibraryGrid").isVisible()
+    bridge.commands.clear()
+    second = next(item for item in _walk(grid) if item.metaObject().className().startswith("QQuickItem")
+                  and abs(item.width() - grid.property("cellWidth")) < 1 and item.x() > 10)
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, _center(second))
+    _wait(app, 400)
+    assert [c["name"] for c in bridge.commands] == ["swap_page_layout"]
+    page = session.document.pages[index]
+    assert [s.product_id for s in page.slots.values()] == before
+    assert page.metadata["reference_layout"]["source"] == "troca"
+    window.setProperty("keepPageArt", False)
+    _wait(app, 150)
+    assert _item(window, "layoutLibraryGrid").isVisible()
+    window.setProperty("keepPageArt", True)
+    window.setProperty("studioSection", 0)
     assert not _errors(problems)

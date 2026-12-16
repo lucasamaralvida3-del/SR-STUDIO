@@ -649,6 +649,15 @@ def launch_qt_quick_editor(
             return self._image_bank_cache
 
         @Slot(result=str)
+        def layoutOptionsJson(self) -> str:
+            """Layouts que servem na página aberta; consulta pura, sem mexer na cena."""
+            from .layout_swap import layout_options
+            try:
+                return json.dumps(layout_options(session.page), ensure_ascii=False)
+            except Exception as exc:
+                return json.dumps({"count": 0, "layouts": [], "error": f"{type(exc).__name__}: {exc}"})
+
+        @Slot(result=str)
         def imageBankJson(self) -> str:
             """Cached inventory for Produtos; no silent pending approvals."""
             try:
