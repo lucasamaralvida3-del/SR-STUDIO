@@ -303,7 +303,11 @@ def _export_raster(
     temp = _temporary_sibling(target, extension)
     try:
         qt_format = "PNG" if raster_format == "png" else "JPEG"
-        qt_quality = 100 if raster_format == "png" else quality
+        # No Qt, qualidade 100 grava o PNG sem compressão (57 MB por página). O padrão
+        # tem os mesmos pixels; sem transparência, o canal alpha também não vai.
+        qt_quality = -1 if raster_format == "png" else quality
+        if raster_format == "png" and not transparent:
+            image = image.convertToFormat(QtGui.QImage.Format_RGB32)
         if not image.save(str(temp), qt_format, qt_quality):
             raise RuntimeError(f"Falha ao salvar {qt_format}: {target}")
         _validate_raster_file(temp, QtGui, width=width, height=height, expect_alpha=transparent)
