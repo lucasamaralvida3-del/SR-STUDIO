@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
+from uuid import uuid4
 import copy
 import json
 import math
@@ -101,6 +103,64 @@ class GraphicsCommandRouter:
         if include_scene_payload:
             result.payload = self.payload()
         return json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":"))
+
+    def _promotion_by_section(self, command: dict[str, Any], name: str, sections: list[dict[str, Any]]) -> CommandResult:
+        """Um grupo de páginas por enunciado da planilha, cada um com o seu fundo."""
+        if name == "preview_reference_promotion":
+            whole = self.dispatch({**command, "_section": ""})
+            if not whole.ok:
+                return whole
+            rows = []
+            for section in sections:
+                part = self.dispatch({"name": name, "_section": section["key"]})
+                if not part.ok:  # todos os produtos deste enunciado estão inativos
+                    continue
+                shared = {"campaigns", "previews", "cities", "models", "layout_sources"}
+                rows.append({**{key: value for key, value in part.payload.items() if key not in shared},
+                             "key": section["key"], "title": section["title"], "label": section["label"],
+                             "count": part.payload["total"]})
+            whole.payload["sections"] = rows
+            return whole
+        chosen = {str(item.get("key")): item for item in command.get("sections") or [] if isinstance(item, dict)}
+        page_ids: list[str] = []
+        missing: list[str] = []
+        with self.session.transaction("Montar encarte por enunciado"):
+            assembly = uuid4().hex
+            for section in sections:
+                option = chosen.get(section["key"], {})
+                part = self.dispatch({**command, "by_section": False, "_section": section["key"], "_assembly": assembly,
+                                      "campaign_id": str(option.get("campaign_id") or ""),
+                                      "remember_campaign": bool(option.get("remember"))})
+                if part.ok:
+                    page_ids += part.payload["page_ids"]
+                    missing += part.payload["missing_price"]
+                elif "Nenhum produto ativo" not in part.message:
+                    raise ValueError(f"{section['label']}: {part.message}")
+            if not page_ids:
+                raise ValueError("Nenhum produto ativo para a montagem automática.")
+            self.session.document.active_page_id = page_ids[0]
+            self.session.clear_selection()
+        message = f"Encarte montado: {len(page_ids)} páginas em {len(sections)} enunciados."
+        if missing:
+            message += f" ATENÇÃO: {len(missing)} produto(s) sem preço."
+        return CommandResult(True, True, message, {"page_ids": page_ids, "missing_price": missing})
+
+    def _release_other_slots(self, target) -> int:
+        """O produto arrastado sai do slot em que estava, dentro do mesmo encarte."""
+        from .reference_flyers import is_reference_slot, release_reference_slot
+        product_id = str(target.product_id or "")
+        current = self.session.page
+        assembly = str(current.metadata.get("assembly_id") or "")
+        count = 0
+        for page in self.session.document.pages:
+            if page is not current and not (assembly and page.metadata.get("assembly_id") == assembly):
+                continue
+            for slot in page.slots.values():
+                if slot.id != target.id and slot.product_id == product_id and product_id and not slot.locked \
+                        and is_reference_slot(slot):
+                    release_reference_slot(self.session, page, slot)
+                    count += 1
+        return count
 
     def dispatch(self, command: dict[str, Any]) -> CommandResult:
         name = str(command.get("name") or "").strip().lower()
@@ -472,8 +532,17 @@ class GraphicsCommandRouter:
                     reference_campaign_assets, reference_prices, sheet_validity, suggest_campaign,
                 )
                 document = self.session.document
+                from .sheet_sections import section_campaign, split_sections
+                sections = split_sections(document)
+                section = next((item for item in sections if item["key"] == command.get("_section")), None)
+                if len(sections) > 1 and "_section" not in command and (
+                        name == "preview_reference_promotion" or command.get("by_section")):
+                    return self._promotion_by_section(command, name, sections)
                 products = [p for p in document.metadata.get("products", []) if isinstance(p, dict)]
                 source = str(document.metadata.get("product_catalog_source") or "")
+                if section is not None:
+                    mine = set(section["ids"])
+                    products = [p for p in products if str(p.get("id") or p.get("product_id") or "") in mine]
                 proposal = propose_promotion(
                     products, HighlightStore().codes(), source=source,
                     excluded_codes=set(document.metadata.get("inactive_product_codes") or []))
@@ -481,11 +550,18 @@ class GraphicsCommandRouter:
                 active = [p for p in products if str(p.get("id") or p.get("product_id") or "") in used]
                 campaign = str(command.get("campaign_id") or "")
                 if campaign not in CAMPAIGN_STYLE and not is_learned_campaign(campaign):
-                    campaign = suggest_campaign(active, source)
+                    from .reference_flyers import hinted_campaign
+                    if section is not None:
+                        campaign = section_campaign(section["title"], active)
+                    elif len(sections) == 1 and not hinted_campaign(Path(source).stem):
+                        campaign = section_campaign(sections[0]["title"], active)
+                    else:
+                        campaign = suggest_campaign(active, source)
+                shown_date = str(command.get("date") or "").strip() or (section or {}).get("date") or ""
                 featured = [pid for page in proposal.pages if page.featured for pid in page.product_ids]
                 ordinary = [pid for page in proposal.pages if not page.featured for pid in page.product_ids]
                 learned = learned_campaigns()
-                city = city_key(command.get("city") or document.metadata.get("product_catalog_city")
+                city = city_key(command.get("city") or (section or {}).get("city") or document.metadata.get("product_catalog_city")
                                 or document.metadata.get("reference_city"))
                 by_category = bool(command.get("by_category", document.metadata.get("reference_by_category")))
                 # Sem estrela marcada, o modelo Grade destaca as melhores ofertas.
@@ -495,7 +571,9 @@ class GraphicsCommandRouter:
                             for p in active if not _is_price(reference_prices(p)[0])]
                 payload = {
                     **proposal.as_dict(), "campaign_id": campaign, "city": city, "missing_price": unpriced,
-                    "date": sheet_validity(document),
+                    "promo_missing": [str(p.get("display_name") or p.get("name") or p.get("original_name") or "")
+                                      for p in active if (p.get("metadata") or {}).get("promo_missing")],
+                    "date": (section or {}).get("date") or sheet_validity(document),
                     "background_id": f"ref:{campaign}:background",
                     "campaigns": [{"id": key, "label": value["label"]} for key, value in CAMPAIGN_STYLE.items()]
                                  + [{"id": key, "label": value["label"]} for key, value in learned.items()],
@@ -543,7 +621,7 @@ class GraphicsCommandRouter:
                     if is_learned_campaign(campaign):
                         page_ids = apply_learned_promotion(
                             self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
-                            date=str(command.get("date") or ""),
+                            date=shown_date,
                             plan=chosen["learned_pages"][campaign] if chosen else None)
                     elif model == "grade":
                         highlight = bool(command.get("auto_highlight")) and bool(automatic)
@@ -552,7 +630,7 @@ class GraphicsCommandRouter:
                             featured = automatic
                         page_ids = apply_grid_promotion(
                             self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
-                            date=str(command.get("date") or ""),
+                            date=shown_date,
                             plan=chosen["grid_pages"]["highlight" if highlight else "plain"] if chosen else None)
                     else:
                         if chosen:
@@ -561,11 +639,22 @@ class GraphicsCommandRouter:
                                 for page in chosen["pages"]))
                         page_ids = apply_reference_promotion(
                             self.session, proposal, products, campaign_id=campaign, city=city,
-                            date=str(command.get("date") or ""))
+                            date=shown_date)
+                    # Páginas montadas juntas: arrastar um produto só mexe dentro deste encarte.
+                    assembly = str(command.get("_assembly") or uuid4().hex)
+                    for item in document.pages:
+                        if item.id in page_ids:
+                            item.metadata["assembly_id"] = assembly
+                            if section is not None:
+                                item.name = f"{section['label']} · {item.name.removeprefix('Encarte ')}"
                     if model in MODELS and not is_learned_campaign(campaign):
                         self.session.document.metadata["reference_model"] = model
                     if by_category or "reference_by_category" in self.session.document.metadata:
                         self.session.document.metadata["reference_by_category"] = by_category
+                if section is not None or len(sections) == 1:
+                    from .sheet_sections import remember_campaign
+                    if command.get("remember_campaign"):
+                        remember_campaign((section or sections[0])["title"], campaign)
                 message = "Encarte montado no padrão original."
                 if unpriced:
                     message += f" ATENÇÃO: {len(unpriced)} produto(s) sem preço."
@@ -673,7 +762,6 @@ class GraphicsCommandRouter:
                 return CommandResult(True, True, "Imagem adicionada.", {"node_id": node.id})
             if name == "remove_white_background":
                 import os
-                from pathlib import Path
 
                 from .direct_edit import refit_replaced_photo, white_background_removed
                 from .image_autofit import fitted_product_source
@@ -806,7 +894,7 @@ class GraphicsCommandRouter:
                 )
                 if target is None:
                     return CommandResult(False, False, "Nenhum Smart Slot encontrado nesta posição.")
-                bind_command: dict[str, Any] = {"name": "bind_product", "slot_id": target.slot_id}
+                bind_command: dict[str, Any] = {"name": "move_product", "slot_id": target.slot_id}
                 if isinstance(command.get("product"), dict):
                     bind_command["product"] = command["product"]
                 else:
@@ -817,6 +905,26 @@ class GraphicsCommandRouter:
                     payload["drop_target"] = target.to_dict()
                     result.payload = payload
                     result.message = "Produto aplicado ao card pelo drag-and-drop." if result.changed else result.message
+                    if payload.get("displaced"):
+                        result.message = f"{payload['displaced']} saiu do encarte; arraste-o para outro slot."
+                return result
+            if name == "move_product":
+                # O produto sai de onde estava; o que ocupava o slot fica fora, disponível na lista.
+                slot = self.session.page.slots.get(str(command.get("slot_id") or ""))
+                if slot is None:
+                    return CommandResult(False, False, "Smart Slot não encontrado.")
+                previous_id, previous = slot.product_id, dict(slot.metadata.get("product_snapshot") or {})
+                with self.session.transaction("Mover produto"):
+                    result = self.dispatch({**command, "name": "bind_product"})
+                    slot = self.session.page.slots.get(slot.id)
+                    moved = self._release_other_slots(slot) if result.ok and slot else 0
+                if result.ok and slot:
+                    payload = {**(result.payload or {}), "moved_from": moved}
+                    if previous_id and previous_id != slot.product_id:
+                        payload["displaced_id"] = previous_id
+                        payload["displaced"] = str(previous.get("display_name") or previous.get("name")
+                                                   or previous.get("original_name") or "O produto anterior")
+                    result.payload = payload
                 return result
             if name == "bind_product":
                 slot_id = str(command.get("slot_id") or ""); product = command.get("product")

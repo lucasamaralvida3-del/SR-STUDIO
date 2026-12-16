@@ -86,6 +86,9 @@ ApplicationWindow {
             autoCity = String(result.payload.city || "")
             autoModel = String(result.payload.model || "original")
             autoHighlight = true
+            autoSuggested = autoCampaign
+            sectionChoices = ({})
+            autoBySection = !!(result.payload.sections && result.payload.sections.length > 1)
             autoPromotionDialog.open()
         }
     }
@@ -93,7 +96,55 @@ ApplicationWindow {
         autoByCategory = value
         sceneBridge.saveAutoByCategory(value)
     }
+    // Planilha com vários enunciados: cada um com as suas páginas e o seu fundo.
+    property bool autoBySection: false
+    property string autoSuggested: ""
+    property var sectionChoices: ({})
+    readonly property var autoSections: autoBySection && autoProposal && autoProposal.sections ? autoProposal.sections : []
+    function sectionCampaign(section) {
+        return String(sectionChoices[section.key] || section.campaign_id || "")
+    }
+    function chooseSectionCampaign(key, campaign) {
+        var next = Object.assign({}, sectionChoices)
+        next[key] = campaign
+        sectionChoices = next
+    }
+    function campaignPicture(campaign) {
+        return autoProposal && autoProposal.previews ? (autoProposal.previews[campaign] || "") : ""
+    }
+    function confirmAutoPromotion() {
+        var command = {
+            "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
+            "city":window.autoCity, "date":autoDateField.text.trim(),
+            "model":window.autoModel, "auto_highlight":window.autoHighlight,
+            "by_category":window.autoByCategory}
+        if (autoSections.length) {
+            command.by_section = true
+            command.sections = autoSections.map(function(section) {
+                return {"key": section.key, "campaign_id": window.sectionCampaign(section),
+                        "remember": !!sectionChoices[section.key]}
+            })
+        } else {
+            command.remember_campaign = autoCampaign !== autoSuggested
+        }
+        sceneBridge.dispatch(JSON.stringify(command))
+    }
+
     function autoPages() {
+        if (!autoSections.length)
+            return pagesOf(autoProposal, autoCampaign)
+        var result = []
+        autoSections.forEach(function(section) {
+            var campaign = sectionCampaign(section)
+            pagesOf(section, campaign).forEach(function(item) {
+                result.push(Object.assign({}, item, {
+                    "label": section.label + (item.label ? " · " + item.label : ""),
+                    "preview": item.preview || campaignPicture(campaign)}))
+            })
+        })
+        return result
+    }
+    function pagesOf(autoProposal, autoCampaign) {
         if (!autoProposal)
             return []
         // Mesma estrutura, só que cada página com uma categoria.
@@ -163,16 +214,13 @@ ApplicationWindow {
 
     Dialog {
         id: autoPromotionDialog
+        objectName: "autoPromotionDialog"
         title: "Prévia · Montar automaticamente"
         modal: true
         anchors.centerIn: parent
         width: 560
         standardButtons: Dialog.Ok | Dialog.Cancel
-        onAccepted: sceneBridge.dispatch(JSON.stringify({
-            "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
-            "city":window.autoCity, "date":autoDateField.text.trim(),
-            "model":window.autoModel, "auto_highlight":window.autoHighlight,
-            "by_category":window.autoByCategory}))
+        onAccepted: window.confirmAutoPromotion()
         ColumnLayout {
             width: parent.width
             spacing: 10
@@ -183,13 +231,52 @@ ApplicationWindow {
                       + " página(s) em retrato · mesmo padrão dos encartes originais") : ""
                 color: window.uiColor("#243B64", "auto")
             }
+            CheckBox {
+                objectName: "autoSectionChoice"
+                visible: !!(autoProposal && autoProposal.sections && autoProposal.sections.length > 1)
+                text: visible ? ("Um fundo para cada enunciado da planilha (" + autoProposal.sections.length + " encontrados)") : ""
+                checked: window.autoBySection
+                onToggled: window.autoBySection = checked
+            }
+            Repeater {
+                model: window.autoSections
+                delegate: RowLayout {
+                    required property var modelData
+                    readonly property string campaign: window.sectionCampaign(modelData)
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Image {
+                        Layout.preferredWidth: 32; Layout.preferredHeight: 40
+                        source: window.campaignPicture(parent.campaign)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                    Label {
+                        Layout.preferredWidth: 190
+                        text: modelData.label + " (" + modelData.count + ")"
+                        elide: Text.ElideRight
+                        font.bold: true
+                        color: window.uiColor("#243B64", "auto")
+                    }
+                    ComboBox {
+                        Layout.fillWidth: true
+                        textRole: "label"
+                        model: autoProposal ? autoProposal.campaigns : []
+                        currentIndex: autoProposal ? window.optionIndex(autoProposal.campaigns, parent.campaign) : 0
+                        onActivated: function(index) {
+                            window.chooseSectionCampaign(modelData.key, String(autoProposal.campaigns[index].id))
+                        }
+                    }
+                }
+            }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
                 columnSpacing: 10
                 rowSpacing: 6
-                Label { text: "Campanha"; color: window.uiColor("#243B64", "auto") }
+                Label { text: "Campanha"; visible: !window.autoSections.length; color: window.uiColor("#243B64", "auto") }
                 ComboBox {
+                    visible: !window.autoSections.length
                     Layout.fillWidth: true
                     textRole: "label"
                     model: autoProposal ? autoProposal.campaigns : []
@@ -258,6 +345,17 @@ ApplicationWindow {
             }
             Label {
                 Layout.fillWidth: true
+                visible: !!(autoProposal && autoProposal.promo_missing && autoProposal.promo_missing.length)
+                wrapMode: Text.WordWrap
+                text: visible ? ("ATENÇÃO: " + autoProposal.promo_missing.length + " produto(s) com a coluna PROMOÇÃO em branco. "
+                                 + "Vão sair com o preço de VENDA: " + autoProposal.promo_missing.slice(0, 4).join(", ")
+                                 + (autoProposal.promo_missing.length > 4 ? "..." : ".")) : ""
+                color: window.uiColor("#A52C19", "auto")
+                font.bold: true
+                font.pixelSize: 12
+            }
+            Label {
+                Layout.fillWidth: true
                 visible: !!autoProposal
                 wrapMode: Text.WordWrap
                 text: {
@@ -275,7 +373,7 @@ ApplicationWindow {
             }
             RowLayout {
                 Layout.fillWidth: true
-                visible: !!(autoProposal && autoProposal.background_id)
+                visible: !!(autoProposal && autoProposal.background_id) && !window.autoSections.length
                 Image {
                     Layout.preferredWidth: 45
                     Layout.preferredHeight: 58
@@ -286,7 +384,7 @@ ApplicationWindow {
             }
             ScrollView {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(450, window.autoPages().length * 112)
+                Layout.preferredHeight: Math.min(window.autoSections.length ? 240 : 450, window.autoPages().length * 112)
                 clip: true
                 ColumnLayout {
                     width: 515
@@ -418,6 +516,18 @@ ApplicationWindow {
             ((p.image_path || p.image) ? "linked" : "missing")
     }
 
+    // Produtos que estão em algum slot deste projeto.
+    property var placedProducts: {
+        var found = ({})
+        ;(scene && scene.pages ? scene.pages : []).forEach(function(item) {
+            Object.values(item.slots || {}).forEach(function(slot) { if (slot.product_id) found[slot.product_id] = true })
+        })
+        return found
+    }
+    function isPlaced(p) {
+        return !!placedProducts[String(p.id || p.product_id || "")]
+    }
+
     function filteredProducts() {
         var query = productQuery.toLocaleLowerCase().trim()
         return products().filter(function(p) {
@@ -425,6 +535,7 @@ ApplicationWindow {
             var state = productImageState(p)
             return (!query || searchable.indexOf(query) !== -1)
                 && (productFilter === "Todos os produtos"
+                    || (productFilter === "Fora do encarte" && !isPlaced(p) && !inactiveProduct(p))
                     || (productFilter === "Com imagem" && state === "linked")
                     || (productFilter === "Aguardando confirmação" && state === "pending")
                     || (productFilter === "Sem imagem disponível" && state === "missing"))
@@ -567,6 +678,40 @@ ApplicationWindow {
         onAccepted: {
             if (anchorNode && anchorNode.kind === "image")
                 sceneBridge.dispatch(JSON.stringify({"name":"replace_image","node_id":anchorNode.id,"source":selectedFile.toString()}))
+        }
+    }
+    Dialog {
+        id: productEditor
+        objectName: "productEditor"
+        property string slotId: ""
+        title: "Produto e preço"
+        modal: true
+        anchors.centerIn: parent
+        width: 380
+        onOpened: { editMessage.text = ""; editPrice.forceActiveFocus(); editPrice.selectAll() }
+        ColumnLayout {
+            width: parent.width
+            spacing: 8
+            Label { text: "Nome" }
+            TextField { id: editName; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
+            GridLayout {
+                columns: 2
+                Layout.fillWidth: true
+                Label { text: "Preço (R$)" }
+                Label { text: "Clube SR / App" }
+                TextField { id: editPrice; objectName: "editPrice"; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
+                TextField { id: editClub; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
+                Label { text: "Unidade" }
+                Label { text: "Limite por CPF" }
+                TextField { id: editUnit; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
+                TextField { id: editLimit; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
+            }
+            Label { id: editMessage; visible: text !== ""; color: "#A52C19"; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button { text: "Cancelar"; onClicked: productEditor.close() }
+                Button { text: "Salvar"; highlighted: true; onClicked: window.saveProductEditor() }
+            }
         }
     }
     FileDialog {
@@ -892,6 +1037,8 @@ ApplicationWindow {
     // atualização (até o salvamento automático) recriava tudo e soltava a foto.
     property var paintNodes: page ? nodes().filter(function(n) { return effectiveVisible(n) }).sort(function(a, b) { return a.z_index - b.z_index }) : []
 
+    property bool showAdvancedPanel: false
+
     // ---- Edição direta -------------------------------------------------
     property bool snapEnabled: true
     property var snapLines: ({"xs": [], "ys": []})
@@ -915,6 +1062,53 @@ ApplicationWindow {
         return slots().find(function(slot) {
             return Object.values(slot.node_by_role || {}).indexOf(id) >= 0
         }) || null
+    }
+
+    function slotProduct(slot) {
+        var p = slot && slot.metadata ? slot.metadata.product_snapshot : null
+        return slot && slot.product_id && p && Object.keys(p).length ? p : null
+    }
+
+    function productOfNode(node) {
+        return node ? slotProduct(slotOfNode(String(node.id))) : null
+    }
+
+    function isPriceText(node) {
+        var slot = slotOfNode(String(node.id))
+        if (!slotProduct(slot))
+            return false
+        return ["price_reais", "price_cents", "currency", "unit"].some(function(role) {
+            return String(slot.node_by_role[role] || "") === String(node.id)
+        })
+    }
+
+    function editProductOf(node) {
+        // O preço muda no produto, e não só no desenho: continua certo se a página for refeita.
+        var slot = slotOfNode(String(node.id))
+        var p = slotProduct(slot)
+        if (!p)
+            return
+        productEditor.slotId = String(slot.id)
+        editName.text = p.display_name || p.name || p.original_name || ""
+        editPrice.text = moneyText(p.price)
+        editClub.text = moneyText(p.app_price || p.club_price)
+        editUnit.text = String(p.unit || "UN")
+        editLimit.text = String(p.cpf_limit || p.limit || "")
+        productEditor.open()
+    }
+
+    function saveProductEditor() {
+        var changes = {
+            "display_name": editName.text.trim(), "price": editPrice.text.trim(), "app_price": editClub.text.trim(),
+            "unit": editUnit.text.trim(), "cpf_limit": editLimit.text.trim()}
+        var slot = page && page.slots ? page.slots[productEditor.slotId] : null
+        var result = run(slot && slot.product_id
+            ? {"name": "update_product_data", "product_id": String(slot.product_id), "changes": changes, "cascade": true}
+            : {"name": "update_product_fields", "slot_id": productEditor.slotId, "changes": changes})
+        if (result.ok)
+            productEditor.close()
+        else
+            editMessage.text = result.message || "Confira os valores."
     }
 
     function prepareSnap(ids) {
@@ -1545,7 +1739,7 @@ ApplicationWindow {
             return
         }
         var chosenSlot = selectedSlotId
-        var result = JSON.parse(sceneBridge.dispatch(JSON.stringify({"name": "bind_product", "slot_id": chosenSlot, "product_id": product.id})))
+        var result = JSON.parse(sceneBridge.dispatch(JSON.stringify({"name": "move_product", "slot_id": chosenSlot, "product_id": product.id})))
         if (result.ok && autoRemoveProductBackground)
             sceneBridge.removeSlotBackground(chosenSlot)
     }
@@ -1862,7 +2056,7 @@ ApplicationWindow {
                             }
                             ComboBox {
                                 Layout.fillWidth: true
-                                model: ["Todos os produtos","Com imagem","Aguardando confirmação","Sem imagem disponível"]
+                                model: ["Todos os produtos","Fora do encarte","Com imagem","Aguardando confirmação","Sem imagem disponível"]
                                 onActivated: productFilter = currentText
                             }
                             RowLayout {
@@ -2001,8 +2195,10 @@ ApplicationWindow {
                                             spacing: 6
                                             Label {
                                                 Layout.fillWidth: true
-                                                text: productCard.inactive ? "Inativo neste encarte" : "Disponível no encarte"
-                                                color: productCard.inactive ? window.uiColor("#9D3140", "auto") : window.uiColor("#64748B", "auto")
+                                                readonly property bool placed: window.isPlaced(productCard.modelData)
+                                                text: productCard.inactive ? "Inativo neste encarte" : placed ? "No encarte" : "Fora do encarte"
+                                                color: productCard.inactive ? window.uiColor("#9D3140", "auto")
+                                                       : placed ? window.uiColor("#12805C", "auto") : window.uiColor("#B45309", "auto")
                                                 font.pixelSize: 10
                                                 elide: Text.ElideRight
                                             }
@@ -3251,7 +3447,9 @@ ApplicationWindow {
                                         }
                                         onDoubleClicked: {
                                             sceneBridge.selectNodeAdvanced(modelData.id, false, false)
-                                            if (modelData.kind === "text")
+                                            if (modelData.kind === "text" && window.isPriceText(modelData))
+                                                window.editProductOf(modelData)
+                                            else if (modelData.kind === "text")
                                                 window.startInlineText(modelData)
                                         }
                                     }
@@ -3821,6 +4019,35 @@ ApplicationWindow {
                     }
                 }
 
+                Rectangle {
+                    // Avisos que ficavam na barra lateral: aparecem no rodapé e somem sozinhos.
+                    id: notice
+                    objectName: "notice"
+                    property string message: sceneBridge.status
+                    onMessageChanged: if (message) { opacity = 1; noticeTimer.restart() }
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 14
+                    width: Math.min(noticeLabel.implicitWidth + 28, parent.width - 40)
+                    height: noticeLabel.implicitHeight + 16
+                    z: 60
+                    radius: 9
+                    visible: opacity > 0 && message !== ""
+                    color: "#F21F2937"
+                    Behavior on opacity { NumberAnimation { duration: 250 } }
+                    Timer { id: noticeTimer; interval: notice.message.indexOf("ATENÇÃO") >= 0 ? 12000 : 5000; running: true; onTriggered: notice.opacity = 0 }
+                    Label {
+                        id: noticeLabel
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, notice.parent.width - 68)
+                        text: notice.message
+                        wrapMode: Text.WordWrap
+                        color: "white"
+                        font.pixelSize: 12
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: notice.opacity = 0 }
+                }
+
                 component QuickButton: Rectangle {
                     id: quick
                     property string label: ""
@@ -3874,6 +4101,7 @@ ApplicationWindow {
                         id: quickRow
                         anchors.centerIn: parent
                         spacing: 1
+                        QuickButton { visible: !!window.productOfNode(anchorNode); label: "Produto e preço"; strong: true; hint: "Nome, preço, clube e unidade"; onClicked: window.editProductOf(anchorNode) }
                         QuickButton { visible: quickBar.isText; label: "Editar"; hint: "Duplo clique também edita. Enter confirma, Shift+Enter quebra a linha."; onClicked: window.startInlineText(anchorNode) }
                         QuickButton { visible: quickBar.isText; label: "A−"; strong: true; hint: "Diminuir letra"; onClicked: window.run({"name": "text_style", "font_factor": 1 / 1.08}) }
                         QuickButton { visible: quickBar.isText; label: "A+"; strong: true; hint: "Aumentar letra"; onClicked: window.run({"name": "text_style", "font_factor": 1.08}) }
@@ -3905,11 +4133,15 @@ ApplicationWindow {
                         QuickButton { label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
                         QuickButton { label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }
                         QuickButton { label: "Excluir"; hint: "Delete"; onClicked: window.run({"name": "delete"}) }
+                        QuickButton { label: "Mais…"; hint: "Posição exata, tipografia e cores do slot"; onClicked: window.showAdvancedPanel = !window.showAdvancedPanel }
                     }
                 }
             }
 
             Rectangle {
+                // Opções avançadas: fechadas; a barra do próprio item cobre o dia a dia.
+                objectName: "advancedPanel"
+                visible: window.showAdvancedPanel
                 SplitView.preferredWidth: 300
                 SplitView.minimumWidth: 265
                 color: window.uiColor("#FFFFFF", "auto")
@@ -3930,6 +4162,7 @@ ApplicationWindow {
                             Label { text: "Propriedades"; font.bold: true; font.pixelSize: 14; color: window.uiColor("#16213C", "auto") }
                             Item { Layout.fillWidth: true }
                             Label { text: anchorNode ? ("ID: " + String(anchorNode.id).slice(0, 8)) : "Nenhum item"; font.pixelSize: 9; color: window.uiColor("#8995AC", "auto") }
+                            ToolButton { text: "✕"; ToolTip.text: "Fechar"; ToolTip.visible: hovered; onClicked: window.showAdvancedPanel = false }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#EDF0F5", "auto") }
                         GroupBox {

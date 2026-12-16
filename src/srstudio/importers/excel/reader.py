@@ -63,11 +63,15 @@ class ExcelImporter:
     def import_file(self, path: str | Path, sheet: str | None = None) -> ExcelImportResult:
         file_path = Path(path)
         wb = load_workbook(file_path, data_only=True, read_only=True)
-        ws = wb[sheet] if sheet else wb[wb.sheetnames[0]]
+        # Aba de gráfico não tem células; a planilha da Limpeza começa com uma.
+        sheets = [item.title for item in wb.worksheets]
+        if not sheets:
+            raise ValueError("A planilha não tem nenhuma aba com produtos.")
+        ws = wb[sheet] if sheet else wb[sheets[0]]
         header_row, mapping = self._detect_header(ws)
         if sheet is None and "name" not in mapping:
             # Planilhas com capa/resumo: usa a primeira aba que traz produtos.
-            for other in wb.sheetnames[1:]:
+            for other in sheets[1:]:
                 candidate = self._detect_header(wb[other])
                 if "name" in candidate[1]:
                     ws = wb[other]
@@ -83,7 +87,20 @@ class ExcelImporter:
             return result
 
         seen: set[str] = set()
-        for row_index, row in enumerate(ws.iter_rows(min_row=header_row + 1, values_only=True), start=header_row + 1):
+        rows = list(ws.iter_rows(min_row=header_row + 1, values_only=True))
+        section = self._section_title(ws, header_row)
+        section_number = 0
+        for offset, row in enumerate(rows):
+            row_index = header_row + 1 + offset
+            # Cada enunciado ("OFERTA DAS CERVEJAS ...") abre um bloco, muitas vezes com outras colunas.
+            block = self._map_header(row)
+            if "name" in block and len(block) >= 2:
+                mapping = block
+                continue
+            title = self._block_title(row, rows[offset + 1:offset + 4], mapping["name"])
+            if title:
+                section, section_number = title, section_number + 1
+                continue
             values = {field: row[index] if index < len(row) else None for field, index in mapping.items()}
             name = self._text(values.get("name"))
             if not name:
@@ -108,7 +125,15 @@ class ExcelImporter:
                 "category": self._text(values.get("category")),
                 "validity": values.get("validity"),
                 "source_row": row_index,
+                "section": section,
+                "section_number": section_number,
+                # A coluna PROMOÇÃO existe, mas a célula está vazia: o preço virá da VENDA.
+                "promo_missing": "promo_price" in mapping and values.get("promo_price") in (None, "")
+                                 and values.get("retail_price") not in (None, ""),
             }
+            if not product["limit"]:
+                product["limit"] = self._loose_limit(row, mapping)
+            identity = f"{section_number}:{identity}"
             if identity in seen:
                 result.issues.append(ImportIssue(row_index, "product", f"Produto duplicado: {name}"))
             seen.add(identity)
@@ -119,6 +144,51 @@ class ExcelImporter:
                 result.issues.append(ImportIssue(row_index, "price", f"Produto sem preço: {name}"))
             result.products.append(product)
         return result
+
+    @classmethod
+    def _map_header(cls, row) -> dict[str, int]:
+        mapping: dict[str, int] = {}
+        for index, value in enumerate(row):
+            normalized = cls._norm(value) if isinstance(value, str) else ""
+            for name, aliases in ALIASES.items():
+                if normalized and normalized in aliases and name not in mapping:
+                    mapping[name] = index
+                    break
+        return mapping
+
+    def _block_title(self, row, following, name_column: int) -> str:
+        """Texto sozinho na linha que anuncia um novo bloco de ofertas."""
+        filled = [(index, value) for index, value in enumerate(row) if self._text(value)]
+        if len(filled) != 1 or not isinstance(filled[0][1], str):
+            return ""
+        index, text = filled[0][0], " ".join(filled[0][1].split())
+        upcoming = next((item for item in following if any(self._text(value) for value in item)), ())
+        header = self._map_header(upcoming)
+        if "name" in header and len(header) >= 2:
+            return text
+        # Sem repetir o cabeçalho: só vale se estiver escrito como enunciado.
+        return text if re.match(r"(OFERTAS?|PROMOCAO|PROMOCOES|CAMPANHA)\b", self._norm(text)) and (
+            index != name_column or re.search(r"\d{1,2}/\d{1,2}", text)) else ""
+
+    def _section_title(self, ws, header_row: int) -> str:
+        """Enunciado do primeiro bloco: a linha escrita mais próxima do cabeçalho."""
+        if header_row <= 1:
+            return ""
+        found = ""
+        for row in ws.iter_rows(min_row=1, max_row=header_row - 1, values_only=True):
+            texts = [self._text(value) for value in row if isinstance(value, str) and self._text(value)]
+            if texts:
+                found = " ".join(texts[0].split())
+        return found
+
+    @classmethod
+    def _loose_limit(cls, row, mapping: dict[str, int]) -> str:
+        """"6CX" digitado numa coluna de apoio (KD/BZ/SD) é o limite das cervejas."""
+        used = set(mapping.values())
+        for index, value in enumerate(row):
+            if index not in used and isinstance(value, str) and re.fullmatch(r"\s*\d{1,3}\s*(CX|FD)S?\s*", value.upper()):
+                return value.strip()
+        return ""
 
     def _title(self, ws, header_row: int) -> str:
         """Textos acima do cabeçalho: "OFERTA TERÇA VERDE SANJU 15/12/2026"."""
@@ -135,7 +205,7 @@ class ExcelImporter:
     def _other_names(self, wb, main_sheet: str) -> dict[str, list[str]]:
         """Outros nomes do mesmo código em abas de apoio (nome no ERP, lista recebida)."""
         found: dict[str, list[str]] = {}
-        for title in wb.sheetnames:
+        for title in (item.title for item in wb.worksheets):
             if title == main_sheet:
                 continue
             code_column, name_columns = None, []

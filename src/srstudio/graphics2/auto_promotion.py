@@ -34,6 +34,38 @@ class HighlightStore:
     def contains(self, code: str) -> bool:
         return bool(str(code).strip()) and str(code) in self.codes()
 
+    @staticmethod
+    def sheet_name(source: str | Path) -> str:
+        """Nome da planilha sem "(1)" de download repetido."""
+        import re
+        stem = re.split(r"[/\\]", str(source or ""))[-1].rsplit(".", 1)[0]
+        return re.sub(r"\s*\(\d+\)$", "", stem).strip().casefold()
+
+    def _owner(self) -> Path:
+        return self.path.with_suffix(".sheet.txt")
+
+    def start_sheet(self, source: str | Path, previous: str | Path = "") -> bool:
+        """Estrela vale só para a planilha em que foi marcada. Outra planilha começa sem nenhuma."""
+        name = self.sheet_name(source)
+        try:
+            owner = self._owner().read_text(encoding="utf-8").strip()
+        except OSError:
+            owner = self.sheet_name(previous)
+            try:  # estrelas de versões antigas, marcadas bem antes desta planilha existir
+                if not owner and self.path.stat().st_mtime < Path(source).stat().st_mtime - 3600:
+                    owner = "?"
+            except OSError:
+                pass
+        cleared = bool(owner) and owner != name and bool(self.codes())
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            if cleared:
+                self.path.write_text("[]", encoding="utf-8")
+            self._owner().write_text(name, encoding="utf-8")
+        except OSError:
+            return False
+        return cleared
+
     def set(self, code: str, selected: bool) -> None:
         code = str(code).strip()
         if not code:

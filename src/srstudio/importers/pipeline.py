@@ -69,7 +69,10 @@ class UnifiedImportPipeline:
                 category=str(item.get("category") or ""),
                 validity=str(item.get("validity") or ""),
                 source="excel",
-                metadata={"source_row": item.get("source_row")},
+                metadata={"source_row": item.get("source_row"),
+                          **({"section": item["section"], "section_number": item["section_number"]}
+                             if item.get("section") else {}),
+                          **({"promo_missing": True} if item.get("promo_missing") else {})},
             )
             self._attach_learned_image(product, summary)
             project.products.append(product)

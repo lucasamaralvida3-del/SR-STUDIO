@@ -188,6 +188,8 @@ def _install_session_methods(session_type: Any) -> None:
                 linked += 1
 
         previous = deepcopy(self.document.metadata.get("products") or [])
+        from .auto_promotion import HighlightStore
+        HighlightStore().start_sheet(path, str(self.document.metadata.get("product_catalog_source") or ""))
         with self.transaction("Importar planilha de produtos"):
             self.document.metadata["products"] = products
             self.document.metadata["product_catalog_source"] = str(path)
@@ -217,6 +219,7 @@ def _install_session_methods(session_type: Any) -> None:
             "missing_price": sum(
                 1 for item in products
                 if all(item.get(key) in (None, "") for key in ("price", "app_price", "retail_price", "wholesale_price"))),
+            "promo_missing": sum(1 for item in products if (item.get("metadata") or {}).get("promo_missing")),
             "images_linked": linked,
             "images_missing": len(products) - linked,
             "source": str(path),
@@ -291,7 +294,9 @@ def _install_commands(command_module: Any) -> None:
                     bool(result.get("changed", True)),
                     f"Planilha carregada · {result['products']} produto(s) disponíveis no mesmo projeto."
                     + (f" ATENÇÃO: {result['missing_price']} sem preço; confira o título da coluna de preço."
-                       if result.get("missing_price") else ""),
+                       if result.get("missing_price") else "")
+                    + (f" ATENÇÃO: {result['promo_missing']} com a PROMOÇÃO em branco; está valendo o preço de VENDA."
+                       if result.get("promo_missing") else ""),
                     result,
                 )
 

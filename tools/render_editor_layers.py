@@ -24,7 +24,7 @@ def main() -> int:
     root.mkdir(parents=True, exist_ok=True)
     os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import QMetaObject, QObject, QTimer
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import qmlContext
     from PySide6.QtQuick import QQuickItem
@@ -76,6 +76,20 @@ def main() -> int:
             command(window, name="add_library_slot", library_id="sr:card", x=300, y=300)
             command(window, name="add_library_slot", library_id="sr:strip-4")
         elif n == 6:
+            names = (("OFERTAS DA LIMPEZA SANJU", "DETERGENTE"), ("OFERTAS DA ECONOMIA SANJU", "ARROZ"),
+                     ("OFERTA DAS CERVEJAS", "CERVEJA"))
+            session.document.metadata["products"] = [
+                {"id": f"{k}-{i}", "code": f"{k}{i}", "name": f"{word} MARCA{i}", "price": 2.5 + i, "unit": "UN",
+                 "metadata": {"section": title, "section_number": k}}
+                for k, (title, word) in enumerate(names) for i in range(5)]
+            QMetaObject.invokeMethod(window, "previewAutoPromotion")
+        elif n == 7:
+            QMetaObject.invokeMethod(window, "confirmAutoPromotion")
+            for item in window.findChildren(QObject, "autoPromotionDialog"):
+                QMetaObject.invokeMethod(item, "close")
+            page = session.document.active_page
+            command(window, name="select", node_id=next(iter(page.slots.values())).node_by_role["price_reais"])
+        elif n == 8:
             timer.stop()
             app.quit()
 

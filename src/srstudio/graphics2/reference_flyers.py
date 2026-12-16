@@ -602,6 +602,27 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
     return True
 
 
+def release_reference_slot(session, page: GraphicsPage, slot: SmartSlot) -> None:
+    """Deixa o slot vazio, pronto para receber outro produto."""
+    slot.product_id = ""
+    for key in ("product_snapshot", "original_product_snapshot"):
+        slot.metadata.pop(key, None)
+    refresh_reference_content(page, slot)
+    for role in (BindingRole.NAME, BindingRole.UNIT):
+        node = page.node(str(slot.node_by_role.get(role.value) or ""))
+        if node is not None:
+            node.text = ""
+    image = page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
+    if image is not None:
+        image.asset_id = ""
+        for key in ("bound_image_source", "product_image_origin", "manual_crop", "manual_image_override"):
+            image.metadata.pop(key, None)
+        image.style.pop("crop", None)
+        image.visible = False
+        image.metadata["placeholder"] = True
+    slot.metadata["price_missing"] = False
+
+
 def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
     """Reescreve textos a partir do produto vinculado e refaz o layout."""
     from .operations import _price_parts
@@ -617,7 +638,10 @@ def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
             node.text = value
             node.visible = True
     limit = re.sub(r"\.0+$", "", str(product.get("cpf_limit") or product.get("limit") or "").strip())
-    slot.metadata["reference_info"] = f"LIMITE {limit} {unit} POR CPF" if limit and limit != "0" else ""
+    # "6CX" já traz a medida: não vira "6CX UN".
+    boxed = re.fullmatch(r"(\d+)\s*([A-Za-z]{2,})\.?", limit)
+    amount = f"{boxed[1]} {boxed[2].upper()}" if boxed else f"{limit} {unit}"
+    slot.metadata["reference_info"] = f"LIMITE {amount} POR CPF" if limit and limit != "0" else ""
     slot.metadata["reference_promo"] = "".join(_price_parts(promo)) if promo is not None else ""
     slot.metadata["price_variant"] = "two" if promo is not None else "one"
     layout_reference_slot(page, slot)
@@ -794,10 +818,22 @@ _FIRST_WORDS = {
                        "salsicha suan".split()),
     "quarta-cafe": set("biscoito bolo broa cafe cappuccino croissant pao queijo rosca salgado sequilhos sonho "
                        "torrada torta".split()),
+    "ofertas-bebidas": set("aguardente cachaca cerveja chopp energetico espumante gin licor refrigerante rum "
+                           "vinho vodka whisky".split()),
 }
 _SECTIONS = {"terca-verde": {"hortifruti", "frutas", "verduras", "legumes", "flv"},
              "quinta-file": {"acougue", "carnes", "aves", "peixaria"},
-             "quarta-cafe": {"padaria", "confeitaria"}}
+             "quarta-cafe": {"padaria", "confeitaria"}, "ofertas-bebidas": {"bebidas", "cervejas"}}
+
+
+def hinted_campaign(text: object) -> str:
+    """Campanha escrita no texto (nome do arquivo ou enunciado); vazio quando não há pista."""
+    from .layout_memory import is_learned_campaign
+    words = set(_tokens(text))
+    for hints, campaign in _FILE_HINTS:
+        if words & hints and (campaign in CAMPAIGN_STYLE or is_learned_campaign(campaign)):
+            return campaign
+    return ""
 
 
 def suggest_campaign(products: list[dict], source: str = "", existing: str = "") -> str:
@@ -805,11 +841,8 @@ def suggest_campaign(products: list[dict], source: str = "", existing: str = "")
 
     Conta só a primeira palavra do nome ("DETERGENTE LIMÃO" não é hortifruti).
     """
-    words = set(_tokens(Path(re.split(r"[/\\]", str(source or ""))[-1]).stem))
-    from .layout_memory import is_learned_campaign
-    for hints, campaign in _FILE_HINTS:
-        if words & hints and (campaign in CAMPAIGN_STYLE or is_learned_campaign(campaign)):
-            return campaign
+    if hinted := hinted_campaign(Path(re.split(r"[/\\]", str(source or ""))[-1]).stem):
+        return hinted
     if existing in CAMPAIGN_STYLE:
         return existing
     votes = dict.fromkeys(_SECTIONS, 0)
