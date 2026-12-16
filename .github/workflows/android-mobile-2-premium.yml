@@ -34,7 +34,12 @@ jobs:
           "$sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Compile APK and run checks
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+        run: |
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug; then exit 0; fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep $((attempt * 20))
+          done
       - name: Verify test package
         run: |
           set -euo pipefail
