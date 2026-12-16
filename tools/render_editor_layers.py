@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Captura a tela do editor com a placa de vídeo (ou emulação) para conferir a ordem foto < preço."""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+NAMES = ("BEBIDA LÁCTEA PULSI 480G", "IOGURTE TREVINHO 320G", "REQUEIJÃO CREMOSO RÁDIO TRADICIONAL 200G",
+         "SUCO DEL VALLE FRUT 1L", "BOLACHA DANIX 130G", "CAFÉ 3 CORAÇÕES 500G", "ARROZ SMART 5KG",
+         "LEITE CAMPONESA 1L INTEGRAL", "LEITE TRIANGULO 1L INTEGRAL", "ROSQUINHA FLAMBOYANT COCO 600G", "ACÉM")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--graphics-api", default="auto")
+    args = parser.parse_args()
+    root = args.output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
+    os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QGuiApplication
+
+    from srstudio.graphics2 import product_bank
+    from srstudio.graphics2.command_router import GraphicsCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    from srstudio.graphics2.qt_host import launch_qt_quick_editor
+    app = QGuiApplication.instance() or QGuiApplication(["layers"])
+    session = GraphicsSession(GraphicsDocument())
+    session.document.metadata["products"] = [
+        {"id": str(i), "code": f"L{i}", "name": name, "price": (3.99, 6.64, 8.73, 4.86)[i % 4], "unit": "UN",
+         "image_path": str((product_bank.find_bank_photo(name) or {}).get("path", ""))} for i, name in enumerate(NAMES)]
+    result = GraphicsCommandRouter(session).dispatch(
+        {"name": "apply_reference_promotion", "campaign_id": "cafe-com-pao", "model": "original"})
+    assert result.ok, result.message
+    ticks = {"n": 0}
+
+    def tick() -> None:
+        windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
+        if not windows:
+            return
+        ticks["n"] += 1
+        window = windows[0]
+        print("api", window.rendererInterface().graphicsApi())
+        window.grabWindow().save(str(root / f"editor-{args.graphics_api}-{ticks['n']}.png"))
+        if ticks["n"] >= 2:
+            timer.stop()
+            app.quit()
+
+    timer = QTimer()
+    timer.setInterval(7000)
+    timer.timeout.connect(tick)
+    timer.start()
+    launch_qt_quick_editor(session.document, graphics_api=args.graphics_api)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
