@@ -136,7 +136,7 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
     catalog = _Catalog(products)
     sections = {key: item for item in split_sections(document) for key in item["ids"]}
     rows: list[dict[str, Any]] = []
-    matched = total = 0
+    matched = total = placed_count = 0
     places: dict[str, list[tuple[int, GraphicsPage, SmartSlot]]] = {}
 
     def add(kind: str, level: str, title: str, detail: str, page=None, slot=None, index: int = 0, fix: bool = False) -> None:
@@ -148,12 +148,17 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
         if page_id and page.id != page_id:
             continue
         filled = _filled(page)
+        placed_count += len(filled)
         found = {slot.id: catalog.find(_snapshot(slot)) for slot in filled}
         bare: list[SmartSlot] = []
         stranger = bool(products) and bool(filled) and not any(found.values())
         if stranger:
             add("other_sheet", "warning", "Página de outra planilha",
                 "Nenhum produto desta página está na planilha aberta. Os preços dela não foram conferidos.", page, None, index)
+            for slot in filled:
+                if not _printed(page, slot)[0]:
+                    add("no_price", "error", _name(_snapshot(slot)), "Está sem preço no encarte.", page, slot, index)
+            continue
         for slot in filled:
             placed, product = _snapshot(slot), found[slot.id]
             printed = _printed(page, slot)
@@ -166,15 +171,15 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
                 if not wanted[0]:
                     add("sheet_no_price", "warning", _name(placed),
                         f"No encarte {_price_text(printed)}. Na planilha está sem preço.", page, slot, index)
-                elif printed != wanted and slot.metadata.get("price_mode") != "one":
-                    add("price", "error", _name(placed), f"No encarte {_price_text(printed)}. Na planilha {_price_text(wanted)}.",
-                        page, slot, index, fix=not slot.locked)
-                elif printed[0] != wanted[0]:
-                    add("price", "error", _name(placed), f"No encarte {printed[0]}. Na planilha {wanted[0]}.", page, slot, index,
-                        fix=not slot.locked)
+                elif printed != wanted:
+                    both = printed[1] and wanted[1]
+                    text = (f"No encarte {printed[0]}. Na planilha {wanted[0]}." if printed[1] == wanted[1] else
+                            f"Preço da promoção: no encarte {printed[1]}. Na planilha {wanted[1]}." if both and printed[0] == wanted[0]
+                            else f"No encarte {_price_text(printed)}. Na planilha {_price_text(wanted)}.")
+                    add("price", "error", _name(placed), text, page, slot, index, fix=not slot.locked)
                 else:
                     matched += 1
-            elif products and not stranger:
+            elif products:
                 add("not_in_sheet", "warning", _name(placed), f"Está no encarte por {_price_text(printed)}, mas não está na planilha.",
                     page, slot, index)
             image = page.node(str(slot.node_by_role.get("image") or ""))
@@ -213,7 +218,7 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
     return {"rows": rows, "errors": sum(row["level"] == "error" for row in rows),
             "warnings": sum(row["level"] == "warning" for row in rows),
             "fixable": sum(bool(row["fix"]) for row in rows), "prices_ok": matched, "prices_total": total,
-            "has_sheet": bool(products), "placed": sum(len(items) for items in places.values())}
+            "has_sheet": bool(products), "placed": placed_count}
 
 
 def _some(products: list[dict[str, Any]], limit: int = 4) -> str:

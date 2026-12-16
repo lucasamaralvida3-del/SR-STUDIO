@@ -986,7 +986,7 @@ ApplicationWindow {
                 visible: !!window.priceUpdate
                 wrapMode: Text.WordWrap
                 font.bold: true; font.pixelSize: 14
-                color: window.uiColor("#11234A", "auto")
+                color: window.uiColor("#152033", "auto")
                 text: !priceUpdateDialog.found.matched ? "Nenhum produto do encarte está nesta planilha."
                       : priceUpdateDialog.found.changes.length === 0 ? "Os preços do encarte já estão iguais aos desta planilha."
                       : priceUpdateDialog.found.changes.length + (priceUpdateDialog.found.changes.length === 1 ? " oferta muda" : " ofertas mudam")
@@ -1013,7 +1013,7 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 1
-                            Label { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.bold: true; font.pixelSize: 12; color: window.uiColor("#11234A", "auto") }
+                            Label { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.bold: true; font.pixelSize: 12; color: window.uiColor("#152033", "auto") }
                             Label {
                                 Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 10
                                 color: modelData.missing || modelData.locked ? window.uiColor("#B91C1C", "auto") : window.uiColor("#64748B", "auto")
@@ -2518,7 +2518,7 @@ ApplicationWindow {
                                                 Label {
                                                     Layout.fillWidth: true
                                                     text: modelData.display_name || modelData.name || modelData.original_name || "Produto"
-                                                    color: window.uiColor("#11234A", "auto")
+                                                    color: window.uiColor("#152033", "auto")
                                                     font.bold: true
                                                     font.pixelSize: 12
                                                     wrapMode: Text.WordWrap
@@ -3589,6 +3589,8 @@ ApplicationWindow {
                     id: viewport
                     anchors.fill: parent
                     anchors.topMargin: 52
+                    // Com a conferência aberta, a página continua inteira à vista ao lado dela.
+                    anchors.rightMargin: window.showCheck && workspace.width > 720 ? checkPanel.width + 12 : 0
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     objectName: "pageViewport"
@@ -4586,7 +4588,7 @@ ApplicationWindow {
                                 source: window.checkErrors ? "icons/aviso.png" : "icons/certo.png"
                                 sourceSize.width: 78; sourceSize.height: 78
                             }
-                            Label { Layout.fillWidth: true; text: "Conferência"; font.pixelSize: 17; font.bold: true; color: window.uiColor("#11234A", "auto") }
+                            Label { Layout.fillWidth: true; text: "Conferência"; font.pixelSize: 17; font.bold: true; color: window.uiColor("#152033", "auto") }
                             ToolButton { text: "✕"; onClicked: { window.showCheck = false; window.pendingExport = "" } }
                         }
                         Label {
@@ -4646,7 +4648,7 @@ ApplicationWindow {
                                     spacing: 2
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Label { Layout.fillWidth: true; text: checkRow.modelData.title; wrapMode: Text.WordWrap; font.bold: true; font.pixelSize: 12; color: window.uiColor("#11234A", "auto") }
+                                        Label { Layout.fillWidth: true; text: checkRow.modelData.title; wrapMode: Text.WordWrap; font.bold: true; font.pixelSize: 12; color: window.uiColor("#152033", "auto") }
                                         Label { visible: checkRow.modelData.page > 0; text: "Pág. " + checkRow.modelData.page; font.pixelSize: 10; color: window.uiColor("#64748B", "auto"); Layout.alignment: Qt.AlignTop }
                                     }
                                     Label { Layout.fillWidth: true; text: checkRow.modelData.detail; wrapMode: Text.WordWrap; font.pixelSize: 11; color: window.uiColor("#425072", "auto") }
@@ -4684,7 +4686,9 @@ ApplicationWindow {
                     // Avisos que ficavam na barra lateral: aparecem no rodapé e somem sozinhos.
                     id: notice
                     objectName: "notice"
-                    property string message: sceneBridge.status
+                    // Só o que interessa a quem monta o encarte; diagnóstico e seleção não viram aviso.
+                    property string message: /^(GPU:|Seleção |Página selecionada|Elementos? (movid|redimension)|Nada selecionado)|gate \d+\/100/.test(sceneBridge.status)
+                                             ? "" : sceneBridge.status
                     onMessageChanged: if (message) { opacity = 1; noticeTimer.restart() }
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom

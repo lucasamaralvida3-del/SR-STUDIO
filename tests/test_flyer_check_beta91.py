@@ -181,3 +181,15 @@ def test_second_price_appears_and_disappears_with_the_sheet(tmp_path, model) -> 
     assert router.dispatch({"name": "apply_price_update", "path": str(_sheet(tmp_path / "a.xlsx", blocks))}).ok
     page, slot = _slot(router.session, 2)
     assert _price(page, slot) == "17,00" and not slot.metadata["reference_promo"] and _kinds(router.session) == []
+
+
+def test_detail_shows_only_what_differs(tmp_path) -> None:
+    header = [*HEADER, "CLUBE"]
+    rows = [(i, "UN", f"CAFE MARCA{i} 500G", 20, 15 + i, None, 14 + i) for i in range(1, 8)]
+    router = _built(_sheet(tmp_path / "a.xlsx", (("OFERTAS DA ECONOMIA SANJU 14 A 15/12/2026", header, rows),)))
+    session = router.session
+    page, slot = _slot(session, 1)
+    session.document.active_page_id = page.id
+    assert router.dispatch({"name": "edit_text", "node_id": slot.node_by_role["price_reais"], "text": "11"}).ok
+    details = [row["detail"] for row in check_flyer(session.document)["rows"] if row["kind"] == "price"]
+    assert details == ["No encarte 11,00. Na planilha 15,00."]

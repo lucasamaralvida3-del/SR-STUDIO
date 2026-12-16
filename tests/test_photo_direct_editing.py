@@ -527,7 +527,8 @@ def test_check_panel_finds_goes_to_and_fixes_a_wrong_price(editor) -> None:
     app, window, bridge, problems, _engine = editor
     session = bridge.router.session
     window.resize(1600, 950)
-    page = next(p for p in session.document.pages if any(s.product_id for s in p.slots.values()))
+    known = {str(p["id"]) for p in session.document.metadata["products"]}
+    page = next(p for p in session.document.pages if any(s.product_id in known for s in p.slots.values()))
     bridge._run({"name": "select_page", "page_id": page.id})
     page = session.page
     slot = next(s for s in page.slots.values() if s.product_id)
