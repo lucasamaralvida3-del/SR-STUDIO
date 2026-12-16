@@ -27,9 +27,45 @@
 "seen": 1
 },
 {
+"name": "ABS INTIMUS GEL SUAVE C/ ABAS 8X1",
+"image": "2001.webp",
+"sha256": "754d883303516c8edf50ef1ff6a94873f77f601bbea43c3d170f61005da49a01",
+"seen": 1
+},
+{
+"name": "ABS INTIMUS GEL TRIPLA PROTECAO SUAVE L16P14",
+"image": "2003.webp",
+"sha256": "e3448f300dee6668fc9b7408d7978c183c40cb7d4323ea0d715fa42020baa444",
+"seen": 1
+},
+{
+"name": "ABS INTIMUS PROT SECA C ABA 32X1",
+"image": "2004.webp",
+"sha256": "98600dc6efc581333c3bcccb23f1aed2527e346eba0ba1db7e08828009016950",
+"seen": 1
+},
+{
 "name": "ABS SEMPRE LIVRE ADAPT C ABAS NOITE DIA 16X1",
 "image": "0010.webp",
 "sha256": "33133950bb730d1f1c7f8fd47c27b4a213d4ddfe713747c3d4dccee201b2ce39",
+"seen": 1
+},
+{
+"name": "ABS SEMPRE LIVRE COB SUAVE C ABAS 8X1",
+"image": "2005.webp",
+"sha256": "9f71998ddf5073cfc1e568b9c449008ece3201bda9e95fee54d37f35f385cc24",
+"seen": 1
+},
+{
+"name": "ABSORVENTE INTIMUS GEL TRIPLA PROTEÇÃO 16X1",
+"image": "2006.webp",
+"sha256": "08016b3c42f22f9b5554f87aa67ad894a2f614ac07a8c673f4013e7f87280cf3",
+"seen": 1
+},
+{
+"name": "ABSORVENTE MILI COM ABAS PROTEÇÃO TOTAL 8X1",
+"image": "2007.webp",
+"sha256": "dc26405f1b0b0f6c4c8527eb1ff6fcee5340a8d52c9e9dba0e848153dedf5a97",
 "seen": 1
 },
 {
@@ -51,9 +87,21 @@
 "seen": 3
 },
 {
+"name": "ACHOCOLATADO DE KIT KAT ( EXCETO ADICIONAL DE CHANTILLY )",
+"image": "2008.webp",
+"sha256": "d5ad9623153d6af6a1f5e34653c3d5878b07589a01f8726ade372c910d93ab3f",
+"seen": 1
+},
+{
 "name": "ACHOCOLATADO EM PÓ CHOCOLATTO 3 CORAÇÕES 300G",
 "image": "0011.webp",
 "sha256": "3db9ce39daa3bc437fd94f8e8a9114e48cc9910b2d4996ba68350a83a63f62bb",
+"seen": 1
+},
+{
+"name": "ACHOCOLATADO EM PÓ TODDY 370G",
+"image": "2009.webp",
+"sha256": "a898fbb309a25a908d59a5536dc0e7cf85dc5891bc4f05e7e7a8360301d8838d",
 "seen": 1
 },
 {
@@ -69,10 +117,28 @@
 "seen": 1
 },
 {
+"name": "ACHOCOLATADO EM PÓ TODDY SACHÊ 1,02KG",
+"image": "2010.webp",
+"sha256": "62600458628957282260d569153d7eb04e626dbcae63e441da21f6bafab3dcc9",
+"seen": 1
+},
+{
+"name": "AÇÚCAR CORURIPE CRISTAL 5KG",
+"image": "2048.webp",
+"sha256": "bacb50a6b2d7b43d82ecbf481e38984fd6400aa8beb7749c72269d8650c251de",
+"seen": 1
+},
+{
 "name": "AÇÚCAR DELTA 5KG",
 "image": "0057.webp",
 "sha256": "2d737876b52909efb5be6a1ac701138a56cc39a258706406e5c82349eaf165b8",
 "seen": 3
+},
+{
+"name": "AÇÚCAR DELTA CRISTAL 5KG",
+"image": "2049.webp",
+"sha256": "9b25a369bacde0f26e54c28092bbe097759e45c80c24efa22d1e11c5252775e3",
+"seen": 2
 },
 {
 "name": "ADOÇANTE DOCE MENOR 100ML",
@@ -81,9 +147,21 @@
 "seen": 2
 },
 {
+"name": "ADOÇANTE ZERO CAL 100ML",
+"image": "2012.webp",
+"sha256": "2ad6787b89f8c784694680fcfeb6add85b4ba4e186b15c611c48a3eb92b75ce1",
+"seen": 1
+},
+{
 "name": "ÁGUA DE COCO MAIS COCO TP 1L",
 "image": "0614.webp",
 "sha256": "0472279359e3af82d61890f2aa8e7fb09d08085008a46ea3da40a36f5ce4d41d",
+"seen": 1
+},
+{
+"name": "ÁGUA DE COCO SOCOCO 200ML",
+"image": "2677.webp",
+"sha256": "923697bde09c9f0ed49b83b9a615aa52715bf93dda841b00a175970171354c83",
 "seen": 1
 },
 {
@@ -96,6 +174,12 @@
 "name": "AGUA MINERAL SERRA NEGRA 20L (SEM VASILHAME)",
 "image": "0022.webp",
 "sha256": "1bf4220454d515400fa6a470763462e6782ae621e6c2db678d43696f40c7a72d",
+"seen": 1
+},
+{
+"name": "ÁGUA SANITÁRIA QBOA 2L",
+"image": "2680.webp",
+"sha256": "8baf7f917a030971bc4dafb3eb1cd08d575ffb63a415bb2e48673ba06b110b20",
 "seen": 1
 },
 {
@@ -117,6 +201,30 @@
 "seen": 1
 },
 {
+"name": "AGUA SANITARIA START 5L",
+"image": "2013.webp",
+"sha256": "e85297ecf8e1d17eb09a2271a6b6b430a88e20f54179dd11f655c2266d8fa750",
+"seen": 1
+},
+{
+"name": "ÁGUA SANITÁRIA TUFF START 5L",
+"image": "2681.webp",
+"sha256": "f72d025995ecc10fbba52e24da60c6245524cc3ad8006ab392e7737396f4ee58",
+"seen": 1
+},
+{
+"name": "AGUARDENTE PIRASSURUNGA 51 965ML",
+"image": "2014.webp",
+"sha256": "fb0d85aefd9f021613ae818371cc4ca9cc2008dfcfc09e012a3aeb6d9378d80d",
+"seen": 1
+},
+{
+"name": "AGUARDENTE PITU LT 350ML",
+"image": "2015.webp",
+"sha256": "2f59dd2fd7adc071567211b72be42095afdd3c315285ec2a8c644def020c0f69",
+"seen": 2
+},
+{
 "name": "ALFACE",
 "image": "0024.webp",
 "sha256": "5a735b644d28864c394c209c3fac63d95ce064c226ee4faa583e4ad1918ebcc3",
@@ -135,15 +243,63 @@
 "seen": 3
 },
 {
+"name": "ALMONDEGA",
+"image": "2017.webp",
+"sha256": "2ecbf4fe9560a08c6d6a2cd7107e5b2e6922da47267d211c32d040eef1353c7d",
+"seen": 1
+},
+{
 "name": "ALMÔNDEGA BOVINA",
 "image": "0031.webp",
 "sha256": "4afeb207c69ca6a7b6db3d0813b2e52d2dc17213542a3502404a42555f33faab",
 "seen": 3
 },
 {
+"name": "ALUMINIO EM FOLHAS WYDA 27X30CM 150UN",
+"image": "2018.webp",
+"sha256": "e20b54c3788cbe7868d9cee22f920614d51421fac93c6181e8d1ab6046305437",
+"seen": 1
+},
+{
+"name": "ALVEJANTE SEM CLORO ESTRELA 2L",
+"image": "2019.webp",
+"sha256": "754a50d7b9fd4cdbfb6155326bfd4daeac90f2ab3d88ee45aac575639be1a44a",
+"seen": 1
+},
+{
+"name": "AMACIANTE CONCENTRADO COMFORT 500ML",
+"image": "2020.webp",
+"sha256": "8cc15c6f7e2d388dbf1c974a51c605bac8494545d7bba9b9bd504f86db53c0d2",
+"seen": 1
+},
+{
+"name": "AMACIANTE DOWNY 1L",
+"image": "2021.webp",
+"sha256": "3570e011388924975e58a9da025e3402676df34ec4835a183117ff91167b5a1a",
+"seen": 1
+},
+{
+"name": "AMACIANTE FLOM 900ML",
+"image": "2022.webp",
+"sha256": "65347a4c70b4568fc591bc835b46ea93d0f8610dd080fb95898b51bea5bceaf5",
+"seen": 1
+},
+{
+"name": "AMACIANTE SMART 2L",
+"image": "2023.webp",
+"sha256": "f69d9d46418d653b5fdda29da5219df1fc69aa9477b2cb64a04a88f3c1b21118",
+"seen": 1
+},
+{
 "name": "AMACIANTE TUFF 2L",
 "image": "0032.webp",
 "sha256": "ab1f3b321940a10854743e1441e78740e64e8b1256c63fae5c294e6ea11b44b6",
+"seen": 1
+},
+{
+"name": "AMACIANTE TUFF PLUS 2L",
+"image": "2024.webp",
+"sha256": "cabb5012e32df132fb0ee5ae5d3452320aaae0df4b0fb0d47dcf6f68bb6a53ab",
 "seen": 1
 },
 {
@@ -159,6 +315,18 @@
 "seen": 3
 },
 {
+"name": "AMACIANTE YPÊ 2L FRAGRÂNCIAS",
+"image": "2025.webp",
+"sha256": "0472a2972c12fd10aac2272f6248e8c992bae7a032e86a6711a75dc9638f2bb4",
+"seen": 1
+},
+{
+"name": "AMACIANTE YPÊ 5L",
+"image": "2026.webp",
+"sha256": "ac700312954b6aa1332d289cb43fc66137d725ddca7139023c17df990359e9d4",
+"seen": 1
+},
+{
 "name": "AMACIANTE YPÊ ACONCHEGO 5L",
 "image": "0037.webp",
 "sha256": "ece7c3df216162a5db943cecbf6e7460d54a542e82ba1ac720f928ec6164725f",
@@ -171,9 +339,45 @@
 "seen": 1
 },
 {
+"name": "AMENDOIM CROCANTE PACHÁ LEVE 500G",
+"image": "2027.webp",
+"sha256": "63967c99848b78a013a43d8a053198705b7076a61becc84d5fa96d1abf511878",
+"seen": 1
+},
+{
+"name": "AMENDOIM CROCANTE PACHÁ TORRADO 500G",
+"image": "2028.webp",
+"sha256": "637d3c78ff61675ed779d948bd88437e36155117eed6920517a42fa45f20d587",
+"seen": 1
+},
+{
+"name": "AMENDOIM SABORIO 200G",
+"image": "2029.webp",
+"sha256": "cc372f6ea39f7e1a61296fc2f6ac4ce21b402edf0f9c7a305523591c3603ffca",
+"seen": 1
+},
+{
 "name": "AMOR PERFEITO",
 "image": "0039.webp",
 "sha256": "59788414967ac35f2d4bc4941c352937587c0128abfc4681c2ec36712dd40fd0",
+"seen": 1
+},
+{
+"name": "ANASOL PROT SOLAR FACIAL 60G FPS 50",
+"image": "2031.webp",
+"sha256": "b171b0082d4d433e72b8fa4f1385f2fa519362295825dbd83537134061defe3f",
+"seen": 1
+},
+{
+"name": "ANEIS CEBOLA BEM BRASIL 400G",
+"image": "2032.webp",
+"sha256": "2ca3e0d1ad874649ebd07720cce5904ed8b349355155720858c1e72fead798bd",
+"seen": 1
+},
+{
+"name": "APEROL 750ML",
+"image": "2034.webp",
+"sha256": "e1722a56f7c4793c88a665b2d251c5f1ac66a29b60a01a1bc1710e526479cd1b",
 "seen": 1
 },
 {
@@ -183,16 +387,58 @@
 "seen": 1
 },
 {
+"name": "AROMATIZANTE CENTRALSUL NATUAR 45ML",
+"image": "2035.webp",
+"sha256": "ccb868431dda72a56d486700ee67d1d65c2349cc50b8e812f7decadb0ee25637",
+"seen": 1
+},
+{
+"name": "ARROZ COCAL MIRI 5KG",
+"image": "2036.webp",
+"sha256": "ef7024f4003cba1d361dcea4485f6998c7a708e563971b65c45c7059135c413c",
+"seen": 1
+},
+{
+"name": "ARROZ COCAL PREMIO 5KG",
+"image": "2037.webp",
+"sha256": "9dc90bf135682168a99670f3fce4028a742c866a49564c1a0e30db5d8b088374",
+"seen": 1
+},
+{
+"name": "ARROZ COCAL PREMIUM 5KG",
+"image": "2038.webp",
+"sha256": "940532c2bd9c7ebe7babfaff4430a9b616533c9024d085a4f73a42fdb7dd6014",
+"seen": 1
+},
+{
 "name": "ARROZ KI BÃO 5KG",
 "image": "0041.webp",
 "sha256": "9e3664d864c5713106a880a3cdbec1458d81511934a0a71747baf1dd9c5867fc",
 "seen": 2
 },
 {
+"name": "ARROZ KIBÃO 5KG",
+"image": "2039.webp",
+"sha256": "1a6a2bfa8703f40efb701aff97e40a794840c8ed4dc563bd5e2e00af6ea968cb",
+"seen": 1
+},
+{
+"name": "ARROZ PARANAIBA 5KG",
+"image": "2040.webp",
+"sha256": "6c65b03278f0f36991932c5a7f7bb90c67664fe756947546abd49542cf323f6d",
+"seen": 1
+},
+{
 "name": "ARROZ PATOSUL 5KG",
 "image": "0043.webp",
 "sha256": "1614645ea0ef2d77164f3e69d27f86ac94e34b15913f4aefbd8be7e943686a0d",
 "seen": 4
+},
+{
+"name": "ARROZ SMART 5KG",
+"image": "2041.webp",
+"sha256": "f1f64648fdec42d6363010a592f5766c7de33f2bc6d19f46d832e4d50bbfd107",
+"seen": 1
 },
 {
 "name": "ARROZ VASCONCELOS 5KG",
@@ -207,6 +453,30 @@
 "seen": 2
 },
 {
+"name": "ASA DE FRANGO INTEIRA",
+"image": "2042.webp",
+"sha256": "fb99738943b47ce7b33564776c0204eb67b4b4d78e1ce3bfb39427c4cde968ab",
+"seen": 2
+},
+{
+"name": "ASSADEIRA MULTIUSO MELLO OVAL 4L",
+"image": "2043.webp",
+"sha256": "0452bf018b1c3e2f12ba36527d3cf6245084ecd9d2db39f41268e3fc208b52f0",
+"seen": 1
+},
+{
+"name": "ATUM GOMES DA COSTA RALADO 170G",
+"image": "2044.webp",
+"sha256": "e72b0763661447a89b400fe82920a47e3e80783ddf3931f5e360b78735a9d226",
+"seen": 1
+},
+{
+"name": "AZEIONA VERDE FONINI VIDRO 500G",
+"image": "2045.webp",
+"sha256": "445e02d4a5261d267092dc1c6547af957673c227dd18812aa3157a04657575b8",
+"seen": 1
+},
+{
 "name": "AZEITE GALLO EXTRA VIRGEM 500ML",
 "image": "0049.webp",
 "sha256": "1366eb6dbcb761e9380ab0269e362cb6ce45fd268df9d32d552dbf16e1b72ba1",
@@ -216,6 +486,12 @@
 "name": "AZEITE GALLO EXTRA VIRGEM VIDRO 500ML",
 "image": "0050.webp",
 "sha256": "c21594efc9a59a2a42f427fec5dca96ccd950580e3421cd6019fa24870e31b8f",
+"seen": 1
+},
+{
+"name": "AZEITONA RIVOLI S CAROCO DOY P 150G",
+"image": "2046.webp",
+"sha256": "504723744254316cfce9170257eaed0b4e7c7989d6d7eb72ae4465c904499907",
 "seen": 1
 },
 {
@@ -243,6 +519,18 @@
 "seen": 1
 },
 {
+"name": "BACALHAU SAITH 7/9",
+"image": "2050.webp",
+"sha256": "63c185126ccf218a8cedd2642c79f2d3b906df84f91114dabe63b1f26ba5828f",
+"seen": 1
+},
+{
+"name": "BACON",
+"image": "2051.webp",
+"sha256": "6a8fec21d999a886b17c7453098a909a56caab1f2d00e626a3a6d14669baffca",
+"seen": 1
+},
+{
 "name": "BACON ADELL TIPO 01",
 "image": "0058.webp",
 "sha256": "29f9875ec628963c41a4896b979f5a10e188ac3a39070042ed42904547373a74",
@@ -255,6 +543,12 @@
 "seen": 1
 },
 {
+"name": "BACON ADELL TIPO 1 PEÇA",
+"image": "2052.webp",
+"sha256": "3b11da5d0692b55fcf923e4b1e5e6a6b9f31c16ff0aa9eddaeb4fb31c475dee2",
+"seen": 3
+},
+{
 "name": "BACON SADIA/PERDIGÃO",
 "image": "0059.webp",
 "sha256": "48f55c83904f2f4cd63f13acac41e918a17bb2ee6d01597c90ae982e4941ea84",
@@ -264,6 +558,12 @@
 "name": "BACON TIPO 1 ( PEÇA / PEDAÇO )",
 "image": "0060.webp",
 "sha256": "3b11da5d0692b55fcf923e4b1e5e6a6b9f31c16ff0aa9eddaeb4fb31c475dee2",
+"seen": 1
+},
+{
+"name": "BALA GOMA GRANEL SR",
+"image": "2053.webp",
+"sha256": "104a253f458a9136f536dc22d89cac2f6b26279029ddfeafe0425a8c3fce7efd",
 "seen": 1
 },
 {
@@ -291,15 +591,87 @@
 "seen": 2
 },
 {
+"name": "BANHA REFINADA AURORA 1KG",
+"image": "2055.webp",
+"sha256": "c9be2a23b4306cde4cb447b4540bf98baf7bf656bc1fc331faefe1893930a956",
+"seen": 1
+},
+{
+"name": "BANHA SUÍNA VÓ ZENAIDE 850G",
+"image": "2056.webp",
+"sha256": "c911d3f9119fce0a0083754cee168736373757893bddab9284ae4fb581bf079b",
+"seen": 1
+},
+{
+"name": "BANHEIRA PLASÚTIL BABY ROSA 18L",
+"image": "2057.webp",
+"sha256": "ee8d49ef554de48811106b0aa7dbd84035508704a5da0ae3efd2e17452309e99",
+"seen": 1
+},
+{
+"name": "BARRA PROTEICA INTEGRALMÉDICA 45G",
+"image": "2058.webp",
+"sha256": "a638297e4cfbf6ab883238e860020643021e5e48d14c5fe3a7cc6a1dc4a773e9",
+"seen": 1
+},
+{
+"name": "BARRIGA PANCETA",
+"image": "2059.webp",
+"sha256": "37b23f941e7c637b8b55b6c4920233049dba7622597301694308ef51e0c661ca",
+"seen": 1
+},
+{
 "name": "BARRIGA SUÍNA",
 "image": "0073.webp",
 "sha256": "21bfa6aae50a5aa1b3d2de2132324de8fe3b809424c01e3177efb5a2a2bdf26f",
 "seen": 1
 },
 {
+"name": "BARRIGA SUÍNA TEMPERADA SUINCO SEM OSSO",
+"image": "2060.webp",
+"sha256": "352e079b430dfcac9d62504d30a7b5eeb96ae0a7a38baece982e33588678f7d7",
+"seen": 1
+},
+{
+"name": "BASE AMACIANTE TUFF START BABY 900G",
+"image": "2061.webp",
+"sha256": "8136908dad245307947a4fa55fcf68aac64aeeb1957a2900320ae2b9dfd1056d",
+"seen": 1
+},
+{
+"name": "BASE BOLO OURO 26CM 1X1",
+"image": "2062.webp",
+"sha256": "7d52345fb20cfb8ba7767657d3922fb73bbc22097f5997990b9d14f486ae2c77",
+"seen": 1
+},
+{
 "name": "BATATA BEM BRASIL 1,05KG",
 "image": "0074.webp",
 "sha256": "7cea9baf1ccd931f04b8999083fb886ae2eb5138600a8d44223c810e5e5bc2fc",
+"seen": 1
+},
+{
+"name": "BATATA BEM BRASIL 1,05KG CARINHAS",
+"image": "2063.webp",
+"sha256": "346f53cf6cc7b9583a746c18a663277ab08b047416674dfbfaa1152af2438c7f",
+"seen": 1
+},
+{
+"name": "BATATA BEM BRASIL 1,05KG NOISETTES",
+"image": "2064.webp",
+"sha256": "a8e47f80b44082f5132fed31f56261d0da2a73b06be40831c4170ef9f64f7b7e",
+"seen": 1
+},
+{
+"name": "BATATA BEM BRASIL MAIS BATATA 2KG",
+"image": "2065.webp",
+"sha256": "f6eb62b816b12726ca887e14a3d71295e972376a83b4ab9b2783fb65e7d79ca6",
+"seen": 1
+},
+{
+"name": "BATATA BEM BRASIL NOISETTES 400G",
+"image": "2066.webp",
+"sha256": "d75c258177fd5bfa2456e8d05e8604c2547f60e32e234d4e33c592fa66e63c21",
 "seen": 1
 },
 {
@@ -327,15 +699,75 @@
 "seen": 3
 },
 {
+"name": "BEB AGUARDENTE PITU LT 350ML",
+"image": "2068.webp",
+"sha256": "2f59dd2fd7adc071567211b72be42095afdd3c315285ec2a8c644def020c0f69",
+"seen": 2
+},
+{
+"name": "BEB CAMPARI BITTER MILANO 998ML",
+"image": "2069.webp",
+"sha256": "0f05980200e2871d5369b1eba06ac7b041fa394946bd71ceba0d241e03d9e22e",
+"seen": 1
+},
+{
+"name": "BEB WHISKY JOHNNIE RED LABEL 1L",
+"image": "2070.webp",
+"sha256": "9b8ee7c793129a491d313d5d2321a420a70e637bfedc45affc58c131cd6bbb29",
+"seen": 1
+},
+{
+"name": "BEBIDA ALMOND BREEZE ORIGINAL 1L",
+"image": "2071.webp",
+"sha256": "a35683db452cdc0eede635c55f47c02ae2ba28aea4abe48d5a5a116a4d529670",
+"seen": 1
+},
+{
+"name": "BEBIDA CAMPARI BITTER MILANO 998ML",
+"image": "2072.webp",
+"sha256": "ae5787951269dfbae24ab8d8417d53a4ec6054802af4f4f4fda0ab243b4d3a46",
+"seen": 1
+},
+{
 "name": "BEBIDA LÁCTEA 3 CORAÇÕES POWER WHEY 15G PROTEÍNA 250ML",
 "image": "0219.webp",
 "sha256": "9d6558a00dd6bf61f1d2b2b39b439de8c4938418d5e308646c9f6d9fb8078943",
 "seen": 1
 },
 {
+"name": "BEBIDA LÁCTEA CANTO DE MINAS BANDEJA 540G",
+"image": "2076.webp",
+"sha256": "0dd466690ee64a61b16f9fbf16f8d76d13ee0bf9f1e36ba500d50a72d832c590",
+"seen": 1
+},
+{
+"name": "BEBIDA LÁCTEA CAROLINA 800G",
+"image": "2077.webp",
+"sha256": "4bb3521c7ec00b95b7b0eadd30bd1ef4cf20fa62b53f9c7eea025e56f577a912",
+"seen": 1
+},
+{
+"name": "BEBIDA LÁCTEA FERMENTADA ITAMBÉ BANDEJA 540G",
+"image": "2078.webp",
+"sha256": "eb30175b35185a4a62ab0c83d626b75d146f25fde25e9a236b5fab6740fe85a0",
+"seen": 1
+},
+{
 "name": "BEBIDA LÁCTEA ITAMBÉ WHEY 15G PROTEÍNA 250ML",
 "image": "0902.webp",
 "sha256": "3653be3fe0a8b4e77dc5f5fab3efeb50bdcca0f2174d618bf02045ecb561f1db",
+"seen": 1
+},
+{
+"name": "BEBIDA LACTEA PULSI 1,1KG",
+"image": "2074.webp",
+"sha256": "1f2bf2a3ce2dc7f7501761832a760301582fbd3a0a92ebb6d9bb2450ded44fd2",
+"seen": 1
+},
+{
+"name": "BEBIDA LÁCTEA PULSI 480G",
+"image": "2079.webp",
+"sha256": "a794036ffd0728a186e67427adc66ae4ba60649f5248b0bb62ccec134cfc2557",
 "seen": 1
 },
 {
@@ -348,6 +780,12 @@
 "name": "BEBIDA LÁCTEA PULSI COCO 1,1KG",
 "image": "0085.webp",
 "sha256": "997c80d2e8a169b7ce55469da78fcc29417929cee22b3829e2af3e80d39fb67d",
+"seen": 1
+},
+{
+"name": "BEBIDA LÁCTEA TODDYNHO CHCOOLATE 200ML",
+"image": "2080.webp",
+"sha256": "ad8a6df16a14205284a514998d35edaa9a71cdb8dad5e0fb4a7e1dc9a56cb1d7",
 "seen": 1
 },
 {
@@ -369,6 +807,24 @@
 "seen": 1
 },
 {
+"name": "BEBIDA LACTEA ZQUAD PIRACANJUBA 10G 250ML",
+"image": "2075.webp",
+"sha256": "bad5e45e7126b3c5a8a08caa92e16f6bbebc92935842aac6b6752aa16fca4bdf",
+"seen": 1
+},
+{
+"name": "BEBIDA SIDRA CERESER CELEBRATE 660ML",
+"image": "2081.webp",
+"sha256": "3047b111d92543c38bb2f55983befee94bacf594376e339f39815128b1271cbc",
+"seen": 1
+},
+{
+"name": "BEBIDA WHISKY JOHNNIE RED LABEL 1L",
+"image": "2083.webp",
+"sha256": "76294fabd3908927fb21357f1eca22a74a7fe5543371c3cc474e0c7a55aa1208",
+"seen": 1
+},
+{
 "name": "BELISCÃO",
 "image": "0090.webp",
 "sha256": "7b90f31f085cfe52efc3b18fb9df3b098dc017f330786cf7deae5071cfa2aaec",
@@ -387,15 +843,33 @@
 "seen": 3
 },
 {
+"name": "BISCOITO ÁGUIA SALT SOL 360G",
+"image": "2094.webp",
+"sha256": "73e4fed063447966b094729b3200d20f2c62e43a5769027cbefc166d3a630733",
+"seen": 1
+},
+{
 "name": "BISCOITO ÁGUIA SALT SOL ORIGINAL 360G",
 "image": "0904.webp",
 "sha256": "4b2dbcaf77b89e404e0b381d3c921d3d7184d6b3b05cfd1ef8b9f0a8e4777138",
 "seen": 1
 },
 {
+"name": "BISCOITO BAUDUCCO NETFLIX CHOCOBISCUIT BRANCO 80G",
+"image": "2085.webp",
+"sha256": "732d016fab0e7119255e5140b5cd55d1a4f5c3fb69ca309f59ea290fa1579952",
+"seen": 1
+},
+{
 "name": "BISCOITO CAROLINA",
 "image": "0095.webp",
 "sha256": "436f77240cea12b95794a816896ec28b7e4199216d45d0e563e817dad09c01c4",
+"seen": 1
+},
+{
+"name": "BISCOITO DA MAGRINHA 7 GRAOS 120G",
+"image": "2086.webp",
+"sha256": "eb302b806c1c56789febebc3b23d397ae6ff2ee8c84efbcefc26a30ac153857d",
 "seen": 1
 },
 {
@@ -411,15 +885,117 @@
 "seen": 2
 },
 {
+"name": "BISCOITO DE QUEIJO",
+"image": "2087.webp",
+"sha256": "960c6b6f2ee04b892941f47ad6775e277070aeeea1a753e7c5dfe46c3320abed",
+"seen": 1
+},
+{
+"name": "BISCOITO FINO CASEIRO",
+"image": "2088.webp",
+"sha256": "a9bb785f188b4ff1e95dffe2f8370a2e91a231f242120554ca73937a71ae2f2f",
+"seen": 1
+},
+{
+"name": "BISCOITO ORQUIDEA 320G SABORES",
+"image": "2089.webp",
+"sha256": "1f9c338997330c50aa5fa113d69d26f7d9a6290c840a42ba5f84f7b1930aab03",
+"seen": 1
+},
+{
+"name": "BISCOITO PETYAN 750G COCO",
+"image": "2090.webp",
+"sha256": "7680aa3def7ec4b874ee9272ada053395b417e146a1e063df7ee70cd44db9639",
+"seen": 1
+},
+{
+"name": "BISCOITO RECHEADO PASSATEMPO 130G",
+"image": "2091.webp",
+"sha256": "4a4c58b49f4c5c7b9192999e4e2f6f851f1a9cc5f188a1a33d065c9f10f0556c",
+"seen": 1
+},
+{
 "name": "BISCOITO SAMANTHA",
 "image": "0098.webp",
 "sha256": "9306f39c206fcaff39656fee6cef63ef263c7c1d71481bcbf590db21309b34b2",
 "seen": 1
 },
 {
+"name": "BISCOITO SEMPRI 250G POLVILHO AZEDO",
+"image": "2092.webp",
+"sha256": "5b27f44252ac38a6f64a44de77fd4cda69b846f534bbe148a672920f69013098",
+"seen": 1
+},
+{
 "name": "BISCOITO SEQUILHOS",
 "image": "0099.webp",
 "sha256": "bea5f433145c771f84b8d52bfc194ca68ac2e8cf45c813b46801bd7afdbfc1ad",
+"seen": 1
+},
+{
+"name": "BISCOITO SNACK MUCILON TRADICIONAL / MILHO 35G",
+"image": "2093.webp",
+"sha256": "f8145d099bb09fa9c96e06aecae8fbac796d00267da01a4a8e2d434dbea59dc7",
+"seen": 1
+},
+{
+"name": "BISTECA SUÍNA",
+"image": "2095.webp",
+"sha256": "03bc6d734b2ffa6ed5b9c371ff68c029456e535a5886f5048a4c8b69d293ae4e",
+"seen": 2
+},
+{
+"name": "BISTECA SUÍNA SR",
+"image": "2096.webp",
+"sha256": "03bc6d734b2ffa6ed5b9c371ff68c029456e535a5886f5048a4c8b69d293ae4e",
+"seen": 2
+},
+{
+"name": "BODY CREAM HIDRABENE 150G",
+"image": "2097.webp",
+"sha256": "5499bf381a09f35a9bd2d8508d2e370df6c8f3d23d257541fb549de01a1624d3",
+"seen": 1
+},
+{
+"name": "BODY SPLASH DEMAZON 200ML",
+"image": "2098.webp",
+"sha256": "7e7770ce6444bdcd09fd05ad5eb3df04d79a1239ce84632d9b2cc7a1e523f7ff",
+"seen": 1
+},
+{
+"name": "BODY SPLASH HIDRABENE 200ML",
+"image": "2099.webp",
+"sha256": "cc81deb65a6608a2b4c8f42b4450e94fc9f6d30ad6ff4bb7374a5a798c23c3f4",
+"seen": 1
+},
+{
+"name": "BOLACHA AYMORE 345G",
+"image": "2100.webp",
+"sha256": "20def01d77c1823781826274799cbab077dd5cdf279b4d50667ce6f118587eb6",
+"seen": 1
+},
+{
+"name": "BOLACHA CHAMPAGNE FLAMBOYANT 150G",
+"image": "2101.webp",
+"sha256": "77c44e37a168152be13c8b95567f1d04b7f95b5f91c1ce2b630f9bc018c81eb8",
+"seen": 1
+},
+{
+"name": "BOLACHA DANIX 130G",
+"image": "2102.webp",
+"sha256": "27ab4756ce1011650ca5db1b939eb66ba592e470dd26c69ff775ec5a8b8c99c8",
+"seen": 1
+},
+{
+"name": "BOLACHA DANIX 130G SABORES",
+"image": "2103.webp",
+"sha256": "5ab4027eddb2b52905923773cc08a4c536a79312f4881a139df63ea939481565",
+"seen": 1
+},
+{
+"name": "BOLACHA DE ARARUTA",
+"image": "2104.webp",
+"sha256": "684af2bfdb8d6b645af606c3d56e5ce626d0ccd5b7ca1d0593de31c65048a1d8",
 "seen": 1
 },
 {
@@ -435,6 +1011,12 @@
 "seen": 1
 },
 {
+"name": "BOLACHA NIKITO 120G",
+"image": "2105.webp",
+"sha256": "b922a5f84b0d0065c1acb9b33181d578c0f031ecdc5ad1508409165313a8e9d9",
+"seen": 1
+},
+{
 "name": "BOLACHA NIKITO 120G SABORES",
 "image": "0102.webp",
 "sha256": "8e9ac0c065a2d5bf40caa9858134acd542233c5659365f9da24b7ac5ded13e46",
@@ -447,10 +1029,34 @@
 "seen": 1
 },
 {
+"name": "BOLACHA PASSATEMPO 130G",
+"image": "2106.webp",
+"sha256": "29fbbe3b3cfca2a4134eeb6a43a91b38a225052fee765a9438f2abb57a6d8b9c",
+"seen": 1
+},
+{
+"name": "BOLACHA RECHEADA NIKITO 120G",
+"image": "2107.webp",
+"sha256": "f26e1bc01403015cbcd02a4b88bbd31d49d1b1c57c1fc7a80d30f5713c34170c",
+"seen": 1
+},
+{
 "name": "BOLACHA RECHEADA PASSATEMPO 130G",
 "image": "0105.webp",
 "sha256": "4af2ad275d06cb1447114ca921ece86d3a9a93fa7bd97d092b9cc73230a24cb3",
 "seen": 2
+},
+{
+"name": "BOLACHA VITARELA 350G CREAM CRACKER",
+"image": "2108.webp",
+"sha256": "619ee18082fd2b784f9aa75af72e0cf5eb5f2c2a509b4011719ffafcd274c492",
+"seen": 1
+},
+{
+"name": "BOLACHA VITARELLA 350G",
+"image": "2109.webp",
+"sha256": "842abf012688c4d7d45c425e4b1c2b2f17292e69179599509384b422cc5b6731",
+"seen": 1
 },
 {
 "name": "BOLACHA VITARELLA CREAM CRACKER 350G",
@@ -462,6 +1068,12 @@
 "name": "BOLACHA WAFER RANCHEIRO 78G",
 "image": "0107.webp",
 "sha256": "432ff06042c96fe97b7eb63920fb1eac54454105d92cad2f79b5b288290b6b77",
+"seen": 1
+},
+{
+"name": "BOLINHO BAUDUCCO 40G",
+"image": "2110.webp",
+"sha256": "eaef4bd987c782f9629d9c586bed238625ec27b21f6adf17ea8ec49b2d978c0d",
 "seen": 1
 },
 {
@@ -507,9 +1119,27 @@
 "seen": 1
 },
 {
+"name": "BOLO DE IOGURTE GRANDE REDONDO SR",
+"image": "2111.webp",
+"sha256": "e5b1c43f02215b25623f683b35facf367dce9d1aaaf8c29c1158e1fbca97f4f5",
+"seen": 1
+},
+{
 "name": "BOLO DE IOGURTE NATURAL REDONDO GRANDE SR",
 "image": "0116.webp",
 "sha256": "a060fe22dec967e7db84af830d9f4103dadacdda425ac0259ec37915ff7b58e5",
+"seen": 1
+},
+{
+"name": "BOLO DE QUEIJO",
+"image": "2112.webp",
+"sha256": "83d89f862a33aaf2de85f9190d7763c41f7dbe0cf0dd4aa94d361c4957a894db",
+"seen": 1
+},
+{
+"name": "BOLO GELADO",
+"image": "2113.webp",
+"sha256": "8f2065984765afe10fa83328f63a8efa2fd93e61e2ca89319885b72e985f6c5c",
 "seen": 1
 },
 {
@@ -519,15 +1149,63 @@
 "seen": 1
 },
 {
+"name": "BOLO MOÇA REDONDO GRANDE SR",
+"image": "2114.webp",
+"sha256": "46e22bc412cc2160d67dda994b3628390e421b2d109fb962fbae1feaecacf4e1",
+"seen": 1
+},
+{
+"name": "BOLO NO POTE",
+"image": "2115.webp",
+"sha256": "ac088705d569f076de2610535598e55a8142ffc717997b6195db36ce2cb34f0a",
+"seen": 1
+},
+{
 "name": "BOLO VULCÃO SR",
 "image": "0118.webp",
 "sha256": "133a0c0ad2b8469125e9bea16cc0dcf38d750328a208eb88474dbcdec9e9e64d",
 "seen": 1
 },
 {
+"name": "BOMBA DE BRIGADEIRO /DOCE DE LEITE SR",
+"image": "2116.webp",
+"sha256": "4facdbe734806b085656df3ac0395795d4680d886540d94a0a9e62d578884fa4",
+"seen": 1
+},
+{
+"name": "BOMBOCADO",
+"image": "2117.webp",
+"sha256": "e15ccc53c2cbda4ec15423396be8d5d9feab3d8c70a0df5981a9230be7f62833",
+"seen": 1
+},
+{
+"name": "BOMBOM LACTA SONHO DE VALSA 1KG",
+"image": "2118.webp",
+"sha256": "95902b02972fd62badae2a566d46b32a8b7e750aa63d6bcff84ad2aab47c5b4c",
+"seen": 1
+},
+{
+"name": "BOMBONS NESTLE 251G ESPECIALIDADES",
+"image": "2119.webp",
+"sha256": "1c113c3cac76845552453ad3f4e0f43536248cfbce6698a33266befe34d11a2a",
+"seen": 1
+},
+{
 "name": "BOMBONS NESTLES 251G ESPECIALIDADES",
 "image": "0119.webp",
 "sha256": "91ecaa66e00e0a668e36f92f0cd4bd180a7f801feb2694a767afc4cd71c68757",
+"seen": 1
+},
+{
+"name": "BOTA SOFT WORKS ANTIDERRAPANTE EVA BRANCO",
+"image": "2120.webp",
+"sha256": "69ef70cfdeede2e4f47f4daa89d3c95f3bec483dc6d9d6af7f7f034e2c5ed9cb",
+"seen": 1
+},
+{
+"name": "BOTINA COURO CARAMELO TAMANHOS",
+"image": "2121.webp",
+"sha256": "5dbed6d80148aab7f20715c0a2f191bfd942a41ebb69bcdd0b4c1cfbbc330b12",
 "seen": 1
 },
 {
@@ -543,9 +1221,27 @@
 "seen": 1
 },
 {
+"name": "BROWNIE",
+"image": "2122.webp",
+"sha256": "599459b27d27101ad37387df29d333a76615080b8cb7fa4296f425370868e3a1",
+"seen": 1
+},
+{
+"name": "BRUSQUETA",
+"image": "2123.webp",
+"sha256": "a630214ee5bc9d2820961e78b10703299b0c9fc264c23aeaa9bcb8d6e08edbe3",
+"seen": 1
+},
+{
 "name": "BUCHO / DOBRADINHA",
 "image": "0123.webp",
 "sha256": "99618b2a3c4939e2e0c2d4f9e780f4ca06ba7bd99e5311520b67d94d0a8891f9",
+"seen": 1
+},
+{
+"name": "CABIDE VELUDO ADULTO",
+"image": "2124.webp",
+"sha256": "e87854267bf456c86e7be461f76c97aad88ed42a5d252b9f36190677c07125a9",
 "seen": 1
 },
 {
@@ -573,9 +1269,39 @@
 "seen": 1
 },
 {
+"name": "CAFÉ CAJUBA MOÍDO NA HORA SR 500G",
+"image": "2128.webp",
+"sha256": "8b1abb8b4a7b040a86d8163c8bbefbae412acc183dbf7509fbbe495177f56f5a",
+"seen": 2
+},
+{
+"name": "CAFÉ CÁPSULAS UNIÃO 10X5,2G",
+"image": "2129.webp",
+"sha256": "702f2dd24edce89a9320f4161da64351942c2802fc3b1173a424fc90273b2919",
+"seen": 1
+},
+{
+"name": "CAFÉ DO FRUTO 500G",
+"image": "2130.webp",
+"sha256": "5dc00a947a468483538b0d7428bffdc28781016454c5f55c8cdea929a4577d85",
+"seen": 1
+},
+{
+"name": "CAFÉ EXPRESSO",
+"image": "2131.webp",
+"sha256": "64e3a4abcb1e9f98437233f88ff332671913b5545bb81f906dfbaac43bf60aca",
+"seen": 1
+},
+{
 "name": "CAFÉ IRAÍ 500G",
 "image": "0130.webp",
 "sha256": "fbf606d39cc6c3450d524bf862aa0d11464f6b26bff7fcf9b86609c2656d3e01",
+"seen": 1
+},
+{
+"name": "CAFE UDI 500G",
+"image": "2126.webp",
+"sha256": "2f4ed824a7b7341ba7d1e39138f2539ad09067e79b49934ba8f32039d12627d4",
 "seen": 1
 },
 {
@@ -585,15 +1311,51 @@
 "seen": 5
 },
 {
+"name": "CAFE VASCONCELOS 500G EXTRA FORTE",
+"image": "2127.webp",
+"sha256": "5966bfeacf60465f56eaa2735a0aeff3b5c0f0b6c4f9c8603907434521148f64",
+"seen": 1
+},
+{
+"name": "CAIXA DE BOMBOM GAROTO 250G",
+"image": "2132.webp",
+"sha256": "80075db9b4f7cb6d2eddf53bdf37156fe0274b69216b87c649b83e33cb3e55c8",
+"seen": 1
+},
+{
 "name": "CAIXA DE BOMBOM NESTLÉ ESPECIALIDADES 251G",
 "image": "0134.webp",
 "sha256": "42801a91fa4ec65ed7a4a1015544a706792303cf1036ad29385adcb0ff473fdd",
 "seen": 2
 },
 {
+"name": "CAIXINHA CHOCOLATE GAROTO SORTIDA 250G",
+"image": "2135.webp",
+"sha256": "c3218c5e8e73d8e69b145921002ce1487565cefaca71f2c5b70685748bb0d424",
+"seen": 1
+},
+{
 "name": "CAIXINHA DE BOMBOM NESTLÉ ESPECIALIDADES 251G",
 "image": "0137.webp",
 "sha256": "9f761e0013eeeba0dff1bc0b22f15990973f2306514e894d260ab5ccbcae94fc",
+"seen": 1
+},
+{
+"name": "CALCA MASCULINA KAERU (N 36 AO 48)",
+"image": "2136.webp",
+"sha256": "a78465c1aaee5549b53943a0e5ea6a66b76773bfca3d72b7fca4f9313a20538a",
+"seen": 1
+},
+{
+"name": "CALÇADOS EVA SOFT WORKS ANTIDERRAPANTE",
+"image": "2138.webp",
+"sha256": "5f0538300f4dfda9c832c09ddfc48039f26b6588b929e089de0dace51ee20de6",
+"seen": 1
+},
+{
+"name": "CALDO KNORR 12X1 114G",
+"image": "2137.webp",
+"sha256": "a74146c206d32c1987e2c4c306f2d34fe8b05f4da7fdd209659509fafabb12fd",
 "seen": 1
 },
 {
@@ -603,9 +1365,75 @@
 "seen": 1
 },
 {
+"name": "CAMARÃO SANTA MARIA DESCASCADO EVISCERADO COM CAUDA CONGELADO 400G",
+"image": "2140.webp",
+"sha256": "549d90ac148ec2516e4f2654416fb6352d5948318f02a71d75182713bf499e6b",
+"seen": 1
+},
+{
+"name": "CAMARAO SETE BARBAS DESCASCADO CONG. 400G",
+"image": "2139.webp",
+"sha256": "19fce7473794fccf653bf26bc4a7b2d62e77ca32fa66956a80204a88a2daf80c",
+"seen": 1
+},
+{
+"name": "CAMPARI BITTER MILANO 998ML",
+"image": "2141.webp",
+"sha256": "d96fb055bb182ff49d3c71d982abc5febcb9cdfb4396588aa0af48fa809e53cf",
+"seen": 1
+},
+{
+"name": "CANECA VIDRO DIAMOND PARA MINHA MAE",
+"image": "2142.webp",
+"sha256": "78d9882e9f6694000067a6223bd8effb0ca407d2e903b564beac3da23c84d069",
+"seen": 1
+},
+{
 "name": "CANJICA PACHÁ MILHO 500G",
 "image": "0139.webp",
 "sha256": "e003c98770ba05cee852ee5bc191a501278118c2812ff43ad3e7bdffcd79a379",
+"seen": 1
+},
+{
+"name": "CAPPUCCINO EXPRESO",
+"image": "2143.webp",
+"sha256": "a5fcd6e02b89be7876f182c0809853051850bccd4b048bf41b96d63c74b484bf",
+"seen": 1
+},
+{
+"name": "CAPPUCCINO EXPRESO ALPINO",
+"image": "2144.webp",
+"sha256": "39bccdf0de2f28045d8281095e8f5df619d45f81f73ff9776370971157123587",
+"seen": 1
+},
+{
+"name": "CAPPUCCINO NESCAFÉ LATA 180G",
+"image": "2145.webp",
+"sha256": "d99b3a9b2b6d41579d3726c91d54a662914273c845a93d9f2f02a0e4ae4c9759",
+"seen": 1
+},
+{
+"name": "CAPUCCINO TRADICIONAL",
+"image": "2146.webp",
+"sha256": "cf8f0c736800f996c605a1f8280276d4fa7ac5c2f0eeba7a84b162149c640f94",
+"seen": 1
+},
+{
+"name": "CARA",
+"image": "2147.webp",
+"sha256": "949b8a6dc56208facf58ebc673855148ed196f4fe4db139e6f7dcd7904cb06f1",
+"seen": 1
+},
+{
+"name": "CARNE DE SERENO",
+"image": "2148.webp",
+"sha256": "8708c2ac28a0fcd455945a0b14c2b53ed92e2ef0f45f1f919dd164ef097b6d5e",
+"seen": 1
+},
+{
+"name": "CARNE DE SOL",
+"image": "2149.webp",
+"sha256": "7aa12403d4a4eb98f7a642ab8611484d26da719a940e30cead06e94d91209827",
 "seen": 1
 },
 {
@@ -618,6 +1446,18 @@
 "name": "CARNE MOIDA SR",
 "image": "0142.webp",
 "sha256": "f69d8fb535d6d7616601350525f61c6d974aeb2c4b7f7923345fc33265634379",
+"seen": 1
+},
+{
+"name": "CARVAO GOBBO 3K",
+"image": "2150.webp",
+"sha256": "071cb444f22da39d0d8628b3dac77a81c04e28af24c655e2c93e1723bca13938",
+"seen": 1
+},
+{
+"name": "CARVÃO GOBBO 3KG",
+"image": "2151.webp",
+"sha256": "d60ae3b4de4c507982e31ed7a96d660215b45024cf80ef37995564e13ac1f54a",
 "seen": 1
 },
 {
@@ -645,6 +1485,24 @@
 "seen": 5
 },
 {
+"name": "CERA BRAVO MADEIRA AMARELA 750ML",
+"image": "2152.webp",
+"sha256": "2fed6d03001266303a1db64c3337c3937edb08de6f7989247d0f72971ed1a7eb",
+"seen": 1
+},
+{
+"name": "CERA LÍQUIDA POLITRIZ 750ML",
+"image": "2153.webp",
+"sha256": "c7335c05f98e49eb8d9c941d7e3080e7b1938f2df8ffa8d275857c6c05ae5f7b",
+"seen": 1
+},
+{
+"name": "CEREAL INFANTIL MUCILON NESTLÉ LATA 400G",
+"image": "2155.webp",
+"sha256": "50a1d0fee06833ab583019223867f712bbd56825f3025659bdbb5fea3efaa6f8",
+"seen": 1
+},
+{
 "name": "CEREAL KODILAR MIX DE GRANOLA 300G",
 "image": "0152.webp",
 "sha256": "a9ef9baa443a629425addaeaa24adc0720bdbd95dc0df5a296bb6338d9186f98",
@@ -657,15 +1515,39 @@
 "seen": 1
 },
 {
+"name": "CERVEHA BUDWEISER LONG NECK GARRAFA 330ML",
+"image": "2157.webp",
+"sha256": "219cf7f756d709fdc631e18ad411687ccdbe75cd789ab9c00e017444995e05d0",
+"seen": 1
+},
+{
 "name": "CERVEJA AMSTEL 350ML",
 "image": "0155.webp",
 "sha256": "3a0fe4ef7d4009ae1d672da6f94a9642bf9058f07e2fcedba6132ee6e5cb1dd3",
 "seen": 3
 },
 {
+"name": "CERVEJA AMSTEL LAGER LT 350ML",
+"image": "2158.webp",
+"sha256": "e4fe3594bf3d23ac73f7d138221bfd402b181e42da74ccc63a3f6ed9789fdef8",
+"seen": 1
+},
+{
 "name": "CERVEJA AMSTEL ULTRA LONG NECK GARRAFA 275ML",
 "image": "0156.webp",
 "sha256": "e5cf912097e441e84239aa4cef3ad17eb42f6268739d44eae51b35992273ab06",
+"seen": 1
+},
+{
+"name": "CERVEJA ANTARCTICA 18X1 BOA PILSEN 350ML",
+"image": "2159.webp",
+"sha256": "dda9ffb0b98617494b4d632fe60fb4fdc92f1aa341ea3ab52bd87983bca3eddc",
+"seen": 1
+},
+{
+"name": "CERVEJA ANTARCTICA 350ML ORIGINAL LT",
+"image": "2160.webp",
+"sha256": "82094f4b0ccbe288f88782e50d598f4601d9be88daec739d481dbbcaeb623e71",
 "seen": 1
 },
 {
@@ -675,10 +1557,34 @@
 "seen": 4
 },
 {
+"name": "CERVEJA ANTÁRCTICA BOA 350ML 18X1",
+"image": "2162.webp",
+"sha256": "d9c6e863a7755129e55a4e1d15f94b7e87492d344cf0f642318d545c24a0aa57",
+"seen": 1
+},
+{
+"name": "CERVEJA ANTARCTICA BOA LATA 18X1 350ML",
+"image": "2161.webp",
+"sha256": "8237085b51a53b4cfc83011ef9a842aed0719ae84db660550e763e8aafa00570",
+"seen": 1
+},
+{
 "name": "CERVEJA ANTÁRCTICA BOA PILSEN 18X1 LT 350ML",
 "image": "0159.webp",
 "sha256": "7293ad277d1e9dca36b65570e6fe02bc1361080c758ca77290a91302f117282a",
 "seen": 3
+},
+{
+"name": "CERVEJA ANTÁRCTICA BOA PILSEN LATA 18X1 350ML",
+"image": "2163.webp",
+"sha256": "8f6c6f39a540cb7a53edae804ec0a8fd418915c621ac5eb59f9094adaa638b41",
+"seen": 1
+},
+{
+"name": "CERVEJA BRAHMA 18X1 LT 350ML",
+"image": "2164.webp",
+"sha256": "fbe36a91a08d2c6fda62a2dfab44b30f191eef3faddb7ff22529f270fd0f3bf9",
+"seen": 1
 },
 {
 "name": "CERVEJA BRAHMA 350ML 18X1",
@@ -711,10 +1617,22 @@
 "seen": 1
 },
 {
+"name": "CERVEJA EISENBAHN LATÃO 473ML",
+"image": "2165.webp",
+"sha256": "b1669b51dc0e3c57ff915a907fc7688d9c973faca321f3948c0cac722faab20c",
+"seen": 1
+},
+{
 "name": "CERVEJA HEINEKEN LATA 12X1 350ML",
 "image": "0165.webp",
 "sha256": "682ab0924ba23b7466a401db03ecd6f3d57adcb870c909da8c0edf2483d8bac7",
 "seen": 2
+},
+{
+"name": "CERVEJA HEINEKEN LN 330ML",
+"image": "2166.webp",
+"sha256": "99caa6236b56861ba9ace4dc17124febf89a7893eb7774ae45aa8627691e4624",
+"seen": 1
 },
 {
 "name": "CERVEJA HEINEKEN LT 350ML",
@@ -729,6 +1647,18 @@
 "seen": 2
 },
 {
+"name": "CERVEJA HEINEKEN shot gf 250ml",
+"image": "2168.webp",
+"sha256": "7a5342de7c909bc43170af09f5b6c407d0e2da63dc6850639764626d2d3e8179",
+"seen": 2
+},
+{
+"name": "CERVEJA HEINEKEN ZERO LONG NECK GARRAFA 330ML",
+"image": "2167.webp",
+"sha256": "1994b26ecb700a9247e49adc1277522b0fe1e924b06f73358da526f92c95ba1e",
+"seen": 1
+},
+{
 "name": "CERVEJA IMPÉRIO LAGER LONG NECK 275ML",
 "image": "0909.webp",
 "sha256": "160a1d03d29cbf2de747527b3eed6df5bf82da7e6f0c0202668ed43ed0fa491b",
@@ -738,6 +1668,24 @@
 "name": "CERVEJA IMPÉRIO ULTRA GARRAFA 275ML",
 "image": "0168.webp",
 "sha256": "bedcf31ce763348c9f47d96fafa1ae9ba7564c46216e8640b599bfbb56b3c35f",
+"seen": 1
+},
+{
+"name": "CERVEJA IMPÉRIO ULTRA LONG NECK GARRAFA 275ML",
+"image": "2169.webp",
+"sha256": "6d4348fe8bad869e581677c74b8bf6f988c7ff96132430d81a522aab2e526052",
+"seen": 1
+},
+{
+"name": "CERVEJA IMPÉRIO ULTRA LONG NECK GF 275ML",
+"image": "2170.webp",
+"sha256": "621812a2af44a6c76d5c53681c52e84616992abe09770f7984fdec2fe64a7e2e",
+"seen": 1
+},
+{
+"name": "CERVEJA IMPÉRIO ULTRA PURO MALTE LONG NECK GARRAFA 275ML",
+"image": "2171.webp",
+"sha256": "dc8ab2738bebf262436c0ba1f235c2a12408d60c3c65e87a0f77b8b3b52ee249",
 "seen": 1
 },
 {
@@ -756,6 +1704,12 @@
 "name": "CERVEJA KAISER LATA 12X1 350ML",
 "image": "0171.webp",
 "sha256": "21b749bd1c2069e159e00366b3ed74ad2bfc053c20f1a660eb1cda4f1931530a",
+"seen": 1
+},
+{
+"name": "CERVEJA MICHELOB ULTRA LONG NECK GARRAFA 330ML",
+"image": "2172.webp",
+"sha256": "1db3fb96e5833b20d7624b66f05805a5e82c90caf5d1f2e87e33972329f72f42",
 "seen": 1
 },
 {
@@ -789,6 +1743,24 @@
 "seen": 1
 },
 {
+"name": "CERVEJA SKOL LT 473ml",
+"image": "2173.webp",
+"sha256": "f1bfa5f7bc88714c7bc81ca373241b6e795752ead83699284a72ac9567d8b5a6",
+"seen": 1
+},
+{
+"name": "CERVEJA SOL LONG NECK 330ML",
+"image": "2175.webp",
+"sha256": "e6270d981a496c2e6a7cbcc732dc08ab28dd8c83add991a70757d11c1a7d45e6",
+"seen": 1
+},
+{
+"name": "CERVEJA SOL ZERO LN 330ML",
+"image": "2176.webp",
+"sha256": "063909a25696c6b85576bcfdfccea285cd9a6e1ab9a326ef7b06ece65daab85e",
+"seen": 1
+},
+{
 "name": "CHAMPANHE CHUVA DE PRATA 660ML",
 "image": "0177.webp",
 "sha256": "3fec1670706bb4cab5049aba7d18c0767b6ee9ae4169e35b46a2cac32d716b5b",
@@ -801,9 +1773,39 @@
 "seen": 1
 },
 {
+"name": "CHINELO GUARUJA VINTAGE",
+"image": "2177.webp",
+"sha256": "272f6fefb2b9ae5d5aa88e0cc842241a09055243ac3b16761c53742321bb7b32",
+"seen": 1
+},
+{
 "name": "CHIPPA TEMPERADA",
 "image": "0179.webp",
 "sha256": "a4b4bb5c0a0eb4c2cb6e74f2f17b82eba45bbc3a6a251f8f71ea99bba0a9df25",
+"seen": 1
+},
+{
+"name": "CHOCOLATE ALPINO 80G",
+"image": "2178.webp",
+"sha256": "ea7d62cedefa30f3b642e51e072a730c600f60aacba9d1f74323b461d38e2433",
+"seen": 1
+},
+{
+"name": "CHOCOLATE AO LEITE COM BLOCK 140G",
+"image": "2179.webp",
+"sha256": "60ffbdb8627ca920c43ffaf162574617c956a6169e1f2e8dae63297a86ff0629",
+"seen": 1
+},
+{
+"name": "CHOCOLATE AO LEITE GAROTO 80G",
+"image": "2180.webp",
+"sha256": "653d7dd024d8b72992d53ac5811921e950d4924b9b7f33fb222bca61a9cef548",
+"seen": 1
+},
+{
+"name": "CHOCOLATE BATON 16G",
+"image": "2181.webp",
+"sha256": "1b7c3904fe8e4ad95b26b5448b8614fd79ddd64665b0c18c4762398fcbdac669",
 "seen": 1
 },
 {
@@ -813,9 +1815,45 @@
 "seen": 1
 },
 {
+"name": "CHOCOLATE DIVINE AO LEITE MAIS CREMOSO 70G",
+"image": "2183.webp",
+"sha256": "fd5d3b522db8250827593c03a588edf75c0278a86126cd24564d59210fd815a9",
+"seen": 1
+},
+{
+"name": "CHOCOLATE EM PÓ NESTLÉ SOLÚVEL 50% CACAU 1,01KG",
+"image": "2184.webp",
+"sha256": "e573ec2fada0cbfb82f7b5ecde86ca03edcbcb4bf0329b32de2f7a85b2a4f883",
+"seen": 1
+},
+{
+"name": "CHOCOLATE FERRERO ROCHER 100G",
+"image": "2185.webp",
+"sha256": "3f847ecd51998dd1d02e7ac7eb2aff0799178c26fc6c842914776d88ba13d74a",
+"seen": 1
+},
+{
 "name": "CHOCOLATE FERRERO ROCHER 150G",
 "image": "0181.webp",
 "sha256": "9b59725a636f28ce4594d999abcf4f9eeaa7b3ca99baf9c75f702a8aa1220e27",
+"seen": 1
+},
+{
+"name": "CHOCOLATE HARALD TOP AO LEITE 1,01KG",
+"image": "2186.webp",
+"sha256": "edb93e10a4ee7c050ac5c98dd129cd6753f8f52c6c7788c717a36ecd36e9d909",
+"seen": 1
+},
+{
+"name": "CHOCOLATE KINDER BUENO 43G",
+"image": "2187.webp",
+"sha256": "9396369fbc0afbbdbf7718e31e83df4efd7b7ab522679be89ce257a3cf3d4962",
+"seen": 1
+},
+{
+"name": "CHOCOLATE KIT KAT 41,5G",
+"image": "2188.webp",
+"sha256": "337f27855845bad9309f691b44b503d3fdc2517318e285a91a73b117fb33d71b",
 "seen": 1
 },
 {
@@ -825,9 +1863,33 @@
 "seen": 1
 },
 {
+"name": "CHOCOLATE TALENTO 85G",
+"image": "2189.webp",
+"sha256": "a31ed9ce85c0e959ce286d99c4d0faa903763988f856ea6d053cf1d0637e46ae",
+"seen": 1
+},
+{
 "name": "CHUCHU",
 "image": "0974.webp",
 "sha256": "f0b4f8bcec3f43bfb46a9a160bad4744ce3916e26eac19338915f5fb4bd43812",
+"seen": 1
+},
+{
+"name": "CHURROS",
+"image": "2190.webp",
+"sha256": "6119f639392d91708ba2896061f5789acee83d989fb6b1d19e758577efa9316a",
+"seen": 1
+},
+{
+"name": "COCA COLA 2L",
+"image": "2191.webp",
+"sha256": "13b6676c31ed87f536d81edd0fc414276b4efde48cabe94e2c38ff7467b953be",
+"seen": 1
+},
+{
+"name": "COCADA TENERE 500G",
+"image": "2192.webp",
+"sha256": "d702a723c241f5f55529c437c57e9687e24e2b96ccce57c97b5ee2953ce026ba",
 "seen": 1
 },
 {
@@ -849,6 +1911,18 @@
 "seen": 1
 },
 {
+"name": "CONDICIONADOR DOVE 370ML",
+"image": "2193.webp",
+"sha256": "f878f02448af37b56ee731cb19597f207addcd791ee75f06aedd58ee4d673e8c",
+"seen": 1
+},
+{
+"name": "CONDICIONADOR ELSEVE 400ML",
+"image": "2194.webp",
+"sha256": "1e9049e5011c0fa0471338c6e52d3cfa230f18b00347e294e5b052d9cd2458aa",
+"seen": 1
+},
+{
 "name": "CONDICIONADOR LOVECARE 200ML",
 "image": "0187.webp",
 "sha256": "c34dd5418b726826efaa480bfefd8f1c104180ea869e1479711dd04f8d1b865a",
@@ -858,6 +1932,42 @@
 "name": "CONDICIONADOR SEDA 325ML",
 "image": "0188.webp",
 "sha256": "1be3670c44c692ed282fa6429f7ae625fae0e161a1e72995b9996f06fc9be05d",
+"seen": 1
+},
+{
+"name": "CONHAQUE DREHER 900ML",
+"image": "2195.webp",
+"sha256": "aa5c60c0d89c53d7aecd60e669107983960d1a9d1771ef0c33e7ee99f332215e",
+"seen": 1
+},
+{
+"name": "COPO AMERICANO 190ML",
+"image": "2196.webp",
+"sha256": "3b9212f10890a0eba4ede106fb073691d7302c6bbec3be84333b0f087c5576aa",
+"seen": 1
+},
+{
+"name": "COPO AMERICANO 300ML",
+"image": "2197.webp",
+"sha256": "aa6e10a8bdaf095af13ce6c1fdf790019c7f72c8b02db22bc8626a81e3868ac4",
+"seen": 1
+},
+{
+"name": "COPO AMERICANO NADIR R710 300ML",
+"image": "2198.webp",
+"sha256": "ef80679dbfce27cce3cfdae928e44bf5b078040b82bf234b97939c5319d27bac",
+"seen": 1
+},
+{
+"name": "COPO DESCARTÁVEL COPOJU 200ML",
+"image": "2199.webp",
+"sha256": "6351e26b99674fe7971e91263121eea684fbd1d9c456223cd0e82104b9217c64",
+"seen": 1
+},
+{
+"name": "CORAÇÃO DE FRANGO",
+"image": "2200.webp",
+"sha256": "2fe2463ae80427c24fd94218b6b9163dedf011c994a4ccc809edae6e779e5595",
 "seen": 1
 },
 {
@@ -885,10 +1995,22 @@
 "seen": 1
 },
 {
+"name": "COSTELA TAMBAQUI SANTA MARIA CONGELADO 400G",
+"image": "2202.webp",
+"sha256": "488c5a3c86165626f86aa2117d365f2b92ae073cbf40832e7122541c70859c07",
+"seen": 1
+},
+{
 "name": "COSTELINHA SUINA",
 "image": "0196.webp",
 "sha256": "56a4ad33a0770cc80a90644dba4b9407aa6fb02c4cd153350bdd16ea443f22cf",
 "seen": 4
+},
+{
+"name": "COSTELINHA SUÍNA TIPO 01",
+"image": "2203.webp",
+"sha256": "c491b0e88e71a487f20361bc930d54d5e6fc2d7977e7d72d4f4b7edd7edb379f",
+"seen": 1
 },
 {
 "name": "COUVE FLOR",
@@ -951,9 +2073,45 @@
 "seen": 1
 },
 {
+"name": "CREME DE AMENDOIM BOM PRINCÍPIO 250G",
+"image": "2204.webp",
+"sha256": "a9f39f27351327ac6f43c394f80f5c61cc0876609c827b05b18e7662a338a0a2",
+"seen": 1
+},
+{
+"name": "CREME DE AVELÃ NUTELLA FERRERO 350G",
+"image": "2205.webp",
+"sha256": "78afe3bc4b6a5b763e02f8d68c8d9bf1c5079d9e3ed930790829be3f62fd0020",
+"seen": 1
+},
+{
+"name": "CREME DE LEITE CAMPONESA 200G",
+"image": "2207.webp",
+"sha256": "6cbd05f72745903f5e9f366130aeb769941f3ca528c18bece973d152529d9561",
+"seen": 1
+},
+{
+"name": "CREME DE LEITE ITAMBÉ TP 200G",
+"image": "2208.webp",
+"sha256": "e271bff04a78519f09b54681edfc534c221a2af948842f0ca3322826e23adb1a",
+"seen": 1
+},
+{
 "name": "CREME DE LEITE LEVE TRIANGULO TP 200G",
 "image": "0211.webp",
 "sha256": "4ae915f84011991cfc59abea4f28584587b35364dc73552399482d70ddb13cd0",
+"seen": 1
+},
+{
+"name": "CREME DE LEITE PIRACANJUBA TP 200G",
+"image": "2209.webp",
+"sha256": "48871e1b94c2b66e613a0388798619d38cfa2bc081dbd1774432dadccd785513",
+"seen": 1
+},
+{
+"name": "CREME DE LEITE PIRACANJUBA ZERO LACTOSE 200G",
+"image": "2210.webp",
+"sha256": "a0752f10fc7f36ac73a3bd44a53b940cd83f9f2cfbfee944c85de2d96fb477b5",
 "seen": 1
 },
 {
@@ -963,16 +2121,70 @@
 "seen": 1
 },
 {
+"name": "CREME DENTAL BIANCO 70G",
+"image": "2211.webp",
+"sha256": "1bf8322c216e9255d179cd3cfafb73590f3e1e0f5276796b714dd81ab3e2f654",
+"seen": 1
+},
+{
 "name": "CREME DENTAL BIANCO 70G ULTRAFRESH",
 "image": "0213.webp",
 "sha256": "f3208c05ca888d1ed69c8d58125c787eb820f6a9008f0c472c306de3104ea291",
 "seen": 1
 },
 {
+"name": "CREME DENTAL COLGATE 180G",
+"image": "2212.webp",
+"sha256": "d7c3294d6635948de0420fa6290a0b08a5dd72294768631088a711e3d5014b88",
+"seen": 2
+},
+{
 "name": "CREME DENTAL COLGATE 180G TRIPLA AÇÃO MENTA",
 "image": "0215.webp",
 "sha256": "d7c3294d6635948de0420fa6290a0b08a5dd72294768631088a711e3d5014b88",
 "seen": 2
+},
+{
+"name": "CREME DENTAL COLGATE MPA 180G",
+"image": "2213.webp",
+"sha256": "9b704a357138db35b5910b16ea677903b50394960a93eab6639d57f024a5c62c",
+"seen": 1
+},
+{
+"name": "CREME DENTAL COLGATE MPA 90G",
+"image": "2214.webp",
+"sha256": "86908d922609437af920ee28f4a316c9eca25c3b937d18336f17f0a634a56a6a",
+"seen": 1
+},
+{
+"name": "CREME DENTAL SORRISO TRIPLA LIMPEZA COMPLETA 70G",
+"image": "2215.webp",
+"sha256": "465deb3da0ccc7d6def806ddd16757bff5faaf7bf9ab36842c77dc58dd6a3946",
+"seen": 1
+},
+{
+"name": "CREME DENTAL TANDY 50G",
+"image": "2216.webp",
+"sha256": "4c0e386ea63b07cd6dc997eaca71a67227beb589832ebe45b01f36f0d0573194",
+"seen": 1
+},
+{
+"name": "CREME ELSEVE 300G",
+"image": "2217.webp",
+"sha256": "28f6f35615dd898632199bea4cf31bdb8cf0bb8b0c0a479487a43396ca86bfe2",
+"seen": 1
+},
+{
+"name": "CREME FINALIZADOR HASKELL SE CURVE 500ML",
+"image": "2218.webp",
+"sha256": "0ce6b1f629ed468a440b1ef9ba8caad58cc2b24911c457fd4f22c61f158a198b",
+"seen": 1
+},
+{
+"name": "CREME LEITE NESTLE TP 200G",
+"image": "2219.webp",
+"sha256": "10f8619fb39000bce0f131f4c67ed62d82d7b70950ef251acfea436497183f7f",
+"seen": 1
 },
 {
 "name": "CREME PENTEAR PANTENE 240G",
@@ -987,9 +2199,45 @@
 "seen": 1
 },
 {
+"name": "CUMBUCA COPAZA COM 10",
+"image": "2220.webp",
+"sha256": "88007382c128a83f7ff6f09f166ca23e5e9f0cb90ed52f58ecc81a3f82de24e7",
+"seen": 1
+},
+{
+"name": "CUP NOODLES 68G",
+"image": "2221.webp",
+"sha256": "dbdfa4a4eb87483f53ef71cce0034dd0ada565573a8e384dca161b33aee911a9",
+"seen": 1
+},
+{
 "name": "CUPIM NOVILHA NELORE",
 "image": "0218.webp",
 "sha256": "d916228e2753aa3626072342c0092d8d855e7e474684af937c1bfff04d0fd2fd",
+"seen": 1
+},
+{
+"name": "CUSCUZ RECHEADO",
+"image": "2222.webp",
+"sha256": "b3e78bb8caa3935e1168277894daf5224a5a67590bbd31f0b05fb5df5eb8ad5e",
+"seen": 1
+},
+{
+"name": "CUSCUZEIRO ALUM LEVE N 18",
+"image": "2223.webp",
+"sha256": "2b470400b2e0c889a4a27a816716be4c44de50d51632086599fb4d196396fe72",
+"seen": 1
+},
+{
+"name": "DADINHO BATATA BEM BRASIL SABORES 1,05KG",
+"image": "2224.webp",
+"sha256": "8a5a07446eed9a3e6009e61630a4bba85ac1173d017c98f3c91fe171027e306e",
+"seen": 1
+},
+{
+"name": "DESINFETANTE AZULIM 1L",
+"image": "2228.webp",
+"sha256": "8e0764e85a37c4ef8cb842d4bb85c153c41c186633d185f398633ca288881092",
 "seen": 1
 },
 {
@@ -999,15 +2247,81 @@
 "seen": 1
 },
 {
+"name": "DESINFETANTE PINHO SOL 1L",
+"image": "2229.webp",
+"sha256": "54cc13a5ed1f7953d4844362d87e697056321841841711ce2152f21eb6a068de",
+"seen": 1
+},
+{
+"name": "DESINFETANTE POLITRIZ 1,75L",
+"image": "2230.webp",
+"sha256": "ce17412f3c71bf2d1ae6d27690ed486e1106b927b0b2f7c0cef9f0cef31cf074",
+"seen": 1
+},
+{
+"name": "DESINFETANTE VOREL 2L",
+"image": "2231.webp",
+"sha256": "1a15c4521e440aaff8c8409057f88cd5a2db4d293e6fccfde44bc604eeb6e1b6",
+"seen": 1
+},
+{
 "name": "DESODORANTE DOVE AEROSOL 150ML",
 "image": "0220.webp",
 "sha256": "3c34a95d708bf823f4c4f9bb4d7d07dbc5dafc1807b74173d3eb34789e19a5d2",
 "seen": 1
 },
 {
+"name": "DESODORANTE NIVEA 150ML AEROSOL",
+"image": "2232.webp",
+"sha256": "b4a241023e9814eabaf18d69b631f7434ee6bd81bacdbe5c3eff12f4e915d8f8",
+"seen": 1
+},
+{
+"name": "DESODORANTE NIVEA 150ML AEROSOL 72H",
+"image": "2233.webp",
+"sha256": "80882144e66116bc646dc8dd84b31a3e61679e38c7ae0fb3e9a7f4ea00ca0521",
+"seen": 1
+},
+{
+"name": "DESODORANTE NIVEA AEROSSOL 150ML",
+"image": "2234.webp",
+"sha256": "0cdf48063e92fa6e62f6fa3e3f8ec65f9d2d3281d4ab6d285bacf3e1b5a72206",
+"seen": 1
+},
+{
+"name": "DESODORANTE NÍVEA ROLLON 50ML",
+"image": "2235.webp",
+"sha256": "02c8ff6b387d06464032656b23bb4f7ed13c3de714852ef6caf7752379e53526",
+"seen": 1
+},
+{
 "name": "DESODORANTE REXONA 150ML",
 "image": "0222.webp",
 "sha256": "23080e0920091e006952c7a9747b75d5b848b16461dfc6f75a97c8b79d9ee39a",
+"seen": 1
+},
+{
+"name": "DESODORANTE REXONA 150ML AEROSOL",
+"image": "2236.webp",
+"sha256": "671cfc72c069b9c77276c3f5ac0e334df48c9fd2c437148245ca522eec3ae7d0",
+"seen": 1
+},
+{
+"name": "DESODORANTE REXONA CLINICAL AEROSOL 150ML",
+"image": "2237.webp",
+"sha256": "c072089cfc15ec2a731ea5243c677a94b9d51883ca37a6a7cbe95bfe969022c2",
+"seen": 1
+},
+{
+"name": "DESODORANTE REXONA ROLLON 50ML",
+"image": "2238.webp",
+"sha256": "6140d8f55d9083c75a9903c841f0873542b5d02c907f840e4d386d6e8aec96a2",
+"seen": 1
+},
+{
+"name": "DETERGENTE LIMPOL 500ML",
+"image": "2239.webp",
+"sha256": "d07a255f8a1e80c1d2f7e910ea12248569bd659686030ac640c166f3d4b0aa49",
 "seen": 1
 },
 {
@@ -1023,15 +2337,57 @@
 "seen": 3
 },
 {
+"name": "DIFUSOR DE AROMAS SECAR 100ML",
+"image": "2240.webp",
+"sha256": "8826d1f9a20de75c43963726ea84011475736b0d81c30b82fd9f9f04cff2d6a5",
+"seen": 1
+},
+{
 "name": "DOBRADINHA",
 "image": "0227.webp",
 "sha256": "47ceb34c6935bc3f9482e84c61652e2ce84a82044cfae00a71e8de5dbfcb3169",
 "seen": 1
 },
 {
+"name": "DOCE DE LEITE TAQUARI 350G ZERO ACUCAR",
+"image": "2241.webp",
+"sha256": "729e081140b0a1ccb93c528e6a7e074fc6cd788e30543d4180682e267cdb5214",
+"seen": 1
+},
+{
+"name": "DONUTS SR",
+"image": "2242.webp",
+"sha256": "46b8cd94e3aa6853b359cac441c73d0c97255983dac78f35b18e3560f0f214f0",
+"seen": 1
+},
+{
+"name": "DUAL PACK 1 ANTART 1 PEPSI 2L 2X1",
+"image": "2243.webp",
+"sha256": "fc430f592f98a2fed35b2cd8b5e1f9c9afd4a5018630823284e4061de8eb67fc",
+"seen": 1
+},
+{
+"name": "DUAL PACK 1 COCA + 1 FANTA 2L 2X1",
+"image": "2244.webp",
+"sha256": "af4fd6fcc3de78f408fe4d8d9574b4f8fa88aa699a4e2910c09fe62062212a41",
+"seen": 1
+},
+{
 "name": "EMPANADO FRANGO AUROGGETS 900G",
 "image": "0229.webp",
 "sha256": "a6b6fccc9743fa8660144695eda4f166fe9b912fd14256c7f1768fb964059475",
+"seen": 1
+},
+{
+"name": "ENERGÉTICO BALY LATÃO 473ML",
+"image": "2246.webp",
+"sha256": "9b13134734c451e9d56c0d9c18c3da79461d0eafcd1a43109dca145fbada53e4",
+"seen": 1
+},
+{
+"name": "ENERGÉTICO EXTRA POWER 2L",
+"image": "2247.webp",
+"sha256": "6b8a2bc593f836e9c00990629287d0c06c03a2d050fa76978f58c0b4a5736d1c",
 "seen": 1
 },
 {
@@ -1047,9 +2403,51 @@
 "seen": 1
 },
 {
+"name": "ENERGETICO RED BULL 250ML ORIGINAL",
+"image": "2245.webp",
+"sha256": "8d480727226b214b457c9dba167f714de9069142efecf83ccf0b2c8f2b98cdc5",
+"seen": 1
+},
+{
 "name": "ENGREDIENTES PARA FEIJOADA",
 "image": "0232.webp",
 "sha256": "c20c326b616b60a71dacd0b2ffe6641b8efad65626db15250027cfbde9c63c97",
+"seen": 1
+},
+{
+"name": "ENROLADINHO DE SALSICHA",
+"image": "2248.webp",
+"sha256": "228feb9551f6f5d691557e58d28bec51106c96cc20371c8d147a7d52088d4890",
+"seen": 1
+},
+{
+"name": "ENXAGUANTE BUCAL CARMED FINI MINHOCAS 250ML",
+"image": "2250.webp",
+"sha256": "270614226bb360f14d92be482c3c9a2224076b31b87b4f34c55edfbeddd5ebf0",
+"seen": 1
+},
+{
+"name": "ENXAGUANTE BUCAL COLGATE PLAX KIDS MINIONS 250ML",
+"image": "2251.webp",
+"sha256": "9b308b0978740688ab2c7aa5e4e81f5ddcef7e437dd3da49007b3c40147bca36",
+"seen": 1
+},
+{
+"name": "ERVILHA EM CONSERVA QUERO 170G LATA",
+"image": "2252.webp",
+"sha256": "3f8d8511160171cb09aa708d4d597de5a990ce587b7a0342176fd5dab588fa5c",
+"seen": 1
+},
+{
+"name": "ESCOVA DENTAL BIANCO COLORCARE E MACIA 3X1",
+"image": "2253.webp",
+"sha256": "9150e6c4785c03932b97487c8528e75ef51b2d181e57b8f237985dfe84abac5c",
+"seen": 1
+},
+{
+"name": "ESCOVA DENTAL DENTIL EXTRA MACIA GAMER COM ESTOJO",
+"image": "2254.webp",
+"sha256": "6a9b8ea8cc60e9c09400b92627c70dcb226458973273728367babbc676fe29ae",
 "seen": 1
 },
 {
@@ -1059,15 +2457,51 @@
 "seen": 1
 },
 {
+"name": "ESPONJA ACO LIMPPANO INOX 16G",
+"image": "2256.webp",
+"sha256": "f6591ddd3bc3bc7397b0bb812008bf7803959df7ddd811467fe611f944d6b663",
+"seen": 1
+},
+{
 "name": "ESPONJA CONDOR MULTIUSO 4X1",
 "image": "0234.webp",
 "sha256": "9a8cea31ffa1c7546764668b97a15128b83be7b14cf1c032f2c8cf4ba236b311",
 "seen": 1
 },
 {
+"name": "ESPONJA MULTIUSO BOMBRIL 4X1",
+"image": "2257.webp",
+"sha256": "b85f9ca137a7f032af4385b35baaac8f7428b1c8d85bacde4302ca98bbe01c86",
+"seen": 1
+},
+{
 "name": "ESPONJA MULTIUSO SMART 4X1",
 "image": "0235.webp",
 "sha256": "1bae156756cbf49382fbdba3e4a6652b379a2fa578858d31eddc145f1c1f0ed3",
+"seen": 1
+},
+{
+"name": "ESPONJA MULTIUSO SUPER WISH 4X1",
+"image": "2258.webp",
+"sha256": "cf031f4b6895ac162163e81954b03cbd3795cc61620125ceb3ba64937dc5a099",
+"seen": 1
+},
+{
+"name": "EXPRESSO CAFÉ DULPO",
+"image": "2260.webp",
+"sha256": "230b8621fcdafa533a0f4382c2d711fa02d0d389105020e3fb6161efa113a69b",
+"seen": 1
+},
+{
+"name": "EXPRESSO KIT KAT",
+"image": "2261.webp",
+"sha256": "17e903dfb78f54a5d06ecdf87e4ffc779490de95671a13ebf38653582749ec6a",
+"seen": 1
+},
+{
+"name": "EXTRA TOM PREDILECTA CEBOLA ALHO 300G",
+"image": "2262.webp",
+"sha256": "160f4f96d410d8145cccc25928bae5bcbbea35f8502d0925b8452487ef139dfa",
 "seen": 1
 },
 {
@@ -1083,9 +2517,39 @@
 "seen": 3
 },
 {
+"name": "EXTRATO DE TOMATE PREDILECTA 300G",
+"image": "2263.webp",
+"sha256": "eeeec7b3406779be4af919b31cc7aca0811ed7d8f78a4a81915edc3cf5609457",
+"seen": 1
+},
+{
 "name": "EXTRATO TOMATE ELEFANTE PT 300G",
 "image": "0240.webp",
 "sha256": "45e65f3fdccda29b2149fd0ebcb669dc01a43a9cf1931db18a9191b847abb421",
+"seen": 1
+},
+{
+"name": "EXTRATO TOMATE PREDILECA POE 300G",
+"image": "2264.webp",
+"sha256": "936b5e0008d5e3ff44e78fd36e6de13f8d0f4b77779ed8e03385166b31d3ae0a",
+"seen": 1
+},
+{
+"name": "EXTRATO TOMATE PREDILECTA POTE 300G",
+"image": "2265.webp",
+"sha256": "107a903fe69be7525b33862290b0b6ce35b0253a02b0d0f043b23d02c9b71d24",
+"seen": 1
+},
+{
+"name": "FARINHA AMAFIL MAND TORRADA FINA 1KG",
+"image": "2266.webp",
+"sha256": "f1cc3881b8370de5c3cf3b59913f037b67162f5b9a116acf196f583ce4ba834c",
+"seen": 1
+},
+{
+"name": "FARINHA CASEIRINHA TEMP COM PIMENTA 350G",
+"image": "2268.webp",
+"sha256": "e595bb9219e3c22e3ad00081d69c8219f6576e6d54447486a113506a32a7f426",
 "seen": 1
 },
 {
@@ -1095,9 +2559,33 @@
 "seen": 1
 },
 {
+"name": "FARINHA DE AVEIA YOKI 170G",
+"image": "2269.webp",
+"sha256": "7f08e6bee626ec6702c2f32c144bd991cf45207203165db57d463708b68dece6",
+"seen": 1
+},
+{
 "name": "FARINHA DE ROSCA SR",
 "image": "0242.webp",
 "sha256": "80dea10432e9a8dea832da477c9f84ab0949dadf58b532b1a8ec5fff796546b2",
+"seen": 1
+},
+{
+"name": "FARINHA DE TRIGO LUNAR PREMIUM 1KG",
+"image": "2270.webp",
+"sha256": "f28901e82c72ab027873e0e8261d9d819a4890e19e5d7a4b1d8c08762dbe71a8",
+"seen": 1
+},
+{
+"name": "FARINHA DE TRIGO LUNAR TRADICIONAL 1KG",
+"image": "2271.webp",
+"sha256": "9a57eb6ba498192942525d79fc367c3edd8895b3a626af558a579f3e4e6d97e3",
+"seen": 1
+},
+{
+"name": "FARINHA DE TRIGO SOL 1KG",
+"image": "2272.webp",
+"sha256": "af9052331e1e92f7add79aa1d77d97a457b7f3efc24bb90480865c73a9868ee0",
 "seen": 1
 },
 {
@@ -1107,9 +2595,27 @@
 "seen": 1
 },
 {
+"name": "FAROFA DE MANDIOCA PRONTA AMAFIL 500G",
+"image": "2273.webp",
+"sha256": "024ccb0b1abcb4535e8f85e377cf5bb52a1659dc98e2326b3df626f00a9e443f",
+"seen": 1
+},
+{
+"name": "FAROFA DE MANDIOCA TEMPERADA ZAELI 500G",
+"image": "2274.webp",
+"sha256": "45729edd80716e3e55d129dbad1f8bf9571bff187cb95f05c02e5306b2fa09b6",
+"seen": 1
+},
+{
 "name": "FAROFA SAMAPI 350G",
 "image": "0244.webp",
 "sha256": "53bfa57effe87af85327c765817999bcff585cd4a492e62467626af71ea3f5a7",
+"seen": 1
+},
+{
+"name": "FEIJÃO CAIAPO 1KG CARIOCA TIPO 1",
+"image": "2277.webp",
+"sha256": "eb78789a23c15b5d107ee63b1c4393cb2405cf064f3a750df09560ae9382bccb",
 "seen": 1
 },
 {
@@ -1119,15 +2625,45 @@
 "seen": 1
 },
 {
+"name": "FEIJÃO CARIOCA PARANÁ T1 1KG",
+"image": "2278.webp",
+"sha256": "59adf4cb84d1a9a075f922a19356d345360afc0c6f0bf932bfaa35ff4d6029ac",
+"seen": 1
+},
+{
 "name": "FEIJÃO CARIOCA SABOR MINEIRO 1KG",
 "image": "0246.webp",
 "sha256": "b880e1feedd4e1d5eba3d72900ee7065e99e442494a5b0b8cda201999ad8b1f5",
 "seen": 2
 },
 {
+"name": "FEIJÃO CARIOCA SMART 1KG",
+"image": "2279.webp",
+"sha256": "32068102587683f251954540606b15bec7bd81785c81b301948ce56b48a6575e",
+"seen": 1
+},
+{
+"name": "FEIJAO COCAL 1KG CARIOCA",
+"image": "2275.webp",
+"sha256": "99a0ee4d96b1913a429fc3601920128947d2ef152651939fa783aacba6c92ab4",
+"seen": 1
+},
+{
+"name": "FEIJAO PARANA T1 1KG",
+"image": "2276.webp",
+"sha256": "2bc91dc5d5cb55dab11310914e854f78538d4449dcb8eaf13be35fe2f0d45b3e",
+"seen": 1
+},
+{
 "name": "FEIJÃO VASCONCELOS 1KG",
 "image": "0247.webp",
 "sha256": "0d74901518839ac102020405e6f12aa9191d0960799b5e53ecd1142a4aae0b13",
+"seen": 1
+},
+{
+"name": "FEIJÃO VASCONCELOS T1 1KG",
+"image": "2281.webp",
+"sha256": "cd8330cd1225448120995737d7e9e17d055d394dc2fd9b64dc6093067f12b322",
 "seen": 1
 },
 {
@@ -1137,15 +2673,57 @@
 "seen": 2
 },
 {
+"name": "FILÉ DE MERLUZA SANTA MARIA 400G",
+"image": "2285.webp",
+"sha256": "c86cd3b2a6dee834d3c29a4d40c7610a9c10f24576cda1e46bbd0a7e0e5e838e",
+"seen": 1
+},
+{
 "name": "FILE DE TILAPIA BELA VIDA 500G",
 "image": "0248.webp",
 "sha256": "a64621d2e1afb5c474984bc7eeb34c84e29655987411bce43d8ba7356e2a195b",
 "seen": 1
 },
 {
+"name": "FILÉ DE TILÁPIA ECOFISH SEM PELE 500G",
+"image": "2286.webp",
+"sha256": "ff93a34ba43d5214ef383177fd908287de2cccdca24f80902de2591434c1f989",
+"seen": 1
+},
+{
+"name": "FILÉ DE TILÁPIA ECOFISH SEM PELE CONGELADO 500G",
+"image": "2287.webp",
+"sha256": "1b569588f3d6648151772a07118300d9c2f20d734f1829f749aba041605f6ec5",
+"seen": 1
+},
+{
+"name": "FILE DE TILAPIA EMPANADO SANTA MARIA 400G",
+"image": "2283.webp",
+"sha256": "2691534c622f3c2821c7a4d75b2de70d0fed9ec491e915a8685d8184c982ed04",
+"seen": 1
+},
+{
+"name": "FILÉ DE TILÁPIA INCOPE 500G",
+"image": "2288.webp",
+"sha256": "d4da5dab659c708fbc2ef71c431d675c55f8c84844fef1d562f974c96fee501e",
+"seen": 1
+},
+{
+"name": "FILÉ DE TILÁPIA SEARA 600G",
+"image": "2289.webp",
+"sha256": "283f23acbb1764411a6411db116e1ebe09cc882f3aecd9a5049ace1630275c4f",
+"seen": 1
+},
+{
 "name": "FILÉ MIGNON",
 "image": "0250.webp",
 "sha256": "9334fe01e55ff517b18f9cce1f23e968f72e002d087df745db2a6f88c55a4dde",
+"seen": 1
+},
+{
+"name": "FILÉ PEITO DE FRANGO",
+"image": "2290.webp",
+"sha256": "e13b2eb1327f720ab28a2606fac4b4d3790db2a48f97bb79475936b222a14553",
 "seen": 1
 },
 {
@@ -1158,6 +2736,18 @@
 "name": "FILEZINHO PEITO CG BDJ 1KG",
 "image": "0249.webp",
 "sha256": "a279d0a21e78cce3ccfe3823cf0fb71133be0a34f3162c0a3243daa5136c9466",
+"seen": 1
+},
+{
+"name": "FILTRO DE PAPEL MELITTA 103 30X1",
+"image": "2284.webp",
+"sha256": "321a941c90f08c0588d9256e30309df03caea76817c9a4197acfc314ed389c66",
+"seen": 1
+},
+{
+"name": "FIO DENTAL ENLACE MENINAS SUPERPODEROSAS 25M",
+"image": "2291.webp",
+"sha256": "0321a50e10a936938c1007ca1d68d95b17033769ca7f6cd7f5ebc4338ec4742f",
 "seen": 1
 },
 {
@@ -1179,10 +2769,82 @@
 "seen": 1
 },
 {
+"name": "FLOCÃO SINHÁ 500G",
+"image": "2292.webp",
+"sha256": "7370defdd1720ee7e160e9513654c3670a4a7bcf621fa45264a1506e65b62856",
+"seen": 1
+},
+{
+"name": "FRALDA DESC HUGGIES TP JUMBO",
+"image": "2293.webp",
+"sha256": "ebe3ea993cf510885e75fc34d238d7facf8460bb31658e3284e4cb8c897172af",
+"seen": 1
+},
+{
+"name": "FRALDA GERIATRICA CONFORT MASTER REG EG 7X1",
+"image": "2294.webp",
+"sha256": "b07864375c578b45afb29b72eaf763f7d51fa9052918828ae0c400415e18f542",
+"seen": 1
+},
+{
+"name": "FRALDA HIPOPO BABY HIPER",
+"image": "2295.webp",
+"sha256": "8d9d958db0926fc45ac70166b5e1c74b4f7dc7317e86f9bca422c636aab404d2",
+"seen": 1
+},
+{
+"name": "FRALDA HUGGIES JUMBO",
+"image": "2296.webp",
+"sha256": "02d3e627231ded70dadbfd95a1c34b5d4a1a4f2a555fd3355b0815446c5dd0c9",
+"seen": 1
+},
+{
+"name": "FRALDA HUGGIES TRIPLA PROTEÇÃO MEGA",
+"image": "2297.webp",
+"sha256": "a9838622a6e7a3e7a4b257d1246af58d807ef7e35859da804223217794d81b4c",
+"seen": 1
+},
+{
+"name": "FRALDA PAMPERS CONFORT SEC",
+"image": "2298.webp",
+"sha256": "92c75ef3590e735ebd3b86190faee924baaac500930527659f14ba4c0d70f152",
+"seen": 1
+},
+{
+"name": "FRALDA PAMPERS CONFORT SEC MEGA",
+"image": "2299.webp",
+"sha256": "99a98b9c40cb272e325dd2ac42a718ba4c2901874198dfdeb097e878aa830e78",
+"seen": 1
+},
+{
+"name": "FRALDA PANDA TOTAL CONFORT HIPER",
+"image": "2300.webp",
+"sha256": "6f60ccb5d3e0ed60b0d0c2c41506a51a74457c926efdf9b3f1ce60340cee6729",
+"seen": 1
+},
+{
 "name": "FRALDA PERSONAL MEGA",
 "image": "0260.webp",
 "sha256": "33022c6611e9af5b0d294f4642c08822ce71bf51c459b0642cb2ee174b616772",
 "seen": 2
+},
+{
+"name": "FRALDA PERSONAL MEGA TAMANHOS",
+"image": "2301.webp",
+"sha256": "32d72f0b2bfc0bb7c0dc7e453bc91714a0e968ae370ae501e347e26e3ee123b8",
+"seen": 1
+},
+{
+"name": "FRALDA PRIMEIRO BABY PREMIUN JUMBO",
+"image": "2302.webp",
+"sha256": "2bf931c6529d5ba510cde9d68c2771405337c00fbfe9d3599565369d674b4c59",
+"seen": 1
+},
+{
+"name": "FRANGO A PASSARINHO",
+"image": "2303.webp",
+"sha256": "eb0f81f2986e43a73a67db68ab9b60efacf09177988b428281b21c486c82e641",
+"seen": 1
 },
 {
 "name": "FRANGO ASSADO SR",
@@ -1233,9 +2895,45 @@
 "seen": 1
 },
 {
+"name": "GARRAFÃO TERMOLAR FLIPTOP 2,5L",
+"image": "2306.webp",
+"sha256": "ca98f69e36de1517c384eb8bfdecbbe88c268d8218341ee3ba02c126ae4c06d6",
+"seen": 1
+},
+{
 "name": "GÁS DE COZINHA",
 "image": "0277.webp",
 "sha256": "9ff874d96eb141d60e6ff2c111246c8c7ae84658ad885eff2dd9a150ace588f2",
+"seen": 1
+},
+{
+"name": "GEL DENTAL TANDY 50G",
+"image": "2307.webp",
+"sha256": "de13d5b344cc03b14568c9609aa45e7df3be1a6934007e268be69dae282b2c0c",
+"seen": 1
+},
+{
+"name": "GEL NEWCAR POLITRIZ 60G",
+"image": "2308.webp",
+"sha256": "00d7ca91b662b22f4767df408cc6dba77ebf085f7b65ade680858ccdfa56060f",
+"seen": 1
+},
+{
+"name": "GEL SEDUCTION 320G",
+"image": "2309.webp",
+"sha256": "7c089bed13a0e9eebbe75e580128fb072110d4dd41b7ad6a4cd0b65efdf5e58b",
+"seen": 1
+},
+{
+"name": "GELATINA LUAL 20G",
+"image": "2310.webp",
+"sha256": "2d5b35c21d598d59338e852fad46b1c0b5844c352fe188bbad3ce471337b32f2",
+"seen": 1
+},
+{
+"name": "GELO MEDIO SR",
+"image": "2311.webp",
+"sha256": "d012826fe8590e0dc8512ec51ace7b9943b05d9ec2bf2f2ea337ec3473d549df",
 "seen": 1
 },
 {
@@ -1243,6 +2941,12 @@
 "image": "0273.webp",
 "sha256": "880470f38443866630a38ad9fa94205663336d9c6764ad769eab388f5e555185",
 "seen": 3
+},
+{
+"name": "GOIABADA PREDILECTA 300G",
+"image": "2312.webp",
+"sha256": "fbeaf728b341e5eac9c9a0d296dc6366b74ed954d8952080ed33432648d191a7",
+"seen": 1
 },
 {
 "name": "GRANOLA KODILAR DIET 300G",
@@ -1257,9 +2961,27 @@
 "seen": 1
 },
 {
+"name": "GRISWAY CREME 120G ESFOLIA +",
+"image": "2314.webp",
+"sha256": "ebbe8451a319192256a5e03e4b1d0274d66bb6aac299a02591c7dcfab5245474",
+"seen": 1
+},
+{
+"name": "GRISWAY CREME CLAREIA 120G",
+"image": "2315.webp",
+"sha256": "74a199429dd1d30a6fe3871b77f905489521698a67a6f5a020d25919498ce079",
+"seen": 1
+},
+{
 "name": "GUARIROBA",
 "image": "0276.webp",
 "sha256": "60091e456c31e3e80b447ea5e84a5a4e37107de98cfbdb9589d03ced366e985f",
+"seen": 1
+},
+{
+"name": "HAMBÚRGUER AURORA 56G",
+"image": "2316.webp",
+"sha256": "d1706316726932663a45d69944da2f27d7816289ac893a0d70c7e3b03c4dd2e3",
 "seen": 1
 },
 {
@@ -1269,10 +2991,58 @@
 "seen": 1
 },
 {
+"name": "HAMBÚRGUER CASEIRO",
+"image": "2317.webp",
+"sha256": "a13c93d64fda71f6ff76b8e43a137dd8b4fd86fe958d433ee9d5c34ee0a14e76",
+"seen": 1
+},
+{
 "name": "HAMBÚRGUER CASEIRO GOURMET SR 145G",
 "image": "0279.webp",
 "sha256": "d367cd497aa750acc731b90126528d9b588415afdba6e50e66a7f50e1558f08a",
 "seen": 4
+},
+{
+"name": "HAMBÚRGUER CASEIRO SR",
+"image": "2318.webp",
+"sha256": "99c2854695ada86bc09bcd561ec9aa51d4fe70a78799fe3eb8539d8a539c1fc7",
+"seen": 1
+},
+{
+"name": "HAMBÚRGUER CASEIRO SR 145G",
+"image": "2319.webp",
+"sha256": "a11d8a17106d375837e7d30830f46274b5f61bc730661d2f5da65c7907d31d71",
+"seen": 1
+},
+{
+"name": "HAMBÚRGUER REZENDE 56G",
+"image": "2320.webp",
+"sha256": "c1af8a6def7a87624222d23ac4dad43651107e9daf71214d08918f373424d38d",
+"seen": 1
+},
+{
+"name": "HÁSTES FLEXÍVEIS COTONETES JOHNSON & JOHNSON 75X1",
+"image": "2322.webp",
+"sha256": "322e3427923c07afca750b6089c279f3d2028d9f57f36d8f37929e2cdc846cdb",
+"seen": 1
+},
+{
+"name": "HÁSTES FLEXÍVEIS ENLACE 150X1",
+"image": "2323.webp",
+"sha256": "4ddfac8b16326e3c7e7c59b71522a10b3613daa14db82dcbd8295ea58fc49804",
+"seen": 1
+},
+{
+"name": "HÁSTES FLEXÍVEIS ENLACE 75X1",
+"image": "2324.webp",
+"sha256": "58c44b0f9c480d0156d4ece6ed8ee8833198257964b907e8d7a6a99cb5ab8b24",
+"seen": 1
+},
+{
+"name": "HIDRATANTE PAIXÃO 200ML",
+"image": "2321.webp",
+"sha256": "8ca1305900acd030867acab6565a315690206d5528f1d1d8fbb80c23f4107be0",
+"seen": 1
 },
 {
 "name": "INHAME",
@@ -1284,6 +3054,12 @@
 "name": "IOGURTE BATAVO COM PEDAÇOS DE MORANGO 500G",
 "image": "0280.webp",
 "sha256": "59954c86f4d3d865b5c08b62150413f1a4b0e1a418d52431e470ea518b1c9dea",
+"seen": 1
+},
+{
+"name": "IOGURTE CANTO DE MINAS 900G SABORES",
+"image": "2325.webp",
+"sha256": "99617ebef49df89906e9d0aacaa84914b19cd37d441c74dd807cf739cf592e6b",
 "seen": 1
 },
 {
@@ -1299,15 +3075,33 @@
 "seen": 1
 },
 {
+"name": "IOGURTE DANONE YOPRO 15G PROTEÍNA 250ML",
+"image": "2327.webp",
+"sha256": "c67a85a843ad453667da8ffe595b3e07615b0fb6e014d4bf0a05b68d0553e9b1",
+"seen": 1
+},
+{
 "name": "IOGURTE ITAMBÉ FIT GARRAFA 1,15KG",
 "image": "0285.webp",
 "sha256": "0cd3d17c332d13882d4126697374b4676de508998f1879c2fc11e431c16e04e6",
 "seen": 1
 },
 {
+"name": "IOGURTE ITAMBÉ MORANGO 1,15KG",
+"image": "2328.webp",
+"sha256": "cd5549796a8ab08a2d43eb52a91693f6f807236b4f0ecddeb378a32ff521031c",
+"seen": 1
+},
+{
 "name": "IOGURTE NESTLÉ NATURAL COPO 170G",
 "image": "0286.webp",
 "sha256": "06fc258173e46eb1a369b5f356403dfbedfacf73a2be64abd6df9241f244eea7",
+"seen": 1
+},
+{
+"name": "IOGURTE NESTLÉ TRIPLO ZERO 1,15KG",
+"image": "2329.webp",
+"sha256": "2c50b51edb9637b8cfc544323e64aa9072e6a5b019d4b9e7eba6c865685656a9",
 "seen": 1
 },
 {
@@ -1329,6 +3123,18 @@
 "seen": 1
 },
 {
+"name": "IOIÔ MIX DUO 41,9G",
+"image": "2330.webp",
+"sha256": "7a95af2458320ae744c300623e628f59088c2dad03f0f9899b239552deda2b44",
+"seen": 1
+},
+{
+"name": "ISOTÔNICO GATORADE 500ML",
+"image": "2331.webp",
+"sha256": "d853ee8c7b51931b23f09e8d6c5e993f8e64fd68c36a8d285bbed66234b2fb0e",
+"seen": 1
+},
+{
 "name": "JERKED BEEF MINERVA DIANTEIRO 400G",
 "image": "0291.webp",
 "sha256": "a2bb54c2200d8f9b3c58cb4563d24a1615603f10f17e9464db3b70fb308b3dc1",
@@ -1341,6 +3147,30 @@
 "seen": 2
 },
 {
+"name": "JOGO CAMA ALTENBURG TA VICHY",
+"image": "2333.webp",
+"sha256": "2e5585b3aa744267d4f93386a1f1bc5b3d2efa13575b3019a489b9b8d24fcdfc",
+"seen": 1
+},
+{
+"name": "JOGO CAMA BENE CASA 150F CASAL GARTEN",
+"image": "2334.webp",
+"sha256": "b84160f6bb9ae063d647172b724ac239882d9a21f4fdc367c1cdd7ac536942fc",
+"seen": 1
+},
+{
+"name": "KELLOGGS SUCRILHOS 240G",
+"image": "2335.webp",
+"sha256": "934b911b9f7168136ca5ceb81b9568db0ad67268b24490ea654c31946c07a52e",
+"seen": 1
+},
+{
+"name": "KETCHUP HEINZ 397G",
+"image": "2337.webp",
+"sha256": "65de5969139bf205d30c7fdb6e3c4b9ae1b879def0eea2a31ab0bbe2b11bc955",
+"seen": 1
+},
+{
 "name": "KIT COCA COLA 2L + FANTA 2L",
 "image": "0293.webp",
 "sha256": "19c67645980d73d0634ca927423e1231039dbbf1950290878271ccc42e973de8",
@@ -1350,6 +3180,60 @@
 "name": "KIT COCA COLA 2L + KUAT 2L",
 "image": "0294.webp",
 "sha256": "43cccdd1de5e6ce624af7d3586a6bb19e1c5dca7f751e108c40f71267a1fd0be",
+"seen": 1
+},
+{
+"name": "KIT MEIAS DUCK ESPORT MASC 3P 260",
+"image": "2338.webp",
+"sha256": "d5e260e9e6b45ac9f32bfc5c469d695638fd87b436defcfbe772eb3879b4bf82",
+"seen": 1
+},
+{
+"name": "KIT MEIAS DUCK ESPORT MASCULINO 3P",
+"image": "2339.webp",
+"sha256": "d81221838069482e8d73e793fced51d23bd0a094c4103aab08138deb664fb7da",
+"seen": 1
+},
+{
+"name": "KIT NECESSAIRE BRASFOOT",
+"image": "2340.webp",
+"sha256": "cebc4a4af810ee3dd86a9544c8e255ef19907d7131797d59e6b48de63223c3cf",
+"seen": 1
+},
+{
+"name": "KIT PROTETOR SOLAR 200G + 60G FACIAL",
+"image": "2341.webp",
+"sha256": "ad6688e10acc26e783e73c5bd11c12add564e2191c191215ca5c617035bad3c4",
+"seen": 1
+},
+{
+"name": "KIT SKALA SHAMPOO 325ML + CONDICIONADOR 200ML",
+"image": "2342.webp",
+"sha256": "4fd06364b0c5fa64f270cd874ddd1a1ff6174ededd11aa15c439b8cc0cd7b2b8",
+"seen": 1
+},
+{
+"name": "KIT SKALA SHAMPOO 325ML + CONDICIONADOR 200ML 2X1",
+"image": "2343.webp",
+"sha256": "8f32a083833da54edb4c26054166ea36a020e2fb89dc951202cabe22c93cbceb",
+"seen": 1
+},
+{
+"name": "KIT TALHERES MOLDAVEL SILICONE 2X1",
+"image": "2344.webp",
+"sha256": "5f31113d44f298109aaf1860dc5920a4438c05e4fbe628422ec4f46e7136ebcd",
+"seen": 1
+},
+{
+"name": "KIT TRESEMME SH 350ML + COND 175ML",
+"image": "2345.webp",
+"sha256": "02013cf7d6330a82b3410b58fdfceb2a68e8bdf0b1fc46fa5f4d4215f9a18861",
+"seen": 1
+},
+{
+"name": "LÃ DE AÇO BOMBRIL 45G",
+"image": "2389.webp",
+"sha256": "f47062ee296ce601018171d4a6ce38033b751a7995009564ffcfd5cce2d5db95",
 "seen": 1
 },
 {
@@ -1377,9 +3261,21 @@
 "seen": 1
 },
 {
+"name": "LÂMPADA LED BLACK+DECKER A60 17W 6500K",
+"image": "2388.webp",
+"sha256": "24547ba8813a7af598ba3a47e8c62100fbb54bd0309703a6ef91aa92085d35f5",
+"seen": 1
+},
+{
 "name": "LANCHE DE PÃO SÍRIO",
 "image": "0298.webp",
 "sha256": "037b16b1d592668a7ce4a7bf8f2a4922f6dc5282f8aae3d4292f7e956adaa2b4",
+"seen": 1
+},
+{
+"name": "LANCHE X-CASEIRO SR",
+"image": "2346.webp",
+"sha256": "0b21cac74059ab92f55899be6f4607954286a542e4413442c95346137eeb15d1",
 "seen": 1
 },
 {
@@ -1395,15 +3291,75 @@
 "seen": 2
 },
 {
+"name": "LASANHA AURORA 600G",
+"image": "2347.webp",
+"sha256": "f341fc8268c551a0d39dae0602e2842ffb39bb3785ff5a2c149f343ed831902b",
+"seen": 1
+},
+{
 "name": "LASANHA SADIA 600G",
 "image": "0301.webp",
 "sha256": "7d14603886105c64553b542d600bdf0c95e302a0d706f3e8e29a2e259fe12b0a",
 "seen": 2
 },
 {
+"name": "LASANHA SEARA 600G",
+"image": "2348.webp",
+"sha256": "57fd9e0c56f65975a7c426b126346301424a26ed52ff022ca4d3b12d7a1e41ab",
+"seen": 1
+},
+{
+"name": "LASANHA SEARA SABORES 600G",
+"image": "2349.webp",
+"sha256": "b2156ced2f0c1b2278dd612b6579e49b5d169f944dfd507172ad4dc303ad6cbf",
+"seen": 1
+},
+{
+"name": "LAVA ROUPA BRILHANTE LIMP TOTAL SH 900ML",
+"image": "2351.webp",
+"sha256": "7f645e8c0eeb89eb41ba8fd743ca14000038830ff10ead61ae97f24d2c8f5955",
+"seen": 1
+},
+{
+"name": "LAVA ROUPA BRILHANTE PERF CUIDADO 900ML",
+"image": "2352.webp",
+"sha256": "c8597dbc46d159c6fea145d697570aa6bd3afb20437f453e1037325aef244a2a",
+"seen": 1
+},
+{
+"name": "LAVA ROUPAS LÍQUIDO OMO 750ML",
+"image": "2353.webp",
+"sha256": "b31a1a5fb280784562c16adde494a22e2390f426f729c4283c3dcf6633086138",
+"seen": 1
+},
+{
+"name": "LEITE CAMPONESA 1L INTEGRAL",
+"image": "2354.webp",
+"sha256": "660caca1d84c465556bd73c31e1617247bb1f406eb25ba95726be8d218a83965",
+"seen": 1
+},
+{
 "name": "LEITE CONDENSADO ITAMBÉ LATA 395G",
 "image": "0303.webp",
 "sha256": "eb8406bcb79043678d2fbc4d169aa9b1749fce2b631be65bf5121b16203646e0",
+"seen": 1
+},
+{
+"name": "LEITE CONDENSADO PIRACANJUBA TP 395G",
+"image": "2355.webp",
+"sha256": "77fbc34b7ecc1c670a2e0e0e2c4ce1ef1c07258d28edc1b172165b9f29ca83db",
+"seen": 1
+},
+{
+"name": "LEITE CONDENSADO TRIANGULO 395G SEMIDESN",
+"image": "2356.webp",
+"sha256": "15216d6cf6b2cf0219582a7aa9360ae4811342cc851b7cf05734e307fcdba42e",
+"seen": 1
+},
+{
+"name": "LEITE CONDENSADO TRIANGULO 395G SEMIDESNATADO",
+"image": "2364.webp",
+"sha256": "b5ad7b3c76b9eec1d03b8e215862f8b4da9ec70917fd9fd13194b0a442b2b8a9",
 "seen": 1
 },
 {
@@ -1425,6 +3381,12 @@
 "seen": 1
 },
 {
+"name": "LEITE EM PÓ CAMPONESA SACHÊ 400G",
+"image": "2360.webp",
+"sha256": "917a33e167d52a65d002a13569615b2079284201ce670acc9316094f63958255",
+"seen": 1
+},
+{
 "name": "LEITE EM PO ITAMBE 400G INTEGRAL INSTANTANEO SACHE",
 "image": "0306.webp",
 "sha256": "61f66018f0a68e9aa785dfcfbd21bf95812c7724e889c590fe3f46865eb605aa",
@@ -1437,9 +3399,21 @@
 "seen": 1
 },
 {
+"name": "LEITE EM PÓ NINHO INTEGRAL LATA 380G",
+"image": "2361.webp",
+"sha256": "07091d64853d141a341ea89537d7608fb6c74cf80b5c036063436e33f3125a40",
+"seen": 1
+},
+{
 "name": "LEITE EM PÓ NINHO LATA 380G",
 "image": "0309.webp",
 "sha256": "a00920b3cf2bbd183398d951e737d11a7e24756532d974337348069a55d9c491",
+"seen": 1
+},
+{
+"name": "LEITE EM PO TRIANGULO SH 400G INTEGRAL",
+"image": "2358.webp",
+"sha256": "b07c156674dd07527ae2c63564a855acec8c2c9a4d8440dbdd4ef9b6ffcc6016",
 "seen": 1
 },
 {
@@ -1455,9 +3429,21 @@
 "seen": 1
 },
 {
+"name": "LEITE PASTEURIZADO TAQUARI 1L INTEGRAL",
+"image": "2362.webp",
+"sha256": "004513fb326137a3c3286fe32ce451854616055dfe8aed61a62aca425bca01f3",
+"seen": 1
+},
+{
 "name": "LEITE SAQUINHO TAQUARI INTEGRAL 1L",
 "image": "0312.webp",
 "sha256": "beab5d4fd3dae35bfb5b4c7b17463d60d65fc7d7b725cb67ce445df79bfd6ca1",
+"seen": 1
+},
+{
+"name": "LEITE TRIANGULO 1L",
+"image": "2363.webp",
+"sha256": "37989d969a4746380e5996447151a6a2f167e9b99abf3ba070e9f5c130b6d4a6",
 "seen": 1
 },
 {
@@ -1491,10 +3477,52 @@
 "seen": 1
 },
 {
+"name": "LENÇO UMEDECIDO PERSONAL SOFT & PROTECT 100X1",
+"image": "2366.webp",
+"sha256": "3dfbb23ee16a9d9dcf488b34eecc115db73bde14113fb489b01f59d3871b747e",
+"seen": 1
+},
+{
+"name": "LENCOS UMEDECIDA ISABABY 140 UN HORA DE NINAR",
+"image": "2365.webp",
+"sha256": "a8811358b164f2871d7608a95dc2980b5c83de7b138cb31b2c811459c621887b",
+"seen": 1
+},
+{
 "name": "LIMÃO",
 "image": "0324.webp",
 "sha256": "eab5e43e084e992c6f6950e8c8c23857e2a289d96e1fee69fdf9b2cab9cb029e",
 "seen": 3
+},
+{
+"name": "LIMP AJAX 1L",
+"image": "2368.webp",
+"sha256": "254e1d760f73737ffd91813300c849c997bf48d6c61748752595e19ae7ef28a2",
+"seen": 1
+},
+{
+"name": "LIMPA PEDRA PEDREX 2L",
+"image": "2369.webp",
+"sha256": "4d7de76933a1292354546499e0852deacee1108c3b8b1cb9e6e779cf7560feb2",
+"seen": 1
+},
+{
+"name": "LIMPA VIDROS AZULIM 500ML",
+"image": "2370.webp",
+"sha256": "2587bc4a2fcccda5fdc9f3a0afdd4a85bb7bef9c4f2f6002e47fd1b95c065c3d",
+"seen": 1
+},
+{
+"name": "LIMPADOR CASA FLOR 1L",
+"image": "2371.webp",
+"sha256": "9d38d488ec97adad8dda618ea492dfcc054268d1432374331f947fd8e1150a4e",
+"seen": 1
+},
+{
+"name": "LIMPADOR MULTIUSO UAU LAVANDA 500ML",
+"image": "2372.webp",
+"sha256": "d0a1056e9442e0b9ab5255c23c89f3023b12b86cfd0f70c4b25037641822aa76",
+"seen": 1
 },
 {
 "name": "LIMPADOR PERFUMADO AZULIM 1L",
@@ -1509,9 +3537,39 @@
 "seen": 2
 },
 {
+"name": "LIMPADOR PERFUMADO CASAFLOR 500ML",
+"image": "2374.webp",
+"sha256": "2c776ee9a8d24560f5d1a5432351c8ce686c5e319c5f2594bb3f92b62c8c0d1e",
+"seen": 1
+},
+{
+"name": "LIMPADOR PERFUMADO CONCENTRADO COALA 120ML",
+"image": "2375.webp",
+"sha256": "95e64da905b2807b94fb59ed1f3fd8f966e3cbf729a9ca0da9aa8795ac022c0e",
+"seen": 1
+},
+{
+"name": "LIMPADOR PERFUMADO SECAR 120ML",
+"image": "2376.webp",
+"sha256": "cacab789932a46d2ff3a8c23fac8f10d3d7035cf24febd971a93d283536a9041",
+"seen": 1
+},
+{
+"name": "LIMPADOR PERFUMADO UAU 1L",
+"image": "2377.webp",
+"sha256": "55218dfcb274c61b03b02b066ca5ef62ce9fca709915b3c486acba81a38745c7",
+"seen": 1
+},
+{
 "name": "LINGUÇA MISTA CASEIRA",
 "image": "0337.webp",
 "sha256": "c74283e9ffefa694d5557e28b4f63e0ef085c8bd117667210a8baea6046df823",
+"seen": 1
+},
+{
+"name": "LINGUIÇA APIMENTADA",
+"image": "2379.webp",
+"sha256": "23a9e6bed99963ba615a7580550e70f43fb893e05e48cc12ce0cdf0a2fc9c805",
 "seen": 1
 },
 {
@@ -1545,6 +3603,12 @@
 "seen": 2
 },
 {
+"name": "LINGUIÇA CASEIRA CUIABANA",
+"image": "2380.webp",
+"sha256": "24bb3dc1f3dfa2845aa117672dce6cd471514669587a16bea109a77b7442ea9a",
+"seen": 2
+},
+{
 "name": "LINGUIÇA CASEIRA CUIABANA SR",
 "image": "0334.webp",
 "sha256": "faac9fa2f9a6027077e106f6e7adc2b6a23cc27bd71e2400728e75759a06dbc2",
@@ -1563,9 +3627,45 @@
 "seen": 1
 },
 {
+"name": "LINGUIÇA CUIABANA",
+"image": "2381.webp",
+"sha256": "37bfad2eb90cdcc5bb2aaf63ba2a3d17ed3c04490dad12a1400a6dd31ab2763e",
+"seen": 2
+},
+{
+"name": "LINGUIÇA DE PERNIL AURORA 700G",
+"image": "2382.webp",
+"sha256": "6bdecfea9afc60164217ab49b748bee3e8a7a5750437a6fb29c476ddf29b7b74",
+"seen": 1
+},
+{
+"name": "LINGUIÇA MISTA",
+"image": "2383.webp",
+"sha256": "a475d4d220980a84c7b49178398b392a8421a55785168c40225e20ef665ac68c",
+"seen": 1
+},
+{
 "name": "LINGUIÇA MISTA CASEIRA",
 "image": "0337.webp",
 "sha256": "c74283e9ffefa694d5557e28b4f63e0ef085c8bd117667210a8baea6046df823",
+"seen": 1
+},
+{
+"name": "LINGUIÇA SUÍNA APIMENTADA",
+"image": "2386.webp",
+"sha256": "de3a7cf0066340fc80d2a2cc5641772eb5ef33d69812aab72151e9c3fa2e10a4",
+"seen": 1
+},
+{
+"name": "LINGUIÇA SUINCO PERNIL COM ALHO 600G",
+"image": "2385.webp",
+"sha256": "b99f8c75c0bef2678a7556af5ee89656464db475c5eaa569e05bd5792914ab8a",
+"seen": 1
+},
+{
+"name": "LINGUIÇA TOSCANA",
+"image": "2387.webp",
+"sha256": "1673382e1930b1bff44cd539f67fd5820d952b05d3aff391cd583a5e607310de",
 "seen": 1
 },
 {
@@ -1573,6 +3673,12 @@
 "image": "0342.webp",
 "sha256": "f274f0c5ce240b380ef9a28ed9b1f1b3248f3c53cc11f1dfad5a829a84434c8e",
 "seen": 6
+},
+{
+"name": "LÍQUIDIFICADOR MONDIAL L-99 PRETO",
+"image": "2390.webp",
+"sha256": "2bd4f8fc71778b3b0f77a58f3a0daa571bf22995d116def645f05162b8b8c69a",
+"seen": 1
 },
 {
 "name": "LOMBO FRESCO",
@@ -1629,10 +3735,34 @@
 "seen": 2
 },
 {
+"name": "MAÇÃ DO PEITO NOVILHA NELORE SR",
+"image": "2413.webp",
+"sha256": "6ebd627b5d70cb03cc6355a2251924b3366d626a56ddafefef2003b8dfa1f7ea",
+"seen": 1
+},
+{
+"name": "MAÇÃ NACIONAL",
+"image": "2414.webp",
+"sha256": "082f32dbf97736548181f02633c5de5bc8ae55dc6abd17fdf5521836ec371056",
+"seen": 1
+},
+{
 "name": "MAÇÃ NACIONAL GALA",
 "image": "0392.webp",
 "sha256": "79a264e68adb7308555ed778b1f92fdbd244f059ad18e33a677e0d96edeb88b0",
 "seen": 3
+},
+{
+"name": "MACARRÃO BARILLA ESPAGUETE OVOS N8 500G",
+"image": "2395.webp",
+"sha256": "b22f276b5d8066c335209f8ff31ad8c0f69a137b9682b512f62152bfb0c4fbc0",
+"seen": 1
+},
+{
+"name": "MACARRAO CRISTAL 500G ESPAGUETE",
+"image": "2391.webp",
+"sha256": "346e205c90f683ec90499c17bf47002e91da3ed44db6f092882061949e33fa23",
+"seen": 1
 },
 {
 "name": "MACARRÃO CRISTAL ESPAGUETE SEMOLA 500G",
@@ -1641,9 +3771,33 @@
 "seen": 1
 },
 {
+"name": "MACARRAO DON SAPORE 500G",
+"image": "2392.webp",
+"sha256": "615a8c7b3c2baf5c7da7151523a9dbb768e25a660172cf682dc4c09300658715",
+"seen": 1
+},
+{
+"name": "MACARRÃO ESPAGUETE ROBERTA COM OVOS 500G",
+"image": "2396.webp",
+"sha256": "93fabccb861797018168feb80ff4697ade3f06f357c619cdb95e42c186765d06",
+"seen": 1
+},
+{
 "name": "MACARRÃO ESPAGUETE SAFRA 500G",
 "image": "0354.webp",
 "sha256": "26887089df7368798959cffdc996e6ac09a07ea8c9e0e57c3567a0a4cc96d6c2",
+"seen": 1
+},
+{
+"name": "MACARRAO INST SANDELLA 85G",
+"image": "2393.webp",
+"sha256": "cf927911fecdb74f7321417956bc0ad604c01ad0db0e02445ee3db98aca195d0",
+"seen": 1
+},
+{
+"name": "MACARRÃO KARUI YAKISSOBA 500G",
+"image": "2397.webp",
+"sha256": "c975874f9590defff7aed844c43880322f6f6e765e1d06d75df765ab6436061c",
 "seen": 1
 },
 {
@@ -1659,9 +3813,45 @@
 "seen": 1
 },
 {
+"name": "MACARRÃO SAFRA ESPAGUETE SÊMOLA Nº8 500G",
+"image": "2398.webp",
+"sha256": "e6e36a819e7daed7c40e4d5f26071ef3387c8e79cd0d7bbf455aed6cd00e707e",
+"seen": 1
+},
+{
+"name": "MACARRÃO SANTA AMÁLIA ESPAGUETE 500G",
+"image": "2399.webp",
+"sha256": "9882fdfbc4a91953f97c11aa30acd9c9de190933eeab4a8ecb5d9d530db65f97",
+"seen": 1
+},
+{
+"name": "MACARRAO SEMOLA SAFRA E 500G",
+"image": "2394.webp",
+"sha256": "bc2811beb64d26381721735b7a9c30055e6633c5de10eeae0efe4b58ab2a2bea",
+"seen": 1
+},
+{
+"name": "MACARRÃO SEMOLA SAFRA ESPAGUETE 500G",
+"image": "2400.webp",
+"sha256": "17c5c33aae43f05ef42006fb3b1b392b8be5417aceaf942acf242de09c686981",
+"seen": 1
+},
+{
+"name": "MAIONESE DAJUDA SACHÊ 200G",
+"image": "2401.webp",
+"sha256": "c7f64f5942710f0cf703efb6d18beab5a548a12b8b49fd5c15b1d4ea1a83081a",
+"seen": 1
+},
+{
 "name": "MAIONESE HEINZ 400G TRADICIONAL",
 "image": "0356.webp",
 "sha256": "2d50cdf2668f01ee0762392ebe874bde44ada2601553fe3bc9a92f60ffbcb5d0",
+"seen": 1
+},
+{
+"name": "MAIONESE HEINZ TRADICIONAL 390G",
+"image": "2402.webp",
+"sha256": "746f183eb34f89e1bee39059641e00b566bdb6c902f44d6b50e320ed55563727",
 "seen": 1
 },
 {
@@ -1683,6 +3873,12 @@
 "seen": 5
 },
 {
+"name": "MAMINHA DA ALCATRA",
+"image": "2403.webp",
+"sha256": "99089be6fdce0417612146325dc0f8cc65db2af302f1d6bb2b312d5b3ab6a958",
+"seen": 1
+},
+{
 "name": "MANDIOCA SABOROSA PCT 1KG",
 "image": "0363.webp",
 "sha256": "bdad3e12ebe88b8174d00eb37c50f3692eaecf3cff54f7718e6ce81dae84f5f8",
@@ -1693,6 +3889,18 @@
 "image": "0369.webp",
 "sha256": "0ee802c3733fcecee27702b882cb2aea6d0fa01c887bfd6a8ee097fe0f7668b6",
 "seen": 4
+},
+{
+"name": "MANTA FLANNEL BRUSHED CASAL PLATINA",
+"image": "2404.webp",
+"sha256": "7028fcacb052cdfc084ffab0ea0c3d9b8d8307fbf893b19dd133f4f7a4de24ca",
+"seen": 1
+},
+{
+"name": "MANTEIGA EXTRA PRESIDENT 200G",
+"image": "2405.webp",
+"sha256": "86bbb919b6c6c6af1984eb3c276de67d92f9e4f0ebb7c77f6bb31484e9834da4",
+"seen": 1
 },
 {
 "name": "MANTEIGA ITAMBÉ PRIMEIRA QUALIDADE COM SAL 500G",
@@ -1707,9 +3915,27 @@
 "seen": 2
 },
 {
+"name": "MANTEIGA RÁDIO EXTRA 500G",
+"image": "2406.webp",
+"sha256": "e786ca912a06783c8b2010abfad2e203da00aebb89dd36c578c2280f0908073d",
+"seen": 1
+},
+{
+"name": "MANTEIGA SCALA COM SAL 200G",
+"image": "2407.webp",
+"sha256": "9a9af70d45495b02063accfaeee83d00a4df5e2f134f631602692e7c9bb7943b",
+"seen": 1
+},
+{
 "name": "MANTEIGA SCALA COM SAL 500G",
 "image": "0374.webp",
 "sha256": "f4845db060bbea0f6e0dd35125894db1d839fbb1ae28f92a0fe17c7140da8c6e",
+"seen": 1
+},
+{
+"name": "MANTEIGA TAQUARI 500G",
+"image": "2408.webp",
+"sha256": "73a33383d161c7b602390a8fd7f64cdb59eb00c2ece9a9bd9e1d8953a048a6f2",
 "seen": 1
 },
 {
@@ -1737,9 +3963,27 @@
 "seen": 1
 },
 {
+"name": "MARSHMALLOW DOCILE 220G",
+"image": "2410.webp",
+"sha256": "0f7491ca539ce7f88ca2bdea69e1e91f5b2e623c078eb57c3dbba9341c5f99e6",
+"seen": 1
+},
+{
+"name": "MASSA DE LASANHA CRISTAL SEMOLA 500G",
+"image": "2411.webp",
+"sha256": "a08d4929516dd8f34d391d102895f856ea8fe6f72d9e1f48d716239458223259",
+"seen": 1
+},
+{
 "name": "MASSA PARA LASANHA CRISTAL 500G",
 "image": "0380.webp",
 "sha256": "509ec6f54e22facaa3706636baa8f72f698d5cbed8fbe853a242e408ac018180",
+"seen": 1
+},
+{
+"name": "MASSA PARA PASTEL MEZZANI DISCO 400G",
+"image": "2412.webp",
+"sha256": "4a219cbf3b0950da7c8b3c89327ca8a480647ad3c7bdd8ce08c8295546e4567f",
 "seen": 1
 },
 {
@@ -1758,6 +4002,12 @@
 "name": "MAXIXE",
 "image": "0384.webp",
 "sha256": "e7dbb011fd69bd9fe10cbe0ea5c03561c300dc52d67558a5f9a9d945b66562bd",
+"seen": 1
+},
+{
+"name": "MEL RANCHEIRO 280G",
+"image": "2415.webp",
+"sha256": "2a0264cf1955769bc4101b5918d3e48aa329e5dfe52161a1eb1eb7713b7cea41",
 "seen": 1
 },
 {
@@ -1797,6 +4047,18 @@
 "seen": 1
 },
 {
+"name": "MILHO VERDE BANDEJA",
+"image": "2416.webp",
+"sha256": "c315389cda13845972d7bc5ff50b9d915149aebc9b739d79a48a1422bf940e54",
+"seen": 1
+},
+{
+"name": "MILHO VERDE ESPIGA",
+"image": "2417.webp",
+"sha256": "249ac91b4ed59824816732691f2e3b108795ff3d55e7fcdc67ce36558d8ddf67",
+"seen": 1
+},
+{
 "name": "MILHO VERDE FUGINI 170G SACHE",
 "image": "0405.webp",
 "sha256": "1ddb3d7809e881b50b40c2c66fe56f25164abcb3158b080be1146032fabb2b98",
@@ -1821,9 +4083,57 @@
 "seen": 1
 },
 {
+"name": "MILK SHAKE CHOCOLATE 400ML",
+"image": "2418.webp",
+"sha256": "444c41be9386d03dfcc22e770b7295cb573572c3014fd4e469653910da024bd3",
+"seen": 1
+},
+{
+"name": "MILK SHAKE MORANGO 400ML",
+"image": "2419.webp",
+"sha256": "3980d197a63b1136584c789ac70c28d0690fde84bb1e4cc8f76a02c2f92eac90",
+"seen": 1
+},
+{
+"name": "MILK SHAKE OREO 400ML",
+"image": "2420.webp",
+"sha256": "14b288e4359835e41d11352f572614fb913ef3c4644e5b4ee4ada36dbe0189ee",
+"seen": 1
+},
+{
+"name": "MILK SHAKE OVOMALTINE 400ML",
+"image": "2421.webp",
+"sha256": "d5535273f390fdd899123aee61ca08132ebb4659568c022a56d2ba6c38f7d674",
+"seen": 1
+},
+{
+"name": "MINGAU NO POTE",
+"image": "2422.webp",
+"sha256": "17f5c8864cb22731ff9a0def3ac5cfd93453fbaa9c6fc309c959de7d193d37dd",
+"seen": 1
+},
+{
 "name": "MINI SALGADOS (EXCETO PASTEIZINHOS)",
 "image": "0409.webp",
 "sha256": "0ecd09650c56dd5347379fbe9d2bcf4782ef633fc354677a31c39b86e3b6e3e2",
+"seen": 1
+},
+{
+"name": "MISTURA BOLO DR OETKER 400G",
+"image": "2423.webp",
+"sha256": "303594021f4aa08f3740a5407c6a95f33ff806fdad31ef152c2d3557e3ca542f",
+"seen": 1
+},
+{
+"name": "MISTURA LACTEA TRIANGULO TP 395G",
+"image": "2424.webp",
+"sha256": "09b556053c9be7b9c89a0c5dfb099371b8ca8443de52dcd12fc2ce0cacd94c5c",
+"seen": 1
+},
+{
+"name": "MISTURA PARA BOLO LUNAR 400G",
+"image": "2425.webp",
+"sha256": "310657e59014b81080b50f1e7060b8a87144f2d9f22514d4b668226b28754da7",
 "seen": 1
 },
 {
@@ -1839,9 +4149,27 @@
 "seen": 1
 },
 {
+"name": "MISTURA PARA BOLO VILMA 400G",
+"image": "2426.webp",
+"sha256": "ecd6a675173b4069e07d87520eb8a2fc245b66595a2d80b9875f515c4c3e291d",
+"seen": 1
+},
+{
+"name": "MIÚDOS PARA FEIJOADA",
+"image": "2428.webp",
+"sha256": "5f8d7d36d049032c242e511645c77c4a51cbbb1d7fc229e5f812c0ccad080663",
+"seen": 1
+},
+{
 "name": "MIÚDOS PARA FEIJOADA PÉ E ORELHA SUÍNO",
 "image": "0412.webp",
 "sha256": "999dd3ba46f4182e4a8ab1665baacfc0fa83eac211bc952a44d824baa3e9ad04",
+"seen": 1
+},
+{
+"name": "MIXER MALLORY",
+"image": "2427.webp",
+"sha256": "3b3c96df7ca916feb5c6e24243abf4e6f78098cb5ca608c673e4744f4fc82542",
 "seen": 1
 },
 {
@@ -1863,9 +4191,75 @@
 "seen": 5
 },
 {
+"name": "MOELA DE FRANGO SADIA 1KG",
+"image": "2430.webp",
+"sha256": "5231557ca629a374901e27e1e16e60400965a9387b2855803defb1bb15796614",
+"seen": 1
+},
+{
+"name": "MOLHO DE TOMATE DEZ 300G TRADICIONAL",
+"image": "2432.webp",
+"sha256": "e28890428b1cc041119df206d4963051142f7a158843974045660d60cab96389",
+"seen": 1
+},
+{
+"name": "MOLHO DE TOMATE DEZ SH 300G",
+"image": "2433.webp",
+"sha256": "f4759b3c0195e614c964c972599e080ea2796fae36e766bdf04c0ed0e74d1161",
+"seen": 1
+},
+{
+"name": "MOLHO DE TOMATE HEINZ SC 240G TRADICIONAL",
+"image": "2434.webp",
+"sha256": "999c091db197604b03104f818e6df020f89c069d5286df57648ac73ca5afa3e9",
+"seen": 1
+},
+{
+"name": "MOLHO SWEET CHILLI POLETTO 280G",
+"image": "2436.webp",
+"sha256": "3a9cc23fb16e1bfc1794cef02b0e1cc2cea6a819ead8b38b9ff03ad566e3e514",
+"seen": 1
+},
+{
+"name": "MOLHO TOMATE PALISTINHA 300G",
+"image": "2437.webp",
+"sha256": "a597dc023234156e0102f45fdd62b46aa310dcb2b3df0bc142d6866cb37805e9",
+"seen": 1
+},
+{
 "name": "MORANGO BANDEJA",
 "image": "0420.webp",
 "sha256": "bf5d56b86544418a3b6be65d7dabfab4fd2947e646b234c71670c550037af31a",
+"seen": 1
+},
+{
+"name": "MORTADELA PERDIGÃO 3,5KG",
+"image": "2438.webp",
+"sha256": "035d2651b831cf5bc122f5916de0edf92f5c280dd67ca960a149c5b0b21d02ca",
+"seen": 1
+},
+{
+"name": "MORTADELA SADIA MISTA 3,25KG",
+"image": "2439.webp",
+"sha256": "8ed5363417497effa1e33e4c75f41cac51823505009d616adc6ee3986d38dfa8",
+"seen": 1
+},
+{
+"name": "MORTADELA TRADICIONAL",
+"image": "2440.webp",
+"sha256": "51b2343859019f283b0bbf1ffc0ea2fe70822f0704f04dc9e3591c51e8c3897a",
+"seen": 1
+},
+{
+"name": "MOUSSE LIMPEZA FACIAL ELASTIN 150ML",
+"image": "2441.webp",
+"sha256": "a8a946338a178d00d2286e1a8584179ae886a73a45c65d78b27d4e62064154b7",
+"seen": 1
+},
+{
+"name": "MUCILON NESTLÉ LATA 400G",
+"image": "2442.webp",
+"sha256": "710230612a07771cfeb18766b64bd5d0b9790781aeb78d5e15cc05b291a5770d",
 "seen": 1
 },
 {
@@ -1873,6 +4267,12 @@
 "image": "0424.webp",
 "sha256": "2705d9f8e23a86f7e17264a030966bdca9ef5ba5347a492169c6b0f9cb5fbfdf",
 "seen": 6
+},
+{
+"name": "MUSSARELA TAQUARI",
+"image": "2443.webp",
+"sha256": "87bca8483a8555961dab1527a2fec52bbffba84c1570875e087956ede4f54a17",
+"seen": 1
 },
 {
 "name": "MUSSARELA TRADICIONAL",
@@ -1887,9 +4287,39 @@
 "seen": 1
 },
 {
+"name": "NISSIN CROC CHOCO 44GR SABORES",
+"image": "2445.webp",
+"sha256": "b35b5574e1dc14c2968fb13d8ce297f7d1a3061bf1eb8612b8c5150ffb2a666b",
+"seen": 1
+},
+{
 "name": "NUTELLA FERRERO 350G",
 "image": "0428.webp",
 "sha256": "5c87c4741c609ff45c8d14b8404de96c198e0d5127cf373e2ec041d0a8af82c9",
+"seen": 1
+},
+{
+"name": "NUTREN SENIOR BAUNILHA 740G",
+"image": "2446.webp",
+"sha256": "33a6a3a71a9a109d128aa670e15670d9992365571ccf4e72e52e721e29b62841",
+"seen": 1
+},
+{
+"name": "ODOR BOOM PERFUME EM CRISTAIS 275G",
+"image": "2448.webp",
+"sha256": "b8dd392df43c72ffccf8c8d44f99afe7675e16ee849537b534270094136158b8",
+"seen": 1
+},
+{
+"name": "ODORIZADOR SECAR 240ML",
+"image": "2449.webp",
+"sha256": "039a117c120d7505579ea212064795c25f2277c5e28d210315eda785d2d6bae8",
+"seen": 1
+},
+{
+"name": "ÓLEO ABC PET 900ML",
+"image": "2682.webp",
+"sha256": "9d318c8b3a0d802740a68fe15b0cccfa7752fa52ce79e84c30c29c0668935be9",
 "seen": 1
 },
 {
@@ -1899,9 +4329,45 @@
 "seen": 3
 },
 {
+"name": "ÓLEO MISTO QUINTA DOM PEDRO 500ML",
+"image": "2683.webp",
+"sha256": "ddfa08c3697fedf11b2daf09f5516d841df3c9bce0377547868f39cc01a80ffa",
+"seen": 1
+},
+{
 "name": "ÓLEO PARA FAZER SABÃO 5L",
 "image": "0621.webp",
 "sha256": "d795daa250479c9dce1ced965b30457c6366fd9e115fe027209162081f57581c",
+"seen": 1
+},
+{
+"name": "OLEO VITALIV 900ML SOJA",
+"image": "2451.webp",
+"sha256": "e4deb23d0db40a9f7e3273fa3fa2f4562d7739221e6f8def67f6e7e6fa9611e4",
+"seen": 1
+},
+{
+"name": "OMELETE RECHEADO SR",
+"image": "2452.webp",
+"sha256": "fdf2045f0b95d6787d21fb8f1c72014dc162c772f0f55cb12818c597c434ce4e",
+"seen": 1
+},
+{
+"name": "OMELETE TRADICIONAL SR",
+"image": "2453.webp",
+"sha256": "3081461aa12fc4fcc8f402601a49adfde67c0e7ac7e9c7895369fda0704fe016",
+"seen": 1
+},
+{
+"name": "ORELHA SUINA",
+"image": "2454.webp",
+"sha256": "6576f2fdd447328bb0248abf5a833a3784e2f846aa917a13ff45ccf42d6189c2",
+"seen": 1
+},
+{
+"name": "ORGANIZADOR RATTAN PRETO 15l",
+"image": "2455.webp",
+"sha256": "ad74df7248417618a3c52f73812fb831544abe8e73e402e98e73c146b1aa5249",
 "seen": 1
 },
 {
@@ -1947,6 +4413,30 @@
 "seen": 2
 },
 {
+"name": "OVO DE GALINHA BRANCO CARTELA 30UN",
+"image": "2456.webp",
+"sha256": "6a67dd05b76ee9ed07cba014e5f7742ec53b7c1fa95b0f951f20acb5bc38bcd3",
+"seen": 1
+},
+{
+"name": "OVO DE PÁSCOA KINDER NATTONS 150G",
+"image": "2457.webp",
+"sha256": "1e48274c25addc1bad52447d19e07132ab2045c66ccdcdf0166b0c35e96b3c53",
+"seen": 1
+},
+{
+"name": "PAÇOQUINHA SABOR E ENERG 370G 20X1",
+"image": "2484.webp",
+"sha256": "c96616830616232a1376f1c88b324f6760812a8ec5a6902421c229906d0ccd37",
+"seen": 1
+},
+{
+"name": "PALMITO DE AÇAÍ K30 INEIRO 300G",
+"image": "2461.webp",
+"sha256": "455388f0c19a15904da6f5eebf8dc52e9845c1b7a6ae21bb10b90b05c862e50b",
+"seen": 1
+},
+{
 "name": "PALMITO DE AÇAÍ K30 INTEIRO 300G",
 "image": "0440.webp",
 "sha256": "455388f0c19a15904da6f5eebf8dc52e9845c1b7a6ae21bb10b90b05c862e50b",
@@ -1956,6 +4446,18 @@
 "name": "PALMITO IMPERADOR INTEIRO 300G",
 "image": "0442.webp",
 "sha256": "aaf4e38d769d15023ef3e54252579f5143772da468d10b13c554b64a791d3a65",
+"seen": 1
+},
+{
+"name": "PALMITO PICADO BRASPALM 270G",
+"image": "2462.webp",
+"sha256": "82630d3ed70c14104cd1e2fd8af1191b19e6164a6fab8b4b3b815e542294a49b",
+"seen": 1
+},
+{
+"name": "PAMONHA ASSADA",
+"image": "2463.webp",
+"sha256": "be600f1a70c13adbec57b1c13582c35505152143ee5a9edff9a66b6b42469f02",
 "seen": 1
 },
 {
@@ -1969,6 +4471,12 @@
 "image": "0445.webp",
 "sha256": "556785adea3a16ce92b990d696cb6402ee54c1891ea04a8e6ff758cd14286e90",
 "seen": 3
+},
+{
+"name": "PANCETA",
+"image": "2464.webp",
+"sha256": "865f2726f4df980701b405cf2324cb3a8d3192f72b1243ae0f6690cbe6df26d2",
+"seen": 1
 },
 {
 "name": "PANCETA PARA CHURRASCO",
@@ -1995,9 +4503,39 @@
 "seen": 1
 },
 {
+"name": "PANO ALVEJADO XADREZ TEXTIL 53X78",
+"image": "2465.webp",
+"sha256": "7d38167374ecd967d14ac3775541bb2fd865f53683256cbf09fe7854b2166498",
+"seen": 1
+},
+{
+"name": "PANO ASA DO BRASIL ESCORREDOR 38X50CM",
+"image": "2466.webp",
+"sha256": "a64be00e2197b0d1b014354d3d1d02db939f0fe3a916314c373f72d725f394b8",
+"seen": 1
+},
+{
 "name": "PANO LIMPEZA MEGA ABSORCA 50X70",
 "image": "0450.webp",
 "sha256": "aa94ae30186de693516c9c98de39225d0f61bed39816efba2d9f51b6c3570e57",
+"seen": 1
+},
+{
+"name": "PANO LIMPEZA PATOS TEXTIL ALVEJADO 50 X 70CM",
+"image": "2467.webp",
+"sha256": "088af6182257fa7d5b36a7ab19085cbcc392edecce6b716b41c6096f98d7274c",
+"seen": 1
+},
+{
+"name": "PÃO CASEIRO",
+"image": "2516.webp",
+"sha256": "e3e5f178c1c9ec5d071a1efa08f6b038b96c13da47c521159ad2c82032327e8f",
+"seen": 1
+},
+{
+"name": "PÃO COM OVO E MUSSARELA",
+"image": "2517.webp",
+"sha256": "568b959d4f27050655bbafc55b5446f5006c480bdb34c2df787fb80d3225823b",
 "seen": 1
 },
 {
@@ -2019,9 +4557,27 @@
 "seen": 1
 },
 {
+"name": "PÃO DE ALHO SÓ MINAS 440G",
+"image": "2518.webp",
+"sha256": "6f95996945cf390e2c07bf9cffe643c6e8aae7e0000647df1629fea1cf8efa08",
+"seen": 1
+},
+{
+"name": "PÃO DE ALHO SÓ MINAS BAGUETE 400G",
+"image": "2519.webp",
+"sha256": "b210ce56ba9360c6b97881fc903ccafffae2adae9ee0d4bb80e48da86d6af9ca",
+"seen": 1
+},
+{
 "name": "PÃO DE BATATA",
 "image": "0489.webp",
 "sha256": "073412786d70b5c19596c1b20831db97980c4cee2f8f18e84caf2ac50d6ca2d7",
+"seen": 1
+},
+{
+"name": "PÃO DE BATATA SR KG",
+"image": "2520.webp",
+"sha256": "edcdd6f426d222fc72b07139fdfafb98f5b82750d1fb328a47f31119afcd25ca",
 "seen": 1
 },
 {
@@ -2049,6 +4605,12 @@
 "seen": 1
 },
 {
+"name": "PÃO DE MEL",
+"image": "2522.webp",
+"sha256": "54f69a738a1ebf6afa2c5326c117ee9e663c2533a69f658ded36249e24c5b06a",
+"seen": 1
+},
+{
 "name": "PÃO DE QUEIJO CONGELADO SR TRADICIONAL 1KG",
 "image": "0496.webp",
 "sha256": "9924c0c735cb83955073fe2a0a8ffbef0d96c9d34778e138d666bb59e1cabcda",
@@ -2067,15 +4629,105 @@
 "seen": 1
 },
 {
+"name": "PÃO DE QUEIJO TRADICIONAL SR 1KG",
+"image": "2523.webp",
+"sha256": "9b90e489aec2dabff9192bb7abca0c7781d013cd5aec42500cbdb44ec13a025f",
+"seen": 1
+},
+{
 "name": "PÃO FRANCÊS",
 "image": "0914.webp",
 "sha256": "1c44e12e3eb928f112918c3032b6157ed3e20977b6d1384d186e94a6b95d107e",
 "seen": 2
 },
 {
+"name": "PÃO FRANCÊS SR",
+"image": "2524.webp",
+"sha256": "4ad57f9a1d63f6e49e82cf609a25013f99ca7f494a7f4153673432861d823d34",
+"seen": 1
+},
+{
+"name": "PÃO SÍRIO DOCE",
+"image": "2525.webp",
+"sha256": "5bcd63dd2856974b425792f4660e7ea73ade7cdf3de1c4eca069ec1eceacb97b",
+"seen": 1
+},
+{
+"name": "PÃOZINHO COM FAROFA E GOIABADA",
+"image": "2526.webp",
+"sha256": "4721ae9a3b4f3656a9bc73174dec04dd378baea3c35d945aad88713d0933c4d3",
+"seen": 1
+},
+{
+"name": "PÃOZINHO DE COCO CREMOSO",
+"image": "2527.webp",
+"sha256": "c0f4e2787dee23d2ab936f363fa4b2d3c5a5e4acef5285a6140843580baaea07",
+"seen": 1
+},
+{
+"name": "PÃOZINHO ROMEU E JULIETA",
+"image": "2528.webp",
+"sha256": "e4bfd84412c44d1ca738f1f65ef695a39d82d39ec327016aaefd4075d20c82ac",
+"seen": 1
+},
+{
+"name": "PAPEL HIG DAMA FD NEUTRO 12X1",
+"image": "2468.webp",
+"sha256": "fcbef16b01ce759298584f6b2a4fc00f5ad5200184a547915b26920b0e7abb04",
+"seen": 1
+},
+{
+"name": "PAPEL HIG FOFINHO NAT FD NEUTRO 12X1",
+"image": "2469.webp",
+"sha256": "40e3a97b9d1c0a7fbc8dedc3f46ef0231f870f478c9ae7bf4318e750d12e5857",
+"seen": 1
+},
+{
 "name": "PAPEL HIG FOFINHO NATURAL FD NEUTRO 12X1",
 "image": "0453.webp",
 "sha256": "c6623a1a37596ab48a5d37aa8082f01a2c76f3444f48964d370571d8b86a5010",
+"seen": 1
+},
+{
+"name": "PAPEL HIGIÊNICO DAMA NEUTRO FOLHA DUPLA 30M 12X1",
+"image": "2470.webp",
+"sha256": "b6a601bba76c11f3ab0ef5355ee94e53eef52ffc09e8905a4caa047545c8a826",
+"seen": 1
+},
+{
+"name": "PAPEL HIGIÊNICO DUETTO 12X1",
+"image": "2471.webp",
+"sha256": "43db254cbcd1d73be6222934328d1adbb2258010f63e18f77fa62ca02a14912d",
+"seen": 2
+},
+{
+"name": "PAPEL HIGIÊNICO DUETTO FD 12X1",
+"image": "2472.webp",
+"sha256": "fb3f2b815672b6d1cfe990162c85a1325e9a37cc03a888240aac2d2621c040cd",
+"seen": 1
+},
+{
+"name": "PAPEL HIGIÊNICO DUETTO FOLHA DUPLA 16X1",
+"image": "2473.webp",
+"sha256": "633cb35871256de73789f3d2a6161cf911e8b02ccec2f8cea25bc91e7ca5b1e6",
+"seen": 1
+},
+{
+"name": "PAPEL HIGIÊNICO DUETTO NEUTRO FD 12X1",
+"image": "2474.webp",
+"sha256": "053d239ae62cb1b8dd4009708e0cd0fd1c040492719d3fff81bf22867ac5fceb",
+"seen": 1
+},
+{
+"name": "PAPEL HIGIÊNICO DUETTO NEUTRO FOLHA DUPLA 30M 12X1",
+"image": "2475.webp",
+"sha256": "43db254cbcd1d73be6222934328d1adbb2258010f63e18f77fa62ca02a14912d",
+"seen": 2
+},
+{
+"name": "PAPEL HIGIÊNICO FANCY FOLHA TRIPLA 20M 12X1",
+"image": "2476.webp",
+"sha256": "a09dcb81025b12c13e346d9068dac92a3e05a8297bd150ba1623ad2fb4c95cde",
 "seen": 1
 },
 {
@@ -2091,9 +4743,33 @@
 "seen": 1
 },
 {
+"name": "PAPEL HIGIÊNICO PALOMA NEUTRO FOLHA SIMPLES 30M 16X1",
+"image": "2478.webp",
+"sha256": "bcd317270f2cbf159605d05237adab8211090e3dc5878dbdd407bda1b132fd66",
+"seen": 1
+},
+{
+"name": "PAPEL HIGIÊNICO SMART NEUTRO 12X1 30M",
+"image": "2479.webp",
+"sha256": "f1518361294e865302b39e3e842cd5475128af124ff80192d502a765a8b8ca51",
+"seen": 1
+},
+{
 "name": "PAPEL TOALHA SORELLA 2X1 110 FOLHAS",
 "image": "0456.webp",
 "sha256": "181f9247a2b6799d566e0ad10a2ff40fc287601843e21a8b18feae3eca26d0cd",
+"seen": 1
+},
+{
+"name": "PASTA AMENDOIM AÇÚCAR COCO SAL HIMALAIA KOD",
+"image": "2480.webp",
+"sha256": "5198fd9514153dfbc82bdd9afe1b51f026278a0cce4ae268bffc2b7b22d3f5bf",
+"seen": 1
+},
+{
+"name": "PASTA BRILHO ALUMINIO ALUMIL 500G",
+"image": "2481.webp",
+"sha256": "8d73392111baf1cba09058453bbbf94c29fa6bf39bf12fe9a31d4322da5a29db",
 "seen": 1
 },
 {
@@ -2103,10 +4779,22 @@
 "seen": 1
 },
 {
+"name": "PATINHO",
+"image": "2482.webp",
+"sha256": "9a75fe6534f7c974c0015e96bb32e18ec5d8677a3db1cc53b0fd64439a6f961b",
+"seen": 1
+},
+{
 "name": "PATINHO BOVINO",
 "image": "0458.webp",
 "sha256": "997e339df25de11090f0c40816655aedc229d837b0d947ec6bac82b9f742197b",
 "seen": 3
+},
+{
+"name": "PAZINHA STRAWPLAST GRANDE 200UN",
+"image": "2483.webp",
+"sha256": "a8d9e2afcd435605584c1ee1ac2b0e5e3c26e144891db595681a046ddb03bfad",
+"seen": 1
 },
 {
 "name": "PÉ DE FRANGO",
@@ -2115,10 +4803,58 @@
 "seen": 1
 },
 {
+"name": "PÉ DE PORCO",
+"image": "2529.webp",
+"sha256": "d5b269f5f73d49595cc72f4ce291b25bee02f13af134dbe20b9ca46a4cfc7546",
+"seen": 1
+},
+{
+"name": "PEDRA SANITÁRIA POLITRIZ 25G",
+"image": "2485.webp",
+"sha256": "b1504d54c29df5412ffaf3f8e17ba8c5feedc24b4465d18820e719d28a98d764",
+"seen": 1
+},
+{
+"name": "PEDRA SANITÁRIA SMART 35G",
+"image": "2486.webp",
+"sha256": "c0dda67362580d505c3f41ae1aefb211e47a2da62fe1aecf9e5262f171b76989",
+"seen": 1
+},
+{
 "name": "PEITO DE FRANGO COM OSSO",
 "image": "0462.webp",
 "sha256": "d53a420dafc9e9d2f52f897450fcccab9671a08e110b2a9c214e013c998c151f",
 "seen": 2
+},
+{
+"name": "PEIXE PIRAMUTABA ARMAZÉM DO PEIXE CONGELADO 800G",
+"image": "2488.webp",
+"sha256": "1f6ec527aa693cc2b72c74d027401aa01a7dd6a3a1132f60ea326de3c270e3be",
+"seen": 1
+},
+{
+"name": "PEIXE PIRAMUTABA PESQUALI 1KG",
+"image": "2489.webp",
+"sha256": "de84e1558d3a92e5d3b0a9a823f783945e0fc44c965b5b7e55a6b915c59e1c91",
+"seen": 1
+},
+{
+"name": "PEIXE SURUBIM ARMAZÉM DO PEIXE CONGELADO 800G",
+"image": "2490.webp",
+"sha256": "bba6843d917a314aea9c61702b76ab5a3cf38f360d81cdef9711ff66faf77fbc",
+"seen": 1
+},
+{
+"name": "PEIXE TILÁPIA FILÉ PESQUALI 400G",
+"image": "2491.webp",
+"sha256": "10c3bd2848689e9539151639045ad58ec2177e68e4d3fe0f702c6a1ece9a1f50",
+"seen": 1
+},
+{
+"name": "PEIXE TILÁPIA INTEIRA FRESCA",
+"image": "2492.webp",
+"sha256": "5b13415ab6fc557b11a21f2ea593179f75884863c9fc40f99ae949efc3b45400",
+"seen": 1
 },
 {
 "name": "PEIXINHO NOVILHA SR",
@@ -2145,10 +4881,28 @@
 "seen": 2
 },
 {
+"name": "PERCABONATO DE SÓDIO PURO TUFF 1KG",
+"image": "2493.webp",
+"sha256": "1ccffade48069fc4c6ec7fc116e06d54c5e6c4d768e937a9757e3bd2a1e1f93b",
+"seen": 1
+},
+{
+"name": "PERNIL SUÍNO COM OSSO",
+"image": "2494.webp",
+"sha256": "3be3313e054dd5f6dd711c8ce2dee636404a71f288969b8d6b45344083d8d40b",
+"seen": 1
+},
+{
 "name": "PERNIL SUÍNO SEM OSSO",
 "image": "0470.webp",
 "sha256": "cbc5a15bfb11f7d9bc11afe565de2b54e583595a2b7fde4672dfd683219adb8f",
 "seen": 3
+},
+{
+"name": "PESCOÇO DE PERU SEM PELE",
+"image": "2495.webp",
+"sha256": "11685dafd011a7dab9e892214dfbb20f34683f752e826790d67e54d3a5c85cae",
+"seen": 1
 },
 {
 "name": "PÊSSEGO",
@@ -2163,15 +4917,51 @@
 "seen": 1
 },
 {
+"name": "PÊSSEGO CALDAS GB ESPECIAL 425G",
+"image": "2530.webp",
+"sha256": "6312135e159f8562b881be7e6011d651b8d7eae26eea8b18fd4cbf20e6e3654c",
+"seen": 1
+},
+{
+"name": "PIMENTA PACOTINHO",
+"image": "2496.webp",
+"sha256": "9506e72583e4aee1f76b5f8562c931e9bee4f29009212ff79bec07d87c94c727",
+"seen": 1
+},
+{
 "name": "PIMENTÃO VERDE",
 "image": "0471.webp",
 "sha256": "c0e3040a3ea00dd4cd46bdf3faf58d9cc54eaee105b887e9fdbc53d2f7fb6c1a",
 "seen": 1
 },
 {
+"name": "pinga 51 965ml",
+"image": "2675.webp",
+"sha256": "beeeef5325f9dde3528b34c83ffc1184263d06a934b7dcb8f5874f51f52e5ccd",
+"seen": 1
+},
+{
 "name": "PIPOCA DE MICROONDAS YOKI COM COBERTURA DE CARAMELO 160G",
 "image": "0472.webp",
 "sha256": "7fbfe6bf25fe909b6a5ad03ec028eb463d3b47b517e181b0bc20a831ddf18e24",
+"seen": 1
+},
+{
+"name": "PIPOCA PACHÁ POPCORN 100G",
+"image": "2497.webp",
+"sha256": "455b345d046334742b32a75467aca1a808a8b320d32648ad86510a5a74fe0a9c",
+"seen": 1
+},
+{
+"name": "PIPOCA PARA MICROONDAS PACHÁ POPCORN MANTEIGA SUAVE 100G",
+"image": "2498.webp",
+"sha256": "730a5517a43da214d68b7d81ae076437e8ce79b201dd876c06e9a052306bd023",
+"seen": 1
+},
+{
+"name": "PIPOCA PARA MICROONDAS YOKI 100G",
+"image": "2499.webp",
+"sha256": "a14be5976e02784ad9d6b94888d66f404891ebd5d8b9dd9261280380cf9c6884",
 "seen": 1
 },
 {
@@ -2184,6 +4974,12 @@
 "name": "PIRAMUTABA ARMAZEM DO PEIXE PCT 800G",
 "image": "0473.webp",
 "sha256": "c9f5fd0f3a573287a6314438ae796e7dbc3f4af09bad456e27de394f4ce01da6",
+"seen": 1
+},
+{
+"name": "PIZZA AURORA 460G",
+"image": "2500.webp",
+"sha256": "14f50494a90fa08348470c08f6ae100b6ee32a00a18c8652a7af39ad961abb74",
 "seen": 1
 },
 {
@@ -2205,9 +5001,27 @@
 "seen": 2
 },
 {
+"name": "POLENGHI CHEDDAR SANDWICH-IN 144G",
+"image": "2501.webp",
+"sha256": "646044dc5824a7bae27a522c1a3a872782ed65423961f3fabf901752de0ee33d",
+"seen": 1
+},
+{
+"name": "POLVILHO AMAFIL AZEDO/DOCE 1KG",
+"image": "2502.webp",
+"sha256": "5f9422609a032cee925b8b7539bd2c2c5431bc6b9467ad7875c7a469d94e0bd1",
+"seen": 1
+},
+{
 "name": "POLVILHO DOCE AMAFIL 1KG",
 "image": "0480.webp",
 "sha256": "01c2b83fa8ba9698c776e8295ea69cb70a8eee7d9866cb331735ac9c81123307",
+"seen": 1
+},
+{
+"name": "PONTA DE PICANHA",
+"image": "2503.webp",
+"sha256": "8f558350f308130df26a7f81442109da7d9e76a2801f11f87fb2644a10e3c4a9",
 "seen": 1
 },
 {
@@ -2223,9 +5037,69 @@
 "seen": 4
 },
 {
+"name": "PONTA DE PICANHA NOVILHA NELORE",
+"image": "2504.webp",
+"sha256": "be4034973353325690b403265bc36e6059db92c5133c59503318642d33b48b2c",
+"seen": 3
+},
+{
 "name": "PONTA DE PICANHA NOVILHA NELORE SR",
 "image": "0484.webp",
 "sha256": "ff0f5de2dbefb43090fb694b9014284af74e4cbc46e9d7f51319394738b533b9",
+"seen": 1
+},
+{
+"name": "PORTA JOIAS BRASFOOT",
+"image": "2505.webp",
+"sha256": "cf7d45a433c995391091ffbd49e66322d5240a228bdf5ccaaa080f6ca5ac1a53",
+"seen": 1
+},
+{
+"name": "POSTA PIRAMUTABA PEIXE MEGGS 800G",
+"image": "2506.webp",
+"sha256": "ad3c3eb8b75e204a6e2702c47100ceb5c4e2e39ab83d3eda7a2245768c5fc0f6",
+"seen": 1
+},
+{
+"name": "POSTA SURUBIM MULTI FISH 2KG",
+"image": "2507.webp",
+"sha256": "75b88f87974aa580dbda328fef42b874cf0e40728a2d929d432658446b6983fa",
+"seen": 1
+},
+{
+"name": "PRATO FUNDO PÉTALA DURALEX OPALINE NADIR",
+"image": "2508.webp",
+"sha256": "a4d08ad4f8910aee25e874a87683cb7ff0a719444b77b8c3368d0b4d6ec581e6",
+"seen": 1
+},
+{
+"name": "PRESUNTO COZINHA PREMIADO KG",
+"image": "2509.webp",
+"sha256": "e840881ab6303e00257ee7bd588bfed536788c93fc92505e1cff3dd23cd23c40",
+"seen": 1
+},
+{
+"name": "PROCESSADOR DE ALIMENTOS PREMIUM ORIGINAL 500ML",
+"image": "2510.webp",
+"sha256": "da7191e1c9b08845aaa7483e0b49ec9f8e13e7c42e910c4ba2ffdb88e550c47f",
+"seen": 1
+},
+{
+"name": "PROTETOR SOLAR FACIAL ANASOL 60G FPS 50",
+"image": "2511.webp",
+"sha256": "5488aca62292fc317146c82bba72b9e3f2802abf08342e83075057b6cc059898",
+"seen": 1
+},
+{
+"name": "PRUDENCE",
+"image": "2512.webp",
+"sha256": "c413203b0a26f93abeda7a5e9c637901ffdb1ef16d015cae35e921e0d00cd08b",
+"seen": 1
+},
+{
+"name": "PUDIM",
+"image": "2513.webp",
+"sha256": "c906faf47ef375164dca8a5eb256b6ef356f5fb0c1cc6502725b82213418e1c6",
 "seen": 1
 },
 {
@@ -2233,6 +5107,30 @@
 "image": "0485.webp",
 "sha256": "eef4228b06e5a5d91166da91be3baab65f2f19efdc42d9aa7a43471210fae1f2",
 "seen": 2
+},
+{
+"name": "PURIFICADOR GLADE AERO 360ML",
+"image": "2514.webp",
+"sha256": "c60448d1f00354ce5d3a620b709c70872e08d61ea49e81b4af56cc27fc846087",
+"seen": 1
+},
+{
+"name": "PURURUCA KALLAS CROCANTE 150G",
+"image": "2515.webp",
+"sha256": "b04618629dcdafe8aaf884e1e6934ed0c8753a02d59bf905dfd17477363be525",
+"seen": 1
+},
+{
+"name": "QUATREE SNACKS 60G",
+"image": "2532.webp",
+"sha256": "66f43f91447a716d840cf431b4de97fc08d5fd7508c31e7b6799c2e84e95da7c",
+"seen": 1
+},
+{
+"name": "QUEIJADINHA",
+"image": "2533.webp",
+"sha256": "595e8b4fb3d2d45af6adea50bc2d0affaeef93484a052ea3de565c0babfe19e9",
+"seen": 1
 },
 {
 "name": "QUEIJO CAIPIRA FAZENDA SAPECADO",
@@ -2253,9 +5151,21 @@
 "seen": 2
 },
 {
+"name": "QUEIJO PRATO FATIADO ITAMBÉ 150G",
+"image": "2535.webp",
+"sha256": "7ab8bf2f81d4a9922bc54f5978f255bf759e9e393db679daf80b2ada8438123f",
+"seen": 1
+},
+{
 "name": "QUEIJO PRATO FATIADO SADIA 150G",
 "image": "0512.webp",
 "sha256": "ccecf0e0b972c9b0d66f7639817e340204a5a94377225e860c6cbbd384209ffe",
+"seen": 1
+},
+{
+"name": "QUEIJO PROVOLONE CANTO DE MINAS",
+"image": "2536.webp",
+"sha256": "2c18f908ff944b2a0a7b15c4b1839f3de1d0b224fdba192a2167ae9cdecbbae8",
 "seen": 1
 },
 {
@@ -2277,15 +5187,57 @@
 "seen": 1
 },
 {
+"name": "RACAO CARAMELO DOG 15KG ADULTO",
+"image": "2537.webp",
+"sha256": "a128bd976c45dd7c56455ed28ab558a3599011bd078db59b883b2ca8dd8a4b8a",
+"seen": 1
+},
+{
 "name": "RAÇÃO DOG CHOW 10,1KG",
 "image": "0516.webp",
 "sha256": "0426be8a82f6c6a37fb776a27f7137ea0048fdfc3e24023b8ef309d51d883484",
 "seen": 1
 },
 {
+"name": "RAÇÃO DOMUS CÃO ADULTO CARNE SACO 15KG",
+"image": "2540.webp",
+"sha256": "ec6c69874ea26803a34867a23ce9ed2dea3835f057d104522f3d0595a15b82fa",
+"seen": 1
+},
+{
+"name": "RAÇÃO GATO FRISKIES CARNE MOLHO 85G",
+"image": "2541.webp",
+"sha256": "f3d94f3778cf3bf510b4ee9171cfe66c0030d953ff12fab86529be8bbcf606b7",
+"seen": 1
+},
+{
+"name": "RACAO TITAN 15KG ADULTO",
+"image": "2538.webp",
+"sha256": "03bd0ea62b87a3bac9773509a3e5f44dc3e56dc33e25100f1b09ea4b34587964",
+"seen": 1
+},
+{
+"name": "RACÃO TITAN ADULTO 10,1 KG",
+"image": "2539.webp",
+"sha256": "d2040ed4390a74f76431a3810b712d3b25e129be98404bd6499f63a499c78391",
+"seen": 1
+},
+{
 "name": "RAÇÃO TITAN SACO 15KG",
 "image": "0517.webp",
 "sha256": "3f7cf1516ea5c6f89a16105d9e1f8471f5ed370458a7bfb49ce5d4d4e8200361",
+"seen": 1
+},
+{
+"name": "RAÇÃO UMIDA DOG CHOW ADULTO MINIS 100G",
+"image": "2542.webp",
+"sha256": "486ee44f820386add3da23e4c41f48bfc5fdbbf4600f08efed6fe46c98244cc6",
+"seen": 1
+},
+{
+"name": "REFRESCO EM PÓ FRESH 15G",
+"image": "2543.webp",
+"sha256": "a6defb5412ac936f521aa8993f5ee731d473fe6ce572b0ff342b904d03704596",
 "seen": 1
 },
 {
@@ -2307,9 +5259,57 @@
 "seen": 1
 },
 {
+"name": "REFRIGERANTE COCA COLA LT 310ML",
+"image": "2544.webp",
+"sha256": "24d36030f3d5d8210aa2dc18dc8266acb3f05a020994254e5c908365c67e85a6",
+"seen": 1
+},
+{
 "name": "REFRIGERANTE COCA COLA ORIGINAL 1L",
 "image": "0523.webp",
 "sha256": "208e9dd4c2b9a6d1534dd4be1ddf9fca3208481c300311b2b866621f36658d15",
+"seen": 1
+},
+{
+"name": "REFRIGERANTE COCA COLA ORIGINAL LATA 310ML",
+"image": "2546.webp",
+"sha256": "36f0cce8348156c7d760f4e7de8de491f0f6d496dbf06f528b7524e8dd282ee2",
+"seen": 2
+},
+{
+"name": "REFRIGERANTE GOLE 2L",
+"image": "2548.webp",
+"sha256": "e10777803ac5a5f55aa2ee15c324ba2677c31b5a2a4dc4503283e25af30c420a",
+"seen": 1
+},
+{
+"name": "REFRIGERANTE GOLE 2L SABORES",
+"image": "2549.webp",
+"sha256": "fda82016f2468a3828ca5332e9b32101b7d5a7bd90f73335243389ed480a2469",
+"seen": 1
+},
+{
+"name": "REFRIGERANTE GOLE KIDS 250ML",
+"image": "2550.webp",
+"sha256": "8f9d662b78758a56a3bbc79c703495cabacc4667ee5e2086c3bd14416e8df273",
+"seen": 1
+},
+{
+"name": "REFRIGERANTE GUARANA ANTARTICA 2L",
+"image": "2551.webp",
+"sha256": "0c05f12b9c154f1ec279a512f91b6d3873453bbc82a2b7c85d6784ccb3b6f370",
+"seen": 1
+},
+{
+"name": "REFRIGERANTE MINEIRO 2L",
+"image": "2552.webp",
+"sha256": "f0b08de8add174ca119e51160081c6fee93882df99fd00d9deeb23035a24f469",
+"seen": 1
+},
+{
+"name": "REFRIGERANTE MINEIRO BABY GUARANÁ 250ML",
+"image": "2553.webp",
+"sha256": "38a97bc79fc97968ad384f264a27d6641d06f430ecb9729e649c7fc4533b08af",
 "seen": 1
 },
 {
@@ -2323,6 +5323,12 @@
 "image": "0526.webp",
 "sha256": "1bf5f27a66bd0944a397c51c3c6c60e6950478a746671badf39bfd07831ba164",
 "seen": 5
+},
+{
+"name": "REQUEIJAO CANTO DE MINAS 200G",
+"image": "2554.webp",
+"sha256": "ddb345dc8a19d3cae534c5d40f3561b975cee100e6663ea59e142ac523c7ddce",
+"seen": 1
 },
 {
 "name": "REQUEIJÃO CREMOSO COOPATOS TRADICIONAL 200G",
@@ -2361,9 +5367,45 @@
 "seen": 1
 },
 {
+"name": "REQUEIJÃO POÇOS DE CALDAS TRADICIONAL 200G",
+"image": "2556.webp",
+"sha256": "717b475fcbbf8ebea38ecf4526931bfcac53673e544ab1d479382510266bd08d",
+"seen": 1
+},
+{
+"name": "RODO PLÁSTICO DUPLO SANTA MARIA PREMIUM 45CM",
+"image": "2557.webp",
+"sha256": "95ee1cb341f89a2a8acc45fe98d6669cfb6ba4b2bb276fa40d3b22b7296a8fd7",
+"seen": 1
+},
+{
 "name": "RODO PLÁSTIOCO SANTA MARIA 40CM",
 "image": "0537.webp",
 "sha256": "6177bc73a540e436af48718ea47d939d8480f09fd8ae6017f6c3a99175358fa7",
+"seen": 1
+},
+{
+"name": "RODO STA MARIA PREMIUM 45CM PLASTICO DUPLO C/ CABO",
+"image": "2558.webp",
+"sha256": "c97abfeba9b3e85db337e896705a59fefef5ebc00341cfc3e295f7b3e13483a6",
+"seen": 1
+},
+{
+"name": "RONDELLI/CANELONE ANDREATTA 500G",
+"image": "2559.webp",
+"sha256": "7c7e6819f5514d27a57e1b41412a7586431f6d8c0bb444fa3d96c6200ed23fc8",
+"seen": 1
+},
+{
+"name": "ROSCA DE COCO MOLHADA",
+"image": "2560.webp",
+"sha256": "8ad2262dd21dd7e8a8e3a01b9d81e2c6d365d2306d32ddd0691421c8bc828adb",
+"seen": 1
+},
+{
+"name": "ROSCA DE LEITE NINHO",
+"image": "2561.webp",
+"sha256": "5d1a2bc0611c9488ee08ad23ad723b9106cf150c3da20fa8b1334a5941cc1423",
 "seen": 1
 },
 {
@@ -2373,9 +5415,75 @@
 "seen": 1
 },
 {
+"name": "ROSCA FRITA",
+"image": "2562.webp",
+"sha256": "74481ed7add93ad5b6b0c3c4717954e7ed729703358fb803ff54f736d4f4da39",
+"seen": 1
+},
+{
+"name": "ROSQ COCO RANCHEIRO 500G",
+"image": "2563.webp",
+"sha256": "de9e46ad5cfd72e31ba369081e7cf8fa64c4ec6e8402792c720cd003977e0b83",
+"seen": 1
+},
+{
+"name": "ROSQUINHA DE COCO MABEL 600G",
+"image": "2564.webp",
+"sha256": "31161c4f2f2e193e3682848cde180d70e943e4edb7f69a211b168046aba5d873",
+"seen": 1
+},
+{
+"name": "ROSQUINHA DE COCO RANCHEIRO 500G",
+"image": "2565.webp",
+"sha256": "970bf43eb201eac513ba172bedfdc8cf0ff5ee4fc2abedaf6cb43dbfd5bbc8a6",
+"seen": 1
+},
+{
+"name": "ROSQUINHA FLAMBOYANT COCO 600G",
+"image": "2566.webp",
+"sha256": "7d9db2ded14e155fd3f84ca7777dac412e7f6237acfd82974d9e082bc6bf96e2",
+"seen": 1
+},
+{
+"name": "RUFFLES",
+"image": "2567.webp",
+"sha256": "c8f833d5fdfaedd6adb0396f2a1c514099012c4240536b67c1aa1afc4b030c22",
+"seen": 1
+},
+{
+"name": "RUM BACARDI OURO 980ML",
+"image": "2568.webp",
+"sha256": "9ed8e9c4855a4bfb708f5b7470891d5059fdd5d4c14fe648e626a5e3b5143d07",
+"seen": 1
+},
+{
 "name": "SABAO BARRA YPE 800G GLICERINADO NEUTRO",
 "image": "0538.webp",
 "sha256": "acab8b3fd9e476568b69b3b137e59a42b9a008d0842e697d4996b61645a19707",
+"seen": 1
+},
+{
+"name": "SABAO EM BARRA ESTRELA 900G GLICERINADO",
+"image": "2569.webp",
+"sha256": "a7d34e217f6f599f60bbeaf7f21105d043593c34a8ec1e9b23e7c704297e8c7b",
+"seen": 1
+},
+{
+"name": "SABÃO EM BARRA YPÊ NEUTRO 800G",
+"image": "2581.webp",
+"sha256": "f61551936bd1b5d05c23b0b8b508e957ca446a4f27565617656d40632790430a",
+"seen": 1
+},
+{
+"name": "SABAO EM PO BRILHANTE 1,6KG CX",
+"image": "2570.webp",
+"sha256": "01fdd54a35dfc5c3accb3671d4f4c0997a680543dc0115927e3a2ce16a5e36be",
+"seen": 1
+},
+{
+"name": "SABÃO EM PÓ BRILHANTE 2,2KG",
+"image": "2582.webp",
+"sha256": "284e9eb3d54ad8659763b4ee871843543ea61b9a95df011203d96c79dd6760cc",
 "seen": 1
 },
 {
@@ -2391,9 +5499,27 @@
 "seen": 1
 },
 {
+"name": "SABÃO EM PÓ BRILHANTE SACO 4KG",
+"image": "2583.webp",
+"sha256": "7e8f6be3edb17674edf7d6fae5e47621a40a71d3c26d3c72f44fa272fcaef49c",
+"seen": 1
+},
+{
 "name": "SABAO EM PÓ OMO 1,6KG LAVAGEM PERFEITA CAIXA",
 "image": "0541.webp",
 "sha256": "d154e72d7d034f9129145ec5afac3eeea6874469a877a856fec8c88281aabd52",
+"seen": 1
+},
+{
+"name": "SABÃO EM PÓ OMO 2,2KG",
+"image": "2584.webp",
+"sha256": "d2e16bac4199a0c665922bcd4a5840775a783e9050c58505cd09f14ff596244f",
+"seen": 1
+},
+{
+"name": "SABÃO EM PÓ OMO 800G LAVAGEM PERFEITA CX",
+"image": "2585.webp",
+"sha256": "4f2203806ee173b1c6fdc599b1065b59620b657a9f52fecac71e955baa4618a3",
 "seen": 1
 },
 {
@@ -2415,15 +5541,111 @@
 "seen": 1
 },
 {
+"name": "SABÃO EM PÓ TIXAN YPÊ CAIXA 1,6KG",
+"image": "2586.webp",
+"sha256": "0a8d43611fdaf5a649e4ff1054095850d6a3462802eaf2c4d51b98762da7b669",
+"seen": 1
+},
+{
+"name": "SABÃO LÍQUIDO BRILHANTE PERFUME EXTRAORDINÁRIO 3L",
+"image": "2587.webp",
+"sha256": "47824ffec99b069b4b37853332f67778c7c9564ba0e468af39dcb4703e23e31c",
+"seen": 1
+},
+{
+"name": "SABÃO LÍQUIDO TIXAN 3L",
+"image": "2588.webp",
+"sha256": "686d99eb0a2b4d662d0558616fce232beac261a5293255c1236a06a361d98b5f",
+"seen": 1
+},
+{
+"name": "SABÃO TIXAN CAIXA 2,2KG",
+"image": "2589.webp",
+"sha256": "7a295fa87a6e356255e9b53c4af52923555dce15d35613e1bf25fd913268723a",
+"seen": 1
+},
+{
+"name": "SABONETE ALBANY 85G",
+"image": "2571.webp",
+"sha256": "501c3bea268784657559347ba455a3ae87c65a21c0a61fb8880df1aadee9cbe2",
+"seen": 1
+},
+{
+"name": "SABONETE FARNESE 180G",
+"image": "2572.webp",
+"sha256": "f2e790306b8d20fdc53b63e8653ee13970099975bfcc6f97c8a0d480dcc19d51",
+"seen": 1
+},
+{
+"name": "SABONETE FLOR DE YPÊ 85G",
+"image": "2573.webp",
+"sha256": "89ec734e7425a07b270176fc59697ff4855752df794a70d9da5a6d6e25285c9e",
+"seen": 1
+},
+{
+"name": "SABONETE LÍQUIDO GRANADO 250ML",
+"image": "2576.webp",
+"sha256": "bb832b2511de97ecf0d3b8b3ada557aae0e96aef427cede0f0d934d9aa30b28b",
+"seen": 1
+},
+{
+"name": "SABONETE LÍQUIDO ÍNTIMO TOPZ 2X200ML",
+"image": "2577.webp",
+"sha256": "86a263c220455bbad2c36192340078c3b3ee7162026681ba4147c8a963285501",
+"seen": 1
+},
+{
+"name": "SABONETE LIQUIDO JOHNSONS 200ML HORA DO SONO",
+"image": "2574.webp",
+"sha256": "f9c5da7239a64668d2355ef978dce502cc00eec9eda9d8fb379f75cb33c977f6",
+"seen": 1
+},
+{
+"name": "SABONETE LUX 85G",
+"image": "2575.webp",
+"sha256": "9d2ef88e75cae55b50f50c457b6da8d3d80a6fba18fd727cccf78b095c322408",
+"seen": 1
+},
+{
 "name": "SABONETE PALMOLIVE 150G",
 "image": "0543.webp",
 "sha256": "059f8412191e26ff9686a04068dad924b1d864665cca800fc77d2c645a91a7ab",
 "seen": 1
 },
 {
+"name": "SABONETE PALMOLIVE 85G",
+"image": "2578.webp",
+"sha256": "3d320e053c4e5d680dbfe87625a29a379a89d544963652f3004699f0b1ece536",
+"seen": 1
+},
+{
+"name": "SABONETE POMPOM 70G",
+"image": "2579.webp",
+"sha256": "c5067972c92085020b7ec56b2ddeddf118f8898fea458e5d7fe8e4c8b2e347ed",
+"seen": 1
+},
+{
+"name": "SABONETE PROTEX 85G",
+"image": "2580.webp",
+"sha256": "2ce64c1d81a135260603801e64863b0d793ca76bdb817fe46eb60bf531a9e856",
+"seen": 1
+},
+{
 "name": "SACO DE LARANJA PERA 20KG",
 "image": "1022.webp",
 "sha256": "ab7b2e9eac7cb5e5e4be1284beae95f065f5923dea56c44d93fbb9ae77051cef",
+"seen": 1
+},
+{
+"name": "SACO DE LIXO DISPLAS 100L ROLO 20X1",
+"image": "2590.webp",
+"sha256": "c319efa5d7a73783faef5f90f1742c6fd444f0b49995923b27de5660e8a241df",
+"seen": 1
+},
+{
+"name": "SACO DE LIXO DISPLAS ROLO",
+"image": "2591.webp",
+"sha256": "a0c85c6a950c5b8229c073961959d27e4dba432432765b2a0ee0868541643cb1",
 "seen": 1
 },
 {
@@ -2445,15 +5667,69 @@
 "seen": 1
 },
 {
+"name": "SALAME ITALIANO AURORA 330G",
+"image": "2592.webp",
+"sha256": "90d0e257414210d2c49b06d75c28c9196f10547cdc4b306a3db7baff6429f42b",
+"seen": 1
+},
+{
 "name": "SALAME ITALIANO AURORA FATIADO 100G",
 "image": "0553.webp",
 "sha256": "8c7884de8254909180bae8bca28a77a0889cc683a3d4b405786e609046337ff4",
 "seen": 1
 },
 {
+"name": "SALAMINHO ITALIANO SADIA FATIADO 100G",
+"image": "2593.webp",
+"sha256": "d8eb3322135256d155ddadbaf7a86f31fa883fe44c91685e08efb5fad8b6810a",
+"seen": 1
+},
+{
+"name": "SALAMINHO PERDIGÃO FATIADO 100G",
+"image": "2594.webp",
+"sha256": "fe966f205c2dd43ae930c3f638d46ae55fa16a5c4bd0cc8d78d3d013b460c3ee",
+"seen": 1
+},
+{
+"name": "SALAMITOS ITALIANO SEARA 100G",
+"image": "2595.webp",
+"sha256": "554ef25bada1a5aa2e139db91a6f48efd84ec14b43637caa91ed8f7896fa702c",
+"seen": 1
+},
+{
+"name": "SALGADINHO DORITOS QUEJO NACHO 120G",
+"image": "2597.webp",
+"sha256": "1620073008fb29076b58b02bfb535fd96c0b25b45e262800cc029e80b1a70a34",
+"seen": 1
+},
+{
+"name": "SALGADINHO ENROLADO DE PRESUNTO E MUSSARELA",
+"image": "2598.webp",
+"sha256": "e9816e68b8f8c1cb1a38a11a6cd1bcefe2973a5158892ce29c4d96a2e45f06dd",
+"seen": 1
+},
+{
+"name": "SALGADINHO MICOS 105G / 110G",
+"image": "2599.webp",
+"sha256": "749bd0be9a221b1dec74d36774a26d9825046e9b986438b809f93243b697209d",
+"seen": 1
+},
+{
+"name": "SALGADINHO MICOS 41G",
+"image": "2600.webp",
+"sha256": "3281723e3fa733100929df67ea65e84416409936fe63c14b57bfc8d38551339d",
+"seen": 1
+},
+{
 "name": "SALGADINHO RUPPÃO 140G",
 "image": "0554.webp",
 "sha256": "0e624e8468c8635ee9ca450c29aa036e5fa87eee2e493a14abbd10f92835f5ea",
+"seen": 1
+},
+{
+"name": "SALGADO ASSADO/FRITO",
+"image": "2601.webp",
+"sha256": "6ddc0bba4326f7d65fb621d98896cf0f46056ce9a615982362a9c20f87f12656",
 "seen": 1
 },
 {
@@ -2469,9 +5745,69 @@
 "seen": 5
 },
 {
+"name": "SALSICHA DE FRANGO SADIA 500G",
+"image": "2602.webp",
+"sha256": "291ca1fe2694fecf61eed02812c1c99e575bd79dba3d963a8e16ae26fa22f286",
+"seen": 1
+},
+{
+"name": "SAMBIQUIRA DE FRANGO PERDIGÃO 1KG",
+"image": "2603.webp",
+"sha256": "14d385d62739e51c3c9ad68b468a8b0c35a5bdcea59a6f48b60fc584a4e3a46b",
+"seen": 1
+},
+{
+"name": "SANDÁLIA HAVAIANAS BRASIL",
+"image": "2606.webp",
+"sha256": "350cef56c6fb751704696da5d75b1c09a343d495d88f5dc295599dff504221f9",
+"seen": 1
+},
+{
+"name": "SANDUÍCHE CONGELADO HOT POCKET SADIA 145G",
+"image": "2604.webp",
+"sha256": "0563e4fbed377e5084861734928a9d310a0869de16ad59ffc6d7156831c2aca7",
+"seen": 1
+},
+{
+"name": "SANDUÍCHE NATURAL",
+"image": "2605.webp",
+"sha256": "20e9be50335fbe27a60c569799929113a26cd5d2e8a7e8f52ab16c0be47f35fd",
+"seen": 1
+},
+{
 "name": "SANDUÍCHE NATURAL SR",
 "image": "0560.webp",
 "sha256": "82bd3604801de1215d224449f80bedfc71499df5e9ab071c8d762e44e72c9229",
+"seen": 1
+},
+{
+"name": "SAPONACEO CIF 450ML",
+"image": "2607.webp",
+"sha256": "4a601595414931aa237d3f693695793ec800ce0062014373150802bcfc0aa49a",
+"seen": 1
+},
+{
+"name": "SAPONÁCEO CIF CREMOSO 450ML",
+"image": "2609.webp",
+"sha256": "053456bb9af84b05945fec363e92dd6a5820f8089d1be752a1b6c61adc3bb877",
+"seen": 1
+},
+{
+"name": "SARDINHA COQUEIRO 125G",
+"image": "2610.webp",
+"sha256": "acd52e8370987dbf4cdcaeeedbb1237d38c7a8dd5159e43930cf84f6980c5181",
+"seen": 1
+},
+{
+"name": "SARDINHA GOMES DA COSTA 125G",
+"image": "2611.webp",
+"sha256": "f78aa749fd133b7cd4f6bbe2e7bbd6c9a4fa3b37275a35f5a1324481ab33fd42",
+"seen": 1
+},
+{
+"name": "SELETA LEGUMES PREDILECTA LT 170G",
+"image": "2612.webp",
+"sha256": "54349a26bd93e319f9e0353c33d8c3d116c2f23830cb57b7c7516b4dd7393bd2",
 "seen": 1
 },
 {
@@ -2481,9 +5817,27 @@
 "seen": 1
 },
 {
+"name": "SEQUILHOS BARBIERI 500G",
+"image": "2613.webp",
+"sha256": "d5889195d2e65584b86bf384eeaae6b2e393891855b8af9c3258794ac13c5504",
+"seen": 1
+},
+{
 "name": "SEQUILHOS COM GOIABADA",
 "image": "0562.webp",
 "sha256": "292b998cc3c1eebe9784abbb93e696e78342db952f6eebb9737055b96183d188",
+"seen": 1
+},
+{
+"name": "SEQUILHOS SEVEN BOYS 400G",
+"image": "2614.webp",
+"sha256": "05f1ad4501f1c661e78a661768a3b75a9878a98bd7a2cb4ddfd1f28a6fc46021",
+"seen": 1
+},
+{
+"name": "SHAMPOO BARUEL BABY 210ML",
+"image": "2615.webp",
+"sha256": "55331e0e1d3614fe27807eac69583f7e01856c0a5c56abd5ab94d28577e3d468",
 "seen": 1
 },
 {
@@ -2493,15 +5847,87 @@
 "seen": 1
 },
 {
+"name": "SHAMPOO ELSEVE 400ML",
+"image": "2617.webp",
+"sha256": "eaba05ac6111d81eb9dec7fc37a3f22f96e221d2746beaef49c7fdb3a954964b",
+"seen": 1
+},
+{
+"name": "SHAMPOO EUDORA SIAGE 250ML",
+"image": "2618.webp",
+"sha256": "b5dba1e4e43c7fd7c040c4e87c6807ef7ecdece3b0b6fefa0393982c0754dc64",
+"seen": 1
+},
+{
+"name": "SHAMPOO LOVECARE 200ML",
+"image": "2619.webp",
+"sha256": "25187160e39055a9370617eb8f287149ec0a15f981bdf69ea3709ccb9cb917ae",
+"seen": 1
+},
+{
 "name": "SHAMPOO SEDA 325ML",
 "image": "0564.webp",
 "sha256": "097f980088828bd511c7f52caf7b41dd075c4537b431c9cb7439cf00a00b42cc",
 "seen": 1
 },
 {
+"name": "SHAMPOO TOK BOTHANICO 400ML",
+"image": "2621.webp",
+"sha256": "a548056f8a68794e80b123e89acbaf62f90e97fa1844d1a73eaf27d435cd9ad4",
+"seen": 1
+},
+{
+"name": "SIDRA CERESER CELEBRATE 660ML",
+"image": "2622.webp",
+"sha256": "72876242aef270911bd4a3ebec02778a6a55e7c1eb5b700aa95559828ca00312",
+"seen": 1
+},
+{
+"name": "SILICONE DESTAQUE CENTRALSUL SPRAY GERMANY",
+"image": "2623.webp",
+"sha256": "85390b224ba3c4058683179a96fa5088ccd3101c8b8f7aff32071001b713a1bc",
+"seen": 1
+},
+{
+"name": "SOBRECOXA SEARA DAGRANHA 1KG",
+"image": "2624.webp",
+"sha256": "3293aaa80775c43b77019069a235771ca9b22730c32423f16e0e6416427a55b0",
+"seen": 1
+},
+{
 "name": "SOBRECOXA SEARA DAGRANJA 1KG",
 "image": "0565.webp",
 "sha256": "3293aaa80775c43b77019069a235771ca9b22730c32423f16e0e6416427a55b0",
+"seen": 1
+},
+{
+"name": "SOBREMESA SR",
+"image": "2625.webp",
+"sha256": "c657396c2703bffdc58ea12dd23f07e4d9b6898cbfba944daf55787a28fb4d58",
+"seen": 1
+},
+{
+"name": "SODA CÁUSTICA SOL 1KG",
+"image": "2626.webp",
+"sha256": "47abf65bd1216bc176ff51c226310495e20c83a6e3e08c91867436773d56a55e",
+"seen": 1
+},
+{
+"name": "SODA SOL 1KG",
+"image": "2627.webp",
+"sha256": "4fb3d433950469910682d77329cf30cf9a1ceaa70a249513b4f80b405f1734e8",
+"seen": 1
+},
+{
+"name": "SONHO SR",
+"image": "2628.webp",
+"sha256": "c201f79495c82318bee9941b0670a929bf3dc142714bb1ac01336c4771a64b92",
+"seen": 1
+},
+{
+"name": "STEAK DE FRANGO AURORA 100G",
+"image": "2630.webp",
+"sha256": "21f4b062608d8f8d0eb1ad91286446b6d0c706cf6661595f38681765daf44619",
 "seen": 1
 },
 {
@@ -2529,6 +5955,12 @@
 "seen": 1
 },
 {
+"name": "SUCO DE LARANJA NATURAL 400ML SR",
+"image": "2631.webp",
+"sha256": "e33c7b81d3b7cc0d28b937bb097fb06aef28b87231c6585ab6c2b302fd168054",
+"seen": 1
+},
+{
 "name": "SUCO DE LARANJA PRATS 1,5L",
 "image": "0575.webp",
 "sha256": "3076d5e9247759e01ecc7bbb9165d182babf897b25144d357570573f1208af61",
@@ -2541,9 +5973,27 @@
 "seen": 1
 },
 {
+"name": "SUCO DE LARANJA SR 500ML",
+"image": "2632.webp",
+"sha256": "4c27f46a041df2fed750d8d77a80fdb587d592309ebd386f243f155567b14e65",
+"seen": 1
+},
+{
+"name": "SUCO DE UVA AURORA 1,5L TP TINTO INTEGRAL",
+"image": "2633.webp",
+"sha256": "fbd5ccffefda631287e1b19fc1043ae00126935803f35a4a1f391d59697675e8",
+"seen": 1
+},
+{
 "name": "SUCO DE UVA AURORA TINTO GARRAFA 1,5L",
 "image": "0577.webp",
 "sha256": "d7174e5b6e08626bafae86f237f8444c854786029c23ec8271adeea96cab511f",
+"seen": 1
+},
+{
+"name": "SUCO DE UVA AURORA TINTO INTEGRAL CAIXA 1,5L",
+"image": "2634.webp",
+"sha256": "fabff03e56b8cedf880720c43b23ff390ecb1daf63909431bd526f5b194739fe",
 "seen": 1
 },
 {
@@ -2553,9 +6003,33 @@
 "seen": 1
 },
 {
+"name": "SUCO DEL VALLE 1L",
+"image": "2635.webp",
+"sha256": "3707c85ca547f0a8d34f0c60830a78e454d4fff093cfc54cc216c9c8142d5e8a",
+"seen": 1
+},
+{
 "name": "SUCO GARIBALDI TINTO INTEGRAL 1,5L",
 "image": "0579.webp",
 "sha256": "00ad628292664028706e1a586c127ae931f438c61ebe317002f2a8be540e98dd",
+"seen": 1
+},
+{
+"name": "SUCO KAPO TP 200ML",
+"image": "2636.webp",
+"sha256": "fbb72945931f56a1d07612a6e962e9f99a84e833134adafca838f41f61102400",
+"seen": 1
+},
+{
+"name": "SUCO NUTRI NECTAR 1L",
+"image": "2637.webp",
+"sha256": "9a01b953af69358173ca0b45906d896df7dcef892c033a26603eb8b75526e1f9",
+"seen": 1
+},
+{
+"name": "SUCO NUTRINÉCTAR 1L",
+"image": "2638.webp",
+"sha256": "d708de85eef94814d212091166869b4b985a609a6baca536cbd82ba8850049ac",
 "seen": 1
 },
 {
@@ -2583,9 +6057,27 @@
 "seen": 1
 },
 {
+"name": "TALCO PHARMA CHEIRINHO KIDS 100G",
+"image": "2640.webp",
+"sha256": "98beee919a1a16428554adb577ece5aaa93f10ab21451061c0cacf96205d3c49",
+"seen": 1
+},
+{
 "name": "TAPETE DE BOX PVC 36X60 PEGADA SORT",
 "image": "0587.webp",
 "sha256": "14c9f950149595f556c8cab84ca904ead0cbf1fb0599d03de25f25a31b650b85",
+"seen": 1
+},
+{
+"name": "TAPETE POPCORN 38X58CM",
+"image": "2641.webp",
+"sha256": "2edcd348fa0bf2cd27d3b62eda2528bab998b460ba836a7ab756ad7331dc714f",
+"seen": 1
+},
+{
+"name": "TAPIOCA DE SAL SR",
+"image": "2643.webp",
+"sha256": "6eacc2c144657b8a5119c6539fc474e67372fa47932ccfb29b0fda4df2ff4410",
 "seen": 1
 },
 {
@@ -2601,10 +6093,76 @@
 "seen": 1
 },
 {
+"name": "TÊNIS SOFT WORKS ANTIDERRAPANTE EVA BRANCO",
+"image": "2659.webp",
+"sha256": "3edc829c59f5ccd949364a909967b763abb6aa470b1367e21ea9f99c45fa148c",
+"seen": 1
+},
+{
+"name": "TENYS PÉ BARUEL EM PÓ 100G",
+"image": "2644.webp",
+"sha256": "95513fd4a1c931c24c1e1a07582ac044ee3316f787f207cde9847b7928072de4",
+"seen": 1
+},
+{
+"name": "TOALHA BANHAO 1,50M ABSULUTE ZERO",
+"image": "2645.webp",
+"sha256": "9d6cfe094ce80e26c2beca5062aa7d47252d4a2845ca8c5be1f5162aa34f1ed1",
+"seen": 1
+},
+{
+"name": "TOALHA BANHO LAPA ALTENBURG 75CM",
+"image": "2646.webp",
+"sha256": "b3dd5b3ba08b92dc6be6155a882f2e398e5bf7a7ee04a9cf73b5ebd3248f26b3",
+"seen": 1
+},
+{
+"name": "TOALHA DE PISO 50CM X 70CM",
+"image": "2647.webp",
+"sha256": "1d912ffb99327a1fe8811b6332cb4d5e1700cc65d3b2701d9ff47f4a62c2a699",
+"seen": 1
+},
+{
+"name": "TOALHA DE ROSTO 50X80CM ABSOLUTE ZERO",
+"image": "2648.webp",
+"sha256": "f62c3b56dfaf6a554a07129c0a8614ea526b62f90b27e374f75029da0605f212",
+"seen": 1
+},
+{
+"name": "TOALHA MESA 1,4X2,5M MESQUITA",
+"image": "2649.webp",
+"sha256": "c7e4252c814755fe7d191ceb6c8a6f13805a560d1fa3dfade67a85b8524a3206",
+"seen": 1
+},
+{
+"name": "TOALHA ROSTO LAPA ALTENBURG CORES 50CM",
+"image": "2650.webp",
+"sha256": "169cc34d5836648483ad390ff3b722a33bc970bb1a979013d53af474ed1bbcb8",
+"seen": 1
+},
+{
+"name": "TOALHA UMEDECIDA MEU BEBÊ ULTRA 100X1",
+"image": "2651.webp",
+"sha256": "ccbf23d790a713d89971504bc3608fb4b1332af65d797ea7b7113f3fba6af823",
+"seen": 1
+},
+{
+"name": "TOALHA UMEDECIDA PANDA PREMIUM COM TAMPA 120X1",
+"image": "2652.webp",
+"sha256": "a4f414ad4fab8ff47b0a594be776ab2722a136ba0e2ffef64c77c1d7af84d72f",
+"seen": 1
+},
+{
 "name": "TOMATE PERA",
 "image": "0591.webp",
 "sha256": "7e44e80513698ed5f9d805cfac3592edccd0030152c35aabad4104c36bcc6cb1",
 "seen": 3
+},
+{
+"name": "TOMATINHO CEREJA BANDEJA",
+"image": "2653.webp",
+"sha256": "2b5a60ccd520bf6981583b78383e952bcc4a17d1d94fbcee8ca989d6e82d6645",
+"seen": 1
 },
 {
 "name": "TORRADA",
@@ -2613,9 +6171,33 @@
 "seen": 1
 },
 {
+"name": "TORRADA MARILAN LEV MAGIC TOAST INTEGRAL 110G",
+"image": "2654.webp",
+"sha256": "535a8ae83a894d9354055187e42f4c300f89c027a691fada522a9d229e2bdfd5",
+"seen": 2
+},
+{
+"name": "TORRADA MARINAL LEV MAGIC TOAST 110G",
+"image": "2655.webp",
+"sha256": "535a8ae83a894d9354055187e42f4c300f89c027a691fada522a9d229e2bdfd5",
+"seen": 2
+},
+{
 "name": "TORRADA SR",
 "image": "0595.webp",
 "sha256": "03bc57d8e20136592a28e5d7143fe1a3d56d75aa8e4236d7f36ae2bb1ef7569f",
+"seen": 1
+},
+{
+"name": "TORTA DE PRESUNTO E MUSSARELA",
+"image": "2656.webp",
+"sha256": "0485feea90ffc90be3c95290124197ee40be95d10309c8890d0afa41f51a43ec",
+"seen": 1
+},
+{
+"name": "TORTA MISS DAISY 470G",
+"image": "2657.webp",
+"sha256": "20cca4a75d5777cd59183c308e4150e9270025b9a74c9fad0dc0b8444fc76991",
 "seen": 1
 },
 {
@@ -2631,9 +6213,21 @@
 "seen": 1
 },
 {
+"name": "TULIPA DE FRANGO",
+"image": "2658.webp",
+"sha256": "10512a213a49b3dc98522be8740858aa50fe8262952f8a277c1fd1f5357b1dd1",
+"seen": 1
+},
+{
 "name": "UVA NIÁGARA BDJ",
 "image": "0598.webp",
 "sha256": "00c162c80ec0a94d1b9fd3e3cf2c37351f5b0b137b8f2ecdafabd19386bf6493",
+"seen": 1
+},
+{
+"name": "UVA PASSAS LAVIOLETERA S/SEMENTE 100G",
+"image": "2660.webp",
+"sha256": "d97dc23c90611d87746946c92ed99a3bc68238c78bbb6cd2a66c6ca3e5627e06",
 "seen": 1
 },
 {
@@ -2667,10 +6261,28 @@
 "seen": 2
 },
 {
+"name": "VASS SANTA MARIA PHENIX R956",
+"image": "2661.webp",
+"sha256": "f10d1652889a0032f48954abd5b94dcf3776daef5074529e4eec98d175fbdeff",
+"seen": 1
+},
+{
+"name": "VASSOURA CONDOR DE PELO USO INTERNO - V9",
+"image": "2662.webp",
+"sha256": "2970e3b10e03ace6239639027d2e99440bc30fe9851f8d5756e8cc039e132bde",
+"seen": 1
+},
+{
 "name": "VASSOURA CONDOR NYLON V35",
 "image": "0605.webp",
 "sha256": "de1115f178750195ca80807a48281784b7ea5090175137166b7d318f60f57be9",
 "seen": 2
+},
+{
+"name": "VASSOURA SANTA MARIA PHENIX R956",
+"image": "2663.webp",
+"sha256": "e9146d3b8b77ca255504ebcf35a38427dab602d8168456d06372a1ae8e3036ba",
+"seen": 1
 },
 {
 "name": "VEJA MULTIUSO ORIGINAL 500ML",
@@ -2682,6 +6294,24 @@
 "name": "VEJA VIDREX BIO ALCOOL 500ML",
 "image": "0919.webp",
 "sha256": "3b8fcacaf94aea22f203a8c66e22bb9675bfc97251359efe43b73c8e901b15f1",
+"seen": 1
+},
+{
+"name": "VENTILADOR MALORY PRETO 30CM",
+"image": "2666.webp",
+"sha256": "ff6bb4bb9da1810d597b5fa562974e48681502fa42a8a762b323f31be96c0757",
+"seen": 1
+},
+{
+"name": "VINAGRE CASTELO ALCOOL BRANCO 5L",
+"image": "2667.webp",
+"sha256": "13e9aef7d6b9fce9e1a36b0ce34361f86477f1f5ac99638853a98b5c275441fd",
+"seen": 1
+},
+{
+"name": "VINHO CANÇÃO 750ML",
+"image": "2668.webp",
+"sha256": "5072d5dbaf8843d1144c13e4e6b7a9b70fca5d6f0d87c23ebe207501167a69bc",
 "seen": 1
 },
 {
@@ -2703,9 +6333,39 @@
 "seen": 1
 },
 {
+"name": "VINHO PÉRGOLA TINTO 1L",
+"image": "2669.webp",
+"sha256": "7a28dddf60a3679cdd60aeacf03639a1363648353a7d3c9b11b07ed05b297193",
+"seen": 1
+},
+{
+"name": "VINHO RESERVADO CONCHA Y TORO 750ML",
+"image": "2670.webp",
+"sha256": "2de0b699ad8f89774d9ee7a5a7fdc4bab52b2be9323d5596587e23a9cc0fec5f",
+"seen": 1
+},
+{
+"name": "VODKA ORLOFF 1L",
+"image": "2671.webp",
+"sha256": "200026e993e68f39f87c63fef2c90693abb540b176de4b95337adcdb7f835aa1",
+"seen": 1
+},
+{
 "name": "WAFFLE FORNO DE MINAS 280G",
 "image": "0613.webp",
 "sha256": "eeec123a21b9c6dd69b96f5bb4203653e14f179da558a4c5eea2d88d4789feca",
+"seen": 1
+},
+{
+"name": "WHISKY JOHNNIE RED LABEL 1L",
+"image": "2672.webp",
+"sha256": "c9077e2398a761c5689af7786f52a227873b67c254dde9dbd337aa058d17f0db",
+"seen": 1
+},
+{
+"name": "WHISKY WHITEHORSE 1L",
+"image": "2673.webp",
+"sha256": "d81db8c889594f3285acf1b38b4a043a91ddc70083c927d21c2844308bf36a80",
 "seen": 1
 }
 ],

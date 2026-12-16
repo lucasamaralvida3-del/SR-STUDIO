@@ -41,6 +41,20 @@ CAMPAIGN_STYLE = {
     "quarta-cafe": {"label": "Quarta Café com Pão", "color": "#714A33", "strip_name": "#714A33"},
     "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
     "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
+    # Linha nova dos PPTX originais: mesma estrutura de caixas, com fundo, selo e cor próprios.
+    "ofertas-economia": {"label": "Ofertas da Economia", "color": "#105594", "strip_name": "#105594"},
+    "ofertas-limpeza": {"label": "Ofertas da Limpeza", "color": "#105594", "strip_name": "#105594"},
+    "ofertas-fim-de-semana": {"label": "Ofertas Fim de Semana", "color": "#105594", "strip_name": "#105594"},
+    "ofertas-churrasco": {"label": "Ofertas de Churrasco", "color": "#470000", "strip_name": WHITE},
+    "ofertas-acougue": {"label": "Ofertas do Açougue", "color": "#470000", "strip_name": WHITE},
+    "ofertas-bebidas": {"label": "Oferta de Bebidas", "color": "#F6B106", "strip_name": "#F6B106", "footer": WHITE},
+    "hora-gelada-nova": {"label": "Hora da Gelada · chope", "color": "#F6B106", "strip_name": "#F6B106",
+                         "footer": WHITE},
+    "ofertas-baby": {"label": "Ofertas Baby", "color": "#38B6FF", "strip_name": "#38B6FF", "footer": WHITE},
+    "aniversario": {"label": "Ofertas de Aniversário", "color": "#105594", "strip_name": "#105594"},
+    "rodeio": {"label": "Rodeio de Ofertas", "color": "#703B14", "strip_name": "#703B14", "footer": "#F6B106"},
+    "selecao-ofertas": {"label": "Seleção de Ofertas", "color": "#1B7D0D", "strip_name": "#082B47"},
+    "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": WHITE},
 }
 
 
@@ -621,7 +635,8 @@ def set_reference_city(page: GraphicsPage, city: str) -> None:
     node = _page_text(page, "campaign_city_node", "Cidade da oferta", 111)
     sx = page.width / PAGE_W
     text = f"( OFERTAS VÁLIDAS SOMENTE PARA {CITIES[key]} )"
-    _set_text(node, text, cx=540 * sx, cap_center=1323.6 * sx, size=31.6 * sx, color=GOLD)
+    _set_text(node, text, cx=540 * sx, cap_center=1323.6 * sx, size=31.6 * sx,
+              color=CAMPAIGN_STYLE.get(str(page.metadata.get("campaign_id") or ""), {}).get("footer", GOLD))
     page.metadata["campaign_city"] = key
 
 
@@ -746,6 +761,10 @@ _FILE_HINTS = (
     # Campanhas da memória de layouts vêm antes: "semana da limpeza" não é fim de semana.
     ({"limpeza"}, "limpeza"), ({"natal"}, "natal-economia"), ({"gelada"}, "hora-da-gelada"),
     ({"premiado"}, "acougue-premiado"), ({"relampago"}, "oferta-relampago"),
+    ({"economia"}, "ofertas-economia"), ({"baby", "bebe"}, "ofertas-baby"), ({"aniversario"}, "aniversario"),
+    ({"rodeio"}, "rodeio"), ({"copa", "selecao"}, "selecao-ofertas"), ({"bebidas", "cervejas"}, "ofertas-bebidas"),
+    ({"pascoa"}, "pascoa"), ({"pescado", "pescados", "peixaria"}, "pescados"),
+    ({"ano", "reveillon"}, "ano-novo"),
     ({"especial", "especiais", "semana", "fds", "domingo", "sabado"}, "ofertas-especiais"),
     ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
     ({"quinta", "file", "acougue", "churrasco"}, "quinta-file"),

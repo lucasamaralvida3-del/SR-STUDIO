@@ -135,6 +135,366 @@
     1080,
     1350
    ]
+  },
+  {
+   "id": "ref:ofertas-economia:background",
+   "campaign_id": "ofertas-economia",
+   "kind": "background",
+   "name": "Ofertas da Economia · original",
+   "path": "ofertas-economia-background.webp",
+   "thumbnail": "thumb-ofertas-economia-background.webp",
+   "sha256": "d405bf01e1b81d0d6d9a5fed80ec933a6f7bd99206b6e4930d1b3215fefba16f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-economia:seal",
+   "campaign_id": "ofertas-economia",
+   "kind": "seal",
+   "name": "Ofertas da Economia · original",
+   "path": "ofertas-economia-seal.webp",
+   "thumbnail": "thumb-ofertas-economia-seal.webp",
+   "sha256": "38e957a82eb9835c21dd6272514466f3d55711dee786fb3a144607087620a012",
+   "rect": [
+    448.67,
+    18.67,
+    502.67,
+    505.33
+   ]
+  },
+  {
+   "id": "ref:ofertas-limpeza:background",
+   "campaign_id": "ofertas-limpeza",
+   "kind": "background",
+   "name": "Ofertas da Limpeza · original",
+   "path": "ofertas-limpeza-background.webp",
+   "thumbnail": "thumb-ofertas-limpeza-background.webp",
+   "sha256": "d405bf01e1b81d0d6d9a5fed80ec933a6f7bd99206b6e4930d1b3215fefba16f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-limpeza:seal",
+   "campaign_id": "ofertas-limpeza",
+   "kind": "seal",
+   "name": "Ofertas da Limpeza · original",
+   "path": "ofertas-limpeza-seal.webp",
+   "thumbnail": "thumb-ofertas-limpeza-seal.webp",
+   "sha256": "5e2ccf1bca4e77d8027cfcaee453200d51636c2fa667c077a4e297514467edf5",
+   "rect": [
+    400.67,
+    18.67,
+    574.67,
+    506.0
+   ]
+  },
+  {
+   "id": "ref:ofertas-fim-de-semana:background",
+   "campaign_id": "ofertas-fim-de-semana",
+   "kind": "background",
+   "name": "Ofertas Fim de Semana · original",
+   "path": "ofertas-fim-de-semana-background.webp",
+   "thumbnail": "thumb-ofertas-fim-de-semana-background.webp",
+   "sha256": "d405bf01e1b81d0d6d9a5fed80ec933a6f7bd99206b6e4930d1b3215fefba16f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-fim-de-semana:seal",
+   "campaign_id": "ofertas-fim-de-semana",
+   "kind": "seal",
+   "name": "Ofertas Fim de Semana · original",
+   "path": "ofertas-fim-de-semana-seal.webp",
+   "thumbnail": "thumb-ofertas-fim-de-semana-seal.webp",
+   "sha256": "29175726a32a1070cdb908253044de1a9f2e9e1d695d5fc460ba24a781b92a05",
+   "rect": [
+    461.33,
+    24.0,
+    490.67,
+    501.33
+   ]
+  },
+  {
+   "id": "ref:aniversario:background",
+   "campaign_id": "aniversario",
+   "kind": "background",
+   "name": "Ofertas de Aniversário · original",
+   "path": "aniversario-background.webp",
+   "thumbnail": "thumb-aniversario-background.webp",
+   "sha256": "bce31e02d4ecef63cab86139caf3177b2e2605d1d18e26f272e181a5818b4d10",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:aniversario:seal",
+   "campaign_id": "aniversario",
+   "kind": "seal",
+   "name": "Ofertas de Aniversário · original",
+   "path": "aniversario-seal.webp",
+   "thumbnail": "thumb-aniversario-seal.webp",
+   "sha256": "85dba627d98514f196b4c0feab16e16f0f0d3103fb90b359b0837525fb90f20f",
+   "rect": [
+    391.0,
+    58.33,
+    630.0,
+    367.33
+   ]
+  },
+  {
+   "id": "ref:ofertas-churrasco:background",
+   "campaign_id": "ofertas-churrasco",
+   "kind": "background",
+   "name": "Ofertas de Churrasco · original",
+   "path": "ofertas-churrasco-background.webp",
+   "thumbnail": "thumb-ofertas-churrasco-background.webp",
+   "sha256": "615cb2c308553d899a6d5228e0ab1598015b357356844a4a7cb4074ba030e4fd",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-churrasco:seal",
+   "campaign_id": "ofertas-churrasco",
+   "kind": "seal",
+   "name": "Ofertas de Churrasco · original",
+   "path": "ofertas-churrasco-seal.webp",
+   "thumbnail": "thumb-ofertas-churrasco-seal.webp",
+   "sha256": "6bb9a634e2ab65ed6ea8fb982574d99407d7acf23e07bf43f7ed615de5795a40",
+   "rect": [
+    401.0,
+    65.67,
+    581.33,
+    463.33
+   ]
+  },
+  {
+   "id": "ref:ofertas-acougue:background",
+   "campaign_id": "ofertas-acougue",
+   "kind": "background",
+   "name": "Ofertas do Açougue · original",
+   "path": "ofertas-acougue-background.webp",
+   "thumbnail": "thumb-ofertas-acougue-background.webp",
+   "sha256": "b91636e81747efbd9a9590955860d888f13a6e447914e53c847cf335d0f99dca",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-acougue:seal",
+   "campaign_id": "ofertas-acougue",
+   "kind": "seal",
+   "name": "Ofertas do Açougue · original",
+   "path": "ofertas-acougue-seal.webp",
+   "thumbnail": "thumb-ofertas-acougue-seal.webp",
+   "sha256": "6db148ead8894f0d1bccddb74d6023be2bd98c5e181be82df28174c9e04188cb",
+   "rect": [
+    401.0,
+    63.67,
+    555.33,
+    466.67
+   ]
+  },
+  {
+   "id": "ref:ofertas-baby:background",
+   "campaign_id": "ofertas-baby",
+   "kind": "background",
+   "name": "Ofertas Baby · original",
+   "path": "ofertas-baby-background.webp",
+   "thumbnail": "thumb-ofertas-baby-background.webp",
+   "sha256": "8ea4d6737a5aa99d2b7c41cb8174a0f65415c882de97531868abb628bea3a544",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-baby:seal",
+   "campaign_id": "ofertas-baby",
+   "kind": "seal",
+   "name": "Ofertas Baby · original",
+   "path": "ofertas-baby-seal.webp",
+   "thumbnail": "thumb-ofertas-baby-seal.webp",
+   "sha256": "2834ec9840a76bb9c540e7c0be99fe4500de7b269c992316b11fe7553e8139be",
+   "rect": [
+    385.67,
+    31.67,
+    640.67,
+    502.67
+   ]
+  },
+  {
+   "id": "ref:ofertas-bebidas:background",
+   "campaign_id": "ofertas-bebidas",
+   "kind": "background",
+   "name": "Oferta de Bebidas · original",
+   "path": "ofertas-bebidas-background.webp",
+   "thumbnail": "thumb-ofertas-bebidas-background.webp",
+   "sha256": "ab5fa77fdebac1d133035fe67a623cca477c2728a186a143ca86ac1598c5b322",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-bebidas:seal",
+   "campaign_id": "ofertas-bebidas",
+   "kind": "seal",
+   "name": "Oferta de Bebidas · original",
+   "path": "ofertas-bebidas-seal.webp",
+   "thumbnail": "thumb-ofertas-bebidas-seal.webp",
+   "sha256": "e77ab5bd9bbd7d4cc586bc6bc52322477e2a67f87f4c1f7b8fd06d00598155aa",
+   "rect": [
+    450.33,
+    22.67,
+    498.67,
+    510.0
+   ]
+  },
+  {
+   "id": "ref:rodeio:background",
+   "campaign_id": "rodeio",
+   "kind": "background",
+   "name": "Rodeio de Ofertas · original",
+   "path": "rodeio-background.webp",
+   "thumbnail": "thumb-rodeio-background.webp",
+   "sha256": "e9f19f4e29a2406df6e4fa661493722040bab357038fc146f3d2bba49cf2f73f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:rodeio:seal",
+   "campaign_id": "rodeio",
+   "kind": "seal",
+   "name": "Rodeio de Ofertas · original",
+   "path": "rodeio-seal.webp",
+   "thumbnail": "thumb-rodeio-seal.webp",
+   "sha256": "99a90b424c837eacd30982d89f3ae0c9c93f171ee27472b074313b096bd57fe8",
+   "rect": [
+    488.67,
+    7.33,
+    485.33,
+    523.33
+   ]
+  },
+  {
+   "id": "ref:hora-gelada-nova:background",
+   "campaign_id": "hora-gelada-nova",
+   "kind": "background",
+   "name": "Hora da Gelada · chope · original",
+   "path": "hora-gelada-nova-background.webp",
+   "thumbnail": "thumb-hora-gelada-nova-background.webp",
+   "sha256": "f81440d0208b9e42d16dbfca808e45fd71fb3a7735599c3732f5d93be6c6b161",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:hora-gelada-nova:seal",
+   "campaign_id": "hora-gelada-nova",
+   "kind": "seal",
+   "name": "Hora da Gelada · chope · original",
+   "path": "hora-gelada-nova-seal.webp",
+   "thumbnail": "thumb-hora-gelada-nova-seal.webp",
+   "sha256": "655a7e3e1e99f301d949789ff3b05953bbfaa7a289bb55c8e6a52b2dd8a13bd0",
+   "rect": [
+    461.33,
+    9.33,
+    426.67,
+    428.67
+   ]
+  },
+  {
+   "id": "ref:selecao-ofertas:background",
+   "campaign_id": "selecao-ofertas",
+   "kind": "background",
+   "name": "Seleção de Ofertas · original",
+   "path": "selecao-ofertas-background.webp",
+   "thumbnail": "thumb-selecao-ofertas-background.webp",
+   "sha256": "cc0857710fb188be4ac9bfde7eaab1a2c7c4bcf7f66a63bec2e3499ecc85d16f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:selecao-ofertas:seal",
+   "campaign_id": "selecao-ofertas",
+   "kind": "seal",
+   "name": "Seleção de Ofertas · original",
+   "path": "selecao-ofertas-seal.webp",
+   "thumbnail": "thumb-selecao-ofertas-seal.webp",
+   "sha256": "b85ed84c1aa4cbd113c26a6f49a0e8fd1b03061f4e35e31d6d4de70eafc4e0ff",
+   "rect": [
+    427.0,
+    19.0,
+    550.0,
+    507.33
+   ]
+  },
+  {
+   "id": "ref:relampago-nova:background",
+   "campaign_id": "relampago-nova",
+   "kind": "background",
+   "name": "Oferta Relâmpago · raio · original",
+   "path": "relampago-nova-background.webp",
+   "thumbnail": "thumb-relampago-nova-background.webp",
+   "sha256": "bc872e43b000c26f230d6ad5e90843d22ae07c14d6179b2ac24f292b35cd5cca",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:relampago-nova:seal",
+   "campaign_id": "relampago-nova",
+   "kind": "seal",
+   "name": "Oferta Relâmpago · raio · original",
+   "path": "relampago-nova-seal.webp",
+   "thumbnail": "thumb-relampago-nova-seal.webp",
+   "sha256": "975f36d4189fd242cfc9b6ab0ff7f23ea468219ea63d474a8e5904fee03f51a5",
+   "rect": [
+    425.67,
+    24.0,
+    526.0,
+    530.0
+   ]
   }
  ]
 }
