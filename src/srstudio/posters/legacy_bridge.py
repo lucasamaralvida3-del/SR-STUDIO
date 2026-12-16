@@ -284,6 +284,8 @@ class LegacyPosterBridge:
             text=True,
             timeout=300,
             check=False,
+            # Sem isto uma janela preta do PowerShell aparece na frente a cada lote.
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if completed.returncode != 0:
             detail = (completed.stderr or completed.stdout or "Falha no engine de cartazes.").strip()

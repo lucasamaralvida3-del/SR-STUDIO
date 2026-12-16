@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -54,29 +55,31 @@ class UnifiedImportPipeline:
         result = ExcelImporter().import_file(path)
         warnings = [f"Linha {issue.row}: {issue.message}" for issue in result.issues]
         summary = ImportSummary(str(path), warnings=warnings)
-        for item in result.products:
-            product = Product(
-                code=str(item.get("code") or ""),
-                ean=str(item.get("ean") or ""),
-                original_name=str(item.get("name") or ""),
-                price=item.get("promo_price") or item.get("retail_price"),
-                app_price=item.get("app_price"),
-                wholesale_price=item.get("wholesale_price"),
-                retail_price=item.get("retail_price"),
-                unit=str(item.get("unit") or "UN"),
-                quantity=str(item.get("quantity") or ""),
-                cpf_limit=str(item.get("limit") or ""),
-                category=str(item.get("category") or ""),
-                validity=str(item.get("validity") or ""),
-                source="excel",
-                metadata={"source_row": item.get("source_row"),
-                          **({"section": item["section"], "section_number": item["section_number"]}
-                             if item.get("section") else {}),
-                          **({"promo_missing": True} if item.get("promo_missing") else {})},
-            )
-            self._attach_learned_image(product, summary)
-            project.products.append(product)
-            summary.products_added += 1
+        # Uma gravação do banco por planilha, não uma por produto.
+        with self.image_library.batch() if self.image_library is not None else nullcontext():
+            for item in result.products:
+                product = Product(
+                    code=str(item.get("code") or ""),
+                    ean=str(item.get("ean") or ""),
+                    original_name=str(item.get("name") or ""),
+                    price=item.get("promo_price") or item.get("retail_price"),
+                    app_price=item.get("app_price"),
+                    wholesale_price=item.get("wholesale_price"),
+                    retail_price=item.get("retail_price"),
+                    unit=str(item.get("unit") or "UN"),
+                    quantity=str(item.get("quantity") or ""),
+                    cpf_limit=str(item.get("limit") or ""),
+                    category=str(item.get("category") or ""),
+                    validity=str(item.get("validity") or ""),
+                    source="excel",
+                    metadata={"source_row": item.get("source_row"),
+                              **({"section": item["section"], "section_number": item["section_number"]}
+                                 if item.get("section") else {}),
+                              **({"promo_missing": True} if item.get("promo_missing") else {})},
+                )
+                self._attach_learned_image(product, summary)
+                project.products.append(product)
+                summary.products_added += 1
         return summary
 
     def _attach_learned_image(self, product: Product, summary: ImportSummary) -> None:

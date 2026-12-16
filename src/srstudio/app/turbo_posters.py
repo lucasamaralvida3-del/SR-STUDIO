@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 import sqlite3
 import threading
@@ -9,16 +10,24 @@ from tkinter import filedialog, messagebox, ttk
 import srstudio.app.advanced_posters as advanced
 import srstudio.app.cartazes_productivity as cartazes_productivity
 import srstudio.app.responsive_posters as responsive
+from srstudio.app.background import run_background
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
+from srstudio.app.design import COLORS, FONT
+from srstudio.app.studio_gallery_view import StudioGalleryView
 from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
 from srstudio.app.look import icon_photo
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app.mobile_users_view import MobileUsersWindow
 from srstudio.app.professional import _show_splash
-from srstudio.graphics2.full_studio_bridge import launch_graphics_source, launch_studio_project
+from srstudio.graphics2.full_studio_bridge import (
+    focus_host_window,
+    is_host_running,
+    launch_graphics_source,
+    launch_studio_project,
+)
 from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_saved_session_merge
-from srstudio.graphics2.studio_bridge import sync_saved_session_to_project
+from srstudio.graphics2.studio_bridge import fingerprint_studio_project, sync_saved_session_to_project
 from srstudio.images.cloud_sync import ImageBankCloudSync
 from srstudio.mobile.catalog import retain_other_campaigns
 from srstudio.mobile.cloud import CloudSync
@@ -37,6 +46,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._mobile_cloud = None
         self._mobile_catalog_after = None
         self._mobile_legacy_report = (None, "")
+        self._g2_opening = False
+        self._g2_open: dict[str, tuple[int, str]] = {}
         super().__init__()
         directory = self.data_dir / "android-requests"
         if (directory / "cloud.json").exists():
@@ -156,17 +167,15 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if hasattr(self, "sidebar_status"):
             self.sidebar_status.configure(text="Banco SR · verificando...")
 
-        def worker() -> None:
-            result = self._image_bank_cloud.sync()
-            self.after(0, lambda: self._finish_image_bank_cloud_sync(result))
-
-        threading.Thread(target=worker, name="sr-image-bank-cloud-sync", daemon=True).start()
+        run_background(self, self._image_bank_cloud.sync, self._finish_image_bank_cloud_sync, name="sr-image-bank-cloud-sync")
 
     def _finish_image_bank_cloud_sync(self, result) -> None:
         self._image_bank_sync_active = False
         if hasattr(self, "sidebar_status"):
             if result.state == "offline":
                 self.sidebar_status.configure(text="Banco SR offline · cache local")
+            elif result.state == "partial":
+                self.sidebar_status.configure(text="Banco SR incompleto · tentarei depois")
             else:
                 self.sidebar_status.configure(
                     text=f"Banco SR v{result.remote_version or result.local_version} · {result.total} imagens"
@@ -193,12 +202,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
         if tab == "Imagens":
-            CloudImageBankView(
-                body,
-                self.image_library,
-                self._image_bank_cloud,
-                on_changed=self._mark_changed,
-            )
+            self._images_content(body, group=self.__dict__.pop("_images_group", ""))
             return
         if tab != "Modelos":
             super()._library_tab_content(body, tab)
@@ -213,6 +217,28 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             on_train=self.train_canva_library,
         )
 
+    def _images_content(self, body: tk.Frame, *, review: bool = False, group: str = "") -> None:
+        """As fotos que o estúdio de encartes usa; a revisão do banco fica a um clique."""
+        for child in body.winfo_children():
+            child.destroy()
+        if review:
+            ttk.Button(body, text="Voltar para as fotos", style="Secondary.TButton",
+                       command=lambda: self._images_content(body)).pack(anchor="w")
+            CloudImageBankView(
+                body,
+                self.image_library,
+                self._image_bank_cloud,
+                on_changed=self._mark_changed,
+            )
+            return
+        StudioGalleryView(body, self.image_library, lambda: self.project.products, group=group,
+                          on_review=lambda: self._images_content(body, review=True))
+
+    def show_missing_photos(self) -> None:
+        """Abre as fotos já nos produtos do projeto que estão sem imagem."""
+        self._images_group = "missing"
+        self._select_library_tab("Imagens")
+
     def _set_active_navigation(self, name: str) -> None:
         """Keep the inherited shell navigation state coherent for an override."""
 
@@ -226,8 +252,57 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def _show_graphics2_studio_entrypoint(self) -> None:
         """Launch the only Studio de Encartes destination: Graphics Engine 2."""
 
-        result = launch_studio_project(self.project, self.data_dir)
-        self._show_graphics2_launch_result(result, retry=self._show_graphics2_studio_entrypoint)
+        if "tk" not in self.__dict__:  # sem janela não há o que manter respondendo
+            result = launch_studio_project(self.project, self.data_dir)
+            self._show_graphics2_launch_result(result, retry=self._show_graphics2_studio_entrypoint)
+            return
+        opened = self._g2_open.get(self.project.id)
+        if opened is not None and is_host_running(opened[0]):
+            if opened[1] == fingerprint_studio_project(self.project):
+                focus_host_window(opened[0])
+                self.toast.show("O estúdio de encartes deste projeto já está aberto.", "info", 4200)
+                return
+            if not messagebox.askyesno(
+                "Estúdio de encartes já aberto",
+                "O estúdio está aberto com os dados anteriores deste projeto.\n\n"
+                "Salve o encarte lá antes de continuar. Abrir outra janela com os dados novos?",
+                parent=self,
+            ):
+                focus_host_window(opened[0])
+                return
+        # A cópia deixa a tela livre enquanto o estúdio abre, sem mudar o projeto no meio do caminho.
+        project = copy.deepcopy(self.project)
+        fingerprint = fingerprint_studio_project(project)
+
+        def opened_now(result) -> None:
+            if result.launched and result.pid:
+                self._g2_open[project.id] = (result.pid, fingerprint)
+
+        self._open_graphics2(lambda: launch_studio_project(project, self.data_dir),
+                             retry=self._show_graphics2_studio_entrypoint, then=opened_now)
+
+    def _open_graphics2(self, launch, *, retry, then=None) -> None:
+        """Abre o estúdio sem congelar o SR Studio. Clicar duas vezes não abre duas janelas."""
+        if self._g2_opening:
+            self.toast.show("O estúdio de encartes já está abrindo...", "info", 2600)
+            return
+        self._g2_opening = True
+        self.configure(cursor="watch")
+        self.toast.show("Abrindo o estúdio de encartes...", "info", 2600)
+
+        def finish(result) -> None:
+            self._g2_opening = False
+            self.configure(cursor="")
+            if then is not None:
+                then(result)
+            self._show_graphics2_launch_result(result, retry=retry)
+
+        def failed(error: Exception) -> None:
+            self._g2_opening = False
+            self.configure(cursor="")
+            messagebox.showerror("Estúdio de encartes", f"Não foi possível abrir o estúdio.\n\n{error}", parent=self)
+
+        run_background(self, launch, finish, failed, name="sr-open-graphics2")
 
     @staticmethod
     def _g2_action_button(parent, title: str, detail: str, command, *, primary: bool = False) -> tk.Frame:
@@ -279,12 +354,11 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self._launch_graphics2_source(Path(path))
 
     def _launch_graphics2_source(self, source: Path) -> None:
-        result = launch_graphics_source(source, self.data_dir)
-        self._show_graphics2_launch_result(result, retry=lambda: self._launch_graphics2_source(source))
+        self._open_graphics2(lambda: launch_graphics_source(source, self.data_dir),
+                             retry=lambda: self._launch_graphics2_source(source))
 
     def _launch_current_project_in_graphics2(self) -> None:
-        result = launch_studio_project(self.project, self.data_dir)
-        self._show_graphics2_launch_result(result, retry=self._launch_current_project_in_graphics2)
+        self._show_graphics2_studio_entrypoint()
 
     def _show_graphics2_launch_result(self, result, *, retry=None) -> None:
         if result.launched:
@@ -416,14 +490,43 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if source.suffix.lower() == ".pptx":
             self._launch_graphics2_source(source)
             return "break"
-        try:
-            result = self.workflow.import_source(path)
+        # A planilha é lida fora da janela; a espera impede mexer no projeto enquanto ele recebe os produtos.
+        wait = self._wait_dialog("Importando campanha", f"Lendo {source.name}...")
+
+        def finish(result) -> None:
+            wait.destroy()
+            self._importing_source = False
             messagebox.showinfo("Importação", result.message, parent=self)
-            self.navigate("Encartes Studio")
             self._refresh_dirty()
-        except Exception as exc:
-            messagebox.showerror("Importação", f"Falha na importação.\n\n{exc}", parent=self)
+            self.navigate("Encartes Studio")
+
+        def failed(error: Exception) -> None:
+            wait.destroy()
+            self._importing_source = False
+            messagebox.showerror("Importação", f"Falha na importação.\n\n{error}", parent=self)
+
+        self._importing_source = True
+        run_background(self, lambda: self.workflow.import_source(path), finish, failed, name="sr-import-campaign")
         return "break"
+
+    def _wait_dialog(self, title: str, text: str) -> tk.Toplevel:
+        dialog = tk.Toplevel(self)
+        dialog.title(title)
+        dialog.transient(self)
+        dialog.resizable(False, False)
+        dialog.configure(bg=COLORS.surface)
+        dialog.protocol("WM_DELETE_WINDOW", lambda: None)
+        tk.Label(dialog, text=text, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 11, "bold"),
+                 wraplength=380, justify="left").pack(anchor="w", padx=24, pady=(22, 12))
+        bar = ttk.Progressbar(dialog, mode="indeterminate", length=380)
+        bar.pack(padx=24, pady=(0, 24))
+        bar.start(14)
+        dialog.update_idletasks()
+        x = self.winfo_rootx() + max(0, (self.winfo_width() - dialog.winfo_reqwidth()) // 2)
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - dialog.winfo_reqheight()) // 3)
+        dialog.geometry(f"+{x}+{y}")
+        dialog.grab_set()
+        return dialog
 
     def _sync_graphics2_optional(self) -> None:
         """Importa alterações representáveis e resolve conflitos por campo."""

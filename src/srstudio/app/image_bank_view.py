@@ -44,7 +44,7 @@ class ImageBankView(tk.Frame):
         self.search_var = tk.StringVar()
         search = ttk.Entry(filters, textvariable=self.search_var, width=42)
         search.pack(side="left", padx=(0, 12), pady=8)
-        search.bind("<KeyRelease>", lambda _e: self._refresh_rows())
+        search.bind("<KeyRelease>", lambda _e: self._schedule_rows())
         tk.Label(filters, text="Mostrar", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], 8, "bold")).pack(side="left", padx=(4, 6))
         self.filter_var = tk.StringVar(value="TODAS")
         combo = ttk.Combobox(filters, textvariable=self.filter_var, values=self.FILTERS, state="readonly", width=16)
@@ -129,7 +129,15 @@ class ImageBankView(tk.Frame):
                 padx=(0 if index == 0 else 5, 0 if index == len(data) - 1 else 5),
             )
 
+    def _schedule_rows(self) -> None:
+        """Espera a pessoa parar de digitar, em vez de refazer a lista a cada letra."""
+        pending = getattr(self, "_rows_after", None)
+        if pending is not None:
+            self.after_cancel(pending)
+        self._rows_after = self.after(180, self._refresh_rows)
+
     def _refresh_rows(self) -> None:
+        self._rows_after = None
         selection = self._selected_id()
         for item in self.tree.get_children():
             self.tree.delete(item)

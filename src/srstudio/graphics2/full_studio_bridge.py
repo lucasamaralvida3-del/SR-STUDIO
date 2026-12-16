@@ -29,6 +29,47 @@ from .studio_bridge import (
 SUPPORTED_DIRECT_SOURCES = {".pptx", ".xlsx", ".xlsm", ".srscene", ".zip"}
 
 
+# Processos abertos por esta janela: evita dois estúdios gravando o mesmo projeto.
+_RUNNING: dict[int, Any] = {}
+
+
+def is_host_running(pid: int) -> bool:
+    process = _RUNNING.get(int(pid or 0))
+    if process is None:
+        return False
+    if process.poll() is None:
+        return True
+    _RUNNING.pop(int(pid), None)
+    return False
+
+
+def focus_host_window(pid: int) -> bool:
+    """Traz a janela do estúdio para a frente (só Windows)."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        found: list[int] = []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def visit(handle, _data):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(handle, ctypes.byref(owner))
+            if owner.value == int(pid) and user32.IsWindowVisible(handle) and user32.GetWindowTextLengthW(handle):
+                found.append(handle)
+            return True
+        user32.EnumWindows(visit, 0)
+        if not found:
+            return False
+        if user32.IsIconic(found[0]):
+            user32.ShowWindow(found[0], 9)  # SW_RESTORE
+        return bool(user32.SetForegroundWindow(found[0]))
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
 def launch_graphics_source(
     source: str | Path,
     data_dir: str | Path,
@@ -365,6 +406,8 @@ def _launch_host(
             except OSError:
                 pass
 
+    if hasattr(process, "poll"):
+        _RUNNING[int(getattr(process, "pid", 0) or 0)] = process
     return StudioBridgeLaunchResult(
         ok=True,
         launched=True,

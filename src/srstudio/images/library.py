@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
+import tempfile
+import threading
+import time
 import unicodedata
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from difflib import SequenceMatcher
+from functools import lru_cache, wraps
 from pathlib import Path
 
 from PIL import Image
@@ -53,6 +59,36 @@ class ImageMatch:
     reason: str
 
 
+class ImageBankUnavailable(OSError):
+    """O índice existe, mas não deu para ler. Nada é gravado por cima dele."""
+
+
+_LOCKS: dict[str, threading.RLock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _lock_for(path: Path) -> threading.RLock:
+    # A tela e a sincronização usam o mesmo arquivo em threads diferentes.
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(os.path.normcase(str(path.resolve())), threading.RLock())
+
+
+def _exclusive(method):
+    @wraps(method)
+    def locked(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return locked
+
+
+@lru_cache(maxsize=16384)
+def _product_key(value: str) -> str:
+    text = unicodedata.normalize("NFKD", value)
+    text = "".join(character for character in text if not unicodedata.combining(character))
+    text = re.sub(r"[^A-Z0-9]+", " ", text.upper())
+    return " ".join(text.split())
+
+
 class ImageLibrary:
     """Persistent SR product-image bank with dedupe, review and fuzzy matching."""
 
@@ -65,7 +101,26 @@ class ImageLibrary:
         self.assets_dir = self.root / "assets"
         self.index_path = self.root / "index.json"
         self.assets_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = _lock_for(self.index_path)
+        self._cached: dict | None = None
+        self._stamp: tuple[int, ...] | None = None
+        self._depth = 0
+        self._unsaved = False
 
+    @contextmanager
+    def batch(self):
+        """Várias mudanças e uma gravação só. Aprovar 500 fotos não grava 500 vezes."""
+        with self._lock:
+            self._depth += 1
+            try:
+                yield self
+            finally:
+                self._depth -= 1
+                if not self._depth and self._unsaved:
+                    self._unsaved = False
+                    self._write(self._cached or {})
+
+    @_exclusive
     def import_image(
         self,
         source: str | Path,
@@ -143,6 +198,7 @@ class ImageLibrary:
         self._save(index)
         return asset
 
+    @_exclusive
     def learn_product_image(
         self,
         source: str | Path,
@@ -266,7 +322,13 @@ class ImageLibrary:
                 tokens = set(normalized.split())
                 union = query_tokens | tokens
                 jaccard = len(query_tokens & tokens) / max(len(union), 1)
-                sequence = SequenceMatcher(None, query, normalized).ratio()
+                matcher = SequenceMatcher(None, query, normalized)
+                # Os limites rápidos nunca ficam abaixo da nota real: só poupam a conta cara.
+                needed = max(best_text, 0.48)
+                if any(max(jaccard * 0.72 + top * 0.28, top * 0.82) < needed
+                       for top in (matcher.real_quick_ratio(), matcher.quick_ratio())):
+                    continue
+                sequence = matcher.ratio()
                 score = max(jaccard * 0.72 + sequence * 0.28, sequence * 0.82)
                 if score > best_text:
                     best_text = score
@@ -332,6 +394,7 @@ class ImageLibrary:
                 return asset
         return None
 
+    @_exclusive
     def update_metadata(self, asset_id: str, **changes) -> ImageAsset:
         index = self._load()
         if asset_id not in index:
@@ -351,6 +414,7 @@ class ImageLibrary:
         self._save(index)
         return updated
 
+    @_exclusive
     def set_review_status(self, asset_id: str, status: str) -> ImageAsset:
         if status not in {"accepted", "pending", "rejected"}:
             raise ValueError(status)
@@ -382,6 +446,7 @@ class ImageLibrary:
             )
         return self.update_metadata(asset_id, review_status=status)
 
+    @_exclusive
     def set_preferred(self, asset_id: str, preferred: bool = True) -> ImageAsset:
         index = self._load()
         target = self._asset(index[asset_id])
@@ -395,6 +460,21 @@ class ImageLibrary:
         index[asset_id] = asdict(target)
         self._save(index)
         return target
+
+    def remove(self, asset_ids) -> int:
+        """Tira as imagens do banco e apaga os arquivos que ninguém mais usa."""
+        with self._lock:
+            index = self._load()
+            gone = [index.pop(asset_id) for asset_id in asset_ids if asset_id in index]
+            self._save(index)
+        kept = {str(data.get("path") or "") for data in index.values()}
+        for path in {str(data.get("path") or "") for data in gone} - kept - {""}:
+            try:
+                if self.root in Path(path).parents:
+                    Path(path).unlink(missing_ok=True)
+            except OSError:
+                pass
+        return len(gone)
 
     def record_use(self, asset_id: str) -> None:
         index = self._load()
@@ -420,16 +500,18 @@ class ImageLibrary:
         normalized = self.normalize_product_key(query)
         if not normalized:
             return self.all()[:limit]
+        rows = [(self.normalize_product_key(" ".join((asset.product_key, asset.product_name, *asset.aliases, *asset.tags))), asset)
+                for asset in self.all()]
+        words = normalized.split()
+        found = [(normalized in value, asset) for value, asset in rows if all(word in value for word in words)]
+        if found:
+            return [asset for _, asset in sorted(found, key=lambda item: item[0], reverse=True)[:limit]]
+        # Nada com essas palavras: procura nomes parecidos, para perdoar erro de digitação.
         scored: list[tuple[float, ImageAsset]] = []
-        for asset in self.all():
-            haystack = " ".join((asset.product_key, asset.product_name, *asset.aliases, *asset.tags))
-            value = self.normalize_product_key(haystack)
-            if normalized in value:
-                scored.append((1.0, asset))
-            else:
-                score = SequenceMatcher(None, normalized, value).ratio()
-                if score >= 0.35:
-                    scored.append((score, asset))
+        for value, asset in rows:
+            matcher = SequenceMatcher(None, normalized, value)
+            if matcher.real_quick_ratio() >= 0.35 and matcher.quick_ratio() >= 0.35 and (score := matcher.ratio()) >= 0.35:
+                scored.append((score, asset))
         return [asset for _, asset in sorted(scored, key=lambda item: item[0], reverse=True)[:limit]]
 
     def duplicate_groups(self) -> list[list[ImageAsset]]:
@@ -463,27 +545,102 @@ class ImageLibrary:
             warnings.append("Proporção da imagem é muito diferente da caixa de destino; poderá exigir recorte.")
         return warnings
 
-    def _load(self) -> dict:
-        if not self.index_path.exists():
-            return {}
+    @property
+    def backup_path(self) -> Path:
+        return self.index_path.with_name("index.backup.json")
+
+    @staticmethod
+    def _read_json(path: Path) -> dict:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("Índice do Banco de Imagens em formato inesperado.")
+        return payload
+
+    def _file_stamp(self) -> tuple[int, ...] | None:
         try:
-            payload = json.loads(self.index_path.read_text(encoding="utf-8"))
-            return payload if isinstance(payload, dict) else {}
-        except Exception:
-            return {}
+            stat = self.index_path.stat()
+        except FileNotFoundError:
+            return None
+        return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+    def _load(self) -> dict:
+        """O índice, relido só quando o arquivo muda.
+
+        Um índice ilegível nunca vira um banco vazio: gravar por cima apagaria
+        todas as fotos cadastradas. Arquivo danificado volta da cópia de
+        segurança; arquivo ocupado (antivírus, outra janela) é tentado de novo.
+        """
+        with self._lock:
+            if self._unsaved and self._cached is not None:
+                return dict(self._cached)
+            failure: Exception | None = None
+            for attempt in range(4):
+                stamp = self._file_stamp()
+                if stamp is None:
+                    self._cached, self._stamp = {}, None
+                    return {}
+                if self._cached is not None and stamp == self._stamp:
+                    return dict(self._cached)
+                try:
+                    payload = self._read_json(self.index_path)
+                except ValueError:  # JSON ou texto danificado
+                    return self._recover()
+                except OSError as exc:
+                    failure = exc
+                    time.sleep(.05 * (attempt + 1))
+                    continue
+                self._cached, self._stamp = payload, stamp
+                return dict(payload)
+            raise ImageBankUnavailable(f"O Banco de Imagens está em uso por outro programa: {failure}") from failure
+
+    def _recover(self) -> dict:
+        """Volta para a cópia de segurança. O arquivo danificado fica guardado ao lado."""
+        damaged = self.index_path.with_name(f"index.danificado-{datetime.now():%Y%m%d-%H%M%S-%f}.json")
+        shutil.copy2(self.index_path, damaged)
+        try:
+            payload = self._read_json(self.backup_path)
+        except (OSError, ValueError):
+            payload = {}
+        self._write(payload, keep_backup=False)
+        return dict(payload)
 
     def _save(self, payload: dict) -> None:
-        tmp = self.index_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(self.index_path)
+        with self._lock:
+            self._cached = dict(payload)
+            if self._depth:
+                self._unsaved = True
+                return
+            self._write(payload)
+
+    def _write(self, payload: dict, *, keep_backup: bool = True) -> None:
+        handle, name = tempfile.mkstemp(prefix=".index-", suffix=".tmp", dir=self.root)
+        temporary = Path(name)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as output:
+                json.dump(payload, output, ensure_ascii=False, separators=(",", ":"))
+            if keep_backup and self.index_path.is_file():
+                try:
+                    # Só um índice que abre vira cópia de segurança.
+                    if self._stamp == self._file_stamp():
+                        shutil.copy2(self.index_path, self.backup_path)
+                except OSError:
+                    pass
+            for attempt in range(6):
+                try:
+                    temporary.replace(self.index_path)
+                    break
+                except PermissionError:  # no Windows, alguém está lendo agora
+                    if attempt == 5:
+                        self._cached = self._stamp = None
+                        raise
+                    time.sleep(.05 * (attempt + 1))
+            self._cached, self._stamp = dict(payload), self._file_stamp()
+        finally:
+            temporary.unlink(missing_ok=True)
 
     @staticmethod
     def normalize_product_key(value: str) -> str:
-        text = unicodedata.normalize("NFKD", str(value or ""))
-        text = "".join(character for character in text if not unicodedata.combining(character))
-        text = text.upper().replace("Ç", "C")
-        text = re.sub(r"[^A-Z0-9]+", " ", text)
-        return " ".join(text.split())
+        return _product_key(str(value or ""))
 
     @staticmethod
     def _hash(path: Path) -> str:

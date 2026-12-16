@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -10,6 +11,7 @@ from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
 from srstudio.app.brand import load_logo_photo
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
+from srstudio.app.background import run_background
 from srstudio.app.look import AREAS, GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets, tile_photo
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, normalized_theme
 from srstudio.app.encartes_view import EncartesStudioView
@@ -21,6 +23,8 @@ from srstudio.assets.catalog import AssetCatalog
 from srstudio.core.models import StudioProject
 from srstudio.diagnostics.audit import ProjectAudit
 from srstudio.diagnostics.crash_guard import CrashGuard
+from srstudio.diagnostics.error_log import NAME as ERROR_LOG
+from srstudio.diagnostics.error_log import log_error, watch_threads
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.intelligence.suggestions import SuggestionEngine
 from srstudio.products.database import ProductDatabase
@@ -52,6 +56,7 @@ class SRStudioWorkspace(tk.Tk):
 
         self.data_dir = Path.home() / ".srstudio5"
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        watch_threads(self.data_dir / "logs")
         self.store = ProjectStore(self.data_dir / "autosave")
         self.recent = RecentProjectsStore(self.data_dir / "recent-projects.json")
         self.assets = AssetCatalog(self.data_dir / "assets")
@@ -661,52 +666,56 @@ class SRStudioWorkspace(tk.Tk):
         summary.columnconfigure(1, weight=1)
         summary.columnconfigure(2, weight=1)
         total = len(self.project.products)
-        with_image = sum(1 for product in self.project.products if product.has_image)
-        without_image = total - with_image
-        metric_card(summary, label="No projeto", value=str(total), icon="◇", tone="primary").grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-        metric_card(summary, label="Com imagem", value=str(with_image), icon="✓", tone="success").grid(row=0, column=1, sticky="nsew", padx=6)
-        metric_card(summary, label="Sem imagem", value=str(without_image), icon="!", tone="warning" if without_image else "success").grid(row=0, column=2, sticky="nsew", padx=(6, 0))
+
+        def show_counts(with_image: int, hint: str = "") -> None:
+            for child in summary.winfo_children():
+                child.destroy()
+            missing = total - with_image
+            for column, (label, value, icon, tone) in enumerate((
+                ("No projeto", total, "◇", "primary"),
+                ("Com foto", with_image, "✓", "success"),
+                ("Sem foto", missing, "!", "warning" if missing else "success"),
+            )):
+                metric_card(summary, label=label + (hint if column else ""), value=str(value), icon=icon, tone=tone).grid(
+                    row=0, column=column, sticky="nsew", padx=(6 if column else 0, 6 if column < 2 else 0))
+
+        show_counts(sum(1 for product in self.project.products if product.has_image), " · conferindo...")
 
         table = card(root)
         table.pack(fill="both", expand=True)
-        head = tk.Frame(table, bg=COLORS.surface_alt)
-        head.pack(fill="x")
-        for text, width in (("PRODUTO", 52), ("PREÇO / UNIDADE", 20), ("IMAGEM", 15)):
-            tk.Label(
-                head,
-                text=text,
-                width=width,
-                bg=COLORS.surface_alt,
-                fg=COLORS.text_subtle,
-                font=(FONT["family"], FONT["micro"], "bold"),
-                anchor="w",
-            ).pack(side="left", padx=12, pady=9)
         if not self.project.products:
+            show_counts(0)
             self._empty_table(table, "Nenhum produto no projeto", "Importe uma planilha ou PPTX para começar.")
             return
-        for product in self.project.products[:200]:
-            row = tk.Frame(table, bg=COLORS.surface)
-            row.pack(fill="x")
-            tk.Label(
-                row,
-                text=product.name,
-                width=52,
-                bg=COLORS.surface,
-                fg=COLORS.text,
-                font=(FONT["family"], FONT["small"], "bold"),
-                anchor="w",
-            ).pack(side="left", padx=12, pady=10)
-            tk.Label(
-                row,
-                text=f"{product.price or '—'}  /{product.unit}",
-                width=20,
-                bg=COLORS.surface,
-                fg=COLORS.text_muted,
-                font=(FONT["family"], FONT["small"]),
-                anchor="w",
-            ).pack(side="left", padx=12)
-            pill(row, "PRONTA" if product.has_image else "SEM IMAGEM", "success" if product.has_image else "warning").pack(side="left", padx=12)
-            divider(table).pack(fill="x", padx=12)
+        # Tabela com rolagem: todos os produtos aparecem, e centenas deles abrem na hora.
+        tree = ttk.Treeview(table, columns=("code", "name", "price", "photo"), show="headings", selectmode="browse")
+        for key, label, width in (("code", "Código", 110), ("name", "Produto", 460), ("price", "Preço / unidade", 160), ("photo", "Foto", 130)):
+            tree.heading(key, text=label, anchor="w")
+            tree.column(key, width=width, minwidth=70, stretch=key == "name", anchor="w")
+        scroll = ttk.Scrollbar(table, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y", padx=(0, 8), pady=12)
+        tree.pack(side="left", fill="both", expand=True, padx=(12, 0), pady=12)
+        products = list(self.project.products)
+        for index, product in enumerate(products):
+            price = f"R$ {product.price:.2f}".replace(".", ",") if product.price is not None else "—"
+            tree.insert("", "end", iid=str(index), values=(product.code, product.name, f"{price}  /{product.unit}",
+                                                             "Pronta" if product.has_image else "Conferindo..."))
+
+        def checked(photos: list[bool]) -> None:
+            show_counts(sum(photos))
+            for index, ready in enumerate(photos):
+                tree.set(str(index), "photo", "Pronta" if ready else "Sem foto")
+            if not all(photos) and hasattr(self, "show_missing_photos"):
+                ttk.Button(header, text="Resolver os sem foto", command=self.show_missing_photos).pack(side="right", padx=(16, 0))
+
+        def check() -> list[bool]:
+            from srstudio.graphics2.product_image_library import read_product_links
+            from srstudio.graphics2.studio_gallery import photo_for
+            links = read_product_links()
+            return [bool(photo_for(product, links)) for product in products]
+
+        run_background(root, check, checked, lambda _error: show_counts(sum(1 for p in products if p.has_image)), name="sr-products-photos")
 
     def _imports_view(self) -> None:
         root = self._page_root()
@@ -816,11 +825,14 @@ class SRStudioWorkspace(tk.Tk):
             bg=COLORS.primary_soft, fg=COLORS.primary, relief="flat", padx=12, pady=6,
         ).pack(side="right")
         divider(body).pack(fill="x", padx=16)
+        log = self.data_dir / "logs" / ERROR_LOG
         rows = (
             ("Dados locais", str(self.data_dir), "Pasta de projetos, cache e banco local"),
             ("Autosave", "30 segundos", "Salvamento automático da sessão ativa"),
             ("Versão", __version__, "Versão única usada pelo app, build e instalador"),
             ("Modo", "Professional / Development", "Canal atual desta instalação"),
+            ("Registro de erros", "Nenhum erro registrado" if not log.is_file() else f"Último em {datetime.fromtimestamp(log.stat().st_mtime):%d/%m/%Y %H:%M}",
+             str(log)),
         )
         for index, (title, value, detail) in enumerate(rows):
             row = tk.Frame(body, bg=COLORS.surface)
@@ -984,17 +996,23 @@ class SRStudioWorkspace(tk.Tk):
 
     def _maintenance_tick(self) -> None:
         try:
+            if getattr(self, "_importing_source", False):
+                return  # o projeto está recebendo produtos agora; salva na próxima volta
             path = self.session.autosave()
-            self.session.refresh_dirty()
-            self.sidebar_status.configure(text="Autosave atualizado" if path else "Autosave ativo")
-            self._refresh_dirty()
+            if path:
+                self.sidebar_status.configure(text="Autosave atualizado")
+            elif self.sidebar_status.cget("text").startswith(("Autosave", "⚠")):
+                self.sidebar_status.configure(text="Autosave ativo")  # não apaga o estado do Banco SR
+            self._show_dirty(self.session.state.dirty)
         except Exception:
             self.sidebar_status.configure(text="⚠ Autosave com falha")
         finally:
             self.after(12000, self._maintenance_tick)
 
     def _refresh_dirty(self) -> None:
-        dirty = self.session.refresh_dirty()
+        self._show_dirty(self.session.refresh_dirty())
+
+    def _show_dirty(self, dirty: bool) -> None:
         if dirty:
             self.dirty_label.configure(text="●  Alterado", fg=COLORS.warning, bg=COLORS.warning_soft)
         else:
@@ -1004,6 +1022,16 @@ class SRStudioWorkspace(tk.Tk):
     def _mark_changed(self) -> None:
         self.session.mark_dirty()
         self._refresh_dirty()
+
+    def report_callback_exception(self, exc_type, exc, trace) -> None:
+        """Erro em um clique não pode sumir: fica no registro e a pessoa é avisada."""
+        path = log_error(self.data_dir / "logs", "janela", exc_type, exc, trace) if hasattr(self, "data_dir") else None
+        toast = getattr(self, "toast", None)
+        if toast is not None and path is not None:
+            try:
+                toast.show("Essa ação falhou. O detalhe ficou em Configurações → Registro de erros.", "danger", 5200)
+            except tk.TclError:
+                pass
 
     def _recommendations(self, parent: tk.Widget) -> None:
         panel = card(parent)

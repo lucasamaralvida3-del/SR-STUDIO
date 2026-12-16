@@ -110,13 +110,17 @@ def _measure_font():
     return ImageFont.truetype(str(_assets_root() / "fonts" / "SRAnton-Regular.ttf"), 1000)
 
 
+@lru_cache(maxsize=1024)
+def _char_width(char: str) -> float:
+    return _measure_font().getlength(char)
+
+
 @lru_cache(maxsize=4096)
 def text_width_em(text: str) -> float:
     """Largura em em, incluindo o espaçamento entre letras dos originais."""
     if not text:
         return 0.0
-    font = _measure_font()
-    return sum(font.getlength(char) for char in text) / 1000.0 + LETTER_SPACING * (len(text) - 1)
+    return sum(map(_char_width, text)) / 1000.0 + LETTER_SPACING * (len(text) - 1)
 
 
 def balanced_lines(text: str, count: int) -> list[str]:

@@ -1,0 +1,32 @@
+name: G2 Beta96 visual da janela
+on:
+  push:
+    branches: [dev/g2beta96-proxima]
+permissions:
+  contents: read
+jobs:
+  shell:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python tools/render_studio_shell.py --output-dir review
+      - if: always()
+        shell: python
+        run: |
+          import base64, io, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path('review').glob('*.png')):
+              buffer = io.BytesIO(); Image.open(f).convert('RGB').save(buffer, 'JPEG', quality=82)
+              text = base64.b64encode(buffer.getvalue()).decode()
+              for k in range(0, len(text), 8000):
+                  print(f'IMG:{f.stem}:{text[k:k + 8000]}')

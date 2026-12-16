@@ -1,10 +1,10 @@
 """Gerenciamento de contas móveis na loja configurada no SR Studio."""
 from __future__ import annotations
 
-import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from srstudio.app.background import run_background
 from srstudio.mobile.cloud import CloudSync, RelayConnection
 
 
@@ -70,15 +70,12 @@ class MobileUsersWindow(tk.Toplevel):
         for button in (self.create, self.disable, self.reload):
             button.configure(state="disabled")
 
-        def worker() -> None:
-            try:
-                result = RelayConnection.parse(code).call(method, path, data, instance)
-                error = ""
-            except (OSError, ValueError) as exc:
-                result, error = None, str(exc)
-            self.after(0, lambda: self._finish(result, error, done))
-
-        threading.Thread(target=worker, name="sr-mobile-users", daemon=True).start()
+        run_background(
+            self, lambda: RelayConnection.parse(code).call(method, path, data, instance),
+            lambda result: self._finish(result, "", done),
+            lambda error: self._finish(None, str(error) or "Não foi possível falar com a loja.", done),
+            name="sr-mobile-users",
+        )
 
     def _finish(self, result, error: str, done) -> None:
         self.busy = False

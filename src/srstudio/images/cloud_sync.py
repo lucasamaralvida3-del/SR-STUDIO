@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 import zipfile
@@ -57,9 +58,23 @@ class ImageBankCloudSync:
         self.timeout = timeout
         self.official_dir.mkdir(parents=True, exist_ok=True)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._running = threading.Lock()
+        self._seals: dict[str, list] = {}
 
     def sync(self, on_progress: Callable[[CloudBankStatus], None] | None = None) -> CloudBankStatus:
+        """Nunca levanta erro: sem internet ou com falha no meio, o banco local continua valendo."""
+        with self._running:  # a abertura do programa e o botão não sincronizam ao mesmo tempo
+            try:
+                return self._sync(on_progress)
+            except Exception as exc:  # noqa: BLE001 - a tela mostra o motivo e segue com o banco local
+                status = CloudBankStatus(state="offline", local_version=self.local_version(), error=str(exc),
+                                         message="Banco de imagens · atualização interrompida, usando o banco local")
+                self._emit(status, on_progress)
+                return status
+
+    def _sync(self, on_progress: Callable[[CloudBankStatus], None] | None = None) -> CloudBankStatus:
         local = self._state()
+        self._seals = dict(local.get("verified") or {})
         status = CloudBankStatus(
             state="checking",
             local_version=int(local.get("version", 0) or 0),
@@ -88,6 +103,8 @@ class ImageBankCloudSync:
             status.reused = len(assets)
             status.message = f"Banco de imagens atualizado · {len(assets)} imagens oficiais"
             self._write_manifest_cache(manifest)
+            if self._seals != (local.get("verified") or {}):
+                self._save_state({**local, "verified": self._seals})
             self._emit(status, on_progress)
             return status
 
@@ -103,20 +120,45 @@ class ImageBankCloudSync:
                 # Base bundle is an optimization only; incremental download remains authoritative.
                 status.details.append(f"Pacote-base ignorado: {exc}")
 
+        ready: list[tuple[Path, dict]] = []
+        problems: list[str] = []
         for index, item in enumerate(assets, start=1):
-            asset_id = str(item["id"])
-            suffix = Path(str(item.get("filename") or item.get("url") or ".webp")).suffix.lower() or ".webp"
-            destination = self.official_dir / f"{asset_id}{suffix}"
+            destination = self._official_path(item)
             expected = str(item["sha256"]).lower()
-            if destination.is_file() and self._sha256(destination) == expected:
+            if self._is_intact(destination, expected):
                 status.reused += 1
             else:
                 status.message = f"Banco de imagens · baixando {index}/{len(assets)}"
                 self._emit(status, on_progress)
-                size = self._download(str(item["url"]), destination, expected)
+                try:
+                    size = self._download(str(item["url"]), destination, expected)
+                except (OSError, ValueError) as exc:
+                    problems.append(f"{destination.name}: {exc}")
+                    if len(problems) >= 5 and not status.downloaded:
+                        break  # sem internet: não insiste em centenas de arquivos
+                    continue
+                self._seal(destination, expected)
                 status.downloaded += 1
                 status.bytes_downloaded += size
-            self._register_official(destination, item)
+            ready.append((destination, item))
+
+        # Em grupos: uma gravação por grupo, e a tela usa o banco entre um e outro.
+        known = {str(asset.metadata.get("cloud_asset_id") or ""): asset for asset in self.library.all() if asset.source == "cloud"}
+        for start in range(0, len(ready), 25):
+            with self.library.batch():
+                for destination, item in ready[start:start + 25]:
+                    if not self._is_registered(known.get(str(item["id"])), item):
+                        self._register_official(destination, item)
+
+        if problems:
+            # A versão não avança: na próxima vez baixa só o que faltou.
+            self._save_state({**local, "verified": self._seals})
+            status.state = "partial"
+            status.error = problems[0]
+            status.details.extend(problems[:10])
+            status.message = f"Banco de imagens · {len(problems)} foto(s) não baixaram; tentarei de novo depois"
+            self._emit(status, on_progress)
+            return status
 
         for file in self.official_dir.iterdir():
             if file.is_file() and file.stem not in remote_ids:
@@ -126,7 +168,7 @@ class ImageBankCloudSync:
 
         now = datetime.now(timezone.utc).isoformat()
         self._write_manifest_cache(manifest)
-        self._save_state({"version": remote_version, "updated_at": now, "asset_count": len(assets)})
+        self._save_state({"version": remote_version, "updated_at": now, "asset_count": len(assets), "verified": self._seals})
         status.state = "updated"
         status.local_version = remote_version
         status.updated_at = now
@@ -199,17 +241,18 @@ class ImageBankCloudSync:
             self.library.set_preferred(asset.id, True)
 
     def _deactivate_missing(self, remote_ids: set[str]) -> None:
-        for asset in self.library.all():
-            if asset.source != "cloud":
-                continue
-            cloud_id = str(asset.metadata.get("cloud_asset_id") or "")
-            if cloud_id and cloud_id not in remote_ids and asset.review_status != "rejected":
-                self.library.update_metadata(
-                    asset.id,
-                    review_status="rejected",
-                    preferred=False,
-                    metadata={**asset.metadata, "official_active": False},
-                )
+        with self.library.batch():
+            for asset in self.library.all():
+                if asset.source != "cloud":
+                    continue
+                cloud_id = str(asset.metadata.get("cloud_asset_id") or "")
+                if cloud_id and cloud_id not in remote_ids and asset.review_status != "rejected":
+                    self.library.update_metadata(
+                        asset.id,
+                        review_status="rejected",
+                        preferred=False,
+                        metadata={**asset.metadata, "official_active": False},
+                    )
 
     def _download(self, url: str, destination: Path, expected_sha: str) -> int:
         request = urllib.request.Request(url, headers={"User-Agent": "SR-Studio/5 ImageBankSync"})
@@ -228,12 +271,36 @@ class ImageBankCloudSync:
             temp_path.unlink(missing_ok=True)
 
     def _official_files_valid(self, assets: list[dict]) -> bool:
-        for item in assets:
-            suffix = Path(str(item.get("filename") or item.get("url") or ".webp")).suffix.lower() or ".webp"
-            path = self.official_dir / f"{item['id']}{suffix}"
-            if not path.is_file() or self._sha256(path) != str(item["sha256"]).lower():
-                return False
+        return all(self._is_intact(self._official_path(item), str(item["sha256"]).lower()) for item in assets)
+
+    def _official_path(self, item: dict) -> Path:
+        suffix = Path(str(item.get("filename") or item.get("url") or ".webp")).suffix.lower() or ".webp"
+        return self.official_dir / f"{item['id']}{suffix}"
+
+    def _seal(self, path: Path, digest: str) -> None:
+        stat = path.stat()
+        self._seals[path.name] = [stat.st_size, stat.st_mtime_ns, digest]
+
+    def _is_intact(self, path: Path, expected: str) -> bool:
+        """Confere o conteúdo uma vez; depois só se o arquivo mudou. Antes lia todas as fotos a cada abertura."""
+        try:
+            stat = path.stat()
+        except OSError:
+            return False
+        if self._seals.get(path.name) == [stat.st_size, stat.st_mtime_ns, expected]:
+            return True
+        if self._sha256(path) != expected:
+            return False
+        self._seal(path, expected)
         return True
+
+    @staticmethod
+    def _is_registered(asset, item: dict) -> bool:
+        return bool(asset is not None and asset.review_status == "accepted" and Path(asset.path).is_file()
+                    and asset.metadata.get("official_active")
+                    and asset.metadata.get("remote_sha256") == str(item.get("sha256") or "")
+                    and asset.metadata.get("cloud_version") == int(item.get("version", 1) or 1)
+                    and (asset.preferred or not item.get("preferred")))
 
     def _fetch_json(self, url: str) -> dict:
         request = urllib.request.Request(url, headers={"User-Agent": "SR-Studio/5 ImageBankSync"})

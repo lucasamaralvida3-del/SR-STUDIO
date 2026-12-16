@@ -542,6 +542,7 @@ class PowerPointBridge:
             text=True,
             timeout=120,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if completed.returncode != 0:
             detail = (completed.stderr or completed.stdout or "Falha ao automatizar o PowerPoint.").strip()

@@ -43,10 +43,35 @@ def _read_index(root: Path) -> dict:
     path = _index_path(root)
     if not path.exists():
         return {}
-    result = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(result, dict):
-        raise ValueError("Índice de imagens dos produtos está inválido.")
+    try:
+        result = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        result = None
+    if isinstance(result, dict):
+        return result
+    # Arquivo cortado (queda de energia, disco cheio): guarda o original e segue
+    # com a última cópia boa, em vez de impedir a abertura de todos os encartes.
+    try:
+        shutil.copy2(path, path.with_name(f"products.danificado-{int(path.stat().st_mtime)}.json"))
+        saved = json.loads(_backup_path(root).read_text(encoding="utf-8"))
+        result = saved if isinstance(saved, dict) else {}
+    except (OSError, ValueError):
+        result = {}
+    _atomic_json(path, result)
     return result
+
+
+def _backup_path(root: Path) -> Path:
+    return Path(root) / "products.backup.json"
+
+
+def _save_index(root: Path, records: dict) -> None:
+    path = _index_path(root)
+    _atomic_json(path, records)
+    try:
+        shutil.copy2(path, _backup_path(root))
+    except OSError:
+        pass
 
 
 def _atomic_json(path: Path, value: dict) -> None:
@@ -103,8 +128,19 @@ def store_product_image(
         entry = {"product_id": product_id, "name": str(product_name or "").strip(),
                  "image_path": str(target.resolve()), "sha256": digest.hexdigest()}
         records[product_id] = entry
-        _atomic_json(_index_path(root), records)
+        _save_index(root, records)
     return entry
+
+
+def remove_product_links(product_ids, *, root: Path | None = None) -> int:
+    """Desfaz a ligação. A foto continua na pasta: um encarte pronto pode estar usando."""
+    root = Path(root) if root is not None else library_root()
+    with _LOCK:
+        records = _read_index(root)
+        removed = [key for key in {str(value) for value in product_ids} if records.pop(key, None) is not None]
+        if removed:
+            _save_index(root, records)
+    return len(removed)
 
 
 def store_product_images_batch(requests: list[dict], *, root: Path | None = None) -> list[dict]:

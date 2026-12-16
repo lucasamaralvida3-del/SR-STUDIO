@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import tkinter as tk
-from pathlib import Path
 from tkinter import ttk
 
 from PIL import Image, ImageTk
@@ -116,8 +115,9 @@ class BatchImageBankView(ImageBankView):
         ids = self._selected_ids()
         if not ids:
             return "break"
-        for asset_id in ids:
-            self.library.set_review_status(asset_id, "accepted")
+        with self.library.batch():
+            for asset_id in ids:
+                self.library.set_review_status(asset_id, "accepted")
         self._notify_changed()
         self._refresh()
         self._flash_batch_status(f"✓ {len(ids)} imagem(ns) aprovada(s)")
@@ -217,28 +217,7 @@ class BatchImageBankView(ImageBankView):
             dialog.destroy()
 
     def _delete_assets(self, asset_ids: list[str]) -> int:
-        index = self.library._load()
-        removed_paths: set[str] = set()
-        removed = 0
-        for asset_id in asset_ids:
-            data = index.pop(asset_id, None)
-            if data is None:
-                continue
-            path = str(data.get("path") or "")
-            if path:
-                removed_paths.add(path)
-            removed += 1
-        self.library._save(index)
-
-        remaining_paths = {str(data.get("path") or "") for data in index.values()}
-        for value in removed_paths - remaining_paths:
-            path = Path(value)
-            try:
-                if path.exists() and self.library.root in path.parents:
-                    path.unlink()
-            except OSError:
-                pass
-        return removed
+        return self.library.remove(asset_ids)
 
     def _start_verification(self) -> str:
         ids = self._selected_ids()

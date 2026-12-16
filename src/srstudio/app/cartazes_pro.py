@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import json
-import threading
+import re
+import shutil
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk, font as tkfont
 
 from srstudio import __distribution_version__, __release_label__
+from srstudio.app.background import run_background
 from srstudio.app.design import COLORS, FONT
 from srstudio.app import responsive_posters as responsive
 from srstudio.posters.preflight import PosterBatchPreflight, PosterPreflightReport
@@ -400,6 +402,10 @@ class _CartazesProViewMixin:
         staging_service = self._ensure_staging() if staging_applicable else None
         render_service = self.service
         snapshot = list(products)
+        if self.is_wholesale:
+            # Cada cartaz sai na quantidade de cópias escolhida na fila.
+            from srstudio.posters.wholesale_management import copies
+            snapshot = [product for product in products for _ in range(copies(product))]
 
         self._set_final_generation_busy(True)
         if forced_with_errors:
@@ -410,41 +416,86 @@ class _CartazesProViewMixin:
             stage_text = "preflight com erros autorizado" if forced_with_errors else "preflight aprovado"
             self.set_render_progress(8, f"{stage_text} · {len(snapshot)} cartaz(es) · montando PDF")
 
-        def worker() -> None:
-            try:
-                warnings: list[str] = []
-                if staging_applicable and staging_service is not None:
-                    output = Path(staging_service.promote_pdf(snapshot, self.kind, target, campaign))
-                    generated = len(snapshot)
-                    skipped = 0
-                else:
-                    result = render_service.generate_pdf(snapshot, template, target, campaign)
-                    output = target
-                    generated = int(result.generated)
-                    skipped = int(result.skipped)
-                    warnings = list(result.warnings)
-                audit = self._write_pdf_audit(
-                    output,
-                    snapshot,
-                    template,
-                    campaign,
-                    report,
-                    generated,
-                    skipped,
-                    warnings,
-                    forced_with_errors,
-                )
-            except Exception as exc:
-                self.after(0, lambda e=exc: self._finish_final_generation_error(e))
-                return
-            self.after(
-                0,
-                lambda: self._finish_final_generation(
-                    output, generated, skipped, warnings, audit, report, forced_with_errors
-                ),
+        def work():
+            warnings: list[str] = []
+            if staging_applicable and staging_service is not None:
+                output = Path(staging_service.promote_pdf(snapshot, self.kind, target, campaign))
+                generated = len(snapshot)
+                skipped = 0
+            else:
+                result = render_service.generate_pdf(snapshot, template, target, campaign)
+                output = target
+                generated = int(result.generated)
+                skipped = int(result.skipped)
+                warnings = list(result.warnings)
+            audit = self._write_pdf_audit(
+                output,
+                snapshot,
+                template,
+                campaign,
+                report,
+                generated,
+                skipped,
+                warnings,
+                forced_with_errors,
             )
+            return output, generated, skipped, warnings, audit
 
-        threading.Thread(target=worker, name="sr-cartazes-final-pdf", daemon=True).start()
+        def done(result) -> None:
+            output, generated, skipped, warnings, audit = result
+            if self.is_wholesale and output.is_file() and generated == len(snapshot):
+                # "Imprimir último PDF" e o histórico de impressões dependem deste registro.
+                self._remember_wholesale_pdf(products, output)
+            self._finish_final_generation(output, generated, skipped, warnings, audit, report, forced_with_errors)
+
+        run_background(self, work, done, self._finish_final_generation_error, name="sr-cartazes-final-pdf")
+
+    def _generate_pngs(self) -> None:
+        """PNGs fora da janela: com a fila cheia, a tela congelava até o último cartaz."""
+        if getattr(self, "_cartazes_generation_active", False):
+            self._notify("Aguarde a geração atual terminar.", "warning")
+            return
+        products = list(self._selected_products())
+        if not products:
+            messagebox.showinfo("Cartazes", "Nenhum produto selecionado para gerar.", parent=self)
+            return
+        directory = filedialog.askdirectory(parent=self, title="Pasta para os cartazes PNG")
+        if not directory:
+            return
+        target = Path(directory)
+        campaign, template, service = self._campaign_override(), self._current_template(), self.service
+        staging = self._ensure_staging() if self._staging_is_applicable() else None
+        self._set_final_generation_busy(True)
+        self.status_label.configure(text=f"Gerando {len(products)} PNG(s) em segundo plano...")
+
+        def work(progress) -> int:
+            if staging is None:
+                return int(service.generate_pngs(products, template, directory, campaign).generated)
+            target.mkdir(parents=True, exist_ok=True)
+            for index, product in enumerate(products, start=1):
+                source = staging.ready_artifact(product, self.kind, campaign)
+                if source is None:
+                    artifact = staging.stage_one(product, self.kind, campaign)
+                    if not artifact.valid:
+                        raise RuntimeError(f"{product.name}: {artifact.error}")
+                    source = artifact.path
+                name = re.sub(r"[^A-Za-z0-9À-ÿ _.-]+", "", product.name).strip()[:70] or f"cartaz_{index}"
+                shutil.copy2(source, target / f"{index:03d}_{name}.png")
+                progress(index)
+            return len(products)
+
+        def done(count: int) -> None:
+            self._set_final_generation_busy(False)
+            self.status_label.configure(text=f"{count} PNG(s) prontos em {target.name}.")
+            self._notify(f"{count} cartaz(es) PNG prontos.", "success")
+
+        def failed(error: Exception) -> None:
+            self._set_final_generation_busy(False)
+            self.status_label.configure(text="Falha ao gerar os PNGs.")
+            messagebox.showerror("Gerar PNGs", str(error), parent=self)
+
+        run_background(self, work, done, failed, name="sr-cartazes-png",
+                       progress=lambda index: self.status_label.configure(text=f"Gerando PNG {index} de {len(products)}..."))
 
     def _write_pdf_audit(
         self,

@@ -38,7 +38,26 @@ _MEASURE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(KG|GR|G|MG|ML|LTS|LT|L|CM|M)\b")
 
 
 def bank_root() -> Path:
-    return Path(__file__).resolve().parent.parent / "assets" / "product_bank"
+    """Pasta das fotos. Na instalação elas ficam só junto do estúdio de encartes;
+    o SR Studio usa as de lá em vez de carregar uma segunda cópia."""
+    own = Path(__file__).resolve().parent.parent / "assets" / "product_bank"
+    return own if (own / "index.json").is_file() else _studio_bank_root() or own
+
+
+@lru_cache(maxsize=1)
+def _studio_bank_root() -> Path | None:
+    from .studio_bridge import discover_packaged_host
+    try:
+        host = discover_packaged_host()
+    except (OSError, ValueError, RuntimeError):
+        host = None
+    if host is None:
+        return None
+    for base in (host.parent / "_internal", host.parent):
+        bank = base / "srstudio" / "assets" / "product_bank"
+        if (bank / "index.json").is_file():
+            return bank
+    return None
 
 
 @lru_cache(maxsize=8192)

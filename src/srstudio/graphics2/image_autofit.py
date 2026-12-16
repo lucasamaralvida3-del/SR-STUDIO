@@ -5,6 +5,7 @@ A mostly opaque or damaged/non-alpha image keeps its original framing.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -61,6 +62,16 @@ def visible_product_crop(source: str, *, padding: float = 0.025) -> dict[str, fl
 
 
 def product_content_crop(source: str, *, padding: float = .004) -> dict[str, float]:
+    """Recorte do produto, medido uma vez por foto enquanto o arquivo não mudar."""
+    try:
+        stat = source_path(source).stat()
+    except (OSError, ValueError):
+        return {}
+    return dict(_content_crop(source, padding, stat.st_mtime_ns, stat.st_size))
+
+
+@lru_cache(maxsize=2048)
+def _content_crop(source: str, padding: float, _modified: int, _size: int) -> dict[str, float]:
     """Recorte do produto em si, para a foto ocupar a área toda do cartão.
 
     Além da transparência, ignora sombra quase invisível e a borda branca das

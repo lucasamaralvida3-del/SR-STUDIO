@@ -40,6 +40,38 @@ def _approved_assets(path: str, stamp: tuple[int, ...]):
     )
 
 
+class _AssetIndex:
+    """Fotos aprovadas por código de barras, código e nome: cada produto consulta só as suas."""
+
+    def __init__(self, assets) -> None:
+        self.assets = assets
+        self.tables: dict[str, dict[str, list]] = {"ean": {}, "code": {}, "name": {}}
+        for asset in assets:
+            for method, fields in (("ean", ("ean", "barcode", "cod_barras")),
+                                   ("code", ("code", "product_code", "sku", "product_id"))):
+                for value in {_identifier(asset.metadata.get(field)) for field in fields if asset.metadata.get(field)}:
+                    self.tables[method].setdefault(value, []).append(asset)
+            for value in {_name(asset.product_name or asset.product_key), _name(asset.product_key)}:
+                self.tables["name"].setdefault(value, []).append(asset)
+
+    def find(self, method: str, wanted: set[str]) -> list:
+        found = {asset.id: asset for value in wanted for asset in self.tables[method].get(value, ())}
+        return [asset for asset in found.values() if Path(asset.path).is_file()]
+
+
+@lru_cache(maxsize=4)
+def _asset_index(path: str, stamp: tuple[int, ...]) -> _AssetIndex:
+    return _AssetIndex(_approved_assets(path, stamp))
+
+
+def _verified_index(root: Path) -> _AssetIndex | None:
+    try:
+        stat = (root / "index.json").stat()
+        return _asset_index(str(root.resolve()), (stat.st_mtime_ns, stat.st_size, stat.st_ino))
+    except (OSError, ValueError):
+        return None
+
+
 def _verified_assets(root: Path):
     index = root / "index.json"
     if not index.is_file():
@@ -79,11 +111,8 @@ def approved_legacy_image(product: dict[str, Any], *, root: Path | None = None) 
     codes.discard("")
     eans.discard("")
     names.discard("")
-    assets = [
-        asset for asset in _verified_assets(bank)
-        if Path(asset.path).is_file() and asset.review_status == "accepted"
-    ]
-    if not assets:
+    index = _verified_index(bank)
+    if index is None or not index.assets:
         return None
 
     def select(candidates, method):
@@ -108,16 +137,9 @@ def approved_legacy_image(product: dict[str, Any], *, root: Path | None = None) 
 
     # Code and barcode are different namespaces: never treat a numerical
     # barcode as an SKU unless the asset explicitly records it as such.
-    for method, wanted, fields in (
-        ("ean", eans, ("ean", "barcode", "cod_barras")),
-        ("code", codes, ("code", "product_code", "sku", "product_id")),
-    ):
+    for method, wanted in (("ean", eans), ("code", codes)):
         if wanted:
-            choices = [
-                asset for asset in assets
-                if any(_identifier(asset.metadata.get(field)) in wanted
-                       for field in fields if asset.metadata.get(field))
-            ]
+            choices = index.find(method, wanted)
             picked = select(choices, method)
             if picked is not None:
                 return picked
@@ -126,12 +148,7 @@ def approved_legacy_image(product: dict[str, Any], *, root: Path | None = None) 
 
     if not names:
         return None
-    candidates = [
-        asset for asset in assets
-        if _name(asset.product_name or asset.product_key) in names
-        or _name(asset.product_key) in names
-    ]
-    return select(candidates, "exact_name")
+    return select(index.find("name", names), "exact_name")
 
 
 def _link_by_name(product: dict[str, Any], links: dict[str, dict]) -> dict | None:

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from srstudio.app.background import run_background
 from srstudio.app.batch_image_bank_view import BatchImageBankView
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT
@@ -66,17 +66,15 @@ class CloudImageBankView(BatchImageBankView):
         self.sync_button.configure(state="disabled")
         self.cloud_status.configure(text="Verificando Banco SR...")
 
-        def worker() -> None:
-            result = self.cloud_sync.sync()
-            self.after(0, lambda: self._sync_finished(result))
-
-        threading.Thread(target=worker, name="sr-image-bank-manual-sync", daemon=True).start()
+        run_background(self, self.cloud_sync.sync, self._sync_finished, name="sr-image-bank-manual-sync")
 
     def _sync_finished(self, result) -> None:
         self._cloud_busy = False
         self.sync_button.configure(state="normal")
         if result.state == "offline":
             self.cloud_status.configure(text="Offline · usando banco local")
+        elif result.state == "partial":
+            self.cloud_status.configure(text="Atualização incompleta · baixo o que faltou na próxima vez")
         else:
             self.cloud_status.configure(
                 text=f"Banco SR v{result.remote_version or result.local_version} · {result.total} oficiais"
@@ -161,21 +159,16 @@ class CloudImageBankView(BatchImageBankView):
         self.cloud_status.configure(text=f"Publicando Banco SR v{version}...")
         temp_root = self.cloud_sync.cache_dir / f"publish-v{version}"
 
-        def worker() -> None:
-            try:
-                package = ImageBankPublicationBuilder(self.library).build(
-                    temp_root,
-                    version=version,
-                    public_base_url=self._r2_config.public_base_url,
-                )
-                published = R2Publisher(self._r2_config).publish_directory(package.output_dir)
-            except Exception as exc:
-                error = str(exc)
-                self.after(0, lambda message=error: self._publish_failed(message))
-                return
-            self.after(0, lambda: self._publish_finished(version, package, published))
+        def work():
+            package = ImageBankPublicationBuilder(self.library).build(
+                temp_root,
+                version=version,
+                public_base_url=self._r2_config.public_base_url,
+            )
+            return package, R2Publisher(self._r2_config).publish_directory(package.output_dir)
 
-        threading.Thread(target=worker, name="sr-image-bank-r2-publish", daemon=True).start()
+        run_background(self, work, lambda result: self._publish_finished(version, *result),
+                       lambda error: self._publish_failed(str(error)), name="sr-image-bank-r2-publish")
 
     def _publish_failed(self, error: str) -> None:
         self._cloud_busy = False

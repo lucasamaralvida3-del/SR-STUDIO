@@ -10,7 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-SCREENS = ("Início", "Promoções", "Atacado", "Central 5.0", "Biblioteca", "SR IA", "Configurações")
+SCREENS = ("Início", "Promoções", "Atacado", "Central 5.0", "Banco de Produtos", "Banco de Imagens", "SR IA", "Configurações")
+EXTRA = ("fotos: sem foto", "fotos: busca", "fotos: revisar")
 
 
 def bigger_screen() -> None:
@@ -50,7 +51,7 @@ def main() -> int:
     app = turbo_posters.SRStudioTurboPosters()
     app.geometry("1500x900+0+0")
     app.attributes("-topmost", True)
-    jobs = [(name, theme) for theme in ("light", "dark") for name in SCREENS]
+    jobs = [(name, theme) for theme in ("light", "dark") for name in (*SCREENS, *EXTRA)]
     failures: list[str] = []
 
     def settle(milliseconds: int) -> None:
@@ -60,12 +61,35 @@ def main() -> int:
         while not flag:
             app.update()
 
+    def find(widget, kind):
+        if type(widget).__name__ == kind:
+            return widget
+        return next((found for child in widget.winfo_children() if (found := find(child, kind))), None)
+
+    def open_extra(name: str) -> None:
+        if name.endswith("sem foto"):
+            app.show_missing_photos()
+            return
+        app.navigate("Banco de Imagens")
+        settle(1200)
+        gallery = find(app, "StudioGalleryView")
+        if name.endswith("busca"):
+            gallery._search_for("cerveja")
+            gallery._pick(3)
+        else:
+            gallery.on_review()
+
+    from srstudio.core.models import Product
+    app.project.products.extend(
+        Product(code=str(100 + i), original_name=name, price=price)
+        for i, (name, price) in enumerate((("ABACATE KG", "6.99"), ("PICANHA BOVINA KG", "59.90"), ("CERVEJA SKOL LATA 350ML", "3.49"),
+                                           ("BISCOITO MARCA NOVA 90G", "2.99"), ("REFRIGERANTE SEM FOTO 2L", "7.49"))))
     settle(1500)
     for number, (name, theme) in enumerate(jobs):
         try:
             app.set_ui_theme(theme)
-            app.navigate(name)
-            settle(900)
+            open_extra(name) if name in EXTRA else app.navigate(name)
+            settle(2200)
             x, y = app.winfo_rootx(), app.winfo_rooty()
             image = ImageGrab.grab((x, y, x + app.winfo_width(), y + app.winfo_height()))
             image.convert("RGB").save(root / f"shell-{theme}-{number:02d}.png")
