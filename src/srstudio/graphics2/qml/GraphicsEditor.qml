@@ -978,8 +978,11 @@ ApplicationWindow {
         guideY = -1
         if (snapEnabled && !free && dragBounds) {
             var b = dragBounds
-            var hx = nearest([b.x0 + dx, (b.x0 + b.x1) / 2 + dx, b.x1 + dx], snapLines.xs)
-            var hy = nearest([b.y0 + dy, (b.y0 + b.y1) / 2 + dy, b.y1 + dy], snapLines.ys)
+            var px = [b.x0 + dx, (b.x0 + b.x1) / 2 + dx, b.x1 + dx]
+            var py = [b.y0 + dy, (b.y0 + b.y1) / 2 + dy, b.y1 + dy]
+            // O meio da página ganha de qualquer outra guia próxima.
+            var hx = nearest([px[1]], [page.width / 2]) || nearest(px, snapLines.xs)
+            var hy = nearest([py[1]], [page.height / 2]) || nearest(py, snapLines.ys)
             if (hx) { dx += hx.gap; guideX = hx.line }
             if (hy) { dy += hy.gap; guideY = hy.line }
         }
@@ -3144,6 +3147,7 @@ ApplicationWindow {
                                         property real pressX: 0
                                         property real pressY: 0
                                         property bool dragging: false
+                                        property bool copying: false
                                         // The selection rectangle owns pointer gestures
                                         // only in slot edit mode. In normal mode images
                                         // and text remain independently selectable.
@@ -3188,6 +3192,7 @@ ApplicationWindow {
                                             window.finishPhotoScale()
                                             window.finishInlineText(true)
                                             sheet.forceActiveFocus()
+                                            copying = (mouse.modifiers & Qt.AltModifier) !== 0
                                             var point = mapToItem(sheet, mouse.x, mouse.y)
                                             pressX = point.x
                                             pressY = point.y
@@ -3203,7 +3208,7 @@ ApplicationWindow {
                                                     return
                                                 dragging = true
                                                 window.beginNodeDrag(modelData, false, false)
-                                                if ((mouse.modifiers & Qt.AltModifier) !== 0) {
+                                                if (copying || (mouse.modifiers & Qt.AltModifier) !== 0) {
                                                     // Alt + arrastar: leva uma cópia.
                                                     window.run({"name": "duplicate", "dx": 0, "dy": 0})
                                                     window.collectSelection()

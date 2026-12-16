@@ -120,6 +120,10 @@ def editor(tmp_path_factory):
             self._run({"name": "select", "node_id": node_id, "additive": additive, "toggle": toggle,
                        "semantic": True, "semantic_scope": "auto"})
 
+        @Slot(str, str)
+        def editText(self, node_id: str, text: str) -> None:
+            self._run({"name": "edit_text", "node_id": node_id, "text": text})
+
         @Slot(float, float, float)
         def moveSelectionAtZoom(self, dx: float, dy: float, zoom: float) -> None:
             self._run({"name": "move", "dx": dx, "dy": dy, "snap": True, "zoom": zoom})
@@ -319,6 +323,8 @@ def test_marquee_arrows_and_escape(editor) -> None:
     from PySide6.QtTest import QTest
     app, window, bridge, _problems, _engine = editor
     session = bridge.router.session
+    flyer = session.document.active_page_id
+    assert bridge.router.dispatch({"name": "add_page"}).ok
     nodes = [session.add_text(f"M{i}", x=420 + i * 90, y=330, width=70, height=40) for i in range(2)]
     session.clear_selection()
     bridge.sceneChanged.emit()
@@ -338,6 +344,9 @@ def test_marquee_arrows_and_escape(editor) -> None:
     QTest.keyClick(window, Qt.Key_Escape)
     app.processEvents()
     assert not session.selection
+    session.document.active_page_id = flyer
+    bridge.sceneChanged.emit()
+    _wait(app, 60)
 
 
 def test_alt_drag_takes_a_copy_and_corner_scales_the_letter(editor) -> None:

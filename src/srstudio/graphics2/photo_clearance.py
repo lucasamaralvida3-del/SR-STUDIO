@@ -14,11 +14,14 @@ from typing import Any, Iterable
 from .model import BindingRole, GraphicsPage, Rect, SmartSlot
 
 SOFT_LIMIT = .05  # parte do produto que pode ficar atrás da plaqueta
+# Nos encartes originais a foto enche o cartão e passa por trás da plaqueta (camada 40 sobre a 10).
+CARD_LIMIT = .22
+TAG_LIMIT = .08
 HARD_LIMIT = 0.0  # parte do produto que pode alcançar a região dos números
 _GRID = 56
 AUTO_KEY = "auto_photo_rect"
 FIT_KEY = "photo_clearance"
-FIT_REVISION = 85
+FIT_REVISION = 87
 
 
 @lru_cache(maxsize=512)
@@ -69,7 +72,7 @@ def _covered(table, photo: Rect, obstacle: Rect) -> float:
 
 
 def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float = SOFT_LIMIT,
-                    sway: float = .5) -> Rect:
+                    sway: float = .5, behind: bool = False) -> Rect:
     """Maior foto que deixa as plaquetas livres; empate fica com a mais central."""
     ratio, table = silhouette
     plates = list(plates)
@@ -87,7 +90,7 @@ def best_photo_rect(silhouette, area: Rect, plates: Iterable[Rect], limit: float
             photo = Rect(area.x + (area.width - w) * fx, area.y + (area.height - h) * fy, w, h)
             soft = sum(_covered(table, photo, plate) for plate in plates)
             hard = sum(_covered(table, photo, text) for text in texts)
-            if soft <= limit and hard <= HARD_LIMIT:
+            if soft <= limit and (behind or hard <= HARD_LIMIT):
                 return photo
             if fallback is None or soft + hard < fallback[0] - 1e-9:
                 fallback = (soft + hard, photo)
@@ -204,8 +207,9 @@ def _regions(page: GraphicsPage, slot: SmartSlot, root: Rect) -> tuple[Rect, lis
     if style == "card":
         frame = ref._abs(geometry["frame"], root)
         k = frame.width / 310.0
-        area = Rect(frame.x + 15.7 * k, frame.y + 65.7 * k, 278.6 * k, 228.0 * k)
-        return area, [ref._abs(geometry["plate"], root)], area
+        old = Rect(frame.x + 15.7 * k, frame.y + 65.7 * k, 278.6 * k, 228.0 * k)
+        area = Rect(frame.x + 7 * k, frame.y + 63 * k, 296 * k, 232 * k)
+        return area, [ref._abs(geometry["plate"], root)], old
     if style == "tag" and geometry.get("photo"):
         plate = ref._abs(geometry["plate"], root)
         k = plate.width / ref.PLATE_W
@@ -229,9 +233,8 @@ def place_reference_photo(document, page: GraphicsPage, slot: SmartSlot, *, forc
     if not force and not _same(_relative(node.rect, root), node.metadata.get(AUTO_KEY) or _relative(old, root)):
         return False
     silhouette = photo_silhouette(document, node)
-    # A etiqueta do destaque é branca: sobre fundo claro, qualquer mordida no produto aparece.
-    limit = .004 if slot.metadata.get("reference_style") == "tag" else SOFT_LIMIT
-    rect = best_photo_rect(silhouette, area, plates, limit) if silhouette else area
+    limit = TAG_LIMIT if slot.metadata.get("reference_style") == "tag" else CARD_LIMIT
+    rect = best_photo_rect(silhouette, area, plates, limit, behind=True) if silhouette else area
     node.transform.x, node.transform.y = rect.x, rect.y
     node.transform.width, node.transform.height = rect.width, rect.height
     node.metadata[AUTO_KEY] = _relative(rect, root)

@@ -285,7 +285,7 @@ def _create_slot(session, style: str, root_rect: Rect, image_rect: Rect, color: 
             "reference_extra": {"info": info.id, "pill": pill.id, "pill_text": pill_text.id},
             # Geometria relativa à raiz: sobrevive a mover, redimensionar e duplicar.
             "reference_geometry": geometry, "color_hex": color, "state": "empty", "product_snapshot": {},
-            "price_mode": "auto", "price_variant": "one", "photo_clearance": 85,
+            "price_mode": "auto", "price_variant": "one", "photo_clearance": 87,
         })
     root.metadata["item_slot_id"] = slot.id
     page.slots[slot.id] = slot

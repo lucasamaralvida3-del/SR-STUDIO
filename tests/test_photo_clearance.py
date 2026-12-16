@@ -1,4 +1,9 @@
-"""A foto do produto nunca chega aos números do preço nem ao nome."""
+"""A foto do produto nunca cobre o preço nem o nome.
+
+Beta 87: medido nos encartes originais da Quinta Filé, a foto enche o cartão e
+passa por trás da plaqueta. Até a Beta 86 ela parava antes da plaqueta e ficava
+pequena. O que não muda: preço e nome sempre por cima e o produto reconhecível.
+"""
 from __future__ import annotations
 
 import copy
@@ -60,14 +65,29 @@ def test_photo_never_reaches_price_or_name(count: int, model: str) -> None:
         for role in TEXTS:
             node = page.node(slot.node_by_role[role.value])
             if node is not None and node.text:
-                assert _covered(shape[1], image.rect, _ink(node)) <= .004, (slot.metadata["reference_style"], role, node.text)
                 assert node.z_index > image.z_index
+                if role is BindingRole.NAME and slot.metadata["reference_style"] in {"card", "strip"}:
+                    assert _covered(shape[1], image.rect, _ink(node)) <= .004, (slot.metadata["reference_style"], node.text)
         for node_id in slot.metadata["decorative_nodes"]:
             node = page.node(node_id)
             if node is not None and node.name.startswith("Plaqueta"):
                 assert node.z_index > image.z_index
-                assert _covered(shape[1], image.rect, node.rect) <= .06
+                assert _covered(shape[1], image.rect, node.rect) <= ref_limit(slot)
     assert seen
+
+
+def ref_limit(slot) -> float:
+    return .25 if slot.metadata["reference_style"] == "card" else .10
+
+
+def test_photo_fills_the_card_like_the_original_flyers() -> None:
+    session = _flyer(11)
+    fills = []
+    for page, slot, image in _photos(session):
+        if slot.metadata["reference_style"] == "card":
+            panel = next(page.node(i) for i in slot.metadata["decorative_nodes"] if page.node(i).name == "Painel branco").rect
+            fills.append(max(image.rect.width / panel.width, image.rect.height / panel.height))
+    assert min(fills) > .80 and sum(fills) / len(fills) > .9, fills
 
 
 def test_strip_photo_stays_between_name_and_price_band() -> None:
@@ -150,7 +170,7 @@ def test_opaque_photo_also_respects_the_plate(tmp_path) -> None:
                                                         "image_path": str(path)})
     image = session.page.node(slot.node_by_role["image"])
     plate = ref._abs(slot.metadata["reference_geometry"]["plate"], session.page.node(slot.metadata["root_node_id"]).rect)
-    assert _covered(photo_silhouette(session.document, image)[1], image.rect, plate) <= .06
+    assert _covered(photo_silhouette(session.document, image)[1], image.rect, plate) <= .25
     assert image.transform.width > 120 * session.page.node(slot.metadata["root_node_id"]).rect.width / 414
 
 
