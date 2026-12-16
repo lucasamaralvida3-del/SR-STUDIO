@@ -649,6 +649,15 @@ def launch_qt_quick_editor(
             return self._image_bank_cache
 
         @Slot(result=str)
+        def flyerCheckJson(self) -> str:
+            """Conferência do encarte com a planilha; só lê a cena."""
+            from .flyer_check import check_flyer
+            try:
+                return json.dumps(check_flyer(session.document), ensure_ascii=False)
+            except Exception as exc:
+                return json.dumps({"rows": [], "errors": 0, "warnings": 0, "error": f"{type(exc).__name__}: {exc}"})
+
+        @Slot(result=str)
         def layoutOptionsJson(self) -> str:
             """Layouts que servem na página aberta; consulta pura, sem mexer na cena."""
             from .layout_swap import layout_options

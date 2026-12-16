@@ -43,8 +43,10 @@ class GraphicsCommandRouter:
         self.session = session
         # Open-time migration is deliberately outside the undo stack.
         self.integrity_repair = repair_legacy_cross_page_ids(self.session.document)
+        from .flyer_check import remember_sheet_values
         from .sheet_sections import adopt_studio_sheet
         adopt_studio_sheet(self.session.document)
+        remember_sheet_values(self.session.document.metadata.get("products") or [])
         # Non-destructive Beta63 -> Beta64 compatibility: old Individual
         # sheets kept a visible repeated PNG without any explicit user choice.
         # Keep the node/asset for the context-menu toggle, just hide the copy.
@@ -785,6 +787,23 @@ class GraphicsCommandRouter:
                                          x=_optional_float(command, "x"), y=_optional_float(command, "y"))
                 return CommandResult(True, True, "Slot adicionado. Arraste um produto para dentro dele.",
                                      {"slot_ids": [slot.id for slot in slots]})
+            if name in {"preview_price_update", "apply_price_update"}:
+                from .flyer_check import apply_price_update, preview_price_update
+                from .product_data_runtime import _source_path
+                source = _source_path(str(command.get("path") or ""))
+                if name == "preview_price_update":
+                    return CommandResult(True, False, "", preview_price_update(self.session.document, source))
+                found = apply_price_update(self.session, source)
+                count = len(found["changes"])
+                return CommandResult(True, True, (f"{count} oferta{'s atualizadas' if count != 1 else ' atualizada'} no encarte."
+                                                  if count else "Os preços do encarte já estavam iguais aos da planilha.")
+                                     + " Layout, fotos e ajustes foram mantidos.", found)
+            if name == "fix_from_sheet":
+                from .flyer_check import use_sheet_prices
+                fixed = use_sheet_prices(self.session, slot_id=str(command.get("slot_id") or ""),
+                                         page_id=str(command.get("page_id") or ""), kinds=command.get("kinds") or ())
+                text = "1 item corrigido" if fixed == 1 else f"{fixed} itens corrigidos"
+                return CommandResult(True, bool(fixed), f"{text} pela planilha.", {"fixed": fixed})
             if name == "layout_options":
                 from .layout_swap import layout_options
                 return CommandResult(True, False, "", layout_options(self.session.page))

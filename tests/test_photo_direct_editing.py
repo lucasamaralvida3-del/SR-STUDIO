@@ -112,6 +112,11 @@ def editor(tmp_path_factory):
             return json.dumps({"layouts": layout_catalog(), "slots": slot_catalog()})
 
         @Slot(result=str)
+        def flyerCheckJson(self) -> str:
+            from srstudio.graphics2.flyer_check import check_flyer
+            return json.dumps(check_flyer(self.router.session.document))
+
+        @Slot(result=str)
         def layoutOptionsJson(self) -> str:
             from srstudio.graphics2.layout_swap import layout_options
             return json.dumps(layout_options(self.router.session.page))
@@ -513,4 +518,64 @@ def test_page_layout_is_swapped_from_the_page_strip(editor) -> None:
     assert _item(window, "layoutLibraryGrid").isVisible()
     window.setProperty("keepPageArt", True)
     window.setProperty("studioSection", 0)
+    assert not _errors(problems)
+
+
+def test_check_panel_finds_goes_to_and_fixes_a_wrong_price(editor) -> None:
+    from PySide6.QtCore import QMetaObject, QObject, Qt
+    from PySide6.QtTest import QTest
+    app, window, bridge, problems, _engine = editor
+    session = bridge.router.session
+    window.resize(1600, 950)
+    page = next(p for p in session.document.pages if any(s.product_id for s in p.slots.values()))
+    bridge._run({"name": "select_page", "page_id": page.id})
+    page = session.page
+    slot = next(s for s in page.slots.values() if s.product_id)
+    right = page.node(slot.node_by_role["price_reais"]).text
+    QMetaObject.invokeMethod(window, "refreshCheck")
+    already = window.property("checkErrors")
+    bridge._run({"name": "edit_text", "node_id": slot.node_by_role["price_reais"], "text": "77"})
+    _wait(app, 700)
+    button = _item(window, "checkButton")
+    assert button.property("badge") == already + 1
+    QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, _center(button))
+    _wait(app, 250)
+    assert _item(window, "checkPanel").isVisible()
+    window.setProperty("pendingExport", "pdf")
+    _wait(app, 80)
+    assert _item(window, "exportAnywayButton").isVisible()
+    window.setProperty("pendingExport", "")
+    bridge._run({"name": "fix_from_sheet", "slot_id": slot.id})
+    _wait(app, 700)
+    assert button.property("badge") == already
+    assert session.page.node(session.page.slots[slot.id].node_by_role["price_reais"]).text == right
+    window.setProperty("showCheck", False)
+    assert window.findChild(QObject, "priceUpdateDialog") is not None
+    assert not _errors(problems)
+
+
+def test_price_update_dialog_lists_changes_before_applying(editor, tmp_path) -> None:
+    import json as _json
+
+    from openpyxl import Workbook
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QUrl
+    app, window, bridge, problems, _engine = editor
+    session = bridge.router.session
+    placed = [s.metadata["product_snapshot"] for p in session.document.pages for s in p.slots.values() if s.product_id]
+    book = Workbook()
+    book.active.append(["CODIGO", "PRODUTO", "PROMOÇÃO"])
+    for product in {p["code"]: p for p in placed}.values():
+        book.active.append([product["code"], product["name"], 4.44])
+    book.save(tmp_path / "nova.xlsx")
+    url = QUrl.fromLocalFile(str(tmp_path / "nova.xlsx")).toString()
+    QMetaObject.invokeMethod(window, "previewPriceUpdate", Qt.DirectConnection, Q_ARG("QVariant", url))
+    _wait(app, 300)
+    dialog = window.findChild(QObject, "priceUpdateDialog")
+    assert dialog.property("visible") and not window.property("priceUpdateError")
+    assert window.findChild(QObject, "priceChanges").property("count") > 0
+    QMetaObject.invokeMethod(window, "confirmPriceUpdate")
+    _wait(app, 400)
+    assert not dialog.property("visible"), window.property("priceUpdateError")
+    shown = {p.node(s.node_by_role["price_reais"]).text for p in session.document.pages for s in p.slots.values() if s.product_id}
+    assert shown == {"4"}, _json.dumps(sorted(shown))
     assert not _errors(problems)

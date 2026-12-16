@@ -334,6 +334,9 @@ def update_campaign_date(document, page, *, mode=None, manual_date=None):
     displayed = (page.metadata.get("campaign_manual_date") or "") if current_mode == "manual" else detect_sheet_date(document)
     if page.metadata.get("reference_flyer"):
         from .reference_flyers import set_reference_date
+        if not displayed and mode is None and manual_date is None and page.metadata.get("campaign_date_display"):
+            # Planilha com período ("14 A 15/12") ou sem data: a data já impressa na página não some.
+            return str(page.metadata["campaign_date_display"])
         set_reference_date(page, displayed)
         return displayed
     key = "campaign_date_node"

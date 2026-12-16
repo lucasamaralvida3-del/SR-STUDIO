@@ -628,6 +628,171 @@ ApplicationWindow {
         })
     }
 
+    // ---- Conferência com a planilha ----------------------------------------
+    property var flyerCheck: ({"rows": [], "errors": 0, "warnings": 0, "fixable": 0, "placed": 0})
+    property bool showCheck: false
+    property string pendingExport: ""
+    // PNG exporta só a página aberta; PDF, o encarte inteiro.
+    readonly property var checkRows: (flyerCheck.rows || []).filter(function(row) {
+        return pendingExport !== "png" || !row.page_id || row.page_id === scene.active_page_id
+    })
+    readonly property int checkErrors: checkRows.filter(function(row) { return row.level === "error" }).length
+    function refreshCheck() {
+        if (typeof sceneBridge.flyerCheckJson !== "function")
+            return
+        try { flyerCheck = JSON.parse(sceneBridge.flyerCheckJson()) } catch (error) { }
+    }
+    function openCheck() {
+        pendingExport = ""
+        refreshCheck()
+        showCheck = true
+    }
+    function startExport(kind) {
+        // Com algo para conferir, mostra a lista antes; sem nada, vai direto para salvar.
+        refreshCheck()
+        pendingExport = kind
+        if (checkRows.length)
+            showCheck = true
+        else
+            continueExport()
+    }
+    function continueExport() {
+        var kind = pendingExport
+        pendingExport = ""
+        showCheck = false
+        if (kind === "png") exportPngDialog.open()
+        else if (kind === "pdf") exportPdfDialog.open()
+    }
+    function goToCheck(row) {
+        if (!row.page_id)
+            return
+        sceneBridge.dispatch(JSON.stringify({"name": "select_page", "page_id": row.page_id}))
+        if (row.node_id)
+            sceneBridge.selectNodeAdvanced(row.node_id, false, false)
+    }
+    function fixCheck(row) {
+        var command = {"name": "fix_from_sheet"}
+        if (row) {
+            command.page_id = row.page_id
+            command.slot_id = row.slot_id
+            command.kinds = [row.kind]
+        }
+        run(command)
+        refreshCheck()
+    }
+
+    // ---- Planilha corrigida em cima do encarte pronto ----------------------
+    property var priceUpdate: null
+    property string priceUpdateError: ""
+    function previewPriceUpdate(path) {
+        var result = run({"name": "preview_price_update", "path": path})
+        priceUpdateError = result.ok ? "" : (result.message || "Não foi possível ler a planilha.")
+        priceUpdate = result.ok ? result.payload : null
+        priceUpdateDialog.open()
+    }
+    function confirmPriceUpdate() {
+        var result = run({"name": "apply_price_update", "path": priceUpdate.source})
+        if (result.ok) {
+            priceUpdateDialog.close()
+            refreshImageBank()
+            refreshCheck()
+        } else {
+            priceUpdateError = result.message || "Não foi possível atualizar."
+        }
+    }
+    function hasPlacedProducts() {
+        return Object.keys(placedProducts).length > 0
+    }
+
+    // Cor de cada área: a mesma no ícone, no título e nos destaques.
+    readonly property var sectionColors: ["#2C4BFA", "#7C3AED", "#0D9488", "", "#EA6A0C", "#DB2777", "#16A34A", "#0284C7", "#D08700"]
+    readonly property color sectionColor: sectionColors[studioSection] || "#2C4BFA"
+
+    component LifeButton: Rectangle {
+        // Botão principal: cor viva, ícone e resposta ao passar e clicar.
+        id: life
+        property string label: ""
+        property string icon: ""
+        property string hint: ""
+        property color tone: "#2C4BFA"
+        property color toneEnd: Qt.lighter(tone, 1.22)
+        property int badge: 0
+        property bool good: false
+        signal clicked()
+        implicitWidth: lifeRow.implicitWidth + 24
+        implicitHeight: 32
+        radius: 9
+        opacity: enabled ? 1 : .45
+        scale: lifeMouse.pressed ? .97 : 1
+        Behavior on scale { NumberAnimation { duration: 90 } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: lifeMouse.containsMouse ? Qt.darker(life.tone, 1.1) : life.tone }
+            GradientStop { position: 1; color: lifeMouse.containsMouse ? life.tone : life.toneEnd }
+        }
+        Row {
+            id: lifeRow
+            anchors.centerIn: parent
+            spacing: 7
+            Image {
+                visible: life.icon !== ""
+                source: life.icon ? "icons/" + life.icon + "-claro.png" : ""
+                width: 18; height: 18
+                sourceSize.width: 54; sourceSize.height: 54
+                smooth: true
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                text: life.label
+                color: "#FFFFFF"
+                font.pixelSize: 12
+                font.bold: true
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Rectangle {
+            visible: life.badge > 0
+            anchors.right: parent.right; anchors.top: parent.top
+            anchors.rightMargin: -5; anchors.topMargin: -6
+            width: Math.max(18, lifeBadge.implicitWidth + 9); height: 18; radius: 9
+            color: "#DC2626"
+            border.width: 2; border.color: window.uiColor("#FFFFFF", "auto")
+            Text { id: lifeBadge; anchors.centerIn: parent; text: life.badge; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
+        }
+        MouseArea {
+            id: lifeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: life.clicked()
+        }
+        ToolTip.visible: hint !== "" && lifeMouse.containsMouse
+        ToolTip.delay: 500
+        ToolTip.text: hint
+    }
+    component IconTool: ToolButton {
+        property string glyph: ""
+        implicitWidth: 34
+        implicitHeight: 32
+        contentItem: Item {
+            Image {
+                anchors.centerIn: parent
+                width: 19; height: 19
+                source: "icons/" + parent.parent.glyph + ".png"
+                sourceSize.width: 57; sourceSize.height: 57
+                opacity: parent.parent.enabled ? 1 : .35
+                scale: parent.parent.hovered ? 1.14 : 1
+                Behavior on scale { NumberAnimation { duration: 110 } }
+            }
+        }
+        background: Rectangle {
+            radius: 8
+            color: parent.highlighted ? window.uiColor("#E6ECFF", "auto") : parent.hovered ? window.uiColor("#EEF2FB", "auto") : "transparent"
+            border.color: parent.highlighted ? "#2C4BFA" : "transparent"
+        }
+        ToolTip.visible: hovered && ToolTip.text !== ""
+    }
+
     // ---- Trocar o layout da página mantendo fundo, logo, produtos e fotos ----
     property bool keepPageArt: true
     property var layoutOptions: ({"count": 0, "layouts": []})
@@ -791,6 +956,104 @@ ApplicationWindow {
         onAccepted: {
             sceneBridge.importSource(selectedFile.toString())
             refreshImageBank()
+        }
+    }
+    FileDialog {
+        id: priceUpdateFile
+        title: "Planilha com os preços novos"
+        nameFilters: ["Planilha Excel (*.xlsx *.xlsm)"]
+        onAccepted: window.previewPriceUpdate(selectedFile.toString())
+    }
+    Dialog {
+        id: priceUpdateDialog
+        objectName: "priceUpdateDialog"
+        title: "Atualizar preços do encarte"
+        modal: true
+        anchors.centerIn: parent
+        width: 560
+        readonly property var found: window.priceUpdate || ({"changes": [], "gone": [], "added": [], "matched": 0, "same": 0, "file": ""})
+        ColumnLayout {
+            width: parent.width
+            spacing: 9
+            Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: window.priceUpdateError
+                color: window.uiColor("#B91C1C", "auto"); font.bold: true; wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !!window.priceUpdate
+                wrapMode: Text.WordWrap
+                font.bold: true; font.pixelSize: 14
+                color: window.uiColor("#11234A", "auto")
+                text: !priceUpdateDialog.found.matched ? "Nenhum produto do encarte está nesta planilha."
+                      : priceUpdateDialog.found.changes.length === 0 ? "Os preços do encarte já estão iguais aos desta planilha."
+                      : priceUpdateDialog.found.changes.length + (priceUpdateDialog.found.changes.length === 1 ? " oferta muda" : " ofertas mudam")
+                        + " no encarte. Layout, fotos e ajustes ficam como estão."
+            }
+            ListView {
+                id: priceChanges
+                objectName: "priceChanges"
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(300, count * 46)
+                clip: true
+                model: priceUpdateDialog.found.changes
+                ScrollBar.vertical: ScrollBar {}
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+                    width: priceChanges.width - 10
+                    height: 46
+                    color: index % 2 ? "transparent" : window.uiColor("#F3F7FD", "auto")
+                    radius: 7
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                        spacing: 8
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Label { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.bold: true; font.pixelSize: 12; color: window.uiColor("#11234A", "auto") }
+                            Label {
+                                Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 10
+                                color: modelData.missing || modelData.locked ? window.uiColor("#B91C1C", "auto") : window.uiColor("#64748B", "auto")
+                                text: "Página " + modelData.page + (modelData.missing ? ". Sem preço na planilha: fica como está"
+                                      : modelData.locked ? ". Bloqueado no encarte: fica como está" : modelData.note ? ". " + modelData.note : "")
+                            }
+                        }
+                        Label { text: modelData.old; font.pixelSize: 12; font.strikeout: !modelData.missing && modelData.old !== modelData.new; color: window.uiColor("#64748B", "auto") }
+                        Label { text: modelData.new; font.pixelSize: 13; font.bold: true; color: window.uiColor("#0F7A4D", "auto") }
+                    }
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: priceUpdateDialog.found.matched > 0 && priceUpdateDialog.found.gone.length > 0
+                wrapMode: Text.WordWrap; font.pixelSize: 12; font.bold: true
+                color: window.uiColor("#A52C19", "auto")
+                text: visible ? ("Não estão mais na planilha: " + priceUpdateDialog.found.gone.slice(0, 4).map(function(g) { return g.name + " (página " + g.page + ")" }).join(", ")
+                                 + (priceUpdateDialog.found.gone.length > 4 ? " e mais " + (priceUpdateDialog.found.gone.length - 4) : "") + ". Continuam no encarte até você tirar.") : ""
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: priceUpdateDialog.found.matched > 0 && priceUpdateDialog.found.added.length > 0
+                wrapMode: Text.WordWrap; font.pixelSize: 12
+                color: window.uiColor("#425072", "auto")
+                text: visible ? ("Fora do encarte: " + priceUpdateDialog.found.added.slice(0, 4).join(", ")
+                                 + (priceUpdateDialog.found.added.length > 4 ? " e mais " + (priceUpdateDialog.found.added.length - 4) : "") + ".") : ""
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 8
+                Button { text: "Cancelar"; onClicked: priceUpdateDialog.close() }
+                LifeButton {
+                    objectName: "confirmPriceUpdate"
+                    visible: priceUpdateDialog.found.matched > 0
+                    icon: "precos"; tone: "#0F9D63"
+                    label: priceUpdateDialog.found.changes.length ? "Atualizar preços" : "Usar esta planilha"
+                    onClicked: window.confirmPriceUpdate()
+                }
+            }
         }
     }
     function moveActivePage(step) {
@@ -1482,7 +1745,7 @@ ApplicationWindow {
             return JSON.stringify({"w": Number(item.width || 1080), "h": Number(item.height || 1350), "bg": item.background || "#FFFFFF", "n": list})
         })
     }
-    Timer { id: thumbTimer; interval: 450; running: true; onTriggered: { window.refreshThumbs(); window.refreshLayoutOptions() } }
+    Timer { id: thumbTimer; interval: 450; running: true; onTriggered: { window.refreshThumbs(); window.refreshLayoutOptions(); window.refreshCheck() } }
 
     function handleRect(base, dir, dx, dy, keepRatio) {
         // Mesma conta do comando resize_handle, para a prévia bater com o resultado.
@@ -2018,28 +2281,52 @@ ApplicationWindow {
                             spacing: 7
                             Repeater {
                                 model: [
-                                    { icon:"⬡", title:"Produtos", section:0 }, { icon:"⬡", title:"Slots", section:1 },
-                                    { icon:"♧", title:"Layouts", section:2 },
-                                    { icon:"T", title:"Texto", section:4 }, { icon:"♧", title:"Formas", section:5 },
-                                    { icon:"▨", title:"Fundos", section:6 }, { icon:"▱", title:"Camadas", section:7 },
-                                    { icon:"☷", title:"Projeto", section:8 }
+                                    { icon:"produtos", title:"Produtos", section:0 }, { icon:"slots", title:"Slots", section:1 },
+                                    { icon:"layouts", title:"Layouts", section:2 },
+                                    { icon:"texto", title:"Texto", section:4 }, { icon:"formas", title:"Formas", section:5 },
+                                    { icon:"fundos", title:"Fundos", section:6 }, { icon:"camadas", title:"Camadas", section:7 },
+                                    { icon:"projeto", title:"Projeto", section:8 }
                                 ]
-                                delegate: Rectangle {
+                                delegate: Item {
+                                    id: railItem
                                     required property var modelData
-                                    required property int index
+                                    readonly property bool current: studioSection === modelData.section
+                                    readonly property color tone: window.sectionColors[modelData.section]
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 73
-                                    Layout.leftMargin: 5
-                                    Layout.rightMargin: 5
-                                    radius: 9
-                                    color: studioSection === modelData.section ? window.uiColor("#EFF3FF", "auto") : "transparent"
+                                    Layout.preferredHeight: 70
                                     ColumnLayout {
                                         anchors.centerIn: parent
-                                        spacing: 5
-                                        Label { text: modelData.icon; Layout.alignment: Qt.AlignHCenter; color: studioSection === modelData.section ? window.uiColor("#2C4BFA", "auto") : window.uiColor("#4C577F", "auto"); font.pixelSize: 24 }
-                                        Label { text: modelData.title; Layout.alignment: Qt.AlignHCenter; color: studioSection === index ? window.uiColor("#284DFF", "auto") : window.uiColor("#425072", "auto"); font.pixelSize: 9; font.bold: studioSection === modelData.section }
+                                        spacing: 4
+                                        Rectangle {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            Layout.preferredWidth: 42; Layout.preferredHeight: 42
+                                            radius: 12
+                                            color: railItem.current ? railItem.tone : Qt.rgba(railItem.tone.r, railItem.tone.g, railItem.tone.b,
+                                                                                              railMouse.containsMouse ? .20 : window.darkMode ? .16 : .09)
+                                            scale: railMouse.pressed ? .94 : railMouse.containsMouse ? 1.06 : 1
+                                            Behavior on color { ColorAnimation { duration: 140 } }
+                                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 25; height: 25
+                                                source: "icons/" + railItem.modelData.icon + (railItem.current ? "-claro" : "") + ".png"
+                                                sourceSize.width: 75; sourceSize.height: 75
+                                            }
+                                        }
+                                        Label {
+                                            text: railItem.modelData.title
+                                            Layout.alignment: Qt.AlignHCenter
+                                            color: railItem.current ? railItem.tone : window.uiColor("#425072", "auto")
+                                            font.pixelSize: 10; font.bold: railItem.current
+                                        }
                                     }
-                                    MouseArea { anchors.fill: parent; onClicked: studioSection = modelData.section }
+                                    MouseArea {
+                                        id: railMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: studioSection = railItem.modelData.section
+                                    }
                                 }
                             }
                             Item { Layout.fillHeight: true }
@@ -2052,10 +2339,12 @@ ApplicationWindow {
                         spacing: 11
                         RowLayout {
                             Layout.fillWidth: true
+                            spacing: 8
+                            Rectangle { Layout.preferredWidth: 5; Layout.preferredHeight: 20; radius: 2.5; color: window.sectionColor }
                             Label {
                                 text: (studioSection === 0 && showProductImageReview) ? "Banco SR · Produtos" :
                                       ["Produtos","Slots","Layouts de Promoção","","Texto","Formas","Fundos","Camadas","Projeto"][studioSection]
-                                color: window.uiColor("#111B38", "auto"); font.pixelSize: 15; font.bold: true
+                                color: window.uiColor("#111B38", "auto"); font.pixelSize: 17; font.bold: true
                             }
                             Item { Layout.fillWidth: true }
                             ToolButton {
@@ -2079,10 +2368,14 @@ ApplicationWindow {
                                 columns: width >= 340 ? 2 : 1
                                 columnSpacing: 8
                                 rowSpacing: 2
-                                Button {
+                                LifeButton {
+                                    objectName: "autoAssembleButton"
                                     Layout.fillWidth: true
-                                    text: "✦  Montar automaticamente"
-                                    highlighted: true
+                                    implicitHeight: 40
+                                    icon: "varinha"
+                                    label: "Montar automaticamente"
+                                    tone: "#2C4BFA"
+                                    toneEnd: "#7C3AED"
                                     enabled: window.products().length > 0
                                     onClicked: window.previewAutoPromotion()
                                 }
@@ -2166,19 +2459,29 @@ ApplicationWindow {
                                     height: Math.max(184, productInformation.implicitHeight + 80)
                                     radius: 11
                                     property bool inactive: window.inactiveProduct(productData)
+                                    readonly property bool placed: window.isPlaced(modelData)
+                                    readonly property color stateColor: inactive ? "#94A3B8" : placed ? "#16A34A" : "#F59E0B"
                                     color: inactive ? window.uiColor("#F1F3F7", "auto") : (productMouse.containsMouse ? window.uiColor("#F1F6FF", "auto") : window.uiColor("#FFFFFF", "auto"))
-                                    border.color: productMouse.dragging ? window.uiColor("#2869EF", "border") : window.uiColor("#DCE5F1", "border")
+                                    border.color: productMouse.dragging || productMouse.containsMouse ? "#2C4BFA" : window.uiColor("#DCE5F1", "border")
                                     border.width: productMouse.dragging ? 2 : 1
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    Rectangle {
+                                        // Faixa colorida: verde no encarte, laranja fora dele.
+                                        x: 1; y: 12; width: 4; height: parent.height - 24; radius: 2
+                                        color: productCard.stateColor
+                                    }
                                     property var productData: modelData
                                     ColumnLayout {
                                         z: 1 // Keep +, − and ★ clickable above the row drag target.
                                         anchors.fill: parent
                                         anchors.margins: 8
+                                        anchors.leftMargin: 12
                                         spacing: 5
                                         RowLayout {
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
-                                            spacing: 7
+                                            spacing: 9
                                             Rectangle {
                                                 Layout.preferredWidth: productCard.width < 285 ? 60 : 76
                                                 Layout.preferredHeight: 92
@@ -2187,6 +2490,16 @@ ApplicationWindow {
                                                 color: window.uiColor("#F8FAFE", "auto")
                                                 border.color: window.uiColor("#E8EEF6", "border")
                                                 Image {
+                                                    anchors.centerIn: parent
+                                                    width: 28; height: 28
+                                                    visible: !(modelData.image_path || modelData.image)
+                                                    source: "icons/foto.png"
+                                                    sourceSize.width: 84; sourceSize.height: 84
+                                                    opacity: .75
+                                                }
+                                                Image {
+                                                    scale: productMouse.containsMouse ? 1.06 : 1
+                                                    Behavior on scale { NumberAnimation { duration: 140 } }
                                                     anchors.fill: parent
                                                     anchors.margins: 3
                                                     source: localSource(modelData.image_path || modelData.image || "")
@@ -2230,7 +2543,7 @@ ApplicationWindow {
                                                     Layout.fillWidth: true
                                                     text: modelData.price ? ("Oferta R$ " + window.moneyText(modelData.price)) : "Sem preço"
                                                     elide: Text.ElideRight
-                                                    color: window.uiColor("#1154D8", "auto"); font.bold: true; font.pixelSize: 12
+                                                    color: window.uiColor("#1154D8", "auto"); font.bold: true; font.pixelSize: 15
                                                 }
                                                 Label {
                                                     Layout.fillWidth: true
@@ -2244,22 +2557,29 @@ ApplicationWindow {
                                                         return label + "R$ " + window.moneyText(extra)
                                                     }
                                                     elide: Text.ElideRight
-                                                    color: window.uiColor("#B32D18", "auto"); font.bold: true; font.pixelSize: 12
+                                                    color: window.uiColor("#C81E1E", "auto"); font.bold: true; font.pixelSize: 13
                                                 }
                                             }
                                         }
                                         RowLayout {
                                             Layout.fillWidth: true
                                             spacing: 6
-                                            Label {
-                                                Layout.fillWidth: true
-                                                readonly property bool placed: window.isPlaced(productCard.modelData)
-                                                text: productCard.inactive ? "Inativo neste encarte" : placed ? "No encarte" : "Fora do encarte"
-                                                color: productCard.inactive ? window.uiColor("#9D3140", "auto")
-                                                       : placed ? window.uiColor("#12805C", "auto") : window.uiColor("#B45309", "auto")
-                                                font.pixelSize: 10
-                                                elide: Text.ElideRight
+                                            Rectangle {
+                                                Layout.preferredWidth: placedLabel.implicitWidth + 18
+                                                Layout.preferredHeight: 21
+                                                radius: 10.5
+                                                color: Qt.rgba(productCard.stateColor.r, productCard.stateColor.g, productCard.stateColor.b, .15)
+                                                Label {
+                                                    id: placedLabel
+                                                    anchors.centerIn: parent
+                                                    text: productCard.inactive ? "Inativo neste encarte" : productCard.placed ? "No encarte" : "Fora do encarte"
+                                                    color: productCard.inactive ? window.uiColor("#64748B", "auto")
+                                                           : productCard.placed ? window.uiColor("#0F7A4D", "auto") : window.uiColor("#A15C00", "auto")
+                                                    font.pixelSize: 10
+                                                    font.bold: true
+                                                }
                                             }
+                                            Item { Layout.fillWidth: true }
                                             ColumnLayout {
                                                 spacing: 1
                                                 Layout.preferredWidth: 29
@@ -2867,8 +3187,8 @@ ApplicationWindow {
                                     ToolTip.visible: hovered
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
-                                Button { text: "PDF"; Layout.fillWidth: true; onClicked: exportPdfDialog.open() }
-                                Button { text: "PNG"; Layout.fillWidth: true; onClicked: exportPngDialog.open() }
+                                Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
+                                Button { text: "PNG"; Layout.fillWidth: true; onClicked: window.startExport("png") }
                                 Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
                                 Button { text: "Mover página para esquerda"; Layout.fillWidth: true; onClicked: window.moveActivePage(-1) }
                                 Button { text: "Mover página para direita"; Layout.fillWidth: true; onClicked: window.moveActivePage(1) }
@@ -3178,7 +3498,10 @@ ApplicationWindow {
                 id: workspace
                 SplitView.fillWidth: true
                 SplitView.fillHeight: true
-                color: window.uiColor("#F4F7FD", "auto")
+                gradient: Gradient {
+                    GradientStop { position: 0; color: window.uiColor("#EAF0FF", "auto") }
+                    GradientStop { position: 1; color: window.uiColor("#F6F3FF", "auto") }
+                }
 
                 Rectangle {
                     height: 49
@@ -3194,11 +3517,11 @@ ApplicationWindow {
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
                         spacing: 3
-                        ToolButton { text: "↖"; highlighted: !smartSlotEditMode; ToolTip.text: "Seleção"; ToolTip.visible: hovered; onClicked: smartSlotEditMode = false }
-                        ToolButton { text: "▧"; highlighted: smartSlotEditMode; ToolTip.text: "Ajustar Smart Slot"; ToolTip.visible: hovered; onClicked: { smartSlotEditMode = !smartSlotEditMode; smartSlotInspectionMode = smartSlotEditMode } }
+                        IconTool { glyph: "cursor"; highlighted: !smartSlotEditMode; ToolTip.text: "Seleção"; ToolTip.visible: hovered; onClicked: smartSlotEditMode = false }
+                        IconTool { glyph: "ajustar"; highlighted: smartSlotEditMode; ToolTip.text: "Ajustar Smart Slot"; ToolTip.visible: hovered; onClicked: { smartSlotEditMode = !smartSlotEditMode; smartSlotInspectionMode = smartSlotEditMode } }
 
-                        ToolButton {
-                            text: "⋯"
+                        IconTool {
+                            glyph: "opcoes"
                             ToolTip.text: "Opções do Smart Slot"; ToolTip.visible: hovered
                             onClicked: studioSlotMenu.popup()
                             Menu {
@@ -3211,12 +3534,44 @@ ApplicationWindow {
                                 MenuItem { text: "Fundo automático"; checkable: true; checked: autoRemoveProductBackground; onTriggered: autoRemoveProductBackground = checked }
                             }
                         }
-                        ToolButton { text: "T"; ToolTip.text: "Texto"; ToolTip.visible: hovered; onClicked: window.addTextHere() }
-                        ToolButton { text: "▧"; ToolTip.text: "Adicionar imagem do computador"; ToolTip.visible: hovered; onClicked: freeImageDialog.open() }
+                        IconTool { glyph: "texto"; ToolTip.text: "Texto"; ToolTip.visible: hovered; onClicked: window.addTextHere() }
+                        IconTool { glyph: "fundos"; ToolTip.text: "Adicionar imagem do computador"; ToolTip.visible: hovered; onClicked: freeImageDialog.open() }
                         ToolSeparator {}
-                        ToolButton { text: "↶"; enabled: !!scene.editor && scene.editor.can_undo; onClicked: sceneBridge.undo() }
-                        ToolButton { text: "↷"; enabled: !!scene.editor && scene.editor.can_redo; onClicked: sceneBridge.redo() }
+                        IconTool { glyph: "desfazer"; ToolTip.text: "Desfazer"; enabled: !!scene.editor && scene.editor.can_undo; onClicked: sceneBridge.undo() }
+                        IconTool { glyph: "refazer"; ToolTip.text: "Refazer"; enabled: !!scene.editor && scene.editor.can_redo; onClicked: sceneBridge.redo() }
                         Item { Layout.fillWidth: true }
+                        LifeButton {
+                            objectName: "updatePricesButton"
+                            icon: "precos"; tone: "#0F9D63"
+                            label: workspace.width > 760 ? "Atualizar preços" : "Preços"
+                            hint: "Escolha a planilha corrigida: só os preços mudam no encarte pronto"
+                            enabled: window.hasPlacedProducts()
+                            onClicked: priceUpdateFile.open()
+                        }
+                        Item { Layout.preferredWidth: 5 }
+                        LifeButton {
+                            objectName: "checkButton"
+                            icon: "conferir"; tone: "#2C4BFA"
+                            label: "Conferir"
+                            hint: "Compara o encarte com a planilha e mostra o que falta"
+                            badge: Number(window.flyerCheck.errors || 0)
+                            enabled: Number(window.flyerCheck.placed || 0) > 0
+                            onClicked: window.showCheck ? window.showCheck = false : window.openCheck()
+                        }
+                        Item { Layout.preferredWidth: 5 }
+                        LifeButton {
+                            objectName: "exportButton"
+                            icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
+                            label: "Exportar"
+                            enabled: !!page
+                            onClicked: exportMenu.popup()
+                            Menu {
+                                id: exportMenu
+                                MenuItem { text: "PDF com todas as páginas"; onTriggered: window.startExport("pdf") }
+                                MenuItem { text: "PNG desta página"; onTriggered: window.startExport("png") }
+                            }
+                        }
+                        Item { Layout.preferredWidth: 10 }
                         ToolButton { text: "−"; onClicked: window.zoomStep(-0.1) }
                         Label { text: Math.round(zoom * 100) + "%"; color: window.uiColor("#1C2B4D", "auto"); font.bold: true; font.pixelSize: 12 }
                         ToolButton { text: "+"; onClicked: window.zoomStep(0.1) }
@@ -4206,6 +4561,126 @@ ApplicationWindow {
                 }
 
                 Rectangle {
+                    id: checkPanel
+                    objectName: "checkPanel"
+                    visible: window.showCheck
+                    anchors.right: parent.right
+                    anchors.top: parent.top; anchors.topMargin: 56
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                    anchors.rightMargin: 8
+                    width: Math.min(372, parent.width - 40)
+                    z: 19000
+                    radius: 12
+                    color: window.uiColor("#FFFFFF", "auto")
+                    border.color: window.uiColor("#CFD9EA", "border")
+                    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: function(wheel) { wheel.accepted = true } }
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 9
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 9
+                            Image {
+                                Layout.preferredWidth: 26; Layout.preferredHeight: 26
+                                source: window.checkErrors ? "icons/aviso.png" : "icons/certo.png"
+                                sourceSize.width: 78; sourceSize.height: 78
+                            }
+                            Label { Layout.fillWidth: true; text: "Conferência"; font.pixelSize: 17; font.bold: true; color: window.uiColor("#11234A", "auto") }
+                            ToolButton { text: "✕"; onClicked: { window.showCheck = false; window.pendingExport = "" } }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: 12
+                            color: window.uiColor("#425072", "auto")
+                            text: !window.flyerCheck.has_sheet ? "Abra a planilha para comparar os preços."
+                                  : window.flyerCheck.prices_ok + " de " + window.flyerCheck.prices_total + " preços iguais à planilha."
+                                    + (window.checkRows.length ? "" : " Nada para corrigir.")
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 7
+                            radius: 3.5
+                            visible: Number(window.flyerCheck.prices_total || 0) > 0
+                            color: window.uiColor("#E7ECF5", "auto")
+                            Rectangle {
+                                height: parent.height; radius: 3.5
+                                width: parent.width * Number(window.flyerCheck.prices_ok || 0) / Math.max(1, Number(window.flyerCheck.prices_total || 1))
+                                color: window.flyerCheck.prices_ok === window.flyerCheck.prices_total ? "#16A34A" : "#F59E0B"
+                                Behavior on width { NumberAnimation { duration: 260 } }
+                            }
+                        }
+                        ListView {
+                            id: checkList
+                            objectName: "checkList"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            spacing: 6
+                            model: window.checkRows
+                            ScrollBar.vertical: ScrollBar {}
+                            delegate: Rectangle {
+                                id: checkRow
+                                required property var modelData
+                                readonly property bool bad: modelData.level === "error"
+                                width: checkList.width - 10
+                                height: checkText.implicitHeight + 18
+                                radius: 9
+                                color: checkMouse.containsMouse ? window.uiColor("#EEF3FF", "auto") : bad ? window.uiColor("#FFF1F0", "auto") : window.uiColor("#FFF9EC", "auto")
+                                MouseArea {
+                                    id: checkMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: modelData.page_id ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: window.goToCheck(checkRow.modelData)
+                                }
+                                Image {
+                                    x: 9; y: 10; width: 20; height: 20
+                                    source: checkRow.bad ? "icons/aviso.png" : checkRow.modelData.kind === "no_photo" ? "icons/foto.png" : "icons/projeto.png"
+                                    sourceSize.width: 60; sourceSize.height: 60
+                                }
+                                ColumnLayout {
+                                    id: checkText
+                                    x: 37; y: 9
+                                    width: parent.width - 47
+                                    spacing: 2
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Label { Layout.fillWidth: true; text: checkRow.modelData.title; wrapMode: Text.WordWrap; font.bold: true; font.pixelSize: 12; color: window.uiColor("#11234A", "auto") }
+                                        Label { visible: checkRow.modelData.page > 0; text: "Pág. " + checkRow.modelData.page; font.pixelSize: 10; color: window.uiColor("#64748B", "auto"); Layout.alignment: Qt.AlignTop }
+                                    }
+                                    Label { Layout.fillWidth: true; text: checkRow.modelData.detail; wrapMode: Text.WordWrap; font.pixelSize: 11; color: window.uiColor("#425072", "auto") }
+                                    QuickButton {
+                                        visible: checkRow.modelData.fix
+                                        label: "Usar o da planilha"
+                                        strong: true
+                                        onClicked: window.fixCheck(checkRow.modelData)
+                                    }
+                                }
+                            }
+                        }
+                        LifeButton {
+                            objectName: "fixAllButton"
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            visible: window.pendingExport === "" && Number(window.flyerCheck.fixable || 0) > 1
+                            icon: "conferir"; tone: "#0F9D63"
+                            label: "Corrigir os " + Number(window.flyerCheck.fixable || 0) + " pela planilha"
+                            onClicked: window.fixCheck(null)
+                        }
+                        LifeButton {
+                            objectName: "exportAnywayButton"
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            visible: window.pendingExport !== ""
+                            icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
+                            label: window.checkRows.length ? "Exportar " + window.pendingExport.toUpperCase() + " assim mesmo" : "Exportar " + window.pendingExport.toUpperCase()
+                            onClicked: window.continueExport()
+                        }
+                    }
+                }
+
+                Rectangle {
                     // Avisos que ficavam na barra lateral: aparecem no rodapé e somem sozinhos.
                     id: notice
                     objectName: "notice"
@@ -4594,6 +5069,9 @@ ApplicationWindow {
                         Layout.preferredWidth: 76
                         Layout.preferredHeight: 92
                         radius: 8
+                        scale: pageMouse.containsMouse || pageLayoutMouse.containsMouse ? 1.05 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        readonly property int problems: (window.flyerCheck.rows || []).filter(function(row) { return row.page_id === modelData.id && row.level === "error" }).length
                         color: window.uiColor("#FDFEFF", "auto")
                         border.color: modelData.id === scene.active_page_id ? window.uiColor("#365CFF", "border") : window.uiColor("#E2E7F2", "border")
                         border.width: modelData.id === scene.active_page_id ? 2 : 1
@@ -4681,6 +5159,14 @@ ApplicationWindow {
                                 else
                                     sceneBridge.dispatch(JSON.stringify({"name":"select_page","page_id":modelData.id}))
                             }
+                        }
+                        Rectangle {
+                            visible: parent.problems > 0
+                            anchors.right: parent.right; anchors.top: parent.top; anchors.margins: -5
+                            width: 18; height: 18; radius: 9
+                            color: "#DC2626"
+                            border.width: 2; border.color: window.uiColor("#FFFFFF", "auto")
+                            Text { anchors.centerIn: parent; text: parent.parent.problems; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
                         }
                         Rectangle {
                             objectName: "pageLayoutButton-" + index

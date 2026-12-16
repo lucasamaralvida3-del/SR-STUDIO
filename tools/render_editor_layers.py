@@ -24,7 +24,7 @@ def main() -> int:
     root.mkdir(parents=True, exist_ok=True)
     os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
-    from PySide6.QtCore import QMetaObject, QObject, QTimer
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QTimer
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import qmlContext
     from PySide6.QtQuick import QQuickItem
@@ -40,6 +40,9 @@ def main() -> int:
          "app_price": (3.79, None, 8.49, 4.66)[i % 4],
          "image_path": str((product_bank.find_bank_photo(name) or {}).get("path", ""))} for i, name in enumerate(NAMES)]
     ticks = {"n": 0}
+
+    def bridge_of(window):
+        return qmlContext(window).contextProperty("sceneBridge")
 
     def command(window, **payload) -> None:
         bridge = qmlContext(window).contextProperty("sceneBridge")
@@ -98,6 +101,19 @@ def main() -> int:
             from srstudio.graphics2.layout_swap import layout_options
             command(window, name="swap_page_layout", layout_id=layout_options(session.page)["layouts"][-2]["id"])
         elif n == 10:
+            # Conferência com um preço digitado errado e um produto fora da planilha.
+            window.setProperty("studioSection", 0)
+            command(window, name="select_page", page_id=session.document.pages[0].id)
+            slots = [x for x in session.page.slots.values() if x.product_id]
+            session.document.metadata["products"] = [dict(x.metadata["original_product_snapshot"]) for x in slots[:-1]]
+            command(window, name="edit_text", node_id=slots[0].node_by_role["price_reais"], text="9")
+            command(window, name="clear_selection")
+            window.setProperty("showCheck", True)
+        elif n == 11:
+            command(window, name="clear_selection")
+            QMetaObject.invokeMethod(bridge_of(window), "setUiTheme", Q_ARG(str, "dark"))
+        elif n == 12:
+            QMetaObject.invokeMethod(bridge_of(window), "setUiTheme", Q_ARG(str, "light"))
             timer.stop()
             app.quit()
 

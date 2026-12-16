@@ -190,6 +190,8 @@ def _install_session_methods(session_type: Any) -> None:
         previous = deepcopy(self.document.metadata.get("products") or [])
         from .auto_promotion import HighlightStore
         HighlightStore().start_sheet(path, str(self.document.metadata.get("product_catalog_source") or ""))
+        from .flyer_check import remember_sheet_values
+        remember_sheet_values(products)
         with self.transaction("Importar planilha de produtos"):
             self.document.metadata["products"] = products
             self.document.metadata["product_catalog_source"] = str(path)

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from openpyxl import load_workbook
 
@@ -60,8 +61,22 @@ class ExcelImportResult:
 class ExcelImporter:
     """Importador tolerante a variações de cabeçalho e planilhas operacionais."""
 
+    # Planilhas com milhares de estilos levam segundos para abrir, e a mesma é lida várias vezes seguidas.
+    _recent: ClassVar[dict[tuple, ExcelImportResult]] = {}
+
     def import_file(self, path: str | Path, sheet: str | None = None) -> ExcelImportResult:
         file_path = Path(path)
+        stat = file_path.stat()
+        key = (str(file_path.resolve()), stat.st_mtime_ns, stat.st_size, sheet)
+        found = self._recent.get(key)
+        if found is None:
+            found = self._read(file_path, sheet)
+            while len(self._recent) >= 3:
+                self._recent.pop(next(iter(self._recent)), None)
+            self._recent[key] = found
+        return deepcopy(found)
+
+    def _read(self, file_path: Path, sheet: str | None) -> ExcelImportResult:
         wb = load_workbook(file_path, data_only=True, read_only=True)
         # Aba de gráfico não tem células; a planilha da Limpeza começa com uma.
         sheets = [item.title for item in wb.worksheets]
