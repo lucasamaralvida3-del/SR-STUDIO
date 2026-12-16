@@ -49,6 +49,7 @@ RELEASES = {
     86: ("G2 Beta 86 - Layouts e slots prontos", "Novas abas Layouts e Slots com os modelos dos PPTX, todos com miniatura: 130 layouts prontos e 40 slots para montar à mão. Foto acompanha o mouse, o scroll aumenta a foto inteira e cada produto ocupa melhor o espaço livre. Encarte aparece inteiro e centralizado, miniaturas das páginas fiéis e sem os layouts vagos de 5 e 6 produtos."),
     87: ("G2 Beta 87 - Edição livre", "Corrige as fotos achatadas ou cortadas na tela. A foto enche o cartão e passa por trás do preço, como nos encartes originais. Edição manual no estilo do Canva: barra de ferramentas no item, guias de alinhamento, texto editado na página, corte pela lateral, laço de seleção, cópia com Alt, setas do teclado e imagem solta do computador."),
     88: ("G2 Beta 88 - Enunciados", "Planilha com vários enunciados: cada um sai com o seu fundo. Arrastar um produto para um slot ocupado move o produto, e o que estava ali volta para a lista. Favoritos valem só para a planilha em que foram marcados. A barra lateral direita saiu; nome e preço são editados no próprio item."),
+    89: ("G2 Beta 89 - Trocar layout", "Botão Trocar layout na página: muda só a posição das ofertas e mantém fundo, logo, produtos e fotos. Enunciados e favoritos também funcionam quando a planilha foi aberta na tela de Cartazes."),
 }
 REQUIRED = {
     "SR Studio 5.exe",
