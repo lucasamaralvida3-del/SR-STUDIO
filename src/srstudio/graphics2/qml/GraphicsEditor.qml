@@ -570,6 +570,18 @@ ApplicationWindow {
         }
     }
     FileDialog {
+        id: freeImageDialog
+        title: "Adicionar imagem à página"
+        nameFilters: ["Imagens (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff)"]
+        onAccepted: window.run({"name": "add_image", "source": selectedFile.toString(),
+                                "x": window.viewCenter("x"), "y": window.viewCenter("y")})
+    }
+    ColorDialog {
+        id: textColorDialog
+        title: "Cor do texto"
+        onAccepted: window.run({"name": "text_style", "color": String(selectedColor)})
+    }
+    FileDialog {
         id: sourceImportDialog
         title: "Excel mantém o encarte · PPTX substitui o layout"
         nameFilters: ["Excel/Canva (*.xlsx *.xlsm *.pptx)", "Produtos Excel (*.xlsx *.xlsm)", "Modelos PPTX (*.pptx)"]
@@ -606,7 +618,7 @@ ApplicationWindow {
         nameFilters: ["PNG (*.png)"]
         onAccepted: sceneBridge.exportPng(selectedFile.toString())
     }
-    property bool showGrid: true
+    property bool showGrid: false
     property bool showRulers: true
     property real gridStep: 50
     property string selectedSlotId: ""
@@ -880,6 +892,174 @@ ApplicationWindow {
     // atualização (até o salvamento automático) recriava tudo e soltava a foto.
     property var paintNodes: page ? nodes().filter(function(n) { return effectiveVisible(n) }).sort(function(a, b) { return a.z_index - b.z_index }) : []
 
+    // ---- Edição direta -------------------------------------------------
+    property bool snapEnabled: true
+    property var snapLines: ({"xs": [], "ys": []})
+    property var dragBounds: null
+    property real guideX: -1
+    property real guideY: -1
+    property string liveRotationId: ""
+    property real liveRotation: 0
+    property string liveCropId: ""
+    property bool liveScalesText: false
+    property string inlineTextId: ""
+    readonly property bool manipulating: liveRectId !== "" || liveRotationId !== "" || Object.keys(liveNodeIds).length > 0
+    readonly property bool typing: inlineTextId !== "" || !!(activeFocusItem && activeFocusItem.cursorPosition !== undefined)
+    readonly property bool canvasKeys: !typing && !!anchorNode && !smartSlotEditMode
+
+    function run(command) {
+        return JSON.parse(sceneBridge.dispatch(JSON.stringify(command)) || "{}")
+    }
+
+    function slotOfNode(id) {
+        return slots().find(function(slot) {
+            return Object.values(slot.node_by_role || {}).indexOf(id) >= 0
+        }) || null
+    }
+
+    function prepareSnap(ids) {
+        // Página, ofertas inteiras, itens soltos e os elementos da mesma oferta.
+        var xs = [0, page.width / 2, page.width]
+        var ys = [0, page.height / 2, page.height]
+        var first = Object.keys(ids)[0]
+        var own = slotOfNode(first)
+        var bounds = null
+        function add(r) {
+            xs.push(r.x, r.x + r.width / 2, r.x + r.width)
+            ys.push(r.y, r.y + r.height / 2, r.y + r.height)
+        }
+        paintNodes.forEach(function(n) {
+            var t = n.transform
+            if (ids[n.id]) {
+                if (n.kind === "group" && Object.keys(ids).length > 1)
+                    return
+                bounds = bounds ? {"x0": Math.min(bounds.x0, t.x), "y0": Math.min(bounds.y0, t.y),
+                                   "x1": Math.max(bounds.x1, t.x + t.width), "y1": Math.max(bounds.y1, t.y + t.height)}
+                                : {"x0": t.x, "y0": t.y, "x1": t.x + t.width, "y1": t.y + t.height}
+                return
+            }
+            var slotChild = n.metadata && n.metadata.manual_item_slot_child
+            if (n.kind !== "group" && !slotChild && !effectiveLocked(n))
+                add(t)
+        })
+        slots().forEach(function(slot) {
+            if (own && slot.id === own.id) {
+                Object.values(slot.node_by_role || {}).forEach(function(id) {
+                    var n = page.nodes[id]
+                    if (n && !ids[id] && effectiveVisible(n) && n.kind !== "group")
+                        add(n.transform)
+                })
+                return
+            }
+            add(slotBounds(slot))
+        })
+        dragBounds = bounds
+        snapLines = {"xs": xs, "ys": ys}
+    }
+
+    function nearest(points, lines) {
+        var best = null
+        var reach = 5 / zoom
+        for (var i = 0; i < points.length; ++i)
+            for (var j = 0; j < lines.length; ++j) {
+                var gap = lines[j] - points[i]
+                if (Math.abs(gap) <= reach && (!best || Math.abs(gap) < Math.abs(best.gap)))
+                    best = {"gap": gap, "line": lines[j]}
+            }
+        return best
+    }
+
+    function dragTo(dx, dy, free, straight) {
+        if (straight) {  // Shift: anda reto
+            if (Math.abs(dx) >= Math.abs(dy)) dy = 0
+            else dx = 0
+        }
+        guideX = -1
+        guideY = -1
+        if (snapEnabled && !free && dragBounds) {
+            var b = dragBounds
+            var hx = nearest([b.x0 + dx, (b.x0 + b.x1) / 2 + dx, b.x1 + dx], snapLines.xs)
+            var hy = nearest([b.y0 + dy, (b.y0 + b.y1) / 2 + dy, b.y1 + dy], snapLines.ys)
+            if (hx) { dx += hx.gap; guideX = hx.line }
+            if (hy) { dy += hy.gap; guideY = hy.line }
+        }
+        liveDx = dx
+        liveDy = dy
+    }
+
+    function nudge(dx, dy) {
+        if (canvasKeys)
+            run({"name": "move", "dx": dx, "dy": dy, "snap": false})
+    }
+
+    function startInlineText(node) {
+        if (!node || node.kind !== "text" || effectiveLocked(node))
+            return
+        inlineText.text = String(node.text || "")
+        inlineTextId = String(node.id)
+        inlineText.forceActiveFocus()
+        inlineText.selectAll()
+    }
+
+    function finishInlineText(keep) {
+        var id = inlineTextId
+        if (!id)
+            return
+        inlineTextId = ""
+        var node = page ? page.nodes[id] : null
+        if (keep && node && String(node.text || "") !== inlineText.text)
+            sceneBridge.editText(id, inlineText.text)
+        sheet.forceActiveFocus()
+    }
+
+    function viewCenter(axis) {
+        // Centro do que está visível, para o item novo aparecer na frente do usuário.
+        if (!page)
+            return 0
+        var value = axis === "x" ? (viewport.contentX + viewport.width / 2 - sheet.x) / zoom
+                                 : (viewport.contentY + viewport.height / 2 - sheet.y) / zoom
+        var limit = axis === "x" ? page.width : page.height
+        return Math.max(limit * .1, Math.min(limit * .9, value))
+    }
+
+    function addTextHere() {
+        var result = run({"name": "add_text", "text": "Seu texto", "x": viewCenter("x") - 170, "y": viewCenter("y") - 40,
+                          "width": 340, "height": 80})
+        if (result.ok && anchorNode)
+            startInlineText(anchorNode)
+    }
+
+    function dropFiles(urls, docX, docY) {
+        var count = 0
+        for (var i = 0; i < urls.length; ++i) {
+            var url = String(urls[i])
+            if (!/\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(url))
+                continue
+            var photo = null
+            if (urls.length === 1)
+                paintNodes.forEach(function(n) {
+                    var t = n.transform
+                    if (isProductPhoto(n) && docX >= t.x && docX <= t.x + t.width && docY >= t.y && docY <= t.y + t.height)
+                        photo = n
+                })
+            if (photo) run({"name": "replace_image", "node_id": photo.id, "source": url})
+            else run({"name": "add_image", "source": url, "x": docX + count * 24, "y": docY + count * 24})
+            count += 1
+        }
+        return count
+    }
+
+    function selectInside(x0, y0, x1, y1, additive) {
+        var ids = []
+        paintNodes.forEach(function(n) {
+            var t = n.transform
+            if (n.kind !== "group" && !effectiveLocked(n) && t.x >= x0 && t.y >= y0 && t.x + t.width <= x1 && t.y + t.height <= y1)
+                ids.push(n.id)
+        })
+        if (ids.length || !additive)
+            run({"name": ids.length ? "select_many" : "clear_selection", "node_ids": ids, "additive": additive})
+    }
+
     function isProductPhoto(node) {
         return !!(node && node.kind === "image" && node.metadata && node.metadata.manual_item_slot_child)
     }
@@ -888,6 +1068,10 @@ ApplicationWindow {
         finishPhotoScale()
         if (!isSelected(node) || additive || toggle)
             sceneBridge.selectNodeAdvanced(String(node.id), additive, toggle)
+        collectSelection()
+    }
+
+    function collectSelection() {
         var ids = ({})
         function add(id, guard) {
             var item = page ? page.nodes[id] : null
@@ -905,13 +1089,18 @@ ApplicationWindow {
         liveDx = 0
         liveDy = 0
         liveNodeIds = ids
+        prepareSnap(ids)
     }
 
     function commitNodeDrag(node) {
         var dx = liveDx
         var dy = liveDy
-        // A foto do produto fica exatamente onde foi solta, sem pular para as guias.
-        if (isProductPhoto(node))
+        // O encaixe já foi mostrado durante o arraste: aqui nada pode pular.
+        if (dx === 0 && dy === 0) {
+            cancelNodeDrag()
+            return
+        }
+        if (isProductPhoto(node) || snapEnabled)
             sceneBridge.dispatch(JSON.stringify({"name": "move", "dx": dx, "dy": dy, "snap": false}))
         else
             sceneBridge.moveSelectionAtZoom(dx, dy, zoom)
@@ -922,6 +1111,8 @@ ApplicationWindow {
         liveNodeIds = ({})
         liveDx = 0
         liveDy = 0
+        guideX = -1
+        guideY = -1
     }
 
     function liveOffset(node, axis) {
@@ -979,6 +1170,7 @@ ApplicationWindow {
     function clearLiveRect() {
         liveRectId = ""
         liveRect = null
+        liveCropId = ""
     }
 
     function fitPage() {
@@ -1493,7 +1685,30 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+D"; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
     Shortcut { sequence: "Ctrl+G"; onActivated: sceneBridge.dispatch('{"name":"group"}') }
     Shortcut { sequence: "Ctrl+Shift+G"; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
-    Shortcut { sequence: "G"; onActivated: showGrid = !showGrid }
+    Shortcut { sequence: "G"; enabled: !window.typing; onActivated: showGrid = !showGrid }
+    Shortcut { sequence: "T"; enabled: !window.typing && !!page; onActivated: window.addTextHere() }
+    Shortcut { sequence: "Left"; enabled: window.canvasKeys; onActivated: window.nudge(-1, 0) }
+    Shortcut { sequence: "Right"; enabled: window.canvasKeys; onActivated: window.nudge(1, 0) }
+    Shortcut { sequence: "Up"; enabled: window.canvasKeys; onActivated: window.nudge(0, -1) }
+    Shortcut { sequence: "Down"; enabled: window.canvasKeys; onActivated: window.nudge(0, 1) }
+    Shortcut { sequence: "Shift+Left"; enabled: window.canvasKeys; onActivated: window.nudge(-10, 0) }
+    Shortcut { sequence: "Shift+Right"; enabled: window.canvasKeys; onActivated: window.nudge(10, 0) }
+    Shortcut { sequence: "Shift+Up"; enabled: window.canvasKeys; onActivated: window.nudge(0, -10) }
+    Shortcut { sequence: "Shift+Down"; enabled: window.canvasKeys; onActivated: window.nudge(0, 10) }
+    Shortcut { sequence: "Ctrl+A"; enabled: !window.typing && !!page; onActivated: window.selectInside(-99999, -99999, 99999, 99999, false) }
+    Shortcut {
+        sequence: StandardKey.Cut
+        enabled: window.canvasKeys
+        onActivated: { window.run({"name": "copy"}); window.run({"name": "delete"}) }
+    }
+    Shortcut { sequence: "Ctrl+]"; enabled: window.canvasKeys; onActivated: window.run({"name": "layer", "mode": "above"}) }
+    Shortcut { sequence: "Ctrl+["; enabled: window.canvasKeys; onActivated: window.run({"name": "layer", "mode": "below"}) }
+    Shortcut { sequence: "Backspace"; enabled: window.canvasKeys; onActivated: window.run({"name": "delete"}) }
+    Shortcut {
+        sequence: "Escape"
+        enabled: !window.typing && (!!anchorNode || smartSlotEditMode)
+        onActivated: { smartSlotEditMode = false; smartSlotInspectionMode = false; window.run({"name": "clear_selection"}) }
+    }
 
 
 
@@ -2384,7 +2599,7 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillHeight: true; Layout.fillWidth: true
                             visible: studioSection === 4 || studioSection === 5; spacing: 11
-                            Button { Layout.fillWidth: true; visible: studioSection === 4; text: "+ Texto"; onClicked: sceneBridge.dispatch('{"name":"add_text"}') }
+                            Button { Layout.fillWidth: true; visible: studioSection === 4; text: "+ Texto"; onClicked: window.addTextHere() }
                             Button { Layout.fillWidth: true; visible: studioSection === 5; text: "+ Forma"; onClicked: sceneBridge.dispatch('{"name":"add_rect"}') }
                             Item { Layout.fillHeight: true }
                         }
@@ -2604,8 +2819,8 @@ ApplicationWindow {
                                 MenuItem { text: "Fundo automático"; checkable: true; checked: autoRemoveProductBackground; onTriggered: autoRemoveProductBackground = checked }
                             }
                         }
-                        ToolButton { text: "T"; ToolTip.text: "Texto"; ToolTip.visible: hovered; onClicked: sceneBridge.dispatch('{"name":"add_text"}') }
-                        ToolButton { text: "▧"; ToolTip.text: "Imagens dos produtos"; ToolTip.visible: hovered; onClicked: studioSection = 0 }
+                        ToolButton { text: "T"; ToolTip.text: "Texto"; ToolTip.visible: hovered; onClicked: window.addTextHere() }
+                        ToolButton { text: "▧"; ToolTip.text: "Adicionar imagem do computador"; ToolTip.visible: hovered; onClicked: freeImageDialog.open() }
                         ToolSeparator {}
                         ToolButton { text: "↶"; enabled: !!scene.editor && scene.editor.can_undo; onClicked: sceneBridge.undo() }
                         ToolButton { text: "↷"; enabled: !!scene.editor && scene.editor.can_redo; onClicked: sceneBridge.redo() }
@@ -2717,6 +2932,40 @@ ApplicationWindow {
                                 delegate: Rectangle { x: 0; y: index * gridStep * zoom; width: sheet.width; height: 1; color: "#8894A3B8" }
                             }
 
+                            MouseArea {
+                                // Área vazia: clique limpa a seleção, arrastar seleciona o que estiver dentro.
+                                id: marqueeArea
+                                anchors.fill: parent
+                                preventStealing: true
+                                enabled: !smartSlotEditMode
+                                property real startX: 0
+                                property real startY: 0
+                                property bool active: false
+                                onPressed: function(mouse) {
+                                    window.finishPhotoScale()
+                                    window.finishInlineText(true)
+                                    sheet.forceActiveFocus()
+                                    startX = mouse.x; startY = mouse.y
+                                    active = false
+                                }
+                                onPositionChanged: function(mouse) {
+                                    if (!pressed) return
+                                    active = active || Math.hypot(mouse.x - startX, mouse.y - startY) > 4
+                                    marquee.x = Math.min(startX, mouse.x); marquee.y = Math.min(startY, mouse.y)
+                                    marquee.width = Math.abs(mouse.x - startX); marquee.height = Math.abs(mouse.y - startY)
+                                }
+                                onReleased: function(mouse) {
+                                    var additive = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                                    if (active)
+                                        window.selectInside(marquee.x / zoom, marquee.y / zoom, (marquee.x + marquee.width) / zoom,
+                                                            (marquee.y + marquee.height) / zoom, additive)
+                                    else if (anchorNode && !additive)
+                                        window.run({"name": "clear_selection"})
+                                    active = false
+                                }
+                                onCanceled: active = false
+                            }
+
                             Repeater {
                                 model: window.paintNodes.length
                                 delegate: Item {
@@ -2732,8 +2981,15 @@ ApplicationWindow {
                                     y: (Number(fastBounds.y) + window.liveOffset(modelData, "y")) * zoom
                                     width: Math.max(1, Number(fastBounds.width) * zoom)
                                     height: Math.max(1, Number(fastBounds.height) * zoom)
-                                    rotation: Number(modelData.transform.rotation || 0)
+                                    // Canto arrastado: a letra acompanha a caixa já durante o movimento.
+                                    readonly property real letterScale: liveSized && window.liveRect && window.liveScalesText
+                                        ? Math.min(window.liveRect.width / Math.max(1, modelData.transform.width),
+                                                   window.liveRect.height / Math.max(1, modelData.transform.height)) : 1
+                                    readonly property bool liveCropped: window.liveCropId !== "" && window.liveCropId === String(modelData.id)
+                                    rotation: window.liveRotationId !== "" && window.liveRotationId === String(modelData.id)
+                                              ? window.liveRotation : Number(modelData.transform.rotation || 0)
                                     opacity: effectiveOpacity(modelData)
+                                    clip: liveCropped
                                     visible: modelData.kind !== "group" || isSelected(modelData)
 
                                     Rectangle {
@@ -2814,14 +3070,14 @@ ApplicationWindow {
                                         anchors.topMargin: textInset(modelData.style, "top")
                                         anchors.rightMargin: textInset(modelData.style, "right")
                                         anchors.bottomMargin: textInset(modelData.style, "bottom")
-                                        visible: modelData.kind === "text"
+                                        visible: modelData.kind === "text" && window.inlineTextId !== String(modelData.id)
                                         clip: true
                                         text: modelData.style.single_line
                                               ? String(modelData.text || "").replace(/\\s+/g, " ").trim()
                                               : (modelData.text || "")
                                         color: modelData.style.color || "#111827"
                                         font.family: modelData.style.font_family || "Segoe UI"
-                                        font.pixelSize: Math.max(4, Number(modelData.style.font_size || 20) * (String(modelData.style.font_size_unit || "pt") === "pt" ? 1.333333 : 1) * zoom)
+                                        font.pixelSize: Math.max(4, Number(modelData.style.font_size || 20) * (String(modelData.style.font_size_unit || "pt") === "pt" ? 1.333333 : 1) * zoom * nodeItem.letterScale)
                                         font.bold: Number(modelData.style.font_weight || 400) >= 700
                                         font.italic: !!modelData.style.italic
                                         font.letterSpacing: Number(modelData.style.letter_spacing || 0) * zoom
@@ -2859,7 +3115,11 @@ ApplicationWindow {
                                         smooth: true
                                     }
                                     SceneImage {
-                                        anchors.fill: parent
+                                        // No corte ao vivo a foto fica parada e só a janela dela muda.
+                                        x: nodeItem.liveCropped ? (modelData.transform.x - nodeItem.fastBounds.x) * zoom : 0
+                                        y: nodeItem.liveCropped ? (modelData.transform.y - nodeItem.fastBounds.y) * zoom : 0
+                                        width: nodeItem.liveCropped ? modelData.transform.width * zoom : parent.width
+                                        height: nodeItem.liveCropped ? modelData.transform.height * zoom : parent.height
                                         visible: modelData.kind === "image" && !!(modelData.metadata && modelData.metadata.manual_item_slot_child)
                                         sourceUrl: imageSource(modelData)
                                         fit: String(modelData.style.fit || "contain")
@@ -2926,6 +3186,8 @@ ApplicationWindow {
                                                 return
                                             }
                                             window.finishPhotoScale()
+                                            window.finishInlineText(true)
+                                            sheet.forceActiveFocus()
                                             var point = mapToItem(sheet, mouse.x, mouse.y)
                                             pressX = point.x
                                             pressY = point.y
@@ -2940,11 +3202,15 @@ ApplicationWindow {
                                                 if (dx * dx + dy * dy < 9)
                                                     return
                                                 dragging = true
-                                                window.beginNodeDrag(modelData, (mouse.modifiers & Qt.ShiftModifier) !== 0,
-                                                                     (mouse.modifiers & Qt.ControlModifier) !== 0)
+                                                window.beginNodeDrag(modelData, false, false)
+                                                if ((mouse.modifiers & Qt.AltModifier) !== 0) {
+                                                    // Alt + arrastar: leva uma cópia.
+                                                    window.run({"name": "duplicate", "dx": 0, "dy": 0})
+                                                    window.collectSelection()
+                                                }
                                             }
-                                            window.liveDx = dx / zoom
-                                            window.liveDy = dy / zoom
+                                            window.dragTo(dx / zoom, dy / zoom, (mouse.modifiers & Qt.ControlModifier) !== 0,
+                                                          (mouse.modifiers & Qt.ShiftModifier) !== 0)
                                         }
                                         onCanceled: {
                                             dragging = false
@@ -2975,7 +3241,7 @@ ApplicationWindow {
                                         onDoubleClicked: {
                                             sceneBridge.selectNodeAdvanced(modelData.id, false, false)
                                             if (modelData.kind === "text")
-                                                textEditor.forceActiveFocus()
+                                                window.startInlineText(modelData)
                                         }
                                     }
                                 }
@@ -3286,17 +3552,82 @@ ApplicationWindow {
                                 }
                             }
 
+                            Rectangle {
+                                id: marquee
+                                visible: marqueeArea.active
+                                z: 200002
+                                color: "#220F5BD8"
+                                border.color: "#0F5BD8"
+                            }
+                            Rectangle { visible: window.guideX >= 0; x: window.guideX * zoom; width: 1; height: sheet.height; z: 200003; color: "#E6007E" }
+                            Rectangle { visible: window.guideY >= 0; y: window.guideY * zoom; height: 1; width: sheet.width; z: 200003; color: "#E6007E" }
+                            Repeater {
+                                // Contorno de cada item quando há mais de um selecionado.
+                                model: smartSlotEditMode || selectedIds().length < 2 ? 0 : selectedIds().length
+                                delegate: Rectangle {
+                                    required property int index
+                                    readonly property var node: (page && page.nodes[selectedIds()[index]]) || window.blankNode
+                                    x: (node.transform.x + window.liveOffset(node, "x")) * zoom
+                                    y: (node.transform.y + window.liveOffset(node, "y")) * zoom
+                                    width: node.transform.width * zoom
+                                    height: node.transform.height * zoom
+                                    rotation: Number(node.transform.rotation || 0)
+                                    z: 199999
+                                    color: "transparent"
+                                    border.color: "#7AA7F0"
+                                }
+                            }
+                            TextArea {
+                                id: inlineText
+                                objectName: "inlineText"
+                                readonly property var node: window.inlineTextId && page && page.nodes[window.inlineTextId]
+                                                            ? page.nodes[window.inlineTextId] : window.blankNode
+                                readonly property real letter: Number(node.style.font_size || 20)
+                                    * (String(node.style.font_size_unit || "pt") === "pt" ? 1.333333 : 1) * zoom
+                                visible: window.inlineTextId !== ""
+                                width: Math.max(node.transform.width * zoom + 24, implicitWidth)
+                                x: (node.transform.x + node.transform.width / 2) * zoom - width / 2
+                                y: (node.transform.y + node.transform.height / 2) * zoom - height / 2
+                                z: 200010
+                                padding: 4
+                                color: node.style.color || "#111827"
+                                font.family: node.style.font_family || "Segoe UI"
+                                font.pixelSize: Math.max(8, letter)
+                                font.bold: Number(node.style.font_weight || 400) >= 700
+                                font.italic: !!node.style.italic
+                                horizontalAlignment: node.style.align === "left" ? TextEdit.AlignLeft
+                                                     : node.style.align === "right" ? TextEdit.AlignRight : TextEdit.AlignHCenter
+                                wrapMode: TextEdit.NoWrap
+                                background: Rectangle {
+                                    // Fundo que contrasta com a letra (branca some no branco).
+                                    readonly property color ink: inlineText.color
+                                    color: (ink.r + ink.g + ink.b) / 3 > 0.65 ? "#E61F2937" : "#F2FFFFFF"
+                                    border.width: 2
+                                    border.color: "#0F5BD8"
+                                    radius: 4
+                                }
+                                Keys.onEscapePressed: window.finishInlineText(false)
+                                Keys.onPressed: function(event) {
+                                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
+                                        event.accepted = true
+                                        window.finishInlineText(true)
+                                    }
+                                }
+                                onActiveFocusChanged: if (!activeFocus) window.finishInlineText(true)
+                            }
+
                             Item {
                                 id: selectionOverlay
                                 objectName: "selectionOverlay"
-                                visible: !smartSlotEditMode && anchorNode && page && effectiveVisible(anchorNode)
+                                visible: !smartSlotEditMode && anchorNode && page && effectiveVisible(anchorNode) && window.inlineTextId === ""
                                 readonly property var frame: anchorNode && window.liveRectId === String(anchorNode.id) && window.liveRect
                                     ? window.liveRect : (anchorNode ? anchorNode.transform : window.blankNode.transform)
                                 x: visible ? (Number(frame.x) + window.liveOffset(anchorNode, "x")) * zoom : 0
                                 y: visible ? (Number(frame.y) + window.liveOffset(anchorNode, "y")) * zoom : 0
                                 width: visible ? Math.max(1, Number(frame.width) * zoom) : 1
                                 height: visible ? Math.max(1, Number(frame.height) * zoom) : 1
-                                rotation: visible ? Number(anchorNode.transform.rotation || 0) : 0
+                                rotation: visible ? (window.liveRotationId === String(anchorNode.id) ? window.liveRotation
+                                                                                         : Number(anchorNode.transform.rotation || 0)) : 0
                                 z: 200000
 
                                 Rectangle { anchors.fill: parent; color: "transparent"; border.width: 2; border.color: "#0F5BD8" }
@@ -3319,21 +3650,36 @@ ApplicationWindow {
                                         property real pressAngle: 0
                                         property real startRotation: 0
                                         function angleAt(px, py) {
-                                            var dx = rotateHandle.x + px - selectionOverlay.width / 2
-                                            var dy = rotateHandle.y + py - selectionOverlay.height / 2
+                                            // Medido na página: a moldura gira junto e não serve de referência.
+                                            var point = mapToItem(sheet, px, py)
+                                            var dx = point.x - (selectionOverlay.x + selectionOverlay.width / 2)
+                                            var dy = point.y - (selectionOverlay.y + selectionOverlay.height / 2)
                                             return Math.atan2(dy, dx) * 180 / Math.PI + 90
                                         }
-                                        onPressed: {
-                                            pressAngle = angleAt(mouse.x, mouse.y)
-                                            startRotation = anchorNode ? Number(anchorNode.transform.rotation || 0) : 0
-                                        }
-                                        onReleased: {
-                                            if (!anchorNode) return
+                                        function turned(mouse) {
                                             var delta = angleAt(mouse.x, mouse.y) - pressAngle
                                             while (delta > 180) delta -= 360
                                             while (delta < -180) delta += 360
                                             var target = startRotation + delta
-                                            sceneBridge.dispatch(JSON.stringify({"name":"rotate","angle":target,"snap":(mouse.modifiers & Qt.ShiftModifier) !== 0 ? 15 : null}))
+                                            if ((mouse.modifiers & Qt.ShiftModifier) !== 0)
+                                                return Math.round(target / 15) * 15
+                                            var straight = Math.round(target / 45) * 45
+                                            return Math.abs(target - straight) < 3 ? straight : target
+                                        }
+                                        onPositionChanged: function(mouse) {
+                                            if (!pressed || !anchorNode) return
+                                            window.liveRotation = turned(mouse)
+                                            window.liveRotationId = String(anchorNode.id)
+                                        }
+                                        onCanceled: window.liveRotationId = ""
+                                        onPressed: function(mouse) {
+                                            pressAngle = angleAt(mouse.x, mouse.y)
+                                            startRotation = anchorNode ? Number(anchorNode.transform.rotation || 0) : 0
+                                        }
+                                        onReleased: function(mouse) {
+                                            if (anchorNode && window.liveRotationId !== "")
+                                                sceneBridge.dispatch(JSON.stringify({"name":"rotate","angle":turned(mouse),"snap":null}))
+                                            window.liveRotationId = ""
                                         }
                                     }
                                 }
@@ -3368,8 +3714,8 @@ ApplicationWindow {
                                             function boundsAt(mouse) {
                                                 var point = mapToItem(sheet, mouse.x, mouse.y)
                                                 var shift = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                                                // Cantos da foto mantêm a proporção; Shift inverte.
-                                                var corner = window.isProductPhoto(target) && modelData.dir.length === 2
+                                                // Cantos mantêm a proporção; Shift solta. Lados da foto cortam.
+                                                var corner = modelData.dir.length === 2 && target.kind !== "rect" && target.kind !== "ellipse"
                                                 return window.handleRect(startRect, modelData.dir, (point.x - pressX) / zoom,
                                                                          (point.y - pressY) / zoom, corner ? !shift : shift)
                                             }
@@ -3384,6 +3730,10 @@ ApplicationWindow {
                                             onPositionChanged: function(mouse) {
                                                 if (!pressed || !target || !startRect)
                                                     return
+                                                window.liveScalesText = modelData.dir.length === 2
+                                                if (window.isProductPhoto(target) && modelData.dir.length === 1
+                                                        && Math.abs(Number(target.style.zoom || 1) - 1) < 0.0001)
+                                                    window.liveCropId = String(target.id)
                                                 window.liveRect = boundsAt(mouse)
                                                 window.liveRectId = String(target.id)
                                             }
@@ -3392,8 +3742,17 @@ ApplicationWindow {
                                                     window.clearLiveRect()
                                                     return
                                                 }
-                                                if (window.isProductPhoto(target)) {
+                                                var shown = window.liveRect
+                                                if (window.liveCropId !== "") {
+                                                    window.run({"name": "crop_photo", "node_id": target.id, "x": shown.x, "y": shown.y,
+                                                                "width": shown.width, "height": shown.height})
+                                                    window.clearLiveRect()
+                                                } else if (window.isProductPhoto(target)) {
                                                     window.commitPhotoRect()
+                                                } else if (modelData.dir.length === 2 && target.kind !== "rect" && target.kind !== "ellipse") {
+                                                    window.run({"name": "scale_element", "node_id": target.id, "x": shown.x, "y": shown.y,
+                                                                "width": shown.width, "height": shown.height})
+                                                    window.clearLiveRect()
                                                 } else {
                                                     var point = mapToItem(sheet, mouse.x, mouse.y)
                                                     sceneBridge.dispatch(JSON.stringify({
@@ -3422,6 +3781,119 @@ ApplicationWindow {
                             var factor = event.angleDelta.y > 0 ? 1.10 : 0.90
                             window.zoomAt(window.zoom * factor, point.position.x, point.position.y - viewport.y)
                         }
+                    }
+                }
+
+                // Botão do meio do mouse arrasta a página, como a mão do Canva.
+                MouseArea {
+                    anchors.fill: viewport
+                    acceptedButtons: Qt.MiddleButton
+                    property real lastX: 0
+                    property real lastY: 0
+                    cursorShape: pressed ? Qt.ClosedHandCursor : undefined
+                    onPressed: function(mouse) { lastX = mouse.x; lastY = mouse.y }
+                    onPositionChanged: function(mouse) {
+                        viewport.contentX = Math.max(0, Math.min(viewport.contentWidth - viewport.width, viewport.contentX - mouse.x + lastX))
+                        viewport.contentY = Math.max(0, Math.min(viewport.contentHeight - viewport.height, viewport.contentY - mouse.y + lastY))
+                        lastX = mouse.x; lastY = mouse.y
+                    }
+                }
+
+                DropArea {
+                    anchors.fill: viewport
+                    onEntered: function(drag) { drag.accepted = drag.hasUrls && !!page }
+                    onDropped: function(drop) {
+                        var x = (viewport.contentX + drop.x - sheet.x) / zoom
+                        var y = (viewport.contentY + drop.y - sheet.y) / zoom
+                        if (window.dropFiles(drop.urls, x, y) > 0)
+                            drop.accept()
+                    }
+                }
+
+                component QuickButton: Rectangle {
+                    id: quick
+                    property string label: ""
+                    property string hint: ""
+                    property bool strong: false
+                    signal clicked()
+                    implicitWidth: quickLabel.implicitWidth + 16
+                    implicitHeight: 28
+                    radius: 6
+                    color: quickMouse.containsMouse ? window.uiColor("#E8EEFF", "auto") : "transparent"
+                    Label {
+                        id: quickLabel
+                        anchors.centerIn: parent
+                        text: quick.label
+                        font.pixelSize: 12
+                        font.bold: quick.strong
+                        color: window.uiColor("#1C2B4D", "auto")
+                    }
+                    MouseArea {
+                        id: quickMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: quick.clicked()
+                    }
+                    ToolTip.visible: hint !== "" && quickMouse.containsMouse
+                    ToolTip.delay: 500
+                    ToolTip.text: hint
+                }
+
+                Rectangle {
+                    // Barra do item selecionado: aparece junto dele e some enquanto ele é movido.
+                    id: quickBar
+                    objectName: "quickBar"
+                    readonly property bool isText: !!anchorNode && anchorNode.kind === "text"
+                    readonly property bool isPhoto: !!anchorNode && anchorNode.kind === "image"
+                    readonly property bool isLocked: !!anchorNode && effectiveLocked(anchorNode)
+                    visible: selectionOverlay.visible && !window.manipulating && !productDragActive
+                    z: 50
+                    width: quickRow.implicitWidth + 12
+                    height: 36
+                    radius: 9
+                    color: window.uiColor("#FFFFFF", "auto")
+                    border.color: window.uiColor("#CFD9EA", "border")
+                    x: Math.round(Math.max(6, Math.min(workspace.width - width - 6,
+                        viewport.x - viewport.contentX + sheet.x + selectionOverlay.x + selectionOverlay.width / 2 - width / 2)))
+                    readonly property real above: viewport.y - viewport.contentY + sheet.y + selectionOverlay.y - 88
+                    readonly property real below: above + 88 + selectionOverlay.height + 14
+                    y: Math.round(above >= viewport.y + 4 ? above : Math.min(below, workspace.height - height - 8))
+                    Row {
+                        id: quickRow
+                        anchors.centerIn: parent
+                        spacing: 1
+                        QuickButton { visible: quickBar.isText; label: "Editar"; hint: "Duplo clique também edita. Enter confirma, Shift+Enter quebra a linha."; onClicked: window.startInlineText(anchorNode) }
+                        QuickButton { visible: quickBar.isText; label: "A−"; strong: true; hint: "Diminuir letra"; onClicked: window.run({"name": "text_style", "font_factor": 1 / 1.08}) }
+                        QuickButton { visible: quickBar.isText; label: "A+"; strong: true; hint: "Aumentar letra"; onClicked: window.run({"name": "text_style", "font_factor": 1.08}) }
+                        Repeater {
+                            model: quickBar.isText ? ["#FFFFFF", "#111827", "#D71920", "#FFD21F", "#0B4EA2"] : []
+                            delegate: Item {
+                                required property string modelData
+                                width: 22; height: 28
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 16; height: 16; radius: 8
+                                    color: parent.modelData
+                                    border.color: "#94A3B8"
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: window.run({"name": "text_style", "color": parent.modelData})
+                                }
+                            }
+                        }
+                        QuickButton { visible: quickBar.isText; label: "Cor…"; onClicked: textColorDialog.open() }
+                        QuickButton { visible: quickBar.isPhoto; label: "Trocar"; hint: "Trocar a imagem (ou solte um arquivo em cima dela)"; onClicked: replaceSelectedImageDialog.open() }
+                        QuickButton { visible: quickBar.isPhoto; label: "Tirar fundo branco"; onClicked: window.run({"name": "remove_white_background", "node_id": anchorNode.id}) }
+                        QuickButton { visible: quickBar.isPhoto; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }
+                        QuickButton { visible: window.isProductPhoto(anchorNode); label: "Autoajustar"; hint: "Volta ao tamanho e à posição automáticos"; onClicked: window.run({"name": "auto_fit_product_image", "node_id": anchorNode.id}) }
+                        Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#D5DDEA"; visible: quickBar.isText || quickBar.isPhoto }
+                        QuickButton { label: "Frente"; hint: "Passa para cima do próximo elemento (Ctrl + ])"; onClicked: window.run({"name": "layer", "mode": "above"}) }
+                        QuickButton { label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
+                        QuickButton { label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }
+                        QuickButton { label: "Excluir"; hint: "Delete"; onClicked: window.run({"name": "delete"}) }
                     }
                 }
             }

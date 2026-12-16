@@ -1,0 +1,199 @@
+"""Edição direta na página: tamanho, letra, recorte, imagem solta e fundo branco.
+
+Cada função é uma única ação desfazível, chamada quando o usuário solta o mouse.
+"""
+from __future__ import annotations
+
+import math
+from hashlib import sha256
+from pathlib import Path
+from typing import Any
+
+from .model import GraphicsNode, NodeKind, Rect, Transform
+
+_FONT_KEYS = ("font_size", "letter_spacing", "line_spacing_px", "min_font_size")
+
+
+def _editable(session, node_id: str) -> GraphicsNode:
+    node = session.page.node(str(node_id or ""))
+    if node is None:
+        raise ValueError("Elemento não encontrado.")
+    if session.effective_locked(node.id):
+        raise ValueError("O elemento está bloqueado.")
+    return node
+
+
+def _rect(values: dict[str, Any]) -> Rect:
+    numbers = [float(values[key]) for key in ("x", "y", "width", "height")]
+    if not all(math.isfinite(number) for number in numbers) or min(numbers[2:]) <= 0:
+        raise ValueError("Tamanho inválido.")
+    return Rect(*numbers)
+
+
+def scale_element(session, node_id: str, bounds: dict[str, Any]) -> None:
+    """Canto arrastado: a letra cresce junto com a caixa, como no Canva."""
+    node, new = _editable(session, node_id), _rect(bounds)
+    old = node.rect.normalized()
+    factor = min(new.width / max(old.width, 1e-6), new.height / max(old.height, 1e-6))
+    with session.transaction("Redimensionar"):
+        ids = session._tree_ids(node.id) if node.kind is NodeKind.GROUP else [node.id]
+        for item in (session.page.node(key) for key in ids):
+            # Textos dos encartes já escalam a letra em _scale_tree.
+            if item is not None and item.kind is NodeKind.TEXT and not (
+                    node.kind is NodeKind.GROUP and "reference_font_ratio" in item.metadata):
+                for key in _FONT_KEYS:
+                    if isinstance(item.style.get(key), (int, float)):
+                        item.style[key] = float(item.style[key]) * factor
+        if node.kind is NodeKind.GROUP:
+            session._scale_tree(node.id, old, new)
+        else:
+            t = node.transform
+            t.x, t.y, t.width, t.height = new.x, new.y, new.width, new.height
+
+
+def update_text_style(session, command: dict[str, Any]) -> int:
+    """Letra dos textos selecionados. Aumentar a letra aumenta a caixa pelo centro."""
+    nodes = [node for node in session._editable_selection() if node.kind is NodeKind.TEXT]
+    ids = {node.id for node in nodes}
+    for group in (node for node in session._editable_selection() if node.kind is NodeKind.GROUP):
+        nodes += [item for item in (session.page.node(key) for key in session._tree_ids(group.id))
+                  if item is not None and item.kind is NodeKind.TEXT and item.id not in ids]
+    if not nodes:
+        raise ValueError("Selecione um texto.")
+    factor = float(command.get("font_factor") or 1)
+    if not math.isfinite(factor) or not .05 <= factor <= 20:
+        raise ValueError("Tamanho de letra inválido.")
+    align = command.get("align")
+    if align is not None and align not in {"left", "center", "right"}:
+        raise ValueError("Alinhamento inválido.")
+    with session.transaction("Formatar texto"):
+        for node in nodes:
+            if factor != 1:
+                for key in _FONT_KEYS:
+                    if isinstance(node.style.get(key), (int, float)):
+                        node.style[key] = float(node.style[key]) * factor
+                t = node.transform
+                cx, cy = t.x + t.width / 2, t.y + t.height / 2
+                t.width, t.height = t.width * factor, t.height * factor
+                t.x, t.y = cx - t.width / 2, cy - t.height / 2
+            if command.get("color"):
+                node.style["color"] = str(command["color"])
+            if align:
+                node.style["align"] = align
+            if command.get("bold") is not None:
+                node.style["font_weight"] = 700 if command["bold"] else 400
+            if command.get("italic") is not None:
+                node.style["italic"] = bool(command["italic"])
+            if command.get("font_family"):
+                node.style["font_family"] = str(command["font_family"])
+    return len(nodes)
+
+
+def crop_photo(session, node_id: str, bounds: dict[str, Any]) -> None:
+    """Alça lateral da foto: corta (ou devolve) a borda, sem deformar o produto."""
+    node, new = _editable(session, node_id), _rect(bounds)
+    if node.kind is not NodeKind.IMAGE:
+        raise ValueError("Selecione uma imagem.")
+    old = node.rect.normalized()
+    crop = {side: float((node.style.get("crop") or {}).get(side) or 0) for side in "ltrb"}
+    # Tamanho que a foto inteira teria na página, sem corte nenhum.
+    full_w = old.width / max(.02, 1 - crop["l"] - crop["r"])
+    full_h = old.height / max(.02, 1 - crop["t"] - crop["b"])
+    left, top = old.x - crop["l"] * full_w, old.y - crop["t"] * full_h
+    x0, y0 = max(left, new.x), max(top, new.y)
+    x1, y1 = min(left + full_w, new.right), min(top + full_h, new.bottom)
+    if x1 - x0 < full_w * .03 or y1 - y0 < full_h * .03:
+        raise ValueError("O corte ficaria pequeno demais.")
+    with session.transaction("Cortar imagem"):
+        node.style["crop"] = {"l": (x0 - left) / full_w, "t": (y0 - top) / full_h,
+                              "r": max(0.0, 1 - (x1 - left) / full_w), "b": max(0.0, 1 - (y1 - top) / full_h)}
+        node.style["zoom"] = 1.0
+        node.metadata["manual_crop"] = True
+        t = node.transform
+        t.x, t.y, t.width, t.height = x0, y0, x1 - x0, y1 - y0
+
+
+def add_image(session, source: str, *, x: float | None = None, y: float | None = None) -> GraphicsNode:
+    """Imagem do computador solta na página, livre para mover e redimensionar."""
+    from PIL import Image
+
+    from .image_replace import normalize_local_image_source, replace_image_source
+    path = normalize_local_image_source(source)
+    with Image.open(path) as image:
+        ratio = image.width / max(1, image.height)
+    page = session.page
+    width = min(page.width * .42, page.height * .42 * ratio)
+    height = width / ratio
+    cx = page.width / 2 if x is None else float(x)
+    cy = page.height / 2 if y is None else float(y)
+    top = max([0, *(node.z_index for node in page.nodes.values() if node.z_index < 900)])
+    with session.transaction("Adicionar imagem"):
+        node = session.add_node(GraphicsNode(
+            kind=NodeKind.IMAGE, name=path.stem[:60] or "Imagem", z_index=top + 1,
+            transform=Transform(x=cx - width / 2, y=cy - height / 2, width=width, height=height),
+            style={"fit": "contain"}, metadata={"free_image": True}), label="Adicionar imagem")
+        node.z_index = top + 1
+        replace_image_source(session, node.id, str(path))
+    session.select(node.id)
+    return node
+
+
+def refit_replaced_photo(session, node_id: str) -> None:
+    """Foto trocada num slot: recorta a margem e usa a área livre; se foi ajustada à mão, mantém o lugar."""
+    from .image_autofit import fitted_product_source, product_content_crop
+    from .photo_clearance import AUTO_KEY, photo_silhouette, place_product_photo
+    from .reference_flyers import is_reference_slot
+    page = session.page
+    node = page.node(node_id)
+    slot = next((item for item in page.slots.values() if item.node_by_role.get("image") == node_id), None)
+    if node is None or slot is None or not is_reference_slot(slot):
+        return
+    crop = product_content_crop(fitted_product_source(session.document, node))
+    node.metadata.pop("manual_crop", None)
+    if crop:
+        node.style["crop"] = crop
+    if node.metadata.get(AUTO_KEY) and place_product_photo(session.document, page, slot, force=False):
+        return
+    shape = photo_silhouette(session.document, node)
+    if shape:
+        t = node.transform
+        area, cx, cy = t.width * t.height, t.x + t.width / 2, t.y + t.height / 2
+        t.width = (area * shape[0]) ** .5
+        t.height = t.width / shape[0]
+        t.x, t.y = cx - t.width / 2, cy - t.height / 2
+
+
+def white_background_removed(source: str, folder: Path, *, tolerance: int = 22) -> Path:
+    """PNG sem o fundo claro ligado à borda. O branco de dentro da embalagem fica."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    from .image_replace import normalize_local_image_source
+    path = normalize_local_image_source(source)
+    target = folder / f"{sha256(f'{path}|{path.stat().st_mtime_ns}|{tolerance}'.encode()).hexdigest()[:20]}.png"
+    if target.is_file():
+        return target
+    with Image.open(path) as opened:
+        image = opened.convert("RGBA")
+    if max(image.size) > 2000:
+        image.thumbnail((2000, 2000), Image.LANCZOS)
+    flat = Image.new("RGB", image.size, "white")
+    flat.paste(image.convert("RGB"), mask=image.getchannel("A"))
+    # Moldura de 1 px: o preenchimento alcança todo o contorno de uma vez.
+    framed = Image.new("RGB", (image.width + 2, image.height + 2), "white")
+    framed.paste(flat, (1, 1))
+    difference = ImageChops.difference(framed, Image.new("RGB", framed.size, "white"))
+    bands = difference.split()
+    distance = ImageChops.lighter(ImageChops.lighter(bands[0], bands[1]), bands[2])
+    light = distance.point(lambda value: 255 if value <= tolerance else 0)
+    ImageDraw.floodfill(light, (0, 0), 128)
+    outside = light.point(lambda value: 255 if value == 128 else 0).crop((1, 1, image.width + 1, image.height + 1))
+    share = outside.histogram()[255] / (image.width * image.height)
+    if share < .01:
+        raise ValueError("Esta foto não tem fundo branco em volta.")
+    if share > .985:
+        raise ValueError("Não encontrei o produto nesta foto.")
+    keep = outside.point(lambda value: 255 - value).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8))
+    image.putalpha(ImageChops.darker(image.getchannel("A"), keep))
+    folder.mkdir(parents=True, exist_ok=True)
+    image.save(target)
+    return target

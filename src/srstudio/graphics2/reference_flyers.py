@@ -569,7 +569,15 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
         if image is not None:
             source = str(payload.get("image_path") or payload.get("image") or "")
             asset = str(payload.get("image_asset_id") or "")
-            if source or asset or not same_product:
+            origin = f"{source}|{asset}"
+            # Só mudou preço ou nome: a foto trocada, cortada ou sem fundo pelo usuário fica como está.
+            kept = same_product and image.metadata.get("product_image_origin") == origin and has_photo(image)
+            image.metadata["product_image_origin"] = origin
+            if kept:
+                from .photo_clearance import place_product_photo
+                place_product_photo(session.document, page, slot, force=False)
+            elif source or asset or not same_product:
+                image.metadata.pop("manual_crop", None)
                 image.asset_id = asset
                 image.metadata.pop("bound_image_source", None)
                 if source:

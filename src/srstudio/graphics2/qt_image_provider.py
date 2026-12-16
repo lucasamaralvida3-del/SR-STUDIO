@@ -54,25 +54,26 @@ def inject_preview_image_urls(scene: dict[str, Any], document: GraphicsDocument)
             if not original:
                 continue
             metadata["graphics2_preview_original_source"] = original
-            signature = (_raw_signature(original) if _is_product_photo(metadata, node.get("style"))
+            signature = (_raw_signature(original, (node.get("style") or {}).get("crop")) if _is_product_photo(metadata, node.get("style"))
                          else _preview_signature(node, original))
             metadata["bound_image_source"] = f"image://{PREVIEW_PROVIDER_NAME}/{node.get('id')}/{signature}"
     return scene
 
 
 def _is_product_photo(metadata: dict[str, Any] | None, style: dict[str, Any] | None) -> bool:
-    """Foto de produto: recorte, zoom e foco são feitos pelo SceneImage do QML.
+    """Foto de produto: aqui só se aplica o corte; tamanho, zoom e foco são do SceneImage.
 
-    Entregar a foto já recortada aplicava tudo duas vezes na tela (e não no PDF),
-    e mudar o tamanho recarregava a imagem a cada passo.
+    O ``sourceClipRect`` do Qt é ignorado em image providers: o corte precisa vir
+    pronto, senão a foto inteira é espremida na caixa já recortada.
     """
     metadata = metadata or {}
     return bool(metadata.get("manual_item_slot_child")) and not metadata.get("clip_path") \
         and not has_drawingml_fill_rect(style or {})
 
 
-def _raw_signature(source: str) -> str:
-    return sha256(f"foto|{source}|{_source_revision(source)}".encode()).hexdigest()[:16]
+def _raw_signature(source: str, crop: object = None) -> str:
+    cut = json.dumps(crop, sort_keys=True) if isinstance(crop, dict) and crop else ""
+    return sha256(f"foto|{source}|{_source_revision(source)}|{cut}".encode()).hexdigest()[:16]
 
 
 def create_live_scene_image_provider():
@@ -132,6 +133,7 @@ def create_live_scene_image_provider():
             if image.isNull():
                 return _transparent_image(QtGui, 1, 1)
             if spec.get("raw"):
+                image = _apply_crop(image, (spec.get("style") or {}).get("crop") or {}, QtCore)
                 # Miniaturas pedem um tamanho pequeno; a folha usa a foto em boa definição.
                 side = max(requested_size.width(), requested_size.height()) if requested_size is not None else 0
                 side = min(1600, side) if side > 0 else 1600

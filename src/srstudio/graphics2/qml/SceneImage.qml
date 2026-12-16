@@ -24,10 +24,12 @@ Item {
         return Math.max(0, Math.min(0.98, Number(value || 0)))
     }
 
-    readonly property real safeCropLeft: boundedCrop(cropLeft)
-    readonly property real safeCropTop: boundedCrop(cropTop)
-    readonly property real safeCropRight: Math.min(boundedCrop(cropRight), Math.max(0, 0.995 - safeCropLeft))
-    readonly property real safeCropBottom: Math.min(boundedCrop(cropBottom), Math.max(0, 0.995 - safeCropTop))
+    // Imagem vinda do provider já chega cortada (o Qt ignora sourceClipRect nela).
+    readonly property bool preCropped: String(sourceUrl).indexOf("image://") === 0
+    readonly property real safeCropLeft: preCropped ? 0 : boundedCrop(cropLeft)
+    readonly property real safeCropTop: preCropped ? 0 : boundedCrop(cropTop)
+    readonly property real safeCropRight: preCropped ? 0 : Math.min(boundedCrop(cropRight), Math.max(0, 0.995 - safeCropLeft))
+    readonly property real safeCropBottom: preCropped ? 0 : Math.min(boundedCrop(cropBottom), Math.max(0, 0.995 - safeCropTop))
     readonly property int status: sourceImage.status
     readonly property real sourceNaturalWidth: Math.max(1, Number(probeImage.implicitWidth || 1))
     readonly property real sourceNaturalHeight: Math.max(1, Number(probeImage.implicitHeight || 1))

@@ -271,10 +271,29 @@ class GraphicsSession:
                     delta = 1
                 elif mode == "backward":
                     delta = -1
+                elif mode in {"above", "below"}:
+                    # Um passo visível: passa do próximo elemento que encosta neste.
+                    delta = self._layer_step(tree, selected_ids, up=mode == "above")
                 else:
                     raise ValueError(f"Modo de camada inválido: {mode}")
                 for node in tree:
                     node.z_index += delta
+
+    def _layer_step(self, tree: list[GraphicsNode], selected: set[str], *, up: bool) -> int:
+        low, high = min(node.z_index for node in tree), max(node.z_index for node in tree)
+        area = [node.rect.normalized() for node in tree if node.kind is not NodeKind.GROUP]
+
+        def touches(other: Rect) -> bool:
+            return any(min(a.right, other.right) > max(a.x, other.x) and min(a.bottom, other.bottom) > max(a.y, other.y)
+                       for a in area)
+        levels = [node.z_index for node in self.page.nodes.values()
+                  if node.id not in selected and node.kind is not NodeKind.GROUP and self.effective_visible(node.id)
+                  and (up or not self.effective_locked(node.id)) and touches(node.rect.normalized())]
+        if up:
+            higher = [level for level in levels if level >= low]
+            return min(higher) + 1 - low if higher else 0
+        lower = [level for level in levels if level <= high]
+        return max(lower) - 1 - high if lower else 0
 
     def align_selected(self, mode: str) -> None:
         nodes = self._selection_roots(editable_only=True)

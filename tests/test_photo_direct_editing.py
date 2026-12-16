@@ -198,6 +198,7 @@ def test_drag_follows_the_cursor_and_survives_a_scene_refresh(editor) -> None:
     app, window, bridge, _problems, _engine = editor
     _slot, image = _first(bridge.router.session)
     x_before = image.transform.x
+    window.setProperty("snapEnabled", False)  # aqui interessa o cursor; o encaixe tem teste próprio
     zoom = window.property("zoom")
     item = _item(window, f"sceneNode-{image.id}")
     start, x0, y0 = _center(item), item.x(), item.y()
@@ -247,6 +248,142 @@ def test_wheel_grows_the_whole_photo_and_commits_once(editor) -> None:
     assert [c["name"] for c in bridge.commands] == ["scale_product_photo"]
     after = _center(item)
     assert abs(after.x() - center.x()) <= 2 and abs(after.y() - center.y()) <= 2
+
+
+def _drag(app, window, start, dx: int, dy: int, modifier=None, steps: int = 8, release: bool = True):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    modifier = modifier or Qt.NoModifier
+    QTest.mousePress(window, Qt.LeftButton, modifier, start)
+    for step in range(1, steps + 1):
+        QTest.mouseMove(window, start + QPoint(round(dx * step / steps), round(dy * step / steps)))
+        app.processEvents()
+    if release:
+        QTest.mouseRelease(window, Qt.LeftButton, modifier, start + QPoint(dx, dy))
+        app.processEvents()
+
+
+def test_guides_appear_and_the_item_lands_where_it_was_shown(editor) -> None:
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    app, window, bridge, _problems, _engine = editor
+    window.setProperty("snapEnabled", True)
+    session = bridge.router.session
+    node = session.add_text("LIVRE", x=300, y=300, width=200, height=60)
+    node.z_index = 900
+    bridge.sceneChanged.emit()
+    _wait(app, 60)
+    zoom = window.property("zoom")
+    item = _item(window, f"sceneNode-{node.id}")
+    start = _center(item)
+    # 440 px do documento levam o centro do texto a 3 px do centro da página (540).
+    dx = round((540 - 400 - 3) * zoom)
+    _drag(app, window, start, dx, 0, release=False)
+    assert window.property("guideX") == pytest.approx(540)
+    shown = item.x()
+    QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, start + QPoint(dx, 0))
+    app.processEvents()
+    assert item.x() == pytest.approx(shown, abs=.6)
+    moved = session.page.node(node.id).transform
+    assert moved.x + moved.width / 2 == pytest.approx(540, abs=.5)
+    assert window.property("guideX") == -1
+    session.select(node.id)
+    session.delete_selected()
+    bridge.sceneChanged.emit()
+
+
+def test_double_click_edits_the_text_in_place(editor) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    app, window, bridge, _problems, _engine = editor
+    session = bridge.router.session
+    node = session.add_text("ANTES", x=380, y=420, width=260, height=70)
+    node.z_index = 900
+    bridge.sceneChanged.emit()
+    _wait(app, 60)
+    QTest.mouseDClick(window, Qt.LeftButton, Qt.NoModifier, _center(_item(window, f"sceneNode-{node.id}")))
+    _wait(app, 60)
+    field = _item(window, "inlineText")
+    assert field.isVisible() and field.property("text") == "ANTES"
+    field.setProperty("text", "DEPOIS")
+    QTest.keyClick(window, Qt.Key_Return)
+    _wait(app, 60)
+    assert session.page.node(node.id).text == "DEPOIS" and not field.isVisible()
+    session.select(node.id)
+    session.delete_selected()
+    bridge.sceneChanged.emit()
+
+
+def test_marquee_arrows_and_escape(editor) -> None:
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtTest import QTest
+    app, window, bridge, _problems, _engine = editor
+    session = bridge.router.session
+    nodes = [session.add_text(f"M{i}", x=420 + i * 90, y=330, width=70, height=40) for i in range(2)]
+    session.clear_selection()
+    bridge.sceneChanged.emit()
+    _wait(app, 60)
+    sheet, zoom = _item(window, "sheet"), window.property("zoom")
+    start = sheet.mapToScene(QPointF(405 * zoom, 318 * zoom)).toPoint()
+    _drag(app, window, start, round(190 * zoom), round(66 * zoom))
+    assert {node.id for node in nodes} <= set(session.selection)
+    before = session.page.node(nodes[0].id).transform.x
+    QTest.keyClick(window, Qt.Key_Right)
+    QTest.keyClick(window, Qt.Key_Right, Qt.ShiftModifier)
+    app.processEvents()
+    assert session.page.node(nodes[0].id).transform.x == pytest.approx(before + 11)
+    QTest.keyClick(window, Qt.Key_Delete)
+    app.processEvents()
+    assert all(session.page.node(node.id) is None for node in nodes)
+    QTest.keyClick(window, Qt.Key_Escape)
+    app.processEvents()
+    assert not session.selection
+
+
+def test_alt_drag_takes_a_copy_and_corner_scales_the_letter(editor) -> None:
+    from PySide6.QtCore import QPointF, Qt
+    app, window, bridge, _problems, _engine = editor
+    window.setProperty("snapEnabled", False)
+    session = bridge.router.session
+    node = session.add_text("COPIA", x=400, y=360, width=200, height=60)
+    node.z_index = 900
+    bridge.sceneChanged.emit()
+    _wait(app, 60)
+    total = len(session.page.nodes)
+    _drag(app, window, _center(_item(window, f"sceneNode-{node.id}")), 0, 90, Qt.AltModifier)
+    assert len(session.page.nodes) == total + 1
+    assert session.page.node(node.id).transform.y == pytest.approx(360)
+    copy_node = session.page.node(next(iter(session.selection)))
+    assert copy_node.transform.y > 420
+    size, width = copy_node.style["font_size"], copy_node.transform.width
+    frame = _item(window, "selectionOverlay")
+    corner = frame.mapToScene(QPointF(frame.width(), frame.height())).toPoint()
+    _drag(app, window, corner, round(frame.width() * .5), round(frame.height() * .5))
+    grown = session.page.node(copy_node.id)
+    assert grown.transform.width == pytest.approx(width * 1.5, rel=.06)
+    assert grown.style["font_size"] / size == pytest.approx(grown.transform.width / width, rel=.02)
+    for item in (node.id, copy_node.id):
+        session.select(item)
+        session.delete_selected()
+    window.setProperty("snapEnabled", True)
+    bridge.sceneChanged.emit()
+
+
+def test_side_handle_crops_without_squeezing(editor) -> None:
+    from PySide6.QtCore import QPointF
+    app, window, bridge, _problems, _engine = editor
+    session = bridge.router.session
+    _slot, image = _first(session)
+    bridge.selectNodeAdvanced(image.id, False, False)
+    _wait(app, 60)
+    width, height = image.transform.width, image.transform.height
+    frame = _item(window, "selectionOverlay")
+    handle = frame.mapToScene(QPointF(0, frame.height() / 2)).toPoint()
+    _drag(app, window, handle, round(frame.width() * .25), 0)
+    cut = session.page.node(image.id)
+    assert cut.transform.height == pytest.approx(height)
+    assert cut.transform.width == pytest.approx(width * .75, rel=.04)
+    assert cut.style["crop"]["l"] > .1
 
 
 def test_library_tabs_show_thumbnails_and_insert(editor) -> None:

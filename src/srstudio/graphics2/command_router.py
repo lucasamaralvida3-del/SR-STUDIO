@@ -185,8 +185,8 @@ class GraphicsCommandRouter:
                 return CommandResult(True, count > 0, "Grupo desfeito." if count else "Nenhum grupo selecionado.", {"count": count})
             if name == "duplicate":
                 created, slot_ids = self._duplicate_selected_with_semantics(
-                    float(command.get("dx") or 20.0),
-                    float(command.get("dy") or 20.0),
+                    20.0 if command.get("dx") in (None, "") else float(command["dx"]),
+                    20.0 if command.get("dy") in (None, "") else float(command["dy"]),
                 )
                 return CommandResult(
                     True,
@@ -254,11 +254,14 @@ class GraphicsCommandRouter:
                 node_id = str(command.get("node_id") or self.session.anchor_id or "")
                 if not node_id:
                     return CommandResult(False, False, "Nenhuma imagem selecionada.")
-                replacement = replace_image_source(
-                    self.session,
-                    node_id,
-                    str(command.get("source") or ""),
-                )
+                with self.session.transaction("Substituir imagem"):
+                    replacement = replace_image_source(
+                        self.session,
+                        node_id,
+                        str(command.get("source") or ""),
+                    )
+                    from .direct_edit import refit_replaced_photo
+                    refit_replaced_photo(self.session, node_id)
                 return CommandResult(
                     True,
                     True,
@@ -642,6 +645,48 @@ class GraphicsCommandRouter:
                         repeated.style.pop("crop", None)
                 return CommandResult(True, True, "Quantidade de imagens atualizada.",
                                      {"slot_id": slot_id, "count": count})
+            if name == "select_many":
+                ids = [str(item) for item in command.get("node_ids") or []]
+                ids = [item for item in ids if self.session.page.node(item) is not None
+                       and not self.session.effective_locked(item)]
+                if not command.get("additive"):
+                    self.session.clear_selection()
+                for item in ids:
+                    self.session.select(item, additive=True)
+                return CommandResult(True, False, f"{len(ids)} elemento(s) selecionado(s).", {"count": len(ids)})
+            if name == "scale_element":
+                from .direct_edit import scale_element
+                scale_element(self.session, str(command.get("node_id") or ""), command)
+                return CommandResult(True, True, "Tamanho atualizado.")
+            if name == "text_style":
+                from .direct_edit import update_text_style
+                count = update_text_style(self.session, command)
+                return CommandResult(True, True, "Texto formatado.", {"count": count})
+            if name == "crop_photo":
+                from .direct_edit import crop_photo
+                crop_photo(self.session, str(command.get("node_id") or ""), command)
+                return CommandResult(True, True, "Imagem cortada.")
+            if name == "add_image":
+                from .direct_edit import add_image
+                node = add_image(self.session, str(command.get("source") or ""),
+                                 x=_optional_float(command, "x"), y=_optional_float(command, "y"))
+                return CommandResult(True, True, "Imagem adicionada.", {"node_id": node.id})
+            if name == "remove_white_background":
+                import os
+                from pathlib import Path
+
+                from .direct_edit import refit_replaced_photo, white_background_removed
+                from .image_autofit import fitted_product_source
+                node_id = str(command.get("node_id") or self.session.anchor_id or "")
+                node = self.session.page.node(node_id)
+                if node is None or node.kind is not NodeKind.IMAGE:
+                    return CommandResult(False, False, "Selecione uma imagem.")
+                folder = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "SRStudio" / "Cache" / "WhiteBackground"
+                output = white_background_removed(fitted_product_source(self.session.document, node), folder)
+                with self.session.transaction("Tirar fundo branco"):
+                    replace_image_source(self.session, node_id, str(output))
+                    refit_replaced_photo(self.session, node_id)
+                return CommandResult(True, True, "Fundo branco removido.", {"node_id": node_id})
             if name == "add_library_slot":
                 from .layout_library import add_library_slot
                 slots = add_library_slot(self.session, str(command.get("library_id") or ""),
@@ -680,7 +725,13 @@ class GraphicsCommandRouter:
                     return CommandResult(False, False, "Selecione a imagem de um produto.")
                 if self.session.effective_locked(node_id):
                     return CommandResult(False, False, "A imagem está bloqueada.")
-                crop = visible_product_crop(fitted_product_source(self.session.document, node))
+                from .image_autofit import product_content_crop
+                from .reference_flyers import is_reference_slot
+                owner = next((item for item in self.session.page.slots.values()
+                              if item.node_by_role.get("image") == node_id), None)
+                measure = product_content_crop if is_reference_slot(owner) else visible_product_crop
+                crop = measure(fitted_product_source(self.session.document, node))
+                node.metadata.pop("manual_crop", None)
                 with self.session.transaction("Autoajustar imagem do produto"):
                     if crop:
                         node.style["crop"] = crop
