@@ -103,6 +103,11 @@ ApplicationWindow {
         return 0
     }
 
+    function moneyText(value) {
+        // "45.9" vira "45,90"; texto que não é número fica como veio.
+        var raw = String(value === undefined || value === null ? "" : value)
+        return /^\d+(\.\d+)?$/.test(raw) ? Number(raw).toFixed(2).replace(".", ",") : raw.replace(".", ",")
+    }
     function productIdentity(p) {
         return String(p.code || p.ean || p.id || p.product_id || "")
     }
@@ -1384,6 +1389,7 @@ ApplicationWindow {
                                         var count = all.filter(function(p) { return productImageState(p) === "linked" }).length
                                         return "Fotos encontradas: " + count + " / " + all.length
                                     }
+                                    Layout.minimumWidth: 0; elide: Text.ElideRight; maximumLineCount: 1
                                     color: window.uiColor("#536783", "auto"); font.pixelSize: 11
                                 }
                                 ToolButton {
@@ -1485,7 +1491,7 @@ ApplicationWindow {
                                                 }
                                                 Label {
                                                     Layout.fillWidth: true
-                                                    text: modelData.price ? ("Oferta R$ " + String(modelData.price).replace(".", ",")) : "Sem preço"
+                                                    text: modelData.price ? ("Oferta R$ " + window.moneyText(modelData.price)) : "Sem preço"
                                                     elide: Text.ElideRight
                                                     color: window.uiColor("#1154D8", "auto"); font.bold: true; font.pixelSize: 12
                                                 }
@@ -1498,7 +1504,7 @@ ApplicationWindow {
                                                                     modelData.wholesale_price || modelData.retail_price
                                                         var label = (modelData.app_price || modelData.club_price) ? "Clube SR " :
                                                                     (modelData.wholesale_price ? "Atacado " : "Varejo ")
-                                                        return label + "R$ " + String(extra || "").replace(".", ",")
+                                                        return label + "R$ " + window.moneyText(extra)
                                                     }
                                                     elide: Text.ElideRight
                                                     color: window.uiColor("#B32D18", "auto"); font.bold: true; font.pixelSize: 12
