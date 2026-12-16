@@ -15,7 +15,10 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/sr-relay/index.ts
-      - run: deno run -A --no-check tools/test_sr_relay_flyers.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types tools/test_sr_relay_flyers.ts
       - name: Apply relay migrations and verify login
         run: |
           sudo systemctl start postgresql
