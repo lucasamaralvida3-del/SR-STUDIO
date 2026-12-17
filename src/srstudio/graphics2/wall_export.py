@@ -6,38 +6,30 @@ cada. Nenhum cartão cai na emenda entre as TVs.
 """
 from __future__ import annotations
 
+import json
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from . import reference_flyers as ref
 from .export_center import clean_name, flyer_title, new_folder
-from .grid_flyers import U, create_grid_card, discount
-from .layout_swap import _colors, _filled, _is_learned_page, _rebuild, _remembered, _restore
+from .grid_flyers import U, create_grid_card
+from .layout_swap import _colors, _is_learned_page, _rebuild, _restore
 from .model import GraphicsDocument, GraphicsPage, NodeKind, Rect
 from .operations import GraphicsSession
-from .page_lead import lead_slots
 from .tv_export import _render
+from .tv_plan import PER_WALL, Wall, plan_walls, split_walls
 
 WIDTH, HEIGHT, TV = 5760, 1080, 1920
 ART_W = 864  # a página 4:5 na altura da TV
-PER_WALL = 11
 MARGIN, GAP = 40.0, 28.0
 SCALE = 1.8  # a página é montada menor, na escala de letra dos cartões em grade
 HERO = Rect(22, 432, 820, 578)
 # Cartões em cada TV, conforme a quantidade além do destaque.
 SHARE = {0: (0, 0, 0), 1: (0, 1, 0), 2: (0, 1, 1), 3: (1, 1, 1), 4: (2, 1, 1), 5: (1, 2, 2), 6: (2, 2, 2), 7: (1, 3, 3),
          8: (2, 3, 3), 9: (1, 4, 4), 10: (2, 4, 4)}
-
-
-@dataclass(slots=True)
-class Wall:
-    """Uma tela do painel: a página que empresta a arte e os produtos, o destaque primeiro."""
-
-    page: GraphicsPage
-    items: list[dict[str, Any]]
 
 
 @dataclass(slots=True)
@@ -56,35 +48,9 @@ class Scene:
     backdrop: Any  # só o fundo, sem a arte da esquerda
     pieces: list[Piece] = field(default_factory=list)
     color: str = "#000000"
-
-
-def split_walls(count: int) -> list[int]:
-    if count <= 0:
-        return []
-    walls = -(-count // PER_WALL)
-    return [count // walls + (i < count % walls) for i in range(walls)]
-
-
-def plan_walls(document: GraphicsDocument) -> list[Wall]:
-    """Junta as páginas da mesma campanha. O destaque que a pessoa escolheu abre cada tela."""
-    groups: dict[str, list[GraphicsPage]] = {}
-    for page in document.pages:
-        if any(ref.is_reference_slot(slot) for slot in _filled(page)):
-            groups.setdefault(str(page.metadata.get("campaign_id") or page.id), []).append(page)
-    walls = []
-    for pages in groups.values():
-        rows = []
-        for page in pages:
-            leads = {slot.id for slot in lead_slots(page)}
-            rows += [(slot.id in leads, _remembered(page, slot)) for slot in _filled(page) if ref.is_reference_slot(slot)]
-        sizes = split_walls(len(rows))
-        order = sorted(range(len(rows)), key=lambda i: (not rows[i][0], -discount(rows[i][1]["product"]), i))
-        heroes = sorted(order[: len(sizes)])
-        rest = [i for i in range(len(rows)) if i not in heroes]
-        for number, (hero, size) in enumerate(zip(heroes, sizes, strict=True)):
-            walls.append(Wall(pages[min(number, len(pages) - 1)], [rows[i][1] for i in (hero, *rest[: size - 1])]))
-            rest = rest[size - 1:]
-    return walls
+    size: float = 1.0  # tamanho do desenho em relação ao painel; a prévia usa menos
+    header: Any = None  # topo da arte, na largura de uma TV, para a abertura
+    key: str = ""  # muda quando qualquer coisa desta tela muda
 
 
 def cells(count: int) -> list[Rect]:
@@ -180,14 +146,14 @@ def wall_document(document: GraphicsDocument, wall: Wall) -> GraphicsDocument:
     return session.document
 
 
-def _backdrop(art, color: str):
+def _backdrop(art, size: tuple[int, int]):
     """O meio da página, bem desfocado; arte escura fica quase preta, como no painel de hoje."""
     from PIL import Image, ImageEnhance, ImageFilter, ImageStat
     middle = art.crop((0, round(art.height * .45), art.width, round(art.height * .80)))
     small = middle.resize((720, 135), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(22))
     light = sum(ImageStat.Stat(small).mean) / 3
     board = ImageEnhance.Brightness(small).enhance(.45 if light < 110 else .92)
-    return board.resize((WIDTH, HEIGHT), Image.Resampling.BICUBIC)
+    return board.resize(size, Image.Resampling.BICUBIC)
 
 
 def _layer(board: GraphicsPage, shown: dict[str, bool], keep: set[str]) -> None:
@@ -206,35 +172,48 @@ def layers_of(page: GraphicsPage) -> tuple[set[str], set[str], set[str]]:
     return card, photo, price
 
 
-def build_scene(document: GraphicsDocument, wall: Wall, folder: Path) -> Scene:
+def document_key(made: GraphicsDocument, size: float) -> str:
+    """Impressão digital do que será desenhado: os números internos dos nós não contam."""
+    pages = []
+    for page in made.pages:
+        nodes = [(node.kind.value, node.z_index, node.visible, node.opacity, node.text, str(node.rect), json.dumps(node.style, sort_keys=True, default=str),
+                  str(getattr(made.assets.get(str(node.asset_id or "")), "source", ""))) for node in page.nodes.values()]
+        pages.append((page.width, page.height, sorted(nodes, key=str)))
+    return sha256(json.dumps([pages, round(size, 4)], default=str).encode()).hexdigest()[:24]
+
+
+def build_scene(document: GraphicsDocument, wall: Wall, folder: Path, *, size: float = 1.0, made: GraphicsDocument | None = None) -> Scene:
     """Desenha a tela em camadas. Juntas, dão a imagem parada; separadas, servem para animar."""
     from PIL import Image
 
     from .export_output import export_png
-    made = wall_document(document, wall)
-    art = _render(made, 0, ART_W, folder)
-    if art.height != HEIGHT:
-        art = art.resize((ART_W, HEIGHT), Image.Resampling.LANCZOS)
-    color = _colors(wall.page)[0]
-    backdrop = _backdrop(art, color)
-    base = backdrop.copy()
-    for x in art_places(len(wall.items) - 1):
-        base.paste(art, (x, 0))
+    made = made or wall_document(document, wall)
+    width, height, art_w = round(WIDTH * size), round(HEIGHT * size), round(ART_W * size)
+    large = _render(made, 0, round(TV * min(1.0, size * 1.2)), folder)
+    art = large.resize((art_w, height), Image.Resampling.LANCZOS)
     board = made.pages[1]
+    others = len(wall.items) - 1
+    scene = Scene(_backdrop(art, (width, height)), None, color=_colors(made.pages[0])[0], size=size)
+    scene.backdrop = scene.base.copy()
+    for x in art_places(others):
+        scene.base.paste(art, (round(x * size), 0))
+    first = next(iter(board.slots.values()), None)
+    top = board.node(str(first.metadata["root_node_id"])).rect.y * SCALE if first is not None else HERO.y
+    scene.header = large.crop((0, 0, large.width, round(large.width * top / ART_W)))
     shown = {node_id: node.visible for node_id, node in board.nodes.items()}
     layers = []
     for keep in layers_of(board):
         _layer(board, shown, keep)
         path = folder / "camada.png"
-        export_png(made, path, page_index=1, target_width=WIDTH, transparent=True, overwrite=True)
+        export_png(made, path, page_index=1, target_width=width, transparent=True, overwrite=True)
         with Image.open(path) as opened:
             layers.append(opened.convert("RGBA"))
-    scene = Scene(base, backdrop, color=color)
+    _layer(board, shown, set(shown))
     for slot in board.slots.values():
         rect = board.node(str(slot.metadata["root_node_id"])).rect
-        edge = 14  # a plaqueta e o brilho passam um pouco da moldura
-        box = (max(0, round(rect.x * SCALE) - edge), max(0, round(rect.y * SCALE) - edge),
-               min(WIDTH, round(rect.right * SCALE) + edge), min(HEIGHT, round(rect.bottom * SCALE) + edge))
+        edge, k = 14 * size, SCALE * size  # a plaqueta e o brilho passam um pouco da moldura
+        box = (max(0, round(rect.x * k - edge)), max(0, round(rect.y * k - edge)),
+               min(width, round(rect.right * k + edge)), min(height, round(rect.bottom * k + edge)))
         scene.pieces.append(Piece(box, *(layer.crop(box) for layer in layers)))
     return scene
 
@@ -266,3 +245,6 @@ def export_wall(document: GraphicsDocument, parent: Path, *, progress: Callable[
         folder.rmdir()
         raise
     return folder, len(walls)
+
+
+__all__ = ["PER_WALL", "Piece", "Scene", "Wall", "build_scene", "cells", "compose", "export_wall", "plan_walls", "split_walls", "wall_document"]
