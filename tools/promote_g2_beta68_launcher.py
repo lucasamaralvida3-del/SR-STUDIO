@@ -62,6 +62,7 @@ RELEASES = {
     99: ("G2 Beta 99 - Painel de 3 TVs", "O encarte agora sai no formato do painel da loja, com as 3 TVs trabalhando juntas. Em Exportar, TV: Painel normal gera as imagens de 5760 x 1080, e Painel animado gera o vídeo em 4K em três estilos: Completo, Um por vez e Esteira. Funciona com todas as campanhas."),
     100: ("G2 Beta 100 - Aba TV com 21 animações", "Aba TV no estúdio de encartes: escolha o destaque de cada tela, quais ofertas tomam as 3 TVs, troque os lugares arrastando e veja a animação tocando antes de gerar o vídeo. São 21 estilos, com ritmo, abertura, frases, efeitos e cores para mudar."),
     101: ("G2 Beta 101 - Layouts para o painel da TV", "Na aba TV agora dá para escolher também o layout da tela: são 12, com os produtos soltos no fundo, uma oferta por TV, prateleira, faixas, tabela de preços e outros, sem o quadro branco. No destaque das 3 TVs a foto ocupa a TV inteira."),
+    102: ("G2 Beta 102 - Aba TV mais leve", "A aba TV ficou muito mais leve: a tela responde na hora a cada escolha e a prévia toca sem engasgar, mesmo com muitos produtos. A gravação do vídeo agora pode ser cancelada. As teclas Delete e Ctrl+V não mexem mais no encarte escondido atrás da aba, e uma foto com problema não derruba mais a prévia."),
 }
 REQUIRED = {
     "SR Studio 5.exe",

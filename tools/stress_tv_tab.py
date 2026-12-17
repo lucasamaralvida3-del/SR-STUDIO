@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 from random import Random
@@ -148,8 +149,7 @@ def main() -> int:
         if state["step"] % 10 == 0:
             report["memoria"].append(round(memory()))
         if state["step"] > options.actions:
-            timer.stop()
-            finish()
+            closing(window, state["step"] - options.actions)
             return
         act(window)
 
@@ -161,6 +161,30 @@ def main() -> int:
         HOLDER["session"] = found
         return original(found)
     qt_host.GraphicsCommandRouter = remember  # type: ignore[assignment]
+
+    folder = Path(tempfile.mkdtemp(prefix="sr-esforco-"))
+
+    def closing(window, part: int) -> None:
+        """Depois do esforço: gravar, desistir no meio e voltar ao encarte."""
+        bridge = state["bridge"]
+        if part == 1:
+            watch.action = "gravar"
+            bridge.exportWallVideo(str(folder), "")
+            timer.setInterval(6000)
+        elif part == 2:
+            report["dava para cancelar"] = bool(bridge.property("canCancel"))
+            bridge.cancelFileJob()
+        elif part == 3:
+            report["cancelado"] = not bridge.property("busy") and "cancelada" in str(bridge.property("status")) and not list(folder.iterdir())
+            state["scenes"] = 0
+            bridge.sceneChanged.connect(lambda: state.update(scenes=state["scenes"] + 1))
+            watch.action = "voltar ao encarte"
+            window.setProperty("studioSection", 0)
+            timer.setInterval(2500)
+        else:
+            timer.stop()
+            report["encarte atualizado uma vez ao voltar"] = state["scenes"] == 1
+            finish()
 
     def finish() -> None:
         frames = [(b - a) * 1000 for a, b in zip(watch.frames, watch.frames[1:], strict=False)]
@@ -174,6 +198,7 @@ def main() -> int:
         text = json.dumps(report, ensure_ascii=False, indent=1)
         options.output.write_text(text, encoding="utf-8")
         print(text)
+        state["code"] = 0 if report["dava para cancelar"] and report["cancelado"] and report["encarte atualizado uma vez ao voltar"] else 1
         QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
 
     timer = QTimer()
@@ -181,7 +206,7 @@ def main() -> int:
     timer.timeout.connect(step)
     timer.start()
     launch_qt_quick_editor(session.document, graphics_api="software")
-    return 0
+    return int(state.get("code", 1))
 
 
 if __name__ == "__main__":

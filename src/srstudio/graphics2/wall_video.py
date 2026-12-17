@@ -102,8 +102,8 @@ def export_bank() -> Bank:
 
 
 def preview_bank() -> Bank:
-    return Bank({"made": 12, "ground": 12, "base": 12, "texts": 400, "piece": 4, "card": 160, "scene": 3, "act": 8, "view": 12, "backs": 60,
-                 "giant": 60, "back": 12, "solo": 40, "face": 60, "belt": 1, "opening": 3, "cut": 160})
+    return Bank({"made": 12, "ground": 12, "base": 12, "texts": 400, "piece": 4, "card": 90, "scene": 2, "act": 6, "view": 8, "backs": 36,
+                 "giant": 24, "back": 8, "solo": 36, "face": 24, "belt": 1, "opening": 2, "cut": 70})
 
 
 # --------------------------------------------------------------------------
