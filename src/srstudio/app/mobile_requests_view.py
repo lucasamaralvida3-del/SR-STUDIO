@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import font, messagebox, simpledialog, ttk
 
+from srstudio.access import note
 from srstudio.app.design import COLORS, FONT
 from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.printing import prepare_pdf
@@ -448,13 +449,19 @@ class MobileRequestsWindow(tk.Toplevel):
         if not self._check_report(request_id):
             return
         self.receiver.store.approve(request_id)
+        self._note("poster_approved", request_id)
         self._refresh_now()
 
     def _reject(self) -> None:
         request_id = self._selection()
         if request_id and messagebox.askyesno("Recusar solicitação", "Recusar o cartaz selecionado?", parent=self):
             self.receiver.store.reject(request_id)
+            self._note("poster_rejected", request_id)
             self._refresh_now()
+
+    def _note(self, action: str, request_id: str) -> None:
+        values = self.tree.item(request_id, "values") if self.tree.exists(request_id) else ()
+        note(action, str(values[1]) if len(values) > 1 else request_id)
 
     def _refresh_now(self) -> None:
         if self.refresh_timer:
@@ -520,6 +527,7 @@ class MobileRequestsWindow(tk.Toplevel):
             messagebox.showerror("Impressão", str(exc), parent=self)
         else:
             store.finish_print(request_id, sent=True)
+            self._note("poster_printed", request_id)
         self._refresh_now()
 
     def _reconcile(self) -> None:

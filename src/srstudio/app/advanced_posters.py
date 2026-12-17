@@ -11,6 +11,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import srstudio.app.professional_posters as base
 import srstudio.app.staged_posters as staged
+from srstudio import access
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.professional import _show_splash
 from srstudio.core.models import Product
@@ -526,8 +527,12 @@ class _AdvancedPosterViewMixin:
         product = next((item for item in self._queue_products() if item.id == product_id), None)
         if product is None:
             return
+        if "price" in field and not access.can("prices"):
+            self.status_label.configure(text=access.refusal("prices"))
+            return
         x, y, width, height = bbox
         raw = self._product_editor.raw_value(product, self.kind, field)
+        self._cell_before = str(raw)
         if field == "unit":
             widget: tk.Widget = ttk.Combobox(
                 self.tree,
@@ -600,6 +605,10 @@ class _AdvancedPosterViewMixin:
             return
         if commit and not self._apply_cell_value(True):
             return
+        now = self._cell_text()
+        if commit and "price" in str(self._cell_field) and now.strip() != self._cell_before.strip():
+            product = next((item for item in self._queue_products() if item.id == self._cell_product_id), None)
+            access.note("price_changed", f"{product.name if product else 'Produto'}: {self._cell_before or 'sem preço'} para {now or 'sem preço'} (cartaz)")
         if self._cell_after is not None:
             try:
                 self.after_cancel(self._cell_after)

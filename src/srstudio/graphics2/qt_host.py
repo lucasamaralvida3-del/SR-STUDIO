@@ -197,6 +197,15 @@ def _document_digest(document: GraphicsDocument) -> str:
     return sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _note_flyer(document: GraphicsDocument, kind: str) -> None:
+    """Quem exportou ou mandou o quê, no registro da loja."""
+    from srstudio.access import note
+    names = list(dict.fromkeys(" ".join(str(page.name or "Encarte").split()) for page in document.pages if page.nodes))
+    words = {"pdf": "PDF", "png": "imagem", "images": "imagens", "video": "vídeo", "psd": "PSD"}
+    note("flyer_shared" if kind == "app" else "flyer_exported", ", ".join(names[:6]) + (f" e mais {len(names) - 6}" if len(names) > 6 else "")
+         + (f" ({words[kind]})" if kind in words else ""))
+
+
 def _remember_flyer(document: GraphicsDocument, kind: str, folder: str) -> None:
     """Anota para a agenda; uma falha aqui não estraga a exportação que já deu certo."""
     from .flyer_log import record
@@ -255,6 +264,8 @@ def launch_qt_quick_editor(
         context = GraphicsLaunchContext(document=document, source=launch_context.source, cache_dir=launch_context.cache_dir)
     session = GraphicsSession(context.document)
     router = GraphicsCommandRouter(session)
+    from .price_guard import watch_prices
+    watch_prices(router)
     gate = context.gate or inspect_production_gate(session.document, require_visual_fidelity=False)
     from .product_image_library import apply_stored_product_links
     from .legacy_image_bank_bridge import hydrate_legacy_bank
@@ -619,6 +630,8 @@ def launch_qt_quick_editor(
                     message = task(snapshot, target)
                     if kind in ("pdf", "images", "app", "video"):
                         _remember_flyer(snapshot, kind, message.partition("\n")[2] or ("" if kind == "app" else str(target.parent)))
+                    if kind != "save":
+                        _note_flyer(snapshot, kind)
                     self.fileJobDone.emit(True, kind, str(target), message)
                 except _Canceled:
                     self.fileJobDone.emit(False, kind, str(target), "Cancelado: Gravação cancelada. Nenhum arquivo foi criado.")
@@ -1155,6 +1168,9 @@ def launch_qt_quick_editor(
                     self._status = result.message or "Falha ao importar arquivo."
                     self.statusChanged.emit()
                     return
+                if path.suffix.lower() in (".xlsx", ".xlsm"):
+                    from srstudio.access import note
+                    note("sheet_imported", path.name)
                 apply_stored_product_links(session.document)
                 hydrate_legacy_bank(session.document)
                 if path.suffix.lower() == ".pptx":

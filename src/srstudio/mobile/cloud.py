@@ -20,6 +20,10 @@ _CONNECTION = re.compile(
 MAX_RESPONSE = 32 * 1024 * 1024
 
 
+class RelayOffline(ConnectionError, ValueError):
+    """A fila não respondeu; diferente de ela responder que não."""
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -45,7 +49,8 @@ class RelayConnection:
     def code(self, token: str | None = None) -> str:
         return f"{self.origin}/{self.store}/{token or self.token}"
 
-    def call(self, method: str, path: str, data: dict, instance: str) -> dict:
+    def call(self, method: str, path: str, data: dict, instance: str, *, explain: bool = False) -> dict:
+        """``explain``: a recusa vem com as palavras do servidor (contas e acesso)."""
         request = Request(
             f"{self.origin}/v1/stores/{self.store}/v1/desktop/{path}",
             data=None if method == "GET" else json.dumps(data, ensure_ascii=False).encode(), method=method,
@@ -62,15 +67,21 @@ class RelayConnection:
             return json.loads(raw)
         except HTTPError as exc:
             with exc:
+                if explain and 400 <= exc.code < 500 and exc.code != 404:
+                    try:
+                        said = str(json.loads(exc.read(65536)).get("error") or "")
+                    except (OSError, ValueError, AttributeError):
+                        said = ""
+                    raise ValueError(said or "O servidor da loja recusou os dados.") from exc
                 if exc.code == 401:
                     raise ValueError("A hospedagem recusou o código do PC.") from exc
                 if exc.code == 409:
                     raise ValueError("Esta conexão já está vinculada a outro PC.") from exc
                 if exc.code in {400, 404, 413, 415}:
                     raise ValueError("A fila recusou os dados ou usa uma versão incompatível.") from exc
-                raise ValueError("Fila HTTPS temporariamente indisponível.") from exc
+                raise RelayOffline("Fila HTTPS temporariamente indisponível.") from exc
         except (URLError, TimeoutError) as exc:
-            raise ValueError("Sem acesso à fila HTTPS. Tentando novamente.") from exc
+            raise RelayOffline("Sem acesso à fila HTTPS. Tentando novamente.") from exc
 
 
 class CloudSync:
@@ -191,6 +202,16 @@ class CloudSync:
         if self.running:
             self._wake.set()
 
+    @staticmethod
+    def _send_notes(connection: RelayConnection, instance: str) -> None:
+        """Leva o registro deste PC para a loja. Servidor antigo não conhece; aí as anotações esperam aqui."""
+        from srstudio.access import send_notes
+        try:
+            while send_notes(lambda rows: connection.call("POST", "log", {"events": rows}, instance)) == 100:
+                pass
+        except (OSError, ValueError):
+            pass
+
     def _run(self) -> None:
         upload_digest = None
         last_code = ""
@@ -233,6 +254,7 @@ class CloudSync:
                     self._failures = failures
                 if received:
                     connection.call("POST", "ack", {"ids": received}, instance)
+                self._send_notes(connection, instance)
                 self.state = (f"Conectado. {len(failures)} pedido(s) exigem revisão na fila HTTPS."
                               if failures else "Conectado à fila HTTPS.")
             except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:

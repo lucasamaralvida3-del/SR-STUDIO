@@ -10,6 +10,8 @@ from tkinter import filedialog, messagebox, ttk
 import srstudio.app.advanced_posters as advanced
 import srstudio.app.cartazes_productivity as cartazes_productivity
 import srstudio.app.responsive_posters as responsive
+from srstudio import access
+from srstudio.app.access_view import LogWindow, SignIn, UsersWindow
 from srstudio.app.background import run_background
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
@@ -18,7 +20,6 @@ from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
 from srstudio.app.look import icon_photo
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
-from srstudio.app.mobile_users_view import MobileUsersWindow
 from srstudio.app.professional import _show_splash
 from srstudio.graphics2.full_studio_bridge import (
     focus_host_window,
@@ -48,6 +49,9 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._mobile_legacy_report = (None, "")
         self._g2_opening = False
         self._g2_open: dict[str, tuple[int, str]] = {}
+        self._door = access.Door()
+        self._sign_in = None
+        access.use(None)
         super().__init__()
         directory = self.data_dir / "android-requests"
         if (directory / "cloud.json").exists():
@@ -63,29 +67,99 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self.data_dir / "image-bank-cloud",
         )
         self.after(900, self._start_image_bank_cloud_sync)
+        self.after(200, self._ask_who)
+
+    # ---- Quem está usando ------------------------------------------------------
+    def _ask_who(self) -> None:
+        """Se este PC pede usuário, nada é usado antes de alguém entrar."""
+        self._paint_person()
+        if not self._door.asks or access.current() is not None or self._sign_in is not None:
+            return
+        if self._mobile_cloud is None:
+            try:
+                self._init_mobile(self.data_dir / "android-requests")
+            except (OSError, sqlite3.Error, ValueError):
+                pass
+
+        def entered(person: access.Person) -> None:
+            self._sign_in = None
+            access.use(person)
+            self._paint_person()
+            self.navigate("Início")
+            self.toast.show(f"Olá, {person.display_name}.", "success", 2600)
+
+        def left() -> None:
+            self._sign_in = None
+            self._close()
+        self._sign_in = SignIn(self, self._mobile_cloud, self._door, entered, closed=left)
+        self._apply_ui_theme()
+        self._sign_in.grab_set()
+
+    def _paint_person(self) -> None:
+        person = access.current()
+        self._person_button.configure(text=f"{person.display_name} · {person.level}" if person else "Contas e acesso")
+
+    def _person_menu(self) -> None:
+        person = access.current()
+        if person is None:
+            self._open_users()
+            return
+        menu = tk.Menu(self, tearoff=False)
+        menu.add_command(label="Trocar de usuário", command=self._switch_person)
+        if access.can("log"):
+            menu.add_command(label="Ver o registro", command=self._open_log)
+        if access.can("users"):
+            menu.add_command(label="Contas e acesso", command=self._open_users)
+        button = self._person_button
+        menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
+
+    def _switch_person(self) -> None:
+        if any(is_host_running(pid) for pid, _mark in self._g2_open.values()):
+            messagebox.showinfo("Trocar de usuário", "Feche o estúdio de encartes antes: ele continua aberto com a conta de agora.", parent=self)
+            return
+        access.use(None)
+        self._ask_who()
+
+    def _allowed(self, permission: str) -> bool:
+        if access.can(permission):
+            return True
+        self.toast.show(access.refusal(permission), "warning", 5200)
+        return False
+
+    def _open_log(self) -> None:
+        if self._allowed("log") and self._ready_cloud("Registro"):
+            LogWindow(self, self._mobile_cloud)
+            self._apply_ui_theme()
+
+    def _ready_cloud(self, title: str) -> bool:
+        if self._mobile_cloud is None:
+            try:
+                self._init_mobile(self.data_dir / "android-requests")
+            except (OSError, sqlite3.Error, ValueError) as exc:
+                messagebox.showerror(title, str(exc), parent=self)
+                return False
+        return True
 
     def _build_topbar(self) -> None:
         super()._build_topbar()
-        ttk.Button(
-            self.dirty_label.master, text="Usuários Mobile", image=icon_photo(self, "usuarios", "#0D9488", 18) or "", compound="left", command=self._open_mobile_users,
-        ).pack(side="left", before=self.dirty_label, padx=(0, 8))
+        self._person_button = ttk.Button(
+            self.dirty_label.master, text="Contas e acesso", image=icon_photo(self, "usuarios", "#0D9488", 18) or "", compound="left", command=self._person_menu,
+        )
+        self._person_button.pack(side="left", before=self.dirty_label, padx=(0, 8))
         ttk.Button(
             self.dirty_label.master, text="Solicitações Android", image=icon_photo(self, "celular", "#7C3AED", 18) or "", compound="left", command=self._open_mobile_requests,
         ).pack(side="left", before=self.dirty_label, padx=(0, 8))
 
-    def _open_mobile_users(self) -> None:
-        if self._mobile_cloud is None:
-            directory = self.data_dir / "android-requests"
-            try:
-                self._init_mobile(directory)
-            except (OSError, sqlite3.Error, ValueError) as exc:
-                messagebox.showerror("Usuários Mobile", str(exc), parent=self)
-                return
-        window = MobileUsersWindow(self, self._mobile_cloud)
+    def _open_users(self) -> None:
+        if not self._allowed("users") or not self._ready_cloud("Contas e acesso"):
+            return
+        window = UsersWindow(self, self._mobile_cloud, self._door, on_door=self._paint_person)
         self._apply_ui_theme()
         window.lift()
 
     def _open_mobile_requests(self) -> None:
+        if not self._allowed("posters"):
+            return
         if self._mobile_window is None:
             directory = self.data_dir / "android-requests"
             if self._mobile_receiver is None:
@@ -188,6 +262,9 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             )
 
     def navigate(self, name: str) -> None:
+        needed = {"Promoções": "posters", "Atacado": "posters", "Encartes Studio": "flyers_make"}.get(name)
+        if needed and not self._allowed(needed):
+            return
         if name not in ("Promoções", "Atacado"):
             self._active_poster_view = None
         # The official product has one Encartes destination. Intercept it before
