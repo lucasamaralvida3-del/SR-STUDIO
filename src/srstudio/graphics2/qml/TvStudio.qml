@@ -446,7 +446,7 @@ Rectangle {
                         id: styleCard
                         required property var modelData
                         readonly property bool chosen: studio.options.style === modelData.id
-                        property int shot: 7
+                        property int shot: modelData.face
                         width: styleList.width - 12
                         height: styleColumn.implicitHeight + 14
                         radius: 10
@@ -475,7 +475,7 @@ Rectangle {
                             Label { Layout.fillWidth: true; text: styleCard.modelData.label; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; color: studio.ink("#152033") }
                             Note { text: styleCard.modelData.detail }
                         }
-                        Timer { interval: 420; repeat: true; running: styleMouse.containsMouse; onRunningChanged: if (!running) styleCard.shot = 7; onTriggered: styleCard.shot = (styleCard.shot + 1) % 8 }
+                        Timer { interval: 420; repeat: true; running: styleMouse.containsMouse; onRunningChanged: if (!running) styleCard.shot = styleCard.modelData.face; onTriggered: styleCard.shot = (styleCard.shot + 1) % 8 }
                         MouseArea {
                             id: styleMouse
                             anchors.fill: parent
@@ -654,11 +654,12 @@ Rectangle {
                             onClicked: studio.act({"name": "tv_giant", "key": studio.picked, "on": !studio.pickedItem.giant})
                         }
                         Tap {
+                            objectName: "tvMove"
                             text: "Mudar de tela"
                             onClicked: moveMenu.popup()
                             Menu {
                                 id: moveMenu
-                                Instantiator {
+                                Repeater {
                                     model: studio.desk.screens.length + 1
                                     delegate: MenuItem {
                                         required property int index
@@ -666,8 +667,6 @@ Rectangle {
                                         enabled: !studio.pickedItem || studio.pickedItem.screen !== index
                                         onTriggered: studio.act({"name": "tv_move", "key": studio.picked, "screen": index})
                                     }
-                                    onObjectAdded: function(index, object) { moveMenu.insertItem(index, object) }
-                                    onObjectRemoved: function(index, object) { moveMenu.removeItem(object) }
                                 }
                             }
                         }

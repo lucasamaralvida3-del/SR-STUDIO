@@ -60,6 +60,7 @@ RELEASES = {
     97: ("G2 Beta 97 - Planilha nova, vídeo e TV", "Importou a planilha corrigida? O encarte pronto continua e o estúdio mostra o que mudou, com produtos novos e retirados. Exportar agora gera vídeo animado e telas para a TV da loja. Escolha o destaque de cada página. Em Pedir, escreva ou fale o que mudar no encarte. A tela inicial mostra os encartes da semana."),
     98: ("G2 Beta 98 - Copiar estilo de uma foto", "Viu um encarte bonito? Em Layouts, Copiar estilo de uma foto tira as cores, o lugar das ofertas e o formato do preço de qualquer foto ou print, e monta o seu encarte com o logo do SR. Dá para ajustar tudo antes de salvar, e o estilo fica na lista de campanhas. Também foi corrigida a primeira mudança depois de abrir o estúdio, que às vezes demorava a aparecer na tela."),
     99: ("G2 Beta 99 - Painel de 3 TVs", "O encarte agora sai no formato do painel da loja, com as 3 TVs trabalhando juntas. Em Exportar, TV: Painel normal gera as imagens de 5760 x 1080, e Painel animado gera o vídeo em 4K em três estilos: Completo, Um por vez e Esteira. Funciona com todas as campanhas."),
+    100: ("G2 Beta 100 - Aba TV com 21 animações", "Aba TV no estúdio de encartes: escolha o destaque de cada tela, quais ofertas tomam as 3 TVs, troque os lugares arrastando e veja a animação tocando antes de gerar o vídeo. São 21 estilos, com ritmo, abertura, frases, efeitos e cores para mudar."),
 }
 REQUIRED = {
     "SR Studio 5.exe",

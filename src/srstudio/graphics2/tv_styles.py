@@ -29,29 +29,30 @@ class Style:
     accent: str = "#FFD23F"
     kind: str = "cartoes"  # cartoes, gigante ou esteira
     pace: float = 1.0
+    face: int = 0  # quadro da miniatura que fica parado, o mais marcante do estilo
 
 
 STYLES: dict[str, Style] = {
     "risco": Style("Risco de luz", "Uma luz corta as 3 TVs e os cartões entram atrás dela", effect="brasas"),
-    "cutelo": Style("Cutelo", "Um golpe de faca parte a tela ao meio e os cartões caem como carimbo", "corte", "carimbo", "brilho", "estouro", "brasas"),
-    "brasa": Style("Brasa", "A tela pega fogo e a próxima aparece atrás das chamas", "fogo", "subida", "crescer", "pertinho", "brasas", "#FF8A1F"),
-    "baralho": Style("Baralho", "As ofertas são dadas como cartas e viram mostrando o preço", "empurrao", "baralho", "virar", "palco"),
-    "roleta": Style("Roleta", "As TVs rolam como caça-níquel e o preço do destaque gira até parar", "bobina", "cacaniquel", "batida", "roleta", "confete"),
+    "cutelo": Style("Cutelo", "Um golpe de faca parte a tela ao meio e os cartões caem como carimbo", "corte", "carimbo", "brilho", "estouro", "brasas", face=1),
+    "brasa": Style("Brasa", "A tela pega fogo e a próxima aparece atrás das chamas", "fogo", "subida", "crescer", "pertinho", "brasas", "#FF8A1F", face=1),
+    "baralho": Style("Baralho", "As ofertas são dadas como cartas e viram mostrando o preço", "empurrao", "baralho", "virar", "palco", face=3),
+    "roleta": Style("Roleta", "As TVs rolam como caça-níquel e o preço do destaque gira até parar", "bobina", "cacaniquel", "batida", "roleta", "confete", face=6),
     "cortina": Style("Cortina de teatro", "A cortina abre e os holofotes passeiam pelas ofertas", "cortina", "suave", "holofote", "palco", "estrelas"),
-    "neon": Style("Neon", "Tudo apagado: as molduras acendem como letreiro", "letreiro", "neon", "luz", "neon", accent="#39FFC8"),
+    "neon": Style("Neon", "Tudo apagado: as molduras acendem como letreiro", "letreiro", "neon", "luz", "neon", accent="#39FFC8", face=2),
     "explosao": Style("Explosão", "Discos de luz explodem em cada TV, com raios girando atrás do destaque", "disco", "carimbo", "batida", "estouro", "confete"),
-    "trio": Style("Três de uma vez", "Cada TV mostra uma oferta inteira, gigante, e as três trocam juntas", "portas", "cruzada", "trio", "pertinho"),
-    "manchete": Style("Manchete", "O nome do destaque corre enorme pelas 3 TVs, atrás do produto", "persiana", "cruzada", "brilho", "manchete"),
-    "pertinho": Style("De pertinho", "Mergulho de câmera: o produto chega tão perto que enche a TV", "mergulho", "suave", "crescer", "pertinho", "brasas"),
+    "trio": Style("Três de uma vez", "Cada TV mostra uma oferta inteira, gigante, e as três trocam juntas", "portas", "cruzada", "trio", "pertinho", face=3),
+    "manchete": Style("Manchete", "O nome do destaque corre enorme pelas 3 TVs, atrás do produto", "persiana", "cruzada", "brilho", "manchete", face=6),
+    "pertinho": Style("De pertinho", "Mergulho de câmera: o produto chega tão perto que enche a TV", "mergulho", "suave", "crescer", "pertinho", "brasas", face=7),
     "festa": Style("Festa", "Confete, azulejos virando e os cartões pulando no compasso", "mosaico", "pulo", "batida", "estouro", "confete", "#FF4D9D"),
     "gelada": Style("Geladinha", "Uma onda com espuma sobe pelas TVs, com bolhas", "onda", "lencol", "crista", "classico", "bolhas", "#7FE3FF"),
     "neve": Style("Noite de neve", "A tela congela e a neve cai devagar em cima da arte", "gelo", "suave", "brilho", "palco", "neve", "#DFF4FF", pace=1.12),
-    "domino": Style("Dominó", "Os cartões viram em fila, de uma ponta à outra do painel", "bobina", "domino", "virar", "blocos"),
-    "vitrine": Style("Vitrine", "Calmo e elegante, com brilho passando: todos os preços sempre à vista", "suave", "suave", "brilho", "classico", "estrelas", pace=1.25),
-    "turbo": Style("Turbo", "Rápido e direto: empurrão de lado, blocos de cor e preço batendo", "empurrao", "cruzada", "batida", "blocos", pace=.72),
-    "mosaico": Style("Mosaico", "A tela vira em azulejos e a luz corre em volta da oferta da vez", "mosaico", "domino", "luz", "manchete", accent="#FFB703"),
-    "holofote": Style("Holofotes", "Painel escuro com um facho de luz por TV procurando a oferta", "portas", "pulo", "holofote", "neon"),
-    "gigante": Style("Um por vez", "Cada oferta ocupa as 3 TVs: nome, foto e preço enormes", effect="brasas", kind="gigante"),
+    "domino": Style("Dominó", "Os cartões viram em fila, de uma ponta à outra do painel", "bobina", "domino", "virar", "blocos", face=1),
+    "vitrine": Style("Vitrine", "Calmo e elegante, com brilho passando: todos os preços sempre à vista", "suave", "suave", "brilho", "classico", "estrelas", pace=1.25, face=2),
+    "turbo": Style("Turbo", "Rápido e direto: empurrão de lado, blocos de cor e preço batendo", "empurrao", "cruzada", "batida", "blocos", pace=.72, face=7),
+    "mosaico": Style("Mosaico", "A tela vira em azulejos e a luz corre em volta da oferta da vez", "mosaico", "domino", "luz", "manchete", accent="#FFB703", face=4),
+    "holofote": Style("Holofotes", "Painel escuro com um facho de luz por TV procurando a oferta", "portas", "pulo", "holofote", "neon", face=3),
+    "gigante": Style("Um por vez", "Cada oferta ocupa as 3 TVs: nome, foto e preço enormes", effect="brasas", kind="gigante", face=7),
     "esteira": Style("Esteira", "A arte fica parada e as ofertas passam sem parar", kind="esteira"),
 }
 

@@ -47,7 +47,7 @@ jobs:
                   sheet.paste(Image.open(f).convert('RGB').resize((430, 538), Image.LANCZOS), ((i % 5) * 434, (i // 5) * 544))
               shots.append((f'folha{start // 15}', sheet))
           if os.name == 'nt': shots = []
-          shots += [(f.stem, Image.open(f).convert('RGB')) for f in files if f not in flyers and (os.name != 'nt' or f.name.startswith(('quadros-cutelo', 'tela-aba', 'tela-sorteio', 'tela-normal')))]
+          shots += [(f.stem, Image.open(f).convert('RGB')) for f in files if f not in flyers and (os.name != 'nt' or f.name.startswith(('quadros-cutelo', 'tela-aba', 'tela-noturno', 'tela-arrastando')))]
           for name, image in shots:
               buffer = io.BytesIO(); image.save(buffer, 'JPEG', quality=80)
               text = base64.b64encode(buffer.getvalue()).decode()

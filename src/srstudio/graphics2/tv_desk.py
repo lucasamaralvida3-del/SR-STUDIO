@@ -56,7 +56,7 @@ def desk(document: GraphicsDocument) -> dict[str, Any]:
         "options": chosen, "screens": screens, "hidden": [_row(document, key, rows[key][1]) for key in hidden], "total": len(rows),
         "own_screens": isinstance(saved(document).get("screens"), list) or bool(hidden) or isinstance(saved(document).get("giants"), list),
         "started": bool(saved(document)), "most": PER_WALL,
-        "styles": [{"id": key, "label": style.label, "detail": style.detail, "kind": style.kind, "effect": style.effect, "accent": style.accent,
+        "styles": [{"id": key, "label": style.label, "detail": style.detail, "kind": style.kind, "effect": style.effect, "accent": style.accent, "face": style.face,
                     **{part: getattr(style, part) for part in ("transition", "entrance", "turns", "giant")}} for key, style in STYLES.items()],
         "choices": {**{part: [{"id": key, "label": value[0]} for key, value in table.items()]
                        for part, table in (("transition", TRANSITIONS), ("entrance", ENTRANCES), ("turns", TURNS), ("giant", GIANTS))},

@@ -23,7 +23,7 @@ def main() -> int:
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave100")
     import av
     from PIL import Image
-    from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QTimer
+    from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtTest import QTest
 
@@ -99,7 +99,15 @@ def main() -> int:
     seen: dict[str, object] = {}
 
     def find(window, name: str, number: int = 0):
-        found = [item for item in window.findChildren(QObject, name) if item.property("visible")]
+        """Procura pela árvore do que está na tela: os itens de lista não são filhos do QObject."""
+        waiting, found = [window.contentItem()], []
+        while waiting:
+            item = waiting.pop(0)
+            if not item.isVisible():
+                continue
+            if item.objectName() == name:
+                found.append(item)
+            waiting += item.childItems()
         return found[number] if len(found) > number else None
 
     def center(item) -> QPoint:
@@ -197,6 +205,24 @@ def main() -> int:
         check("telas automáticas", "hidden" not in tv_plan.saved(session.document))
         click(window, "tvModeVideo")
 
+    def menu(window) -> None:
+        from srstudio.settings.store import SettingsStore
+        store = SettingsStore()
+        settings = store.load()
+        settings.theme = "dark"
+        store.save(settings)
+        studio(window).setProperty("picked", tv_plan.plan_walls(session.document)[0].keys[4])
+        app.processEvents()
+        seen["serial"], seen["time"] = studio(window).property("serial"), time.time()
+
+    def night(window) -> None:
+        print("quadros por segundo na prévia:", round((studio(window).property("serial") - seen["serial"]) / (time.time() - seen["time"]), 1))
+        click(window, "tvMove")
+        for _ in range(40):
+            app.processEvents()
+        shot(window, "noturno")
+        QTest.keyClick(window, Qt.Key_Escape)
+
     def leave(window) -> None:
         shot(window, "volta")
         window.setProperty("studioSection", 0)
@@ -211,7 +237,7 @@ def main() -> int:
     def finish(window) -> None:
         shot(window, "exportar")
 
-    steps = iter((open_tab, first_look, pick_offer, make_giant, make_lead, drag, styles, surprise, opening, still, big, undo, back_to_video, leave, export_choice, finish))
+    steps = iter((open_tab, first_look, pick_offer, make_giant, make_lead, drag, styles, surprise, opening, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]

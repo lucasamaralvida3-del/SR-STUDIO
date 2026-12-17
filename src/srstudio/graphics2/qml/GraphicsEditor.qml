@@ -5735,6 +5735,7 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 116
+            visible: studioSection !== 9
             radius: 12
             color: window.uiColor("#FFFFFF", "auto")
             border.color: window.uiColor("#E4E9F4", "border")
