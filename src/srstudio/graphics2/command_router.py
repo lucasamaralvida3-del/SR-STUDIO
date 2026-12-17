@@ -782,6 +782,72 @@ class GraphicsCommandRouter:
                 from .direct_edit import update_text_style
                 count = update_text_style(self.session, command)
                 return CommandResult(True, True, "Texto formatado.", {"count": count})
+            if name == "add_shape":
+                from .direct_edit import top_layer
+                from .vector_shapes import shape_node
+                node = shape_node(str(command.get("shape") or ""), float(command.get("x") or self.session.page.width / 2), float(command.get("y") or self.session.page.height / 2),
+                                  max(8.0, float(command.get("size") or self.session.page.width / 4)), str(command.get("fill") or "#E11D2E"))
+                node.z_index = top_layer(self.session.page) + 1
+                self.session.add_node(node, label="Adicionar forma")
+                return CommandResult(True, True, f"{node.name} na página.", {"node_id": node.id})
+            if name == "add_drawing":
+                from .direct_edit import top_layer
+                from .vector_shapes import pen_node
+                node = pen_node(command.get("points"), bool(command.get("closed")), command.get("style"))
+                node.z_index = top_layer(self.session.page) + 1
+                self.session.add_node(node, label="Desenhar com a caneta")
+                return CommandResult(True, True, "Desenho na página.", {"node_id": node.id})
+            if name == "edit_drawing":
+                from .direct_edit import _editable
+                from .vector_shapes import draw_anchors
+                node = _editable(self.session, str(command.get("node_id") or ""))
+                if not node.metadata.get("custom_path"):
+                    raise ValueError("Este item não é um desenho.")
+                with self.session.transaction("Mexer no desenho"):
+                    draw_anchors(node, command.get("points"), bool(command.get("closed")))
+                return CommandResult(True, True, "Desenho atualizado.", {"node_id": node.id})
+            if name == "shape_style":
+                from .effects_desk import SHAPES, targets
+                nodes = [node for node in targets(self.session) if node.kind in SHAPES or node.kind is NodeKind.LINE]
+                if not nodes:
+                    raise ValueError("Selecione uma forma.")
+                last = self.session.history.last
+                with self.session.transaction("Mudar a forma"):
+                    for node in nodes:
+                        for key in ("fill", "stroke"):
+                            if command.get(key):
+                                node.style[key] = str(command[key])
+                                if key == "fill":
+                                    node.style.pop("gradient", None)
+                        if command.get("stroke_width") is not None:
+                            node.style["stroke_width"] = max(0.0, min(60.0, float(command["stroke_width"])))
+                self.session.history.join(str(command.get("drag") or ""), since=last)
+                return CommandResult(True, True, "Forma atualizada.", {"count": len(nodes)})
+            if name == "set_opacity":
+                from .effects_desk import targets
+                nodes, value = targets(self.session), max(0.0, min(1.0, float(command.get("opacity") or 0)))
+                if not nodes:
+                    raise ValueError("Selecione um item.")
+                last = self.session.history.last
+                with self.session.transaction("Transparência"):
+                    for node in nodes:
+                        node.opacity = value
+                self.session.history.join(str(command.get("drag") or ""), since=last)
+                return CommandResult(True, True, f"Transparência: {round(100 - value * 100)}%.", {"count": len(nodes)})
+            if name == "add_psd_page":
+                from .psd_pages import add_psd_page
+                page_id, count = add_psd_page(self.session, dict(command.get("found") or {}))
+                return CommandResult(True, True, f"PSD aberto em uma página nova, com {count} camadas." if count != 1 else "PSD aberto em uma página nova.", {"page_id": page_id, "count": count})
+            if name == "psd_text":
+                from .psd_pages import text_from_layer
+                node_id = text_from_layer(self.session, str(command.get("node_id") or self.session.anchor_id or ""))
+                return CommandResult(True, True, "Agora é texto: dê dois cliques para escrever.", {"node_id": node_id})
+            if name == "set_effects":
+                from .effects_desk import apply
+                last = self.session.history.last
+                count = apply(self.session, command)
+                self.session.history.join(str(command.get("drag") or ""), since=last)
+                return CommandResult(True, True, "Efeito aplicado." if count == 1 else f"Efeito aplicado em {count} itens.", {"count": count})
             if name == "crop_photo":
                 from .direct_edit import crop_photo
                 crop_photo(self.session, str(command.get("node_id") or ""), command)
@@ -1165,7 +1231,8 @@ class GraphicsCommandRouter:
                 return CommandResult(True, changed, "Refeito." if changed else "Nada para refazer.")
             return CommandResult(False, False, f"Comando desconhecido: {name}")
         except Exception as exc:
-            return CommandResult(False, False, f"{type(exc).__name__}: {exc}")
+            # ValueError é recado para a pessoa; os outros mostram o tipo, para dar para investigar.
+            return CommandResult(False, False, str(exc) if type(exc) is ValueError else f"{type(exc).__name__}: {exc}")
 
     def _selection_target(self, node_id: str, scope: str) -> tuple[list[str], str]:
         page = self.session.page

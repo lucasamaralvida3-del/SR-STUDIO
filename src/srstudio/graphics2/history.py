@@ -37,6 +37,7 @@ class HistoryEntry:
     label: str
     before: dict[str, Any]
     after: dict[str, Any]
+    tag: str = ""
 
 
 class TransactionHistory:
@@ -75,6 +76,19 @@ class TransactionHistory:
         if len(self._undo) > self.limit:
             del self._undo[: len(self._undo) - self.limit]
         self._redo.clear()
+
+    @property
+    def last(self) -> HistoryEntry | None:
+        return self._undo[-1] if self._undo else None
+
+    def join(self, tag: str, *, since: HistoryEntry | None) -> None:
+        """Um controle arrastado manda muitas mudanças: todas viram um passo só do Ctrl+Z. ``since``: o último passo de antes."""
+        if not tag or not self._undo or self._undo[-1] is since:
+            return
+        if len(self._undo) > 1 and self._undo[-2].tag == tag and not self._undo[-1].tag:
+            last = self._undo.pop()
+            self._undo[-1].after = last.after
+        self._undo[-1].tag = tag
 
     def undo(self, current: GraphicsDocument) -> GraphicsDocument:
         if not self._undo:

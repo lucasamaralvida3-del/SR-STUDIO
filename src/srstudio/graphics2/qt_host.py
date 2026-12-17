@@ -320,6 +320,8 @@ def launch_qt_quick_editor(
             self.productImagesBatchDone.connect(self._finish_product_images_batch)
             self.historicalImageBankDone.connect(self._finish_historical_bank_import)
             self._bg_running = False
+            self._psd_running = False
+            self.psdReady.connect(self._finish_psd)
             self._slot_previews_json: str | None = None
             # Vários painéis leem a mesma cena a cada mudança: ela é montada uma vez só.
             self._scene_json_cache: str | None = None
@@ -602,11 +604,11 @@ def launch_qt_quick_editor(
             self._can_cancel = kind == "video"
             player.rest(True)
             labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando imagem",
-                      "images": "Exportando as páginas em", "app": "Preparando para o celular", "video": "Gerando o vídeo"}
+                      "images": "Exportando as páginas em", "psd": "Exportando o PSD com camadas", "app": "Preparando para o celular", "video": "Gerando o vídeo"}
             self._status = f"{labels.get(kind, 'Processando')} · {target.name}..."
-            if kind in ("pdf", "png", "images", "app", "video"):
+            if kind in ("pdf", "png", "images", "app", "video", "psd"):
                 from .slot_export_audit import inspect_smart_slot_flyer
-                scope = ({snapshot.active_page_id} if kind == "png" else None)
+                scope = ({snapshot.active_page_id} if kind in ("png", "psd") else None)
                 warnings = inspect_smart_slot_flyer(snapshot, page_ids=scope)
                 if warnings:
                     self._status += f" · {len(warnings)} aviso(s) detectados antes da exportação"
@@ -650,7 +652,7 @@ def launch_qt_quick_editor(
                 context.source = Path(target)
                 self._reset_autosave_manager(context.source)
                 self._schedule_autosave()
-            if ok and kind in ("pdf", "png", "images", "video"):
+            if ok and kind in ("pdf", "png", "images", "video", "psd"):
                 # "images" devolve a pasta nova junto com o aviso.
                 message, _, folder = message.partition("\n")
                 self._last_export = folder or str(Path(target).parent)
@@ -721,6 +723,95 @@ def launch_qt_quick_editor(
         @Slot(str, str)
         def editText(self, node_id: str, text: str) -> None:
             self._run({"name": "edit_text", "node_id": node_id, "text": text})
+
+        psdReady = Signal(str, str)
+
+        @Slot(str)
+        def openPsd(self, raw_source: str) -> None:
+            """Lê as camadas fora da linha da tela; a página entra quando tudo estiver pronto."""
+            source = _qml_file_path(raw_source, "", QUrl)
+            if source is None or not source.is_file():
+                self.set_status("Escolha um arquivo PSD.")
+                return
+            if self._psd_running:
+                self.set_status("Ainda estou abrindo o outro PSD.")
+                return
+            self._psd_running = True
+            self.set_status(f"Abrindo {source.name}…")
+
+            def work() -> None:
+                try:
+                    from .psd_pages import unpack
+                    self.psdReady.emit(json.dumps(unpack(source), ensure_ascii=False), "")
+                except Exception as exc:  # noqa: BLE001 - a pessoa vê o motivo e o encarte continua igual
+                    self.psdReady.emit("", str(exc) if isinstance(exc, ValueError) else f"Não consegui abrir o PSD ({type(exc).__name__}).")
+            threading.Thread(target=work, name="sr-psd", daemon=True).start()
+
+        @Slot(str, str)
+        def _finish_psd(self, raw: str, problem: str) -> None:
+            self._psd_running = False
+            if problem:
+                self.set_status(problem)
+                return
+            found = json.loads(raw)
+            result = router.dispatch({"name": "add_psd_page", "found": found})
+            words = result.message
+            if result.ok and found["notes"]:
+                words += " O Photoshop tinha recursos que não dá para refazer: " + ", ".join(found["notes"]) + "."
+            if result.ok and found["whole"]:
+                words += " A imagem pronta ficou escondida em Camadas."
+            if result.changed:
+                self._schedule_autosave()
+            self.set_status(words)
+            self._publish_scene()
+
+        @Slot(str)
+        def exportPsd(self, raw_target: str) -> None:
+            target = _qml_file_path(raw_target, ".psd", QUrl)
+            if target is None:
+                return
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .psd_pages import export_psd
+                _require_reference_prices([snapshot.active_page])
+                index = next(number for number, page in enumerate(snapshot.pages) if page.id == snapshot.active_page.id)
+                _path, count = export_psd(snapshot, output, page_index=index, progress=lambda share: self.fileJobProgress.emit(f"Separando as camadas · {round(share * 100)}%"))
+                return f"PSD exportado com {count} camadas."
+            self._start_file_job("psd", target, task)
+
+        @Slot(str, result=str)
+        def penPoints(self, node_id: str) -> str:
+            from .vector_shapes import anchors_on_page
+            node = session.page.node(str(node_id))
+            try:
+                if node is None:
+                    raise ValueError("Elemento não encontrado.")
+                points, closed = anchors_on_page(node)
+            except ValueError as exc:
+                return json.dumps({"problem": str(exc)}, ensure_ascii=False)
+            return json.dumps({"points": points, "closed": closed})
+
+        @Property(str, constant=True)
+        def shapesJson(self) -> str:
+            from .vector_shapes import library
+            return json.dumps(library(), ensure_ascii=False)
+
+        @Property(str, constant=True)
+        def effectsJson(self) -> str:
+            from .node_effects import COLORS, PRESETS, RANGES
+            return json.dumps({"presets": [{"id": key, "label": label} for key, (label, _values) in PRESETS.items()], "ranges": RANGES, "colors": COLORS}, ensure_ascii=False)
+
+        @Slot(str, result=str)
+        def lookJson(self, node_id: str) -> str:
+            """O que o item tem agora, para o painel de efeitos."""
+            from .effects_desk import _role_of, look_of
+            from .node_effects import clean
+            node = session.page.node(str(node_id))
+            if node is None:
+                return "{}"
+            look = look_of(node)
+            return json.dumps({"effects": clean(look.get("effects")), "curve": look.get("curve", 0), "gradient": look.get("gradient"), "repeats": bool(_role_of(session.page, node.id)[1]),
+                               "opacity": node.opacity}, ensure_ascii=False)
 
         @Slot(str, result=str)
         def dispatch(self, payload: str) -> str:

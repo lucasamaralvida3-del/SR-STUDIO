@@ -18,6 +18,7 @@ from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
 from threading import RLock
+from types import SimpleNamespace
 from typing import Any
 from urllib.parse import unquote, urlparse
 import json
@@ -43,7 +44,10 @@ def inject_preview_image_urls(scene: dict[str, Any], document: GraphicsDocument)
         nodes = page.get("nodes") if isinstance(page, dict) else None
         if not isinstance(nodes, dict):
             continue
+        model_page = next((item for item in document.pages if item.id == page.get("id")), None)
         for node in nodes.values():
+            if isinstance(node, dict) and model_page is not None and _wants_picture(node.get("style")):
+                _inject_picture(node, document, model_page)
             if not isinstance(node, dict) or str(node.get("kind") or "") not in {"image", "background"}:
                 continue
             metadata = node.get("metadata")
@@ -58,6 +62,56 @@ def inject_preview_image_urls(scene: dict[str, Any], document: GraphicsDocument)
                          else _preview_signature(node, original))
             metadata["bound_image_source"] = f"image://{PREVIEW_PROVIDER_NAME}/{node.get('id')}/{signature}"
     return scene
+
+
+def _wants_picture(style: object) -> bool:
+    """Efeitos, texto em curva e degradê: o Qt Quick mostra a figura feita pelo desenho da exportação."""
+    if not isinstance(style, dict) or not (style.get("effects") or style.get("curve") or style.get("gradient")):
+        return False
+    from .qt_renderer import needs_picture
+    return needs_picture(style)
+
+
+def _inject_picture(node: dict[str, Any], document: GraphicsDocument, page) -> None:
+    from .qt_renderer import picture_room
+    model = page.node(str(node.get("id") or ""))
+    if model is None:
+        return
+    source = _model_source(document, model) if model.kind in {NodeKind.IMAGE, NodeKind.BACKGROUND} else ""
+    metadata = {key: model.metadata.get(key) for key in ("custom_path", "clip_path", "manual_item_slot_child")}
+    t = model.transform
+    seen = json.dumps([model.kind.value, model.text, model.style, metadata, t.width, t.height, t.rotation, source, _source_revision(source) if source else ""], sort_keys=True, default=str)
+    left, top, right, bottom = picture_room(model)
+    if not isinstance(node.get("metadata"), dict):
+        node["metadata"] = {}
+    node["metadata"]["fx"] = {"url": f"image://{PREVIEW_PROVIDER_NAME}/fx~{model.id}/{sha256(seen.encode()).hexdigest()[:16]}", "l": left, "t": top, "r": right, "b": bottom}
+
+
+def _sample(preset: str, QtGui):
+    """Miniatura de um efeito pronto no painel."""
+    from .model import GraphicsDocument, GraphicsNode, GraphicsPage, Transform
+    from .node_effects import PRESETS
+    from .qt_renderer import node_picture
+    node = GraphicsNode(kind=NodeKind.TEXT, text="9,98", transform=Transform(x=0, y=0, width=150, height=74),
+                        style={"font_family": "SR Anton", "font_size": 56, "font_size_unit": "px", "font_weight": 400, "color": "#FFD21F", "single_line": True,
+                               "effects": PRESETS[preset][1] if preset in PRESETS else {}})
+    image, room = node_picture(GraphicsDocument(), GraphicsPage(), node, 2.0)
+    board = QtGui.QImage(320, 168, QtGui.QImage.Format_ARGB32_Premultiplied)
+    board.fill(0)
+    painter = QtGui.QPainter(board)
+    painter.drawImage(round(10 + room.x() * 2), round(10 + room.y() * 2), image)
+    painter.end()
+    return board
+
+
+def _draw_picture(spec: dict[str, Any], requested_size, QtGui):
+    from .qt_renderer import node_picture
+    node = spec["node"]
+    side = max(requested_size.width(), requested_size.height()) if requested_size is not None else 0
+    largest = max(1.0, abs(node.transform.width), abs(node.transform.height))
+    scale = min(2.0, 1700 / largest) if side <= 0 else max(.05, side / largest)
+    image, _room = node_picture(spec["document"], spec["page"], node, scale)
+    return image if not image.isNull() else _transparent_image(QtGui, 1, 1)
 
 
 def _is_product_photo(metadata: dict[str, Any] | None, style: dict[str, Any] | None) -> bool:
@@ -102,6 +156,10 @@ def create_live_scene_image_provider():
             snapshot: dict[str, dict[str, Any]] = {}
             for page in document.pages:
                 for node in page.nodes.values():
+                    if _wants_picture(node.style):
+                        asset = document.assets.get(str(node.asset_id or ""))
+                        snapshot[f"fx~{node.id}"] = {"node": deepcopy(node), "page": SimpleNamespace(id=page.id),
+                                                     "document": SimpleNamespace(assets={node.asset_id: deepcopy(asset)} if asset is not None else {})}
                     if node.kind not in {NodeKind.IMAGE, NodeKind.BACKGROUND}:
                         continue
                     source = _model_source(document, node)
@@ -120,11 +178,15 @@ def create_live_scene_image_provider():
 
         def requestImage(self, image_id, size, requested_size):  # noqa: N802 - contrato Qt
             node_id = str(image_id or "").split("/", 1)[0]
+            if node_id.startswith("amostra~"):
+                return _sample(node_id.partition("~")[2], QtGui)
             with self._lock:
                 raw = self._nodes.get(node_id)
-                spec = deepcopy(raw) if raw is not None else None
+                spec = raw if raw is None or "node" in raw else deepcopy(raw)  # a cópia do nó já é só daqui
             if spec is None:
                 return _transparent_image(QtGui, 1, 1)
+            if "node" in spec:
+                return _draw_picture(spec, requested_size, QtGui)
 
             local = _local_path(str(spec.get("source") or ""), QtCore)
             if local is None or not local.is_file():

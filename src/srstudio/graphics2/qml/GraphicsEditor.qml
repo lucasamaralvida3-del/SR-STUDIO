@@ -1840,7 +1840,7 @@ ApplicationWindow {
     readonly property bool manipulating: liveRectId !== "" || liveRotationId !== "" || Object.keys(liveNodeIds).length > 0
     readonly property bool fieldFocused: !!(activeFocusItem && activeFocusItem.cursorPosition !== undefined)
     // Na aba TV as teclas do encarte ficam desligadas: ninguém apaga uma oferta sem ver.
-    readonly property bool typing: inlineTextId !== "" || fieldFocused || studioSection === 9 || photoOpen
+    readonly property bool typing: inlineTextId !== "" || fieldFocused || studioSection === 9 || photoOpen || pen.active
     readonly property bool canvasKeys: !typing && !!anchorNode && !smartSlotEditMode
 
     function run(command) {
@@ -2759,6 +2759,8 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+G"; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
     Shortcut { sequence: "G"; enabled: !window.typing; onActivated: showGrid = !showGrid }
     Shortcut { sequence: "T"; enabled: !window.typing && !!page; onActivated: window.addTextHere() }
+    Shortcut { sequence: "P"; enabled: !window.typing && !!page; onActivated: pen.start() }
+    Shortcut { sequence: "E"; enabled: !window.typing && !!anchorNode; onActivated: window.showEffects = !window.showEffects }
     Shortcut { sequence: "Left"; enabled: window.canvasKeys; onActivated: window.nudge(-1, 0) }
     Shortcut { sequence: "Right"; enabled: window.canvasKeys; onActivated: window.nudge(1, 0) }
     Shortcut { sequence: "Up"; enabled: window.canvasKeys; onActivated: window.nudge(0, -1) }
@@ -2792,6 +2794,38 @@ ApplicationWindow {
     header: null
 
     property bool photoOpen: false
+    property bool showEffects: false
+    readonly property var shapeLibrary: JSON.parse(sceneBridge.shapesJson || "[]")
+    function addShape(id) {
+        run({"name": "add_shape", "shape": id, "x": viewCenter("x"), "y": viewCenter("y"), "size": (page ? page.width : 1080) / 4})
+        showEffects = true
+    }
+    function paintCommands(ctx, steps, sx, sy) {
+        // Mesmos comandos do custom_path: usado nas miniaturas das formas.
+        ctx.beginPath()
+        steps.forEach(function(step) {
+            var p = (step.points || []).map(function(q) { return [q[0] * sx, q[1] * sy] })
+            if (step.op === "M") ctx.moveTo(p[0][0], p[0][1])
+            else if (step.op === "L") ctx.lineTo(p[0][0], p[0][1])
+            else if (step.op === "C") ctx.bezierCurveTo(p[0][0], p[0][1], p[1][0], p[1][1], p[2][0], p[2][1])
+            else if (step.op === "Q") ctx.quadraticCurveTo(p[0][0], p[0][1], p[1][0], p[1][1])
+            else ctx.closePath()
+        })
+    }
+    FileDialog {
+        id: psdDialog
+        title: "Abrir PSD do Photoshop em uma página nova"
+        nameFilters: ["Photoshop (*.psd *.psb)"]
+        onAccepted: sceneBridge.openPsd(selectedFile.toString())
+    }
+    FileDialog {
+        id: psdSaveDialog
+        title: "Salvar esta página com camadas"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Photoshop (*.psd)"]
+        defaultSuffix: "psd"
+        onAccepted: sceneBridge.exportPsd(selectedFile.toString())
+    }
     property string photoName: ""
     function openPhoto(node) {
         if (!node) return
@@ -3829,6 +3863,8 @@ ApplicationWindow {
                                     ToolTip.visible: hovered
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
+                                Button { text: "Abrir PSD (Photoshop)"; Layout.fillWidth: true; onClicked: psdDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Entra em uma página nova, com as camadas separadas" }
+                                Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: psdSaveDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
                                 Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
                                 Button { text: "PNG"; Layout.fillWidth: true; onClicked: { window.exportFormat = "png"; window.startExport("png") } }
                                 Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
@@ -3954,8 +3990,58 @@ ApplicationWindow {
                             Layout.fillHeight: true; Layout.fillWidth: true
                             visible: studioSection === 4 || studioSection === 5; spacing: 11
                             Button { Layout.fillWidth: true; visible: studioSection === 4; text: "+ Texto"; onClicked: window.addTextHere() }
-                            Button { Layout.fillWidth: true; visible: studioSection === 5; text: "+ Forma"; onClicked: sceneBridge.dispatch('{"name":"add_rect"}') }
-                            Item { Layout.fillHeight: true }
+                            Label {
+                                visible: studioSection === 4
+                                Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 12
+                                color: window.uiColor("#64748B", "auto")
+                                text: "Com o texto selecionado, abra Efeitos para pôr contorno, sombra, volume 3D, degradê ou curvar em arco."
+                            }
+                            RowLayout {
+                                visible: studioSection === 5
+                                Layout.fillWidth: true
+                                Button { objectName: "penButton"; Layout.fillWidth: true; highlighted: true; text: "Caneta"; onClicked: pen.start()
+                                         ToolTip.visible: hovered; ToolTip.text: "Desenhe a sua própria forma, ponto a ponto (P)" }
+                                Button { Layout.fillWidth: true; text: "Abrir PSD"; onClicked: psdDialog.open()
+                                         ToolTip.visible: hovered; ToolTip.text: "Arquivo do Photoshop, com as camadas separadas, em uma página nova" }
+                            }
+                            GridView {
+                                id: shapeGrid
+                                objectName: "shapeGrid"
+                                visible: studioSection === 5
+                                Layout.fillWidth: true; Layout.fillHeight: true
+                                clip: true
+                                cellWidth: Math.floor(width / 3); cellHeight: 92
+                                model: window.shapeLibrary
+                                ScrollBar.vertical: ScrollBar {}
+                                delegate: Item {
+                                    id: shapeCell
+                                    required property var modelData
+                                    objectName: "shape_" + modelData.id
+                                    width: shapeGrid.cellWidth; height: shapeGrid.cellHeight
+                                    Rectangle {
+                                        anchors.fill: parent; anchors.margins: 3
+                                        radius: 9
+                                        color: shapeMouse.containsMouse ? window.uiColor("#E8EEFF", "auto") : window.uiColor("#F8FAFC", "auto")
+                                        border.color: window.uiColor("#DDE5F0", "border")
+                                        Canvas {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 8 + (48 - height) / 2
+                                            width: 48 * Math.min(1, shapeCell.modelData.ratio); height: 48 / Math.max(1, shapeCell.modelData.ratio)
+                                            onPaint: {
+                                                var ctx = getContext("2d")
+                                                ctx.reset()
+                                                window.paintCommands(ctx, shapeCell.modelData.commands, width / 100, height / 100)
+                                                ctx.fillStyle = "#2C4BFA"
+                                                ctx.fill()
+                                            }
+                                        }
+                                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 6; width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                                text: shapeCell.modelData.label; elide: Text.ElideRight; font.pixelSize: 10; color: window.uiColor("#425072", "auto") }
+                                        MouseArea { id: shapeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.addShape(shapeCell.modelData.id) }
+                                    }
+                                }
+                            }
+                            Item { visible: studioSection === 4; Layout.fillHeight: true }
                         }
                         ScrollView {
                             Layout.fillHeight: true; Layout.fillWidth: true
@@ -4382,6 +4468,8 @@ ApplicationWindow {
                                         ? Math.min(window.liveRect.width / Math.max(1, modelData.transform.width),
                                                    window.liveRect.height / Math.max(1, modelData.transform.height)) : 1
                                     readonly property bool liveCropped: window.liveCropId !== "" && window.liveCropId === String(modelData.id)
+                                    // Efeitos, curva e degradê vêm prontos do mesmo desenho da exportação.
+                                    readonly property var fx: modelData.metadata && modelData.metadata.fx && !liveCropped ? modelData.metadata.fx : null
                                     rotation: window.liveRotationId !== "" && window.liveRotationId === String(modelData.id)
                                               ? window.liveRotation : Number(modelData.transform.rotation || 0)
                                     opacity: effectiveOpacity(modelData)
@@ -4390,7 +4478,7 @@ ApplicationWindow {
 
                                     Rectangle {
                                         anchors.fill: parent
-                                        visible: (modelData.kind === "rect" && !hasCustomPath(modelData)) || modelData.kind === "group"
+                                        visible: !nodeItem.fx && ((modelData.kind === "rect" && !hasCustomPath(modelData)) || modelData.kind === "group")
                                         color: modelData.kind === "group" ? "transparent" : (modelData.style.fill || "transparent")
                                         border.width: modelData.kind === "group" ? 1 : Number(modelData.style.stroke_width || 0) * zoom
                                         border.color: modelData.kind === "group" ? "#0F5BD866" : (modelData.style.stroke || "transparent")
@@ -4399,7 +4487,7 @@ ApplicationWindow {
                                     Canvas {
                                         id: customPathCanvas
                                         anchors.fill: parent
-                                        visible: (modelData.kind === "rect" || modelData.kind === "path") && hasCustomPath(modelData)
+                                        visible: !nodeItem.fx && (modelData.kind === "rect" || modelData.kind === "path") && hasCustomPath(modelData)
                                         renderTarget: Canvas.FramebufferObject
                                         renderStrategy: Canvas.Threaded
                                         onWidthChanged: requestPaint()
@@ -4453,7 +4541,7 @@ ApplicationWindow {
                                     }
                                     Rectangle {
                                         anchors.fill: parent
-                                        visible: modelData.kind === "ellipse"
+                                        visible: !nodeItem.fx && modelData.kind === "ellipse"
                                         radius: width / 2
                                         color: modelData.style.fill || "transparent"
                                         border.width: Number(modelData.style.stroke_width || 0) * zoom
@@ -4466,7 +4554,7 @@ ApplicationWindow {
                                         anchors.topMargin: textInset(modelData.style, "top")
                                         anchors.rightMargin: textInset(modelData.style, "right")
                                         anchors.bottomMargin: textInset(modelData.style, "bottom")
-                                        visible: modelData.kind === "text" && window.inlineTextId !== String(modelData.id)
+                                        visible: !nodeItem.fx && modelData.kind === "text" && window.inlineTextId !== String(modelData.id)
                                         clip: true
                                         text: modelData.style.single_line
                                               ? String(modelData.text || "").replace(/\\s+/g, " ").trim()
@@ -4493,7 +4581,7 @@ ApplicationWindow {
                                     Image {
                                         id: nodeImage
                                         anchors.fill: parent
-                                        visible: (modelData.kind === "image" || modelData.kind === "background") && !(modelData.kind === "image" && modelData.metadata && modelData.metadata.manual_item_slot_child)
+                                        visible: !nodeItem.fx && (modelData.kind === "image" || modelData.kind === "background") && !(modelData.kind === "image" && modelData.metadata && modelData.metadata.manual_item_slot_child)
                                         source: imageSource(modelData)
                                         fillMode: modelData.style.fit === "cover" ? Image.PreserveAspectCrop : modelData.style.fit === "fill" ? Image.Stretch : Image.PreserveAspectFit
                                         horizontalAlignment: Image.AlignHCenter
@@ -4510,13 +4598,20 @@ ApplicationWindow {
                                             ? Math.min(4096, Math.max(1400, Number(modelData.transform.height || 1350) * 1.5)) : -1
                                         smooth: true
                                     }
+                                    EffectImage {
+                                        visible: !!nodeItem.fx && window.inlineTextId !== String(modelData.id)
+                                        picture: nodeItem.fx
+                                        // Esticado ao vivo, o espaço do efeito acompanha o tamanho do item.
+                                        sideways: nodeItem.width / Math.max(1, modelData.transform.width)
+                                        updown: nodeItem.height / Math.max(1, modelData.transform.height)
+                                    }
                                     SceneImage {
                                         // No corte ao vivo a foto fica parada e só a janela dela muda.
                                         x: nodeItem.liveCropped ? (modelData.transform.x - nodeItem.fastBounds.x) * zoom : 0
                                         y: nodeItem.liveCropped ? (modelData.transform.y - nodeItem.fastBounds.y) * zoom : 0
                                         width: nodeItem.liveCropped ? modelData.transform.width * zoom : parent.width
                                         height: nodeItem.liveCropped ? modelData.transform.height * zoom : parent.height
-                                        visible: modelData.kind === "image" && !!(modelData.metadata && modelData.metadata.manual_item_slot_child)
+                                        visible: !nodeItem.fx && modelData.kind === "image" && !!(modelData.metadata && modelData.metadata.manual_item_slot_child)
                                         sourceUrl: imageSource(modelData)
                                         fit: String(modelData.style.fit || "contain")
                                         imageZoom: nodeItem.liveSized ? 1 : Number(modelData.style.zoom || 1)
@@ -4656,6 +4751,14 @@ ApplicationWindow {
                                         }
                                     }
                                 }
+                            }
+
+                            PenLayer {
+                                id: pen
+                                objectName: "penLayer"
+                                host: window
+                                anchors.fill: parent
+                                z: 200000
                             }
 
                             Repeater {
@@ -5221,6 +5324,19 @@ ApplicationWindow {
                     }
                 }
 
+                EffectsPanel {
+                    objectName: "effectsPanel"
+                    host: window
+                    node: anchorNode
+                    visible: window.showEffects && !!anchorNode && !window.showCheck && !pen.active
+                    anchors.right: parent.right
+                    anchors.top: parent.top; anchors.topMargin: 56
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                    anchors.rightMargin: 8
+                    width: Math.min(318, parent.width - 40)
+                    z: 18900
+                }
+
                 Rectangle {
                     id: checkPanel
                     objectName: "checkPanel"
@@ -5471,6 +5587,9 @@ ApplicationWindow {
                         QuickButton { visible: quickBar.isPhoto; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }
                         QuickButton { visible: window.isProductPhoto(anchorNode); label: "Autoajustar"; hint: "Volta ao tamanho e à posição automáticos"; onClicked: window.run({"name": "auto_fit_product_image", "node_id": anchorNode.id}) }
                         Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#D5DDEA"; visible: quickBar.isText || quickBar.isPhoto }
+                        QuickButton { objectName: "effectsButton"; visible: !!anchorNode; label: "Efeitos"; strong: true; hint: "Sombra, contorno, brilho, volume 3D, relevo, degradê e curva (E)"; onClicked: window.showEffects = !window.showEffects }
+                        QuickButton { objectName: "pointsButton"; visible: !!anchorNode && !!anchorNode.metadata && !!anchorNode.metadata.custom_path && anchorNode.kind === "path"; label: "Pontos"; hint: "Mexer nos pontos do desenho"; onClicked: pen.edit(anchorNode) }
+                        QuickButton { visible: !!anchorNode && !!anchorNode.metadata && !!anchorNode.metadata.psd_text; label: "Virar texto"; hint: "Troca a imagem desta camada do Photoshop por texto de verdade"; onClicked: window.run({"name": "psd_text", "node_id": anchorNode.id}) }
                         QuickButton { label: "Frente"; hint: "Passa para cima do próximo elemento (Ctrl + ])"; onClicked: window.run({"name": "layer", "mode": "above"}) }
                         QuickButton { label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
                         QuickButton { label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }

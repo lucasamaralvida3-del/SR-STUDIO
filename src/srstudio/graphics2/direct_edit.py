@@ -113,6 +113,10 @@ def crop_photo(session, node_id: str, bounds: dict[str, Any]) -> None:
         t.x, t.y, t.width, t.height = x0, y0, x1 - x0, y1 - y0
 
 
+def top_layer(page) -> int:
+    return max([0, *(node.z_index for node in page.nodes.values() if node.z_index < 900)])
+
+
 def add_image(session, source: str, *, x: float | None = None, y: float | None = None) -> GraphicsNode:
     """Imagem do computador solta na página, livre para mover e redimensionar."""
     from PIL import Image
@@ -126,7 +130,7 @@ def add_image(session, source: str, *, x: float | None = None, y: float | None =
     height = width / ratio
     cx = page.width / 2 if x is None else float(x)
     cy = page.height / 2 if y is None else float(y)
-    top = max([0, *(node.z_index for node in page.nodes.values() if node.z_index < 900)])
+    top = top_layer(page)
     with session.transaction("Adicionar imagem"):
         node = session.add_node(GraphicsNode(
             kind=NodeKind.IMAGE, name=path.stem[:60] or "Imagem", z_index=top + 1,

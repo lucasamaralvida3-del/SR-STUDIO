@@ -113,6 +113,9 @@ class GraphicsSession:
         self._transaction_depth = 1
         try:
             yield
+            if self.document.metadata.get("effects_by_role"):
+                from .effects_desk import dress
+                dress(self.document)
             assert_document_integrity(self.document)
         except Exception:
             self.document = GraphicsDocument.from_dict(before)

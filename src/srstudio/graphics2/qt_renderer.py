@@ -10,9 +10,11 @@ A geometria persistida em SR Scene continua sendo a única fonte de verdade.
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
+import copy
 import math
 import unicodedata
 
+from . import node_effects
 from .fonts import register_qt_document_fonts
 from .image_crop import crop_pixel_box
 from .image_fill import drawingml_fill_destination, has_drawingml_fill_rect
@@ -204,22 +206,146 @@ def _render_node(painter, document: GraphicsDocument, page: GraphicsPage, node: 
             painter.scale(float(t.scale_x), float(t.scale_y))
             painter.translate(-cx, -cy)
 
-        _draw_outer_shadow(painter, node, QtCore, QtGui)
-
-        if node.kind is NodeKind.TEXT:
-            _draw_text(painter, node, QtCore, QtGui)
-        elif node.kind in {NodeKind.IMAGE, NodeKind.BACKGROUND}:
-            _draw_image(painter, document, page, node, warnings, QtCore, QtGui)
-        elif node.kind is NodeKind.RECT:
-            _draw_rect(painter, node, QtCore, QtGui)
-        elif node.kind is NodeKind.ELLIPSE:
-            _draw_ellipse(painter, node, QtCore, QtGui)
-        elif node.kind is NodeKind.LINE:
-            _draw_line(painter, node, QtCore, QtGui)
-        elif node.kind is NodeKind.PATH:
-            _draw_path(painter, page, node, warnings, QtCore, QtGui)
+        effects = node_effects.clean(node.style.get("effects"))
+        if effects:
+            _draw_with_effects(painter, document, page, node, effects, warnings, QtCore, QtGui)
+        else:
+            _draw_outer_shadow(painter, node, QtCore, QtGui)
+            _draw_body(painter, document, page, node, warnings, QtCore, QtGui)
     finally:
         painter.restore()
+
+
+def _draw_body(painter, document: GraphicsDocument, page: GraphicsPage, node: GraphicsNode, warnings: list[RenderWarning], QtCore, QtGui) -> None:
+    if node.kind is NodeKind.TEXT and isinstance(node.style.get("gradient"), dict):
+        _draw_gradient_text(painter, document, page, node, warnings, QtCore, QtGui)
+    elif node.kind is NodeKind.TEXT:
+        _draw_text(painter, node, QtCore, QtGui)
+    elif node.kind in {NodeKind.IMAGE, NodeKind.BACKGROUND}:
+        _draw_image(painter, document, page, node, warnings, QtCore, QtGui)
+    elif node.kind is NodeKind.RECT:
+        _draw_rect(painter, node, QtCore, QtGui)
+    elif node.kind is NodeKind.ELLIPSE:
+        _draw_ellipse(painter, node, QtCore, QtGui)
+    elif node.kind is NodeKind.LINE:
+        _draw_line(painter, node, QtCore, QtGui)
+    elif node.kind is NodeKind.PATH:
+        _draw_path(painter, page, node, warnings, QtCore, QtGui)
+
+
+def _draw_gradient_text(painter, document, page, node, warnings, QtCore, QtGui) -> None:
+    """A letra serve de molde para o degradê."""
+    room = _effect_room(node, {}, QtCore)
+    scale = max(.05, min(math.sqrt(abs(painter.worldTransform().determinant())) or 1.0, EFFECT_SIDE / max(1.0, room.width(), room.height())))
+    plain = copy.copy(node)
+    plain.style = {key: value for key, value in node.style.items() if key != "gradient"}
+    image = _body_picture(document, page, plain, room, scale, warnings, QtCore, QtGui)
+    t = node.transform
+    brush = _linear_gradient_brush(node.style["gradient"], QtCore.QRectF(t.x, t.y, t.width, t.height), QtCore, QtGui)
+    if brush is not None:
+        inner = QtGui.QPainter(image)
+        inner.scale(scale, scale)
+        inner.translate(-room.x(), -room.y())
+        inner.setCompositionMode(QtGui.QPainter.CompositionMode_SourceIn)
+        inner.fillRect(room, brush)
+        inner.end()
+    painter.drawImage(QtCore.QRectF(room.x(), room.y(), image.width() / scale, image.height() / scale), image)
+
+
+# --------------------------------------------------------------------------
+# Efeitos
+# --------------------------------------------------------------------------
+EFFECT_SIDE = 2600  # maior lado, em pontos, da figura de sombra e contorno
+
+
+def _effect_room(node: GraphicsNode, effects: dict, QtCore):
+    """A caixa do item com o espaço dos efeitos e do que ele mesmo desenha para fora (texto em curva, traço)."""
+    t = node.transform
+    extra = float(node.style.get("stroke_width") or 0.0) if node.kind is not NodeKind.TEXT else 0.0
+    if node.kind is NodeKind.TEXT:
+        extra = max(extra, .35 * t.height) if not node.style.get("curve") else max(extra, t.width * .5, t.height)
+    left, top, right, bottom = (side + math.ceil(extra) for side in (node_effects.margins(effects) if effects else (2, 2, 2, 2)))
+    return QtCore.QRectF(min(t.x, t.x + t.width) - left, min(t.y, t.y + t.height) - top, abs(t.width) + left + right, abs(t.height) + top + bottom)
+
+
+def _body_picture(document, page, node, room, scale: float, warnings, QtCore, QtGui):
+    image = QtGui.QImage(max(1, math.ceil(room.width() * scale)), max(1, math.ceil(room.height() * scale)), QtGui.QImage.Format_ARGB32_Premultiplied)
+    image.fill(QtCore.Qt.transparent)
+    inner = QtGui.QPainter(image)
+    try:
+        _configure_painter(inner, QtGui)
+        inner.scale(scale, scale)
+        inner.translate(-room.x(), -room.y())
+        _draw_body(inner, document, page, node, warnings, QtCore, QtGui)
+    finally:
+        inner.end()
+    return image
+
+
+def _effect_pictures(image, effects: dict, scale: float, rotation: float, QtGui):
+    """As figuras de baixo e de cima, no tamanho de ``image``."""
+    from PIL import Image
+    alpha = image.convertToFormat(QtGui.QImage.Format_Alpha8)
+    mask = Image.frombuffer("L", (alpha.width(), alpha.height()), bytes(alpha.constBits()), "raw", "L", alpha.bytesPerLine(), 1).copy()
+
+    def back(picture):
+        if picture is None:
+            return None
+        return QtGui.QImage(picture.tobytes(), picture.width, picture.height, picture.width * 4, QtGui.QImage.Format_RGBA8888).copy()
+    under, over = node_effects.under_and_over(mask, effects, scale, rotation)
+    return back(under), back(over)
+
+
+def _draw_with_effects(painter, document, page, node, effects: dict, warnings, QtCore, QtGui) -> None:
+    room = _effect_room(node, effects, QtCore)
+    world = painter.worldTransform()
+    device = math.sqrt(abs(world.determinant())) or 1.0
+    scale = max(.05, min(device, EFFECT_SIDE / max(1.0, room.width(), room.height())))
+    image = _body_picture(document, page, node, room, scale, warnings, QtCore, QtGui)
+    under, over = _effect_pictures(image, effects, scale, float(node.transform.rotation or 0.0), QtGui)
+    target = QtCore.QRectF(room.x(), room.y(), image.width() / scale, image.height() / scale)
+    if painter.opacity() < .999:  # transparente: junta tudo antes, senão o contorno aparece por dentro do item
+        inner = QtGui.QPainter(under)
+        inner.drawImage(0, 0, image)
+        if over is not None:
+            inner.drawImage(0, 0, over)
+        inner.end()
+        painter.drawImage(target, under)
+        return
+    painter.drawImage(target, under)
+    _draw_body(painter, document, page, node, [], QtCore, QtGui)  # o item continua em vetor no PDF
+    if over is not None:
+        painter.drawImage(target, over)
+
+
+def needs_picture(style: dict) -> bool:
+    """Itens que o editor mostra como figura pronta, feita aqui, porque o Qt Quick não sabe desenhar igual."""
+    return bool(style.get("curve") or isinstance(style.get("gradient"), dict) or node_effects.clean(style.get("effects")))
+
+
+def picture_room(node: GraphicsNode) -> tuple[float, float, float, float]:
+    """Quanto a figura passa da caixa do item, para o editor pôr no lugar certo: esquerda, cima, direita, baixo."""
+    from PySide6 import QtCore
+    room, t = _effect_room(node, node_effects.clean(node.style.get("effects")), QtCore), node.transform
+    return t.x - room.x(), t.y - room.y(), room.right() - t.x - t.width, room.bottom() - t.y - t.height
+
+
+def node_picture(document: GraphicsDocument, page: GraphicsPage, node: GraphicsNode, scale: float):
+    """O item sozinho com os efeitos, sem giro nem opacidade: usado na tela e nas camadas do PSD."""
+    QtCore, QtGui = _qt()
+    effects = node_effects.clean(node.style.get("effects"))
+    room = _effect_room(node, effects, QtCore)
+    warnings: list[RenderWarning] = []
+    image = _body_picture(document, page, node, room, scale, warnings, QtCore, QtGui)
+    if not effects:
+        return image, room
+    under, over = _effect_pictures(image, effects, scale, float(node.transform.rotation or 0.0), QtGui)
+    inner = QtGui.QPainter(under)
+    inner.drawImage(0, 0, image)
+    if over is not None:
+        inner.drawImage(0, 0, over)
+    inner.end()
+    return under, room
 
 
 def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: str | None = None) -> None:
@@ -264,6 +390,9 @@ def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: st
     painter.setFont(_device_font(painter, font, QtGui))
     painter.setPen(QtGui.QPen(QtGui.QColor(str(color_override or style.get("color") or "#111827"))))
     text = render_text
+    if style.get("curve"):
+        _draw_curved_text(painter, text, rect, style, font, QtCore, QtGui)
+        return
     layout = _explicit_multiline_layout(text, rect, style, font, QtCore, QtGui)
     if layout is not None:
         painter.save()
@@ -288,6 +417,61 @@ def _draw_text(painter, node: GraphicsNode, QtCore, QtGui, *, color_override: st
     if _text_may_overflow(style):
         flags |= QtCore.Qt.TextDontClip
     painter.drawText(rect, flags, text)
+
+
+def _draw_curved_text(painter, text: str, rect, style: dict, font, QtCore, QtGui) -> None:
+    """Texto em arco, centrado na caixa. ``curve`` vai de -100 (sorriso) a 100 (arco-íris): 100 é meia volta."""
+    bend = _clamp(float(style.get("curve") or 0.0), -100.0, 100.0)
+    if abs(bend) < 1:
+        bend = 1.0
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    if not lines:
+        return
+    sweep = math.radians(abs(bend) * 1.8)
+    for _attempt in range(2):
+        metrics = QtGui.QFontMetricsF(font)
+        longest = max(metrics.horizontalAdvance(line) for line in lines)
+        radius = longest / sweep
+        # Largura e altura que o arco ocupa; se passar da caixa, a letra diminui.
+        wide = 2 * (radius + metrics.ascent()) * math.sin(min(sweep, math.pi) / 2)
+        share = min(1.0, rect.width() / max(1.0, wide))
+        if share > .985 or _attempt:
+            break
+        font = QtGui.QFont(font)
+        font.setPixelSize(max(3, int(font.pixelSize() * share)))
+        if font.letterSpacingType() == QtGui.QFont.AbsoluteSpacing and font.letterSpacing():
+            font.setLetterSpacing(QtGui.QFont.AbsoluteSpacing, font.letterSpacing() * share)
+    advance = metrics.height() * 1.0
+    up = bend > 0
+    depth = radius * (1 - math.cos(min(sweep, math.pi) / 2))  # quanto o arco sobe no meio
+    block = depth + metrics.ascent() + metrics.descent() + advance * (len(lines) - 1)
+    top = rect.center().y() - block / 2
+    painter.save()
+    try:
+        painter.setFont(_device_font(painter, font, QtGui))
+        for number, line in enumerate(lines):
+            # Linhas de baixo ficam num raio menor (arco) ou maior (sorriso), com o mesmo centro.
+            own = max(metrics.ascent(), radius - advance * number if up else radius + advance * number)
+            center = QtCore.QPointF(rect.center().x(), top + metrics.ascent() + radius if up else top + metrics.ascent() + depth - radius)
+            total = metrics.horizontalAdvance(line)
+            for start, cluster in _clusters_with_place(line, metrics, QtCore):
+                middle = start + metrics.horizontalAdvance(cluster) / 2 - total / 2
+                angle = math.degrees(middle / own)
+                painter.save()
+                painter.translate(center)
+                painter.rotate(angle if up else -angle)
+                painter.drawText(QtCore.QPointF(-metrics.horizontalAdvance(cluster) / 2, -own if up else own), cluster)
+                painter.restore()
+    finally:
+        painter.restore()
+
+
+def _clusters_with_place(line: str, metrics, QtCore):
+    """Cada letra e onde ela começa na linha reta, para manter o espaço entre os pares de letras."""
+    done = ""
+    for cluster in _pptx_grapheme_clusters(line, QtCore):
+        yield metrics.horizontalAdvance(done + cluster) - metrics.horizontalAdvance(cluster), cluster
+        done += cluster
 
 
 def _text_may_overflow(style: dict) -> bool:
