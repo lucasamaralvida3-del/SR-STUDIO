@@ -2,159 +2,139 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.100",
+  "version": "5.0.0-hybrid.g2beta.101",
   "product_version": "5.0.0",
-  "release_label": "G2 Beta 100 - Aba TV com 21 animações",
-  "published_at": "2026-12-17T14:44:29.844587+00:00",
+  "release_label": "G2 Beta 101 - Layouts para o painel da TV",
+  "published_at": "2026-12-17T16:29:44.549120+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-100/SR_STUDIO_G2_BETA_100_LAUNCHER_BUNDLE.zip",
-    "sha256": "8d7b0310760a420b9c68ad6ee0d93cb794d021ef678f96f9722c4c0d9b8ccb49",
-    "size": 646180383,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-101/SR_STUDIO_G2_BETA_101_LAUNCHER_BUNDLE.zip",
+    "sha256": "7bb1b77e7fc64d9e62dd131ac6f4e8cb138a700a2f2e75761a397b412bfa866c",
+    "size": 646263594,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-100/SR_STUDIO_G2_BETA_100_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-100/SR_STUDIO_G2_BETA_100_LAUNCHER_BUNDLE.zip",
-  "sha256": "8d7b0310760a420b9c68ad6ee0d93cb794d021ef678f96f9722c4c0d9b8ccb49",
-  "size": 646180383,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-101/SR_STUDIO_G2_BETA_101_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-101/SR_STUDIO_G2_BETA_101_LAUNCHER_BUNDLE.zip",
+  "sha256": "7bb1b77e7fc64d9e62dd131ac6f4e8cb138a700a2f2e75761a397b412bfa866c",
+  "size": 646263594,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.99",
+  "previous_version": "5.0.0-hybrid.g2beta.100",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "20c7ee98f321f998d847ece6fa6ca38fd1f78c36",
+  "source_commit": "dfaffbbad2172df88b8d0ce181532d76a4ee6031",
   "public_asset_verified": true,
-  "tag": "g2-beta-100",
-  "asset": "SR_STUDIO_G2_BETA_100_LAUNCHER_BUNDLE.zip",
-  "notes": "Aba TV no estúdio de encartes: escolha o destaque de cada tela, quais ofertas tomam as 3 TVs, troque os lugares arrastando e veja a animação tocando antes de gerar o vídeo. São 21 estilos, com ritmo, abertura, frases, efeitos e cores para mudar.",
+  "tag": "g2-beta-101",
+  "asset": "SR_STUDIO_G2_BETA_101_LAUNCHER_BUNDLE.zip",
+  "notes": "Na aba TV agora dá para escolher também o layout da tela: são 12, com os produtos soltos no fundo, uma oferta por TV, prateleira, faixas, tabela de preços e outros, sem o quadro branco. No destaque das 3 TVs a foto ocupa a TV inteira.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.99",
-    "target_version": "5.0.0-hybrid.g2beta.100",
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-100/SR_STUDIO_G2_BETA_100_DELTA.zip",
-    "size": 35099092,
-    "sha256": "360d1c0ad02fe05caf4bc3c42013d35ee2cc637d7edb1d2b813a36fd59c9a6fb",
+    "from_version": "5.0.0-hybrid.g2beta.100",
+    "target_version": "5.0.0-hybrid.g2beta.101",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-101/SR_STUDIO_G2_BETA_101_DELTA.zip",
+    "size": 35175874,
+    "sha256": "ffb0f6f57cfecfc151cf2dc4a39e1045e9418c651078fcee1fe4f015b06cc52d",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 17372504,
-        "sha256": "3cc18481f31bf8497f6f0543754936254c5e77a7cc04490fa949bc97202401c2"
+        "size": 17415708,
+        "sha256": "3bb8bd884206c16b242f1083126697a17c72b65dc6e052b87a40710392b8232a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "998fc7a37a601cb5af3bb065b6a0b76f8273d84f0988f23836bfe997582d3fa2"
+        "sha256": "eb0da8961d9e0026132dd1f0f8aa1e55b47696a6f88354d6d74bd1aba9374b1e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "3d5efad6e8217e312b794bc0e59c869bc34ac5b3645a5e75a2e2fe6e237fe4aa"
+        "sha256": "7e631c2c721234e15dce80a82164287c0c7f684e1cd26320715434e031305548"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "57e3ff79bb0ff5f76d9fb0767e9193f41c916003378669730e99febf8a7a56a3"
+        "sha256": "e70075ca5d7dd14c72b63a3b1cfca5fe128e5ab4a7fd9f7f630742fb3a84ab23"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "ed235fd8cc473b8a0f1203194d30ce48e5026bc795d415aa623377ec4e31374c"
+        "sha256": "026529d279e9fd5cd05e6ba6036be8e000758d9fc9f060dfbcc36684c0838ab2"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "bb0ee1f378dd93c8f6e1a628c25f0485d42cdd0859d6464e5eb18a44476b619b"
+        "sha256": "be7e302ff5950b061e1595c91376833730a5e71dfc05ff307803260685d01b5b"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "9e3f16bb7b4a9d35dac55d59c4472d2729294349d77489ee596232ae51b3f13a"
+        "sha256": "43f3a95b106cc0bd580c0806202a2bcd6e97bad869e0c51e952038f9a2b3fb70"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GraphicsEditor.qml",
-        "size": 358026,
-        "sha256": "d34cb1ca3095c14a2838d5699895589ca046c726110081482a0c9aedaad204a2"
+        "size": 358291,
+        "sha256": "7d339a4e81a863087de17d1f65a8505a4d5ddb3486cd2df2fda692e1d4e81e70"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/TvStudio.qml",
-        "size": 54269,
-        "sha256": "3cfdd36aa21d3176e315ad2fb046e27cab3de153fd74cb1363914e8de3901a7d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/pausar-claro.png",
-        "size": 646,
-        "sha256": "4be55b43289e137de651ad317b96484b0c32794642717b5d8bee1635362578c1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/tocar-claro.png",
-        "size": 895,
-        "sha256": "69f65882ab17d59d02f8050ff2654f46d00a7939009011cea1ed72c1e7988c44"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/tv-claro.png",
-        "size": 1632,
-        "sha256": "44a1ed5f867ea97c70bc1d30d7e6585b5d9de5c284265410fd9b650dbdd0359a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/tv.png",
-        "size": 2353,
-        "sha256": "4ffa6e264f3bdc246eb1ad69dcb23bf385d48bc01a8d77b8523db851d1b6bb34"
+        "size": 59486,
+        "sha256": "6af177bbbf34c7da759248e64494f9a489609de1b995adefd2272ee8173ba6c2"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "1da11a85f29548a12c7f21b0349eddf972ab61f9d1754a3c425ea7e47cf85d99"
+        "sha256": "ab1cca99dd9de2dba1639aa8040d02eb7b760cf55c31462921e004a809b7c6e6"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "11b2070658a1857b19f559d54714c31b0633efd19e85c31cb6cbef7290e06319"
+        "sha256": "234e8fd37cf8cd842f53c7950a3962e6036b06df0e0ec0eb42d27386747dfcca"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
         "size": 1369190,
-        "sha256": "db6ff373cea5b46cb837270cde7dbb61395a00abd42f470743f979244155f762"
+        "sha256": "2b339208a9f498a2d687bd293c49be0aabc29c711c8511559891807443ca3899"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 16709848,
-        "sha256": "c33c6c33fbb245c7452de09e458f806e1f152254da519f848fea292eb79017b7"
+        "size": 16753052,
+        "sha256": "b2a43c8d3969da094d713a8f3f128690d719d0e56804b78315954f9ed95ca0e1"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "53bc7465a961b45b9e8b10c4a04f993bb13b11757144187e6b2ca1ccb841d61a"
+        "sha256": "31e789346c0e2486875e4b102adf9d5314e899a658736d1abd7ae1f958981db2"
       },
       {
         "path": "SRStudio5/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "ed235fd8cc473b8a0f1203194d30ce48e5026bc795d415aa623377ec4e31374c"
+        "sha256": "026529d279e9fd5cd05e6ba6036be8e000758d9fc9f060dfbcc36684c0838ab2"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "bb0ee1f378dd93c8f6e1a628c25f0485d42cdd0859d6464e5eb18a44476b619b"
+        "sha256": "be7e302ff5950b061e1595c91376833730a5e71dfc05ff307803260685d01b5b"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/RECORD",
         "size": 11729,
-        "sha256": "f17d0ee56260b4c2ebf22d4e557323690f7600f9200ac373bfd54ca7858afd5c"
+        "sha256": "0d096e4b5de78651561db4253ce0cecbac98fdb00307e97f7363e2603bd40542"
       },
       {
         "path": "SRStudio5/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "1da11a85f29548a12c7f21b0349eddf972ab61f9d1754a3c425ea7e47cf85d99"
+        "sha256": "ab1cca99dd9de2dba1639aa8040d02eb7b760cf55c31462921e004a809b7c6e6"
       },
       {
         "path": "VERSAO.txt",
         "size": 12,
-        "sha256": "75cfc5c364a1e4cabb5ebd43535aa878e384462618cdf5f1a92446972f282996"
+        "sha256": "37629ddc3c4c56cb8a9881e2ab52f9de4ca68f1951f9f391a4142862d3e93541"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "5fbe5ccf91ceaee286d34cced2c275d6887d8ef68d7d197cf875fbb8e1451b7a"
+        "sha256": "7b0b2295b2a70b06daeb909cc6183abcf24a4a4cd96c56a999ae34b5722267ab"
       }
     ],
     "delete": []
