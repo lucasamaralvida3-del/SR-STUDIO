@@ -1,7 +1,9 @@
 -- Níveis de acesso, permissões por pessoa e registro de quem fez o quê.
--- Só acrescenta. Quem era "operator" continua vendo os encartes: passa a ser "publisher" (Divulgação).
+-- Só acrescenta. Ninguém perde o que já fazia: "operator" vira "publisher" (Divulgação) e "manager" vira "owner" (Dono).
 alter table public.sr_relay_users drop constraint if exists sr_relay_users_role_check;
 update public.sr_relay_users set role = 'publisher' where role = 'operator';
+-- "manager" era o nível mais alto, que também cuidava das contas: continua podendo tudo, agora como Dono.
+update public.sr_relay_users set role = 'owner' where role = 'manager';
 alter table public.sr_relay_users
     add constraint sr_relay_users_role_check check (role in ('operator', 'publisher', 'designer', 'manager', 'owner')),
     add column grants jsonb not null default '{}'::jsonb check (jsonb_typeof(grants) = 'object');

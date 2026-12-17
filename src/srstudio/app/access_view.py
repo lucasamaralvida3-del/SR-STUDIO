@@ -150,8 +150,10 @@ class UsersWindow(tk.Toplevel):
         ttk.Label(form, textvariable=self.level_text, wraplength=310, justify="left").pack(anchor="w", pady=(0, 8))
         ttk.Label(form, text="O que esta pessoa pode", font=(FONT["family"], 10, "bold")).pack(anchor="w")
         self.checks = {key: tk.BooleanVar() for key in access.PERMISSIONS}
-        for key, label in access.PERMISSIONS.items():
-            ttk.Checkbutton(form, text=label, variable=self.checks[key]).pack(anchor="w", pady=1)
+        boxes = ttk.Frame(form)
+        boxes.pack(fill="x")
+        for number, (key, label) in enumerate(access.PERMISSIONS.items()):  # duas colunas: cabe em tela de notebook
+            ttk.Checkbutton(boxes, text=label, variable=self.checks[key]).grid(row=number // 2, column=number % 2, sticky="w", padx=(0, 12), pady=1)
         buttons = ttk.Frame(form)
         buttons.pack(fill="x", pady=(10, 0))
         self.save = ttk.Button(buttons, text="Criar conta", command=self._save_user, style="Primary.TButton")
@@ -168,7 +170,15 @@ class UsersWindow(tk.Toplevel):
         self.status = tk.StringVar(value="")
         ttk.Label(frame, textvariable=self.status, wraplength=880, justify="left").pack(anchor="w", pady=(10, 0))
         self._level_changed()
+        self._fit()
         self.refresh()
+
+    def _fit(self) -> None:
+        """Do tamanho do que tem dentro, sem passar da tela."""
+        self.update_idletasks()
+        height = min(max(640, self.winfo_reqheight()), self.winfo_screenheight() - 80)
+        self.geometry(f"940x{height}")
+        self.minsize(860, min(height, 600))
 
     # ---- Conversa com a loja -------------------------------------------------------
     def _call(self, method: str, path: str, data: dict, done) -> None:
