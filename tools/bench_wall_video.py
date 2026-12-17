@@ -91,9 +91,48 @@ def main() -> int:
             print(codec, options.get("preset", ""), round(1000 * (time.perf_counter() - started) / 120), "ms;", round(target.stat().st_size / 1e6, 1), "MB")
         except Exception as exc:  # noqa: BLE001 - só informa
             print(codec, "não:", str(exc)[:90])
+    import cProfile
+    import pstats
+
+    from srstudio.graphics2 import video_export as ve
+    normal = ve.drawn_together
+    for workers in (1, 2, 3, 4, 6):
+        v.drawn_together = lambda total, draw, same=None, w=workers: normal(total, draw, same, w)
+        started = time.perf_counter()
+        _path, seconds = v.export_wall_video(document, Path(home) / "painel.mp4")
+        print("gravação inteira", workers, "linhas", round(time.perf_counter() - started, 1), "s para", round(seconds, 1), "s de vídeo;", round(_path.stat().st_size / 1e6, 1), "MB")
+
+    v.drawn_together = normal
     started = time.perf_counter()
-    _path, seconds = v.export_wall_video(document, Path(home) / "painel.mp4")
-    print("gravação inteira", round(time.perf_counter() - started), "s para", round(seconds, 1), "s de vídeo")
+    _path, seconds = v.export_wall_video(document, Path(home) / "painel.mp4", detail=True)
+    print("gravação inteira com detalhe", round(time.perf_counter() - started, 1), "s; ", round(_path.stat().st_size / 1e6, 1), "MB")
+
+    class Nothing:
+        """Só desenha e converte: mostra quanto o x264 disputa o processador."""
+
+        def __init__(self, path, size):
+            path.write_bytes(b"x")
+
+        def prepare(self, image):
+            return av.VideoFrame.from_image(image).reformat(format="yuv420p")
+
+        def write(self, image):
+            pass
+
+        def close(self):
+            pass
+
+        abort = close
+    v.drawn_together = lambda total, draw, same=None: normal(total, draw, same, 4)
+    started = time.perf_counter()
+    v.export_wall_video(document, Path(home) / "nada.mp4", writer=Nothing)
+    print("sem comprimir, 4 linhas", round(time.perf_counter() - started, 1), "s")
+    profile = cProfile.Profile()
+    profile.enable()
+    for n in range(0, program.total, 8):
+        program.frame(n)
+    profile.disable()
+    pstats.Stats(profile).sort_stats("tottime").print_stats(10)
     del app
     return 0
 
