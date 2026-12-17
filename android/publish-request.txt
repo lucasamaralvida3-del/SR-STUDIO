@@ -1,1 +1,1 @@
-Publicação Beta 9 Oferta relâmpago: versionCode 12; manter certificado e pacote permanentes.
+Publicação Beta 11 Encarte pelo celular: versionCode 14; inclui Beta 10 (níveis de acesso); manter certificado e pacote permanentes.
