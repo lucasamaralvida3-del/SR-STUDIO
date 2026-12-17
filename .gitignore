@@ -18,3 +18,10 @@ __pycache__/
 
 # Cache local da CLI Supabase.
 supabase/.temp/
+
+# Motor de foto: compilado em cada publicação por tools/build_photo_engine.py.
+native/foto/target/
+src/srstudio/graphics2/native/*.dll
+src/srstudio/graphics2/native/*.so
+src/srstudio/graphics2/native/*.dylib
+src/srstudio/graphics2/native/COMPONENTES.txt

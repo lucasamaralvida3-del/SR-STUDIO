@@ -786,6 +786,10 @@ class GraphicsCommandRouter:
                 from .direct_edit import crop_photo
                 crop_photo(self.session, str(command.get("node_id") or ""), command)
                 return CommandResult(True, True, "Imagem cortada.")
+            if name == "apply_photo_edit":
+                from .direct_edit import apply_photo_edit
+                apply_photo_edit(self.session, str(command.get("node_id") or ""), str(command.get("source") or ""), str(command.get("original") or ""))
+                return CommandResult(True, True, "Foto editada.", {"node_id": str(command.get("node_id") or "")})
             if name == "add_image":
                 from .direct_edit import add_image
                 node = add_image(self.session, str(command.get("source") or ""),

@@ -17,6 +17,7 @@ from .command_router import GraphicsCommandRouter
 from .fonts import register_qt_document_fonts
 from .model import GraphicsDocument
 from .operations import GraphicsSession
+from .photo_host import PROVIDER as PHOTO_PROVIDER, create_photo_bridge, create_photo_provider
 from .quality import ProductionGateReport, inspect_production_gate
 from .qt_image_provider import (
     PREVIEW_PROVIDER_NAME,
@@ -467,6 +468,10 @@ def launch_qt_quick_editor(
                 self._schedule_autosave()
             self.statusChanged.emit()
             self._publish_scene()
+
+        @Slot(str)
+        def setStatusText(self, text: str) -> None:
+            self.set_status(text)
 
         def set_status(self, text: str) -> None:
             self._status = str(text)
@@ -1387,6 +1392,38 @@ def launch_qt_quick_editor(
     engine.addImageProvider("tvpanel", create_panel_image_provider(player))
     app.aboutToQuit.connect(player.stop)
     engine.rootContext().setContextProperty("sceneBridge", bridge)
+
+    def photo_source(node_id: str) -> dict[str, str]:
+        from .image_autofit import fitted_product_source
+        from .image_replace import normalize_local_image_source
+        from .direct_edit import original_photo
+        from .model import NodeKind
+        node = session.page.node(node_id)
+        if node is None or node.kind is not NodeKind.IMAGE:
+            raise ValueError("Selecione uma foto.")
+        if session.effective_locked(node.id):
+            raise ValueError("A foto está bloqueada. Desbloqueie em Camadas para editar.")
+        source = str(normalize_local_image_source(str(fitted_product_source(session.document, node))))
+        return {"path": source, "original": original_photo(node, source)}
+
+    def photo_apply(node_id: str, path: str, original: str, bank: bool) -> str:
+        result = router.dispatch({"name": "apply_photo_edit", "node_id": node_id, "source": path, "original": original})
+        if not result.ok:
+            raise ValueError(result.message or "Não consegui pôr a foto no encarte.")
+        bridge._schedule_autosave()
+        bridge._publish_scene()
+        slot = next((item for item in session.page.slots.values() if item.node_by_role.get("image") == node_id), None) if bank else None
+        product = dict(slot.metadata.get("product_snapshot") or {}) if slot is not None else {}
+        name = str(product.get("name") or product.get("original_name") or product.get("display_name") or "")
+        if name:
+            from .studio_gallery import choose_photo
+            choose_photo(name, path, product_id=str(product.get("id") or ""))
+            return "Foto editada no encarte e guardada para as próximas vezes."
+        return "Foto editada no encarte. Ctrl+Z volta à anterior."
+
+    photo_bridge = create_photo_bridge(source_of=photo_source, apply=photo_apply, parent=bridge)
+    engine.addImageProvider(PHOTO_PROVIDER, create_photo_provider(photo_bridge))
+    engine.rootContext().setContextProperty("photoBridge", photo_bridge)
     qml_dir = Path(__file__).with_name("qml")
     qml = qml_dir / "GraphicsEditor.qml"
     engine.load(QUrl.fromLocalFile(str(qml.resolve())))

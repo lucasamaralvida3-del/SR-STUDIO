@@ -1840,7 +1840,7 @@ ApplicationWindow {
     readonly property bool manipulating: liveRectId !== "" || liveRotationId !== "" || Object.keys(liveNodeIds).length > 0
     readonly property bool fieldFocused: !!(activeFocusItem && activeFocusItem.cursorPosition !== undefined)
     // Na aba TV as teclas do encarte ficam desligadas: ninguém apaga uma oferta sem ver.
-    readonly property bool typing: inlineTextId !== "" || fieldFocused || studioSection === 9
+    readonly property bool typing: inlineTextId !== "" || fieldFocused || studioSection === 9 || photoOpen
     readonly property bool canvasKeys: !typing && !!anchorNode && !smartSlotEditMode
 
     function run(command) {
@@ -2743,9 +2743,9 @@ ApplicationWindow {
             Qt.callLater(function() { window.previewPriceUpdate("") })
     }
 
-    Shortcut { sequence: StandardKey.Undo; onActivated: sceneBridge.undo() }
-    Shortcut { sequence: StandardKey.Redo; onActivated: sceneBridge.redo() }
-    Shortcut { sequence: StandardKey.Delete; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"delete"}') }
+    Shortcut { sequence: StandardKey.Undo; enabled: !photoOpen; onActivated: sceneBridge.undo() }
+    Shortcut { sequence: StandardKey.Redo; enabled: !photoOpen; onActivated: sceneBridge.redo() }
+    Shortcut { sequence: StandardKey.Delete; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"delete"}') }
     Timer {
         id: saveProductSidebarWidth
         interval: 650
@@ -2753,10 +2753,10 @@ ApplicationWindow {
         onTriggered: sceneBridge.saveProductSidebarWidth(Math.round(window.productSidebarWidth))
     }
 
-    Shortcut { sequence: "Ctrl+K"; enabled: studioSection !== 9 && window.hasPlacedProducts(); onActivated: window.openTalk() }
-    Shortcut { sequence: "Ctrl+D"; enabled: studioSection !== 9; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
-    Shortcut { sequence: "Ctrl+G"; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"group"}') }
-    Shortcut { sequence: "Ctrl+Shift+G"; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
+    Shortcut { sequence: "Ctrl+K"; enabled: studioSection !== 9 && !photoOpen && window.hasPlacedProducts(); onActivated: window.openTalk() }
+    Shortcut { sequence: "Ctrl+D"; enabled: studioSection !== 9 && !photoOpen; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
+    Shortcut { sequence: "Ctrl+G"; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"group"}') }
+    Shortcut { sequence: "Ctrl+Shift+G"; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
     Shortcut { sequence: "G"; enabled: !window.typing; onActivated: showGrid = !showGrid }
     Shortcut { sequence: "T"; enabled: !window.typing && !!page; onActivated: window.addTextHere() }
     Shortcut { sequence: "Left"; enabled: window.canvasKeys; onActivated: window.nudge(-1, 0) }
@@ -2787,9 +2787,32 @@ ApplicationWindow {
     // Shortcuts once owned by ProjectActions.qml. Preserve them after
     // eliminating the floating legacy project toolbar.
     Shortcut { sequence: StandardKey.Save; onActivated: saveProjectDialog.open() }
-    Shortcut { sequence: StandardKey.Copy; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"copy"}') }
-    Shortcut { sequence: StandardKey.Paste; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"paste"}') }
+    Shortcut { sequence: StandardKey.Copy; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"copy"}') }
+    Shortcut { sequence: StandardKey.Paste; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"paste"}') }
     header: null
+
+    property bool photoOpen: false
+    property string photoName: ""
+    function openPhoto(node) {
+        if (!node) return
+        var product = productOfNode(node)
+        photoName = product ? String(product.display_name || product.name || "") : ""
+        var problem = photoBridge.open(String(node.id))
+        if (problem) { sceneBridge.setStatusText(problem); return }
+        photoOpen = true
+    }
+    Connections {
+        target: photoBridge
+        function onClosed(message) { photoOpen = false; if (message) sceneBridge.setStatusText(message) }
+    }
+    Loader {
+        // Editar foto: fica na frente de tudo enquanto está aberta.
+        objectName: "photoLoader"
+        anchors.fill: parent
+        z: 40000
+        active: photoOpen
+        sourceComponent: PhotoStudio { host: window; name: photoName }
+    }
 
     Loader {
         // Aba TV: ocupa tudo à direita dos ícones. Só carrega quando é aberta.
@@ -4527,6 +4550,10 @@ ApplicationWindow {
                                         Menu {
                                             id: imageContext
                                             MenuItem {
+                                                text: "Editar foto"
+                                                onTriggered: window.openPhoto(modelData)
+                                            }
+                                            MenuItem {
                                                 property var imageSlot: window.individualSlotForImage(modelData.id)
                                                 visible: !!imageSlot
                                                 text: imageSlot && Number(imageSlot.metadata.image_count || 1) === 2 ? "Uma imagem" : "Duas imagens"
@@ -4624,6 +4651,8 @@ ApplicationWindow {
                                                 window.editProductOf(modelData)
                                             else if (modelData.kind === "text")
                                                 window.startInlineText(modelData)
+                                            else if (modelData.kind === "image" && !effectiveLocked(modelData))
+                                                window.openPhoto(modelData)
                                         }
                                     }
                                 }
@@ -5436,6 +5465,7 @@ ApplicationWindow {
                             }
                         }
                         QuickButton { visible: quickBar.isText; label: "Cor…"; onClicked: textColorDialog.open() }
+                        QuickButton { objectName: "editPhotoButton"; visible: quickBar.isPhoto; label: "Editar foto"; strong: true; hint: "Apagar defeitos, recortar e ajustar a cor. Duplo clique na foto também abre."; onClicked: window.openPhoto(anchorNode) }
                         QuickButton { visible: quickBar.isPhoto; label: "Trocar"; hint: "Trocar a imagem (ou solte um arquivo em cima dela)"; onClicked: replaceSelectedImageDialog.open() }
                         QuickButton { visible: quickBar.isPhoto; label: "Tirar fundo branco"; onClicked: window.run({"name": "remove_white_background", "node_id": anchorNode.id}) }
                         QuickButton { visible: quickBar.isPhoto; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }

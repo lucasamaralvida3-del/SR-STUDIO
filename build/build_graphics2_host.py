@@ -95,6 +95,9 @@ def pyinstaller_args(
         "--collect-all",  # gerador de vídeo (encarte animado)
         "av",
     ]
+    # Motor de foto: --collect-data não leva bibliotecas em todos os sistemas.
+    for library in sorted((SRC / "srstudio" / "graphics2" / "native").glob("*sr_foto*")):
+        args.extend(["--add-binary", f"{library}{os.pathsep}srstudio/graphics2/native"])
     for module in QT_RUNTIME_MODULES:
         args.extend(["--hidden-import", module])
     for module in QT_EXCLUDED_MODULES:

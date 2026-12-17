@@ -138,6 +138,44 @@ def add_image(session, source: str, *, x: float | None = None, y: float | None =
     return node
 
 
+def original_photo(node: GraphicsNode, source: str) -> str:
+    """A foto de antes da primeira edição. Só vale se a foto atual ainda for a editada (e não outra trocada depois)."""
+    kept = node.metadata.get("photo_original")
+    return str(kept["path"]) if isinstance(kept, dict) and kept.get("of") == source and Path(str(kept.get("path") or "")).is_file() else source
+
+
+def apply_photo_edit(session, node_id: str, source: str, original: str = "") -> None:
+    """Foto editada na mesa: entra no lugar da outra e guarda de onde veio, para poder voltar."""
+    from PIL import Image
+
+    from .image_replace import replace_image_source
+    node = _editable(session, node_id)
+    if node.kind is not NodeKind.IMAGE:
+        raise ValueError("Selecione uma imagem.")
+    before = str(node.metadata.get("bound_image_source") or getattr(session.document.assets.get(node.asset_id), "source", "") or "")
+
+    def ratio(path: str) -> float:
+        try:
+            with Image.open(path) as image:
+                return image.width / max(1, image.height)
+        except (OSError, ValueError):
+            return 0.0
+    old, new = ratio(before), ratio(source)
+    first = original or original_photo(node, before)
+    with session.transaction("Editar foto"):
+        replace_image_source(session, node_id, source)
+        node.metadata["photo_original"] = {"of": str(node.metadata["bound_image_source"]), "path": first}
+        reshaped = not old or not new or abs(old / new - 1) > .01
+        in_slot = any(slot.node_by_role.get("image") == node_id for slot in session.page.slots.values())
+        if reshaped and new and not in_slot:  # solta na página: mantém a largura e o centro
+            t = node.transform
+            height = t.width / new
+            t.y, t.height = t.y + (t.height - height) / 2, height
+        if reshaped:
+            node.style.pop("crop", None)
+        refit_replaced_photo(session, node_id)
+
+
 def refit_replaced_photo(session, node_id: str) -> None:
     """Foto trocada num slot: recorta a margem e usa a área livre; se foi ajustada à mão, mantém o lugar."""
     from .image_autofit import fitted_product_source, product_content_crop
