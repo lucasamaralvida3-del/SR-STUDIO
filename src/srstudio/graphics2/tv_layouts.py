@@ -1,0 +1,623 @@
+"""Layouts do painel: onde fica cada oferta e como ela é desenhada.
+
+O vídeo só precisa de uma ``Scene``: fundo, e para cada oferta três camadas (cartão, foto e
+preço). Por isso qualquer layout daqui funciona com qualquer estilo de animação, e a imagem
+parada sai do mesmo desenho. Medidas em pontos do painel (5760 x 1080); ``k`` converte para
+o tamanho em que se está desenhando.
+
+``cartoes`` é a grade original, montada pelo motor do encarte; as outras são desenhadas aqui,
+com o produto recortado, sem quadro branco em volta.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from .model import Rect
+from .tv_motion import _round_mask, light_of, mix, rgb
+from .tv_type import price_block, text_block
+from .wall_export import ART_W, HEIGHT, HERO, SHARE, TV, Piece, Scene, art_places, cells
+
+BADGE = 430.0  # largura do selo quando a página da arte não aparece
+PAD = 26  # o desenho pode passar esse tanto do lugar da oferta
+YELLOW = "#FFD23F"
+
+
+@dataclass(frozen=True, slots=True)
+class Spot:
+    """Lugar de uma oferta. ``item`` é o número dela na tela; ``turn`` conta os lugares, para alternar o desenho."""
+
+    item: int
+    rect: Rect
+    kind: str = "cell"  # cell, hero ou big
+    turn: int = 0
+
+
+@dataclass(slots=True)
+class Plan:
+    spots: list[Spot]
+    arts: list[int] = field(default_factory=lambda: [0])  # onde a página da campanha aparece
+
+
+@dataclass(frozen=True, slots=True)
+class Layout:
+    label: str
+    detail: str
+    most: int
+    plan: Callable[[int], Plan]
+    draw: Callable[[Sheet, Spot, Offer], None] | None = None
+    back: Callable[[Kit, Any, Plan], None] | None = None
+    framed: bool = False  # a oferta é um bloco cheio: pode virar como carta
+    belt: bool = False  # o lugar comum serve para a esteira
+
+
+@dataclass(slots=True)
+class Offer:
+    texts: dict[str, str]
+    photo: Any  # recorte do produto, sem sobra em volta, ou None
+
+
+# --------------------------------------------------------------------------
+# Ferramentas de desenho
+# --------------------------------------------------------------------------
+class Kit:
+    """Cores da campanha e formas, na escala do desenho."""
+
+    def __init__(self, k: float, color: str) -> None:
+        self.k, self.color, self.ink = k, color, "#FFFFFF"
+        self.deep, self.bright = mix(color, "#000000", .45), mix(color, "#FFFFFF", .13)
+        self.accent = YELLOW
+        self.digits = color if light_of(color) < 100 else "#1A1208"
+
+    def px(self, value: float) -> int:
+        return max(1, round(value * self.k))
+
+    def paint(self, mask, fill: str):
+        from PIL import Image
+        image = Image.new("RGBA", mask.size, fill)
+        image.putalpha(mask)
+        return image
+
+    def round(self, w: float, h: float, radius: float, fill: str, *, edge: str = "", line: float = 8):
+        image = self.paint(_round_mask(self.px(w), self.px(h), self.px(radius), self.px(radius)), edge or fill)
+        if edge:
+            inner = self.paint(_round_mask(self.px(w - 2 * line), self.px(h - 2 * line), self.px(radius - line), self.px(radius - line)), fill)
+            image.alpha_composite(inner, (self.px(line), self.px(line)))
+        return image
+
+    def shape(self, w: float, h: float, points: list[tuple[float, float]], fill: str):
+        """Polígono de borda lisa."""
+        from PIL import Image, ImageDraw
+        mask = Image.new("L", (self.px(w) * 3, self.px(h) * 3), 0)
+        ImageDraw.Draw(mask).polygon([(x * self.k * 3, y * self.k * 3) for x, y in points], fill=255)
+        return self.paint(mask.resize((self.px(w), self.px(h)), Image.Resampling.LANCZOS), fill)
+
+    def disc(self, d: float, fill: str):
+        from PIL import Image, ImageDraw
+        side = self.px(d)
+        mask = Image.new("L", (side * 3, side * 3), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, side * 3 - 1, side * 3 - 1), fill=255)
+        return self.paint(mask.resize((side, side), Image.Resampling.LANCZOS), fill)
+
+    def star(self, d: float, fill: str, *, points: int = 18, depth: float = .13, turn: float = 0.0):
+        ring = []
+        for index in range(points * 2):
+            reach, angle = d / 2 * (1 if index % 2 == 0 else 1 - depth), math.pi * index / points + turn
+            ring.append((d / 2 + reach * math.cos(angle), d / 2 + reach * math.sin(angle)))
+        return self.shape(d, d, ring, fill)
+
+    def name(self, text: str, w: float, h: float, color: str = "", *, lines: int = 2, align: str = "center", biggest: float = 0, shadow: bool = True):
+        image = text_block(text, w * self.k, h * self.k, color or self.ink, biggest=(biggest or h) * self.k, lines=lines, align=align)
+        return self.lift(image, 5, .55) if shadow else image
+
+    def price(self, texts: dict[str, str], w: float, h: float, color: str, *, shadow: bool = False):
+        image = price_block(texts, w * self.k, h * self.k, color)
+        return self.lift(image, 6, .6) if shadow else image
+
+    def lift(self, image, reach: float, strength: float, *, down: float = .6):
+        """A figura com a sombra embaixo. A folga em volta é igual dos dois lados: o centro não muda."""
+        from PIL import Image, ImageFilter
+        margin = self.px(reach * 3)
+        size = (image.width + 2 * margin, image.height + 2 * margin)
+        alpha = Image.new("L", size, 0)
+        alpha.paste(image.getchannel("A"), (margin, margin + self.px(reach * down)))
+        alpha = alpha.filter(ImageFilter.GaussianBlur(max(.6, reach * self.k))).point(lambda v: round(v * strength))
+        whole = Image.new("RGBA", size, (0, 0, 0, 0))
+        whole.putalpha(alpha)
+        whole.alpha_composite(image, (margin, margin))
+        return whole
+
+
+class Sheet:
+    """As três camadas de uma oferta. As posições são do painel; o que passar da TV é cortado."""
+
+    def __init__(self, kit: Kit, rect: Rect) -> None:
+        from PIL import Image
+        self.kit, self.rect = kit, rect
+        screen = min(2, int((rect.x + rect.width / 2) // TV))
+        self.left, self.top = max(screen * TV, rect.x - PAD), max(0.0, rect.y - PAD)
+        right, bottom = min((screen + 1) * TV, rect.right + PAD), min(HEIGHT, rect.bottom + PAD)
+        k = kit.k
+        self.box = (round(self.left * k), round(self.top * k), round(right * k), round(bottom * k))
+        size = (max(1, self.box[2] - self.box[0]), max(1, self.box[3] - self.box[1]))
+        self.card, self.photo, self.price = (Image.new("RGBA", size, (0, 0, 0, 0)) for _ in range(3))
+
+    def put(self, layer, image, x: float, y: float, *, ax: float = .5, ay: float = .5, angle: float = 0.0) -> None:
+        """``ax`` e ``ay``: que ponto da figura fica em (x, y): 0 começo, .5 meio, 1 fim."""
+        from PIL import Image
+        if image is None:
+            return
+        if angle:
+            image = image.rotate(angle, Image.Resampling.BICUBIC, expand=True)
+        left = round(x * self.kit.k - image.width * ax) - self.box[0]
+        top = round(y * self.kit.k - image.height * ay) - self.box[1]
+        crop = (max(0, -left), max(0, -top), min(image.width, layer.width - left), min(image.height, layer.height - top))
+        if crop[2] > crop[0] and crop[3] > crop[1]:
+            layer.alpha_composite(image.crop(crop), (left + crop[0], top + crop[1]))
+
+    def product(self, offer: Offer, area: Rect, *, ay: float = .5, angle: float = 0.0, shadow: float = .5) -> Rect | None:
+        """Produto do maior tamanho que couber na área, com sombra. Devolve o espaço que ele ocupou."""
+        from PIL import Image
+        photo = offer.photo
+        if photo is None:
+            return None
+        scale = min(area.width * self.kit.k / photo.width, area.height * self.kit.k / photo.height)
+        image = photo.resize((max(1, round(photo.width * scale)), max(1, round(photo.height * scale))), Image.Resampling.LANCZOS)
+        wide, tall = image.width / self.kit.k, image.height / self.kit.k
+        image = self.kit.lift(image, 11, shadow, down=1.1)
+        x, y = area.x + area.width / 2, area.y + (area.height - tall) * ay + tall / 2
+        self.put(self.photo, image, x, y, angle=angle)
+        return Rect(x - wide / 2, y - tall / 2, wide, tall)
+
+
+# --------------------------------------------------------------------------
+# Distribuição
+# --------------------------------------------------------------------------
+def _spread(others: int, caps: tuple[int, int, int]) -> tuple[int, int, int]:
+    """Quantas ofertas em cada TV além do destaque: enche por igual, e nenhuma TV fica vazia."""
+    if others <= 2:
+        return SHARE[others]
+    amounts = [1, 1, 1]
+    for _ in range(others - 3):
+        free = [i for i in range(3) if amounts[i] < caps[i]]
+        place = min(free, key=lambda i: (amounts[i] / caps[i], i == 0))
+        amounts[place] += 1
+    return tuple(amounts)  # type: ignore[return-value]
+
+
+def _heroes(others: int) -> list[Spot]:
+    return [Spot(0, Rect(x + HERO.x, HERO.y, HERO.width, HERO.height), "hero", 0) for x in art_places(others)]
+
+
+def plan_cells(count: int) -> Plan:
+    """Os lugares da grade original: até quatro ofertas por TV."""
+    others = count - 1
+    return Plan([*_heroes(others), *(Spot(i + 1, cell, "cell", i) for i, cell in enumerate(cells(others)))], art_places(others))
+
+
+def _region(screen: int) -> tuple[float, float]:
+    """Espaço livre de uma TV: a primeira divide com a arte."""
+    return (ART_W, TV - ART_W) if screen == 0 else (screen * TV, TV)
+
+
+def _split(caps: tuple[int, int, int], place: Callable[[int, float, float, int], list[Rect]]) -> Callable[[int], Plan]:
+    """Plano em que cada TV é dividida por ``place(tv, esquerda, largura, quantidade)``."""
+    def plan(count: int) -> Plan:
+        others = count - 1
+        spots, item = _heroes(others), 1
+        for screen, amount in enumerate(_spread(others, caps)):
+            if not amount:
+                continue
+            for rect in place(screen, *_region(screen), amount):
+                spots.append(Spot(item, rect, "cell", item - 1))
+                item += 1
+        return Plan(spots, art_places(others))
+    return plan
+
+
+def _columns(_screen: int, left: float, width: float, amount: int) -> list[Rect]:
+    return [Rect(left + width * i / amount, 0, width / amount, HEIGHT) for i in range(amount)]
+
+
+def _rows(_screen: int, left: float, width: float, amount: int) -> list[Rect]:
+    height = min(340.0, (HEIGHT - 40) / amount)
+    top = (HEIGHT - height * amount) / 2
+    return [Rect(left + 36, top + height * i, width - 72, height) for i in range(amount)]
+
+
+def _blocks(screen: int, left: float, width: float, amount: int) -> list[Rect]:
+    """Blocos encostados: um grande e os outros empilhados, trocando de lado na última TV."""
+    if amount == 1:
+        return [Rect(left, 0, width, HEIGHT)]
+    if amount == 2:
+        return [Rect(left, HEIGHT / 2 * i, width, HEIGHT / 2) for i in range(2)] if screen == 0 else _columns(screen, left, width, 2)
+    big, stack = 1060.0, width - 1060.0
+    side = [Rect(0, HEIGHT * i / (amount - 1), stack, HEIGHT / (amount - 1)) for i in range(amount - 1)]
+    if screen == 2:
+        return [Rect(left + stack, 0, big, HEIGHT), *(Rect(left, r.y, r.width, r.height) for r in side)]
+    return [Rect(left, 0, big, HEIGHT), *(Rect(left + big, r.y, r.width, r.height) for r in side)]
+
+
+def _plan_full(count: int) -> Plan:
+    """Uma oferta por TV. Com menos de três, elas se repetem."""
+    return Plan([Spot(i % count, Rect(i * TV, 0, TV, HEIGHT), "big", i) for i in range(3)], [])
+
+
+def _plan_center(count: int) -> Plan:
+    """O destaque toma a TV do meio; a arte fica na primeira, com outra oferta no lugar dele."""
+    others = count - 1
+    spots = [Spot(0, Rect(TV, 0, TV, HEIGHT), "big", 0)]
+    if others == 0:
+        return Plan(spots, [(TV - ART_W) // 2, 2 * TV + (TV - ART_W) // 2])
+    if others == 1:
+        return Plan([*spots, Spot(1, Rect(2 * TV, 0, TV, HEIGHT), "big", 1)], [(TV - ART_W) // 2])
+    first = 3 if others >= 6 else 2 if others >= 4 else 1
+    spots.append(Spot(1, Rect(HERO.x, HERO.y, HERO.width, HERO.height), "hero", 0))
+    grid = {1: [cells(3)[0]], 2: cells(4)[:2]}.get(first - 1, [])
+    rest = others - first
+    arts = [0] if grid else [(TV - ART_W) // 2]
+    if not grid:
+        spots[1] = Spot(1, Rect(arts[0] + HERO.x, HERO.y, HERO.width, HERO.height), "hero", 0)
+    last = [c for c in cells({1: 1, 2: 4, 3: 7, 4: 9}[rest]) if c.x >= 2 * TV] if rest != 1 else [Rect(2 * TV, 0, TV, HEIGHT)]
+    if rest == 2:
+        last = [c for c in cells(5) if c.x >= 2 * TV]
+    for rect in (*grid, *last):
+        spots.append(Spot(len(spots), rect, "big" if rect.width == TV else "cell", len(spots) - 2))
+    return Plan(spots, arts)
+
+
+# --------------------------------------------------------------------------
+# Desenho de cada layout
+# --------------------------------------------------------------------------
+def _hero(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Destaque em cima da arte: nome em uma faixa da campanha, produto solto e preço amarelo."""
+    kit, r = sheet.kit, spot.rect
+    tape = kit.round(r.width, 92, 16, kit.color, edge=kit.accent, line=4)
+    sheet.put(sheet.card, kit.lift(tape, 8, .5), r.x + r.width / 2, r.y + 46)
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, 64, "#FFFFFF", lines=1, biggest=76, shadow=False), r.x + r.width / 2, r.y + 46)
+    sheet.product(offer, Rect(r.x + 6, r.y + 104, r.width - 12, r.height - 112))
+    _pill(sheet, offer, r.right + 4, r.bottom + 4, 400, 186)
+
+
+def _pill(sheet: Sheet, offer: Offer, right: float, bottom: float, w: float, h: float, *, fill: str = "", ink: str = "") -> None:
+    """Etiqueta de preço cheia, presa pelo canto de baixo à direita."""
+    kit = sheet.kit
+    digits = kit.price(offer.texts, w - h * .30, h * .70, ink or kit.digits)
+    wide = digits.width / kit.k + h * .30
+    sheet.put(sheet.price, kit.lift(kit.round(wide, h, h * .20, fill or kit.accent), 9, .55), right - wide / 2, bottom - h / 2)
+    sheet.put(sheet.price, digits, right - wide / 2, bottom - h / 2 + h * .02)
+
+
+def _big(sheet: Sheet, spot: Spot, offer: Offer, *, start: float = 24) -> None:
+    """Uma oferta na TV inteira: o produto enche a tela, com nome e preço na base."""
+    kit, r = sheet.kit, spot.rect
+    sheet.product(offer, Rect(r.x + start, 18, r.width - start - 24, 846), ay=.45, shadow=.6)
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width * .56, 190, lines=2, align="left", biggest=170), r.x + 56, 952, ax=0)
+    _pill(sheet, offer, r.right - 44, HEIGHT - 36, 760, 292)
+
+
+def draw_free(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Produto solto no fundo, um mais alto e outro mais baixo, com o nome em cima."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    tall = r.height > 700
+    head = 150 if tall else 80
+    sway = 0 if tall else (-9 if spot.turn % 2 else 9)
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 30, head * .86, lines=2 if tall else 1, biggest=96 if tall else 72), r.x + r.width / 2, r.y + head / 2 + sway)
+    sheet.product(offer, Rect(r.x + 4, r.y + head + sway, r.width - (8 if tall else 120), r.height - head - (150 if tall else 0) - sway))
+    _pill(sheet, offer, r.right - 4, r.bottom + 4, 620 if tall else 430, 250 if tall else 176)
+    return None
+
+
+SHELF = 128
+
+
+def draw_shelf(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Produto em pé na prateleira, com a etiqueta na frente dela."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    floor = _floor(r)
+    sheet.product(offer, Rect(r.x + 16, r.y - 12, r.width - 32, floor - r.y + 14), ay=1.0, shadow=.65)
+    wide = min(400.0, r.width * .44)
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - wide - 56, SHELF * .72, "#FFFFFF", lines=2, align="left", biggest=78), r.x + 18, floor + SHELF / 2 + 3, ax=0)
+    tag = kit.round(wide, SHELF + 24, 12, "#FFFFFF", edge=kit.accent, line=7)
+    sheet.put(sheet.price, kit.lift(tag, 8, .55), r.right - wide / 2 - 8, floor + SHELF / 2 + 4)
+    sheet.put(sheet.price, kit.price(offer.texts, wide - 40, SHELF * .86, kit.digits), r.right - wide / 2 - 8, floor + SHELF / 2 + 5)
+    return None
+
+
+def _floor(r: Rect) -> float:
+    return min(r.bottom - SHELF + 8, HEIGHT - SHELF - 30)
+
+
+def back_shelf(kit: Kit, base, plan: Plan) -> None:
+    """As prateleiras atravessam a TV; cada fileira de ofertas tem a sua."""
+    seen = set()
+    for spot in plan.spots:
+        if spot.kind != "cell":
+            continue
+        screen, floor = int(spot.rect.x // TV), _floor(spot.rect)
+        if (screen, round(floor)) in seen:
+            continue
+        seen.add((screen, round(floor)))
+        left, width = _region(screen) if 0 in plan.arts else (screen * TV, TV)
+        top = kit.round(width, 16, 1, mix(kit.bright, "#FFFFFF", .35))
+        front = _fade(kit, width, SHELF, mix(kit.color, "#FFFFFF", .10), mix(kit.color, "#000000", .38))
+        dark = _fade(kit, width, 60, "#000000", "#000000", 120, 0)
+        for image, y in ((top, floor - 14), (front, floor), (dark, floor + SHELF)):
+            base.paste(image, (round(left * kit.k), round(y * kit.k)), image)
+
+
+def _fade(kit: Kit, w: float, h: float, start: str, end: str, a: int = 255, b: int = 255):
+    """Degradê de cima para baixo, de cor e de transparência."""
+    from PIL import Image
+    ramp = Image.linear_gradient("L").resize((kit.px(w), kit.px(h)))
+    image = Image.composite(Image.new("RGB", ramp.size, end), Image.new("RGB", ramp.size, start), ramp).convert("RGBA")
+    image.putalpha(ramp.point(lambda v: round(a + (b - a) * v / 255)))
+    return image
+
+
+def draw_stripe(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Coluna da altura da TV: nome, produto e preço, um embaixo do outro."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    middle = r.x + r.width / 2
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 150, 190, "#FFFFFF", lines=3, biggest=112), middle, 138)
+    sheet.product(offer, Rect(r.x + 14, 246, r.width - 28, 540))
+    digits = kit.price(offer.texts, min(r.width - 110, 760), 190, kit.accent, shadow=True)
+    sheet.put(sheet.price, digits, middle, 916)
+    return None
+
+
+def back_stripe(kit: Kit, base, plan: Plan) -> None:
+    """Faixas inclinadas: só as divisões de dentro da TV são tortas, as das pontas são retas."""
+    columns = [spot.rect for spot in plan.spots if spot.kind == "cell"]
+    lean = 54.0
+    for place, r in enumerate(columns):
+        screen = int(r.x // TV)
+        start, end = _region(screen) if 0 in plan.arts else (screen * TV, TV)
+        a = 0.0 if r.x <= start + 1 else lean
+        b = 0.0 if r.right >= start + end - 1 else lean
+        tone = (kit.color, kit.bright, kit.deep)[place % 3]
+        image = kit.shape(r.width + 2 * lean, HEIGHT, [(lean + a, 0), (lean + r.width + b, 0), (lean + r.width - b, HEIGHT), (lean - a, HEIGHT)], tone)
+        base.paste(image, (round((r.x - lean) * kit.k), 0), image)
+        if b:
+            line = kit.shape(2 * lean + 10, HEIGHT, [(2 * lean, 0), (2 * lean + 7, 0), (7, HEIGHT), (0, HEIGHT)], kit.accent)
+            base.paste(line, (round((r.right - lean) * kit.k), 0), line)
+
+
+def draw_disc(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Produto saindo de um disco colorido, com nome e preço ao lado."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    tall = r.height > 700
+    d = min(r.width * .86, 640) if tall else min(r.height * .90, r.width * .50)
+    cx, cy = (r.x + r.width / 2, r.y + 340) if tall else (r.x + d / 2 + 18, r.y + r.height / 2)
+    for size, tone in ((d, kit.accent), (d - 18, kit.bright if spot.turn % 2 else mix(kit.color, kit.accent, .18))):
+        sheet.put(sheet.card, kit.disc(size, tone), cx, cy)
+    sheet.product(offer, Rect(cx - d * .56, cy - d * .46, d * 1.12, d * .92))
+    if tall:
+        sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 40, 130, lines=2, biggest=104), cx, r.y + 750)
+        sheet.put(sheet.price, kit.price(offer.texts, r.width - 120, 170, kit.accent, shadow=True), cx, r.y + 910)
+    else:
+        left = cx + d * .60
+        width = r.right - left
+        sheet.put(sheet.card, kit.name(offer.texts["name"], width - 34, 190, lines=3, align="left", biggest=84), left, r.y + 132, ax=0)
+        sheet.put(sheet.price, kit.price(offer.texts, width - 6, 158, kit.accent, shadow=True), left - 4, r.y + 340, ax=0)
+    return None
+
+
+def draw_table(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Linha da tabela: produto pequeno, nome e preço bem grande, tudo na mesma altura."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    middle, narrow = r.y + r.height / 2, r.width < 1200
+    strip = kit.round(r.width, r.height - 14, 22, kit.color if spot.turn % 2 else kit.bright)
+    sheet.put(sheet.card, strip, r.x + r.width / 2, middle)
+    photo = min(r.height * 1.5, r.width * (.46 if narrow else .30))
+    sheet.product(offer, Rect(r.x + 14, r.y - 2, photo, r.height + 4), shadow=.45)
+    if narrow:  # ao lado da arte falta largura: o nome fica em cima do preço
+        left = r.x + photo + 36
+        space = r.right - 26 - left
+        sheet.put(sheet.card, kit.name(offer.texts["name"], space, r.height * .34, "#FFFFFF", lines=2, align="left", biggest=88, shadow=False), left, r.y + r.height * .28, ax=0)
+        sheet.put(sheet.price, kit.price(offer.texts, space, r.height * .36, kit.accent), left, r.y + r.height * .68, ax=0)
+        return None
+    digits = kit.price(offer.texts, r.width * .31, r.height * .56, kit.accent)
+    space = r.width - photo - digits.width / kit.k - 100
+    sheet.put(sheet.card, kit.name(offer.texts["name"], space, r.height * .58, "#FFFFFF", lines=2, align="left", biggest=104, shadow=False), r.x + photo + 34, middle, ax=0)
+    sheet.put(sheet.price, digits, r.right - 30, middle, ax=1)
+    return None
+
+
+def draw_block(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Bloco de cor encostado nos outros, sem moldura: o produto ocupa o bloco."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    big = r.width > 1000 and r.height > 700
+    tone = (kit.bright, kit.color, kit.accent, kit.deep)[spot.turn % 4]
+    light = light_of(tone) > 150
+    ink = kit.digits if light else "#FFFFFF"
+    sheet.put(sheet.card, kit.round(r.width, r.height, 1, tone), r.x + r.width / 2, r.y + r.height / 2)
+    head = 150 if big else 84
+    sheet.product(offer, Rect(r.x + 18, r.y + head + 6, r.width - 36, r.height - head - (150 if big else 26)))
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, head * .80, ink, lines=2 if big else 1, align="left", biggest=110 if big else 72, shadow=False), r.x + 30, r.y + head / 2 + 8, ax=0)
+    fill, text = (kit.color, "#FFFFFF") if light else (kit.accent, kit.digits)
+    _pill(sheet, offer, r.right - 22, r.bottom - 20, 620 if big else 400, 236 if big else 160, fill=fill, ink=text)
+    return None
+
+
+def draw_pair(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Meia TV para cada oferta: produto grande, preço em um estouro e o nome na base."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    middle = r.x + r.width / 2
+    place = sheet.product(offer, Rect(r.x + 14, 250, r.width - 28, 600), shadow=.6)
+    band = kit.round(r.width - 36, 158, 26, kit.color, edge=kit.accent, line=5)
+    sheet.put(sheet.card, kit.lift(band, 9, .5), middle, 960)
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 100, 118, "#FFFFFF", lines=2, biggest=100, shadow=False), middle, 960)
+    d = 380.0
+    x = r.right - d / 2 - 14
+    y = max(d / 2 + 12, min(260.0, (place.y if place else 300) + 10))
+    _star(sheet, offer, x, y, d)
+    return None
+
+
+def _star(sheet: Sheet, offer: Offer, x: float, y: float, d: float, *, angle: float = 0.0, fill: str = "", ink: str = "") -> None:
+    kit = sheet.kit
+    star = kit.star(d, fill or kit.accent)
+    sheet.put(sheet.price, kit.lift(star, 10, .5), x, y)
+    sheet.put(sheet.price, kit.price(offer.texts, d * .80, d * .40, ink or kit.digits), x, y + 2, angle=angle)
+
+
+def draw_full(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Na primeira TV sobra um canto para o selo da campanha."""
+    _big(sheet, spot, offer, start=BADGE + 10 if spot.turn == 0 else 24)
+
+
+def draw_burst(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Feirão: raios no fundo, nome em faixa torta e preço no estouro."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    tall = r.height > 700
+    tilt = 2.2 if spot.turn % 2 else -2.2
+    head = 124 if tall else 92
+    sheet.product(offer, Rect(r.x + 4, r.y + head - 6, r.width - 8 - (0 if tall else 150), r.height - head - (190 if tall else 0)), angle=-tilt)
+    name = kit.name(offer.texts["name"], r.width - 120, head * .68, kit.digits, lines=1, align="left", shadow=False)
+    wide = name.width / kit.k + 56
+    sheet.put(sheet.card, kit.lift(kit.round(wide, head, 8, kit.accent), 7, .5), r.x + wide / 2 + 10, r.y + head / 2 + 10, angle=tilt)
+    sheet.put(sheet.card, name, r.x + wide / 2 + 10, r.y + head / 2 + 10, angle=tilt)
+    d = 460.0 if tall else 336.0
+    _star(sheet, offer, r.right - d / 2 + 6, r.bottom - d / 2 + 10, d, angle=-tilt * 2, fill="#FFFFFF" if light_of(kit.color) < 110 else kit.color, ink=kit.digits if light_of(kit.color) < 110 else "#FFFFFF")
+    return None
+
+
+def back_burst(kit: Kit, base, plan: Plan) -> None:
+    """Raios saindo do meio de cada TV."""
+    from PIL import Image, ImageDraw
+    del plan
+    size = (base.width, base.height)
+    mask = Image.new("L", size, 0)
+    for screen in range(3):
+        part = Image.new("L", (kit.px(TV), size[1]), 0)
+        pen = ImageDraw.Draw(part)
+        cx, cy = TV / 2, HEIGHT * .52
+        for ray in range(16):
+            a, b = (2 * math.pi * (ray + share) / 16 for share in (0, .5))
+            pen.polygon([(cx * kit.k, cy * kit.k), ((cx + 2400 * math.cos(a)) * kit.k, (cy + 2400 * math.sin(a)) * kit.k),
+                         ((cx + 2400 * math.cos(b)) * kit.k, (cy + 2400 * math.sin(b)) * kit.k)], fill=255)
+        mask.paste(part, (round(screen * TV * kit.k), 0))
+    base.paste(rgb(mix(kit.color, "#FFFFFF", .10)), (0, 0), mask)
+
+
+def draw_zigzag(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """Xadrez: metade foto, metade cor com nome e preço, invertendo a cada coluna."""
+    if spot.kind != "cell":
+        return (_hero if spot.kind == "hero" else _big)(sheet, spot, offer)
+    kit, r = sheet.kit, spot.rect
+    up = spot.turn % 2 == 0
+    half = HEIGHT / 2
+    text_y, photo_y = (half, 0.0) if up else (0.0, half)
+    middle = r.x + r.width / 2
+    sheet.put(sheet.card, kit.round(r.width, half, 1, kit.color if up else kit.bright), middle, text_y + half / 2)
+    sheet.put(sheet.card, kit.round(r.width, half, 1, kit.accent if up else mix(kit.accent, kit.color, .14)), middle, photo_y + half / 2)
+    sheet.product(offer, Rect(r.x + 16, photo_y + 14, r.width - 32, half - 28))
+    sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, 170, "#FFFFFF", lines=2, biggest=104, shadow=False), middle, text_y + 140)
+    sheet.put(sheet.price, kit.price(offer.texts, r.width - 90, 210, kit.accent), middle, text_y + 385)
+    return None
+
+
+LAYOUTS: dict[str, Layout] = {
+    "solto": Layout("Solto", "Produtos soltos no fundo da campanha, sem quadro em volta", 11, plan_cells, draw_free, belt=True),
+    "cheia": Layout("TV cheia", "Uma oferta por TV, com o produto do tamanho da tela", 3, _plan_full, draw_full),
+    "duplas": Layout("Duplas", "Duas ofertas grandes por TV, com o preço em um estouro", 6, _split((1, 2, 2), _columns), draw_pair),
+    "centro": Layout("Destaque no meio", "O destaque toma a TV do meio e as outras ofertas ficam dos lados", 8, _plan_center, draw_free),
+    "faixas": Layout("Faixas", "Colunas coloridas e inclinadas, da altura da TV", 8, _split((1, 3, 3), _columns), draw_stripe, back_stripe),
+    "prateleira": Layout("Prateleira", "Produtos em pé na prateleira, com etiqueta de preço", 11, plan_cells, draw_shelf, back_shelf),
+    "discos": Layout("Discos", "Cada produto sai de um disco, com nome e preço ao lado", 11, plan_cells, draw_disc, belt=True),
+    "blocos": Layout("Blocos de cor", "Blocos de tamanhos diferentes, encostados, sem branco", 9, _split((2, 3, 3), _blocks), draw_block, framed=True),
+    "xadrez": Layout("Xadrez", "Foto e preço trocam de lugar a cada coluna", 9, _split((2, 3, 3), _columns), draw_zigzag, framed=True),
+    "tabela": Layout("Tabela de preços", "Lista com o preço bem grande, para ler de longe", 11, _split((2, 4, 4), _rows), draw_table, framed=True),
+    "feirao": Layout("Feirão", "Raios no fundo, nomes em faixas tortas e preço no estouro", 11, plan_cells, draw_burst, back_burst, belt=True),
+    "cartoes": Layout("Cartões", "A grade original, com cada oferta em um cartão branco", 11, plan_cells, framed=True, belt=True),
+}
+
+
+def plan_of(layout: str, count: int) -> Plan:
+    return LAYOUTS[layout].plan(count)
+
+
+# --------------------------------------------------------------------------
+# Cena
+# --------------------------------------------------------------------------
+def ground(backdrop, color: str):
+    """Fundo das ofertas soltas: a textura da campanha tingida, com uma luz no meio de cada TV."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageStat
+    small = backdrop.resize((1152, 216), Image.Resampling.BILINEAR)
+    small = ImageEnhance.Brightness(small).enhance(min(1.0, 60 / max(1.0, sum(ImageStat.Stat(small).mean) / 3)))
+    board = Image.blend(small, Image.new("RGB", small.size, mix(color, "#000000", .40)), .72)
+    lights = Image.new("L", small.size, 0)
+    pen = ImageDraw.Draw(lights)
+    for screen in range(3):
+        x = 384 * screen + 192
+        pen.ellipse((x - 150, 22, x + 150, 194), fill=165)
+    board.paste(rgb(mix(color, "#FFFFFF", .12)), (0, 0), lights.filter(ImageFilter.GaussianBlur(44)))
+    return board.resize(backdrop.size, Image.Resampling.BICUBIC)
+
+
+def draw_scene(layout: str, raw: Scene, art, offers: list[Offer], *, top: float) -> Scene:
+    """Monta a cena de um layout. ``raw`` traz o fundo desfocado da arte; ``art``, a página da campanha."""
+    chosen, plan, k = LAYOUTS[layout], plan_of(layout, len(offers)), raw.size
+    base = ground(raw.backdrop, raw.color)
+    kit = Kit(k, raw.color)
+    scene = Scene(base, base.copy(), color=raw.color, size=k, header=raw.header)
+    if chosen.back is not None:
+        chosen.back(kit, base, plan)
+    for x in plan.arts:
+        base.paste(art, (round(x * k), 0), _soft_edges(art, left=x % TV > 0, right=True, reach=kit.px(34)))
+    if not plan.arts and raw.header is not None:
+        tall = BADGE * raw.header.height / raw.header.width
+        seal = raw.header.resize((kit.px(BADGE), kit.px(tall)))
+        base.paste(seal, (kit.px(30), kit.px(30)), _round_mask(*seal.size, kit.px(26), kit.px(26)))
+    shift = max(0.0, top - HERO.y)
+    for spot in plan.spots:
+        if spot.kind == "hero" and shift:
+            spot = Spot(spot.item, Rect(spot.rect.x, spot.rect.y + shift, spot.rect.width, spot.rect.height - shift), spot.kind, spot.turn)
+        sheet = Sheet(kit, spot.rect)
+        assert chosen.draw is not None
+        chosen.draw(sheet, spot, offers[spot.item])
+        scene.pieces.append(Piece(sheet.box, sheet.card, sheet.photo, sheet.price, spot.rect))
+    return scene
+
+
+def _soft_edges(art, *, left: bool, right: bool, reach: int):
+    """A arte se dissolve no fundo, em vez de terminar em uma linha reta."""
+    from PIL import Image
+    mask = Image.new("L", art.size, 255)
+    ramp = Image.linear_gradient("L").rotate(90).resize((reach, art.height))  # 0 à esquerda, 255 à direita
+    if left:
+        mask.paste(ramp, (0, 0))
+    if right:
+        mask.paste(ramp.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (art.width - reach, 0))
+    return mask
+
+
+def spot_piece(layout: str, kit: Kit, rect: Rect, offer: Offer, turn: int, *, kind: str = "cell") -> Piece:
+    """Uma oferta sozinha, para a esteira e para a TV inteira."""
+    sheet = Sheet(kit, rect)
+    draw = LAYOUTS[layout].draw
+    assert draw is not None
+    draw(sheet, Spot(0, rect, kind, turn), offer)
+    return Piece(sheet.box, sheet.card, sheet.photo, sheet.price, rect)
+
+
+__all__ = ["LAYOUTS", "Kit", "Layout", "Offer", "Plan", "Spot", "draw_scene", "ground", "plan_of", "spot_piece"]

@@ -86,6 +86,13 @@ def _fake_scene(_document, planned, _folder, *, size=1.0, made=None) -> wall.Sce
     return scene
 
 
+def _fake_ground(made, _folder, *, size=1.0):
+    del made
+    base = Image.new("RGB", (round(wall.WIDTH * size), round(wall.HEIGHT * size)), "#301010")
+    return (wall.Scene(base, base.copy(), color="#470000", size=size, header=Image.new("RGB", (192, 96), "#AA3300")),
+            Image.new("RGB", (round(wall.ART_W * size), round(wall.HEIGHT * size)), "#552211"))
+
+
 def _fake_shot(_self, _session, width: int):
     image = Image.new("RGBA", (width, round(width * 1080 / 1920)), (0, 0, 0, 0))
     image.paste("#CC3322", (width // 4, image.height // 4, 3 * width // 4, 3 * image.height // 4))
@@ -95,6 +102,7 @@ def _fake_shot(_self, _session, width: int):
 def fake_drawing(monkeypatch) -> None:
     """Troca só o desenho do Qt; roteiro, posições e movimentos são os de verdade."""
     monkeypatch.setattr(video, "build_scene", _fake_scene)
+    monkeypatch.setattr(video, "build_ground", _fake_ground)
     monkeypatch.setattr(video.Cast, "_shot", _fake_shot)
 
 
@@ -144,7 +152,7 @@ def test_failure_leaves_nothing_behind(tmp_path, monkeypatch) -> None:
     def broken(*_args, **_options):
         raise RuntimeError("sem memória")
     monkeypatch.setattr(video, "build_scene", broken)
-    monkeypatch.setattr(wall, "build_scene", broken)
+    monkeypatch.setattr(video, "build_ground", broken)
     with pytest.raises(RuntimeError):
         video.export_wall_video(document, target / "painel.mp4", writer=_Frames)
     with pytest.raises(RuntimeError):

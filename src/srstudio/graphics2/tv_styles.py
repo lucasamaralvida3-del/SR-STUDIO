@@ -113,7 +113,7 @@ class Program:
         lead = TRANSITIONS[transition][3]
         draw = GIANTS[self.style.giant][1]
         self._add(self.cast.name(screen, place), "gigante", screen, seconds + lead,
-                  lambda t: draw(self.look(screen), self.cast.giant(screen, place, self.options["note"]), t - lead), transition)
+                  lambda t: draw(self.look(screen), self.cast.giant(screen, place, self.options["note"], self.options["photo"]), t - lead), transition)
 
     def _plan_cartoes(self) -> None:
         style, pace = self.style, self.style.pace

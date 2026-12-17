@@ -6,13 +6,14 @@ from random import Random
 from typing import Any
 
 from .layout_swap import _colors
-from .model import GraphicsDocument, Rect
+from .model import GraphicsDocument
 from .operations import _price_parts
 from .reference_flyers import reference_prices
+from .tv_layouts import LAYOUTS, plan_of
 from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect
-from .tv_plan import PER_WALL, offers, options, plan_walls, saved
+from .tv_plan import FEWEST, PHOTOS, offers, options, plan_walls, saved
 from .tv_styles import STYLES
-from .wall_export import ART_W, HEIGHT, HERO, WIDTH, art_places, cells, date_of
+from .wall_export import ART_W, HEIGHT, WIDTH, date_of
 
 EFFECT_NAMES = {"nenhum": "Nenhum", "brasas": "Brasas", "neve": "Neve", "confete": "Confete", "bolhas": "Bolhas", "estrelas": "Estrelas"}
 ACCENTS = ("#FFD23F", "#FF8A1F", "#FF4D9D", "#39FFC8", "#7FE3FF", "#FFFFFF", "#FF3B30", "#8CE563")
@@ -44,10 +45,11 @@ def desk(document: GraphicsDocument) -> dict[str, Any]:
     rows, walls, chosen = offers(document), plan_walls(document), options(document)
     screens = []
     for wall in walls:
-        others = len(wall.items) - 1
-        places = [Rect(art_places(others)[0] + HERO.x, HERO.y, HERO.width, HERO.height), *cells(others)]
+        plan = plan_of(wall.layout, len(wall.items))
+        # Oferta repetida em mais de uma TV aparece uma vez só, no primeiro lugar dela.
+        places = [next(spot.rect for spot in plan.spots if spot.item == number) for number in range(len(wall.items))]
         screens.append({
-            "color": _colors(wall.page)[0], "date": date_of(wall.page), "arts": [x / WIDTH for x in art_places(others)], "art_width": ART_W / WIDTH,
+            "color": _colors(wall.page)[0], "date": date_of(wall.page), "arts": [x / WIDTH for x in plan.arts], "art_width": ART_W / WIDTH,
             "items": [{**_row(document, key, item), "lead": place == 0, "giant": wall.giants.index(place) + 1 if place in wall.giants else 0,
                        "x": cell.x / WIDTH, "y": cell.y / HEIGHT, "w": cell.width / WIDTH, "h": cell.height / HEIGHT}
                       for place, (key, item, cell) in enumerate(zip(wall.keys, wall.items, places, strict=True))]})
@@ -55,7 +57,9 @@ def desk(document: GraphicsDocument) -> dict[str, Any]:
     return {
         "options": chosen, "screens": screens, "hidden": [_row(document, key, rows[key][1]) for key in hidden], "total": len(rows),
         "own_screens": isinstance(saved(document).get("screens"), list) or bool(hidden) or isinstance(saved(document).get("giants"), list),
-        "started": bool(saved(document)), "most": PER_WALL,
+        "started": bool(saved(document)), "most": LAYOUTS[chosen["layout"]].most, "fewest": FEWEST,
+        "layouts": [{"id": key, "label": layout.label, "detail": layout.detail, "most": layout.most} for key, layout in LAYOUTS.items()],
+        "photos": [{"id": key, "label": label} for key, label in PHOTOS.items()],
         "styles": [{"id": key, "label": style.label, "detail": style.detail, "kind": style.kind, "effect": style.effect, "accent": style.accent, "face": style.face,
                     **{part: getattr(style, part) for part in ("transition", "entrance", "turns", "giant")}} for key, style in STYLES.items()],
         "choices": {**{part: [{"id": key, "label": value[0]} for key, value in table.items()]

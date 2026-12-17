@@ -13,7 +13,7 @@ import math
 import tempfile
 from collections import OrderedDict
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -22,10 +22,12 @@ from .export_center import clean_name, flyer_title
 from .layout_swap import _colors, _restore
 from .model import GraphicsDocument, GraphicsPage, Rect
 from .operations import GraphicsSession
-from .tv_motion import PLATE, Act, Card, Giant, Sprite, Stage, font, turns_of
+from .tv_layouts import LAYOUTS, Kit, Offer, Plan, draw_scene, plan_of, spot_piece
+from .tv_motion import PLATE, Act, Card, Giant, Sprite, Stage, light_of, mix, turns_of
 from .tv_plan import options as plan_options
 from .tv_plan import plan_walls
 from .tv_styles import FPS, STYLES, Program
+from .tv_type import clear, line_of, price_block, slot_texts, text_block
 from .video_export import Mp4Writer, Queued, _clamp, ease_out, spring
 from .wall_export import (
     ART_W,
@@ -33,19 +35,19 @@ from .wall_export import (
     HEIGHT,
     MARGIN,
     SCALE,
-    SHARE,
     TV,
     WIDTH,
     Scene,
     Wall,
-    _card,
     art_places,
+    build_ground,
     build_scene,
     cells,
     compose,
     date_of,
     document_key,
     wall_document,
+    wall_top,
 )
 
 SIZE = (3840, 2160)
@@ -69,81 +71,11 @@ class Bank:
 
 
 def export_bank() -> Bank:
-    return Bank({"made": 6, "scene": 1, "act": 2, "giant": 3, "back": 2, "solo": 12, "face": 12, "belt": 1, "opening": 1})
+    return Bank({"made": 6, "scene": 1, "act": 2, "giant": 3, "back": 2, "solo": 12, "face": 12, "belt": 1, "opening": 1, "cut": 14})
 
 
 def preview_bank() -> Bank:
-    return Bank({"made": 24, "scene": 12, "act": 12, "giant": 90, "back": 12, "solo": 60, "face": 60, "belt": 1, "opening": 3})
-
-
-# --------------------------------------------------------------------------
-# Letras
-# --------------------------------------------------------------------------
-def _text(text: str, size: float, color: str, family: str = "SRAnton-Regular.ttf"):
-    """Uma linha de texto, recortada na tinta."""
-    from PIL import Image, ImageDraw
-    face = font(family, round(size))
-    box = face.getbbox(text)
-    image = Image.new("RGBA", (max(1, box[2] - box[0] + 4), max(1, box[3] - box[1] + 4)), _clear(color))
-    ImageDraw.Draw(image).text((2 - box[0], 2 - box[1]), text, font=face, fill=color)
-    return image
-
-
-def _clear(color: str) -> tuple[int, int, int, int]:
-    return (*(int(color[i:i + 2], 16) for i in (1, 3, 5)), 0)
-
-
-def text_block(text: str, width: float, height: float, color: str, *, biggest: float = 330, lines: int = 3):
-    """Texto centralizado na maior letra que couber. Medidas e resultado na mesma unidade."""
-    from PIL import Image
-
-    from .layout_memory import _fit, _metrics
-    from .reference_flyers import FONT
-    rows, size = _fit(text, {"font": FONT, "ls": 0.0, "px": biggest}, width, height, max_lines=lines)
-    step, cap = size * 1.12, _metrics(FONT)[2] * size
-    image = Image.new("RGBA", (max(1, math.ceil(width * 1.02)), max(1, math.ceil(cap * 1.5 + step * (len(rows) - 1)))), _clear(color))
-    face = font("SRAnton-Regular.ttf", round(size))
-    from PIL import ImageDraw
-    pen = ImageDraw.Draw(image)
-    for number, row in enumerate(rows):
-        pen.text((image.width / 2, cap * 1.22 + step * number), row, font=face, fill=color, anchor="ms")
-    return image
-
-
-def price_block(texts: dict[str, str], width: float, height: float, color: str):
-    """Preço junto e do maior tamanho que cabe: R$ pequeno, reais enormes, centavos em cima da unidade."""
-    from PIL import Image, ImageDraw
-
-    from .layout_memory import _width
-    from .reference_flyers import CAP, FONT
-    share = {"currency": .34, "integer": 1.0, "cents": .50, "unit": .32}
-    wide = {key: _width(texts[key], FONT, 0.0) * part for key, part in share.items()}
-    side = max(wide["cents"], wide["unit"])
-    total = wide["currency"] + .06 + wide["integer"] + .04 + side
-    size = min(width / total, height / CAP)
-    cap = CAP * size
-    image = Image.new("RGBA", (max(1, math.ceil(total * size + size * .06)), max(1, math.ceil(cap * 1.30))), _clear(color))
-    pen, left, top = ImageDraw.Draw(image), size * .03, cap * .08
-    middle, base = top + cap / 2, top + cap
-    side_x = left + (total - side / 2) * size
-    places = {
-        "currency": (left + wide["currency"] * size / 2, middle + cap * share["currency"] / 2),
-        "integer": (left + (wide["currency"] + .06 + wide["integer"] / 2) * size, base),
-        "cents": (side_x, top + cap * share["cents"]), "unit": (side_x, base),
-    }
-    for key, (x, y) in places.items():
-        if texts[key]:
-            pen.text((x, y), texts[key], font=font("SRAnton-Regular.ttf", round(size * share[key])), fill=color, anchor="ms")
-    return image
-
-
-def slot_texts(page: GraphicsPage, slot) -> dict[str, str]:
-    found = {}
-    for key, role in (("name", "name"), ("currency", "currency"), ("integer", "price_reais"), ("cents", "price_cents"), ("unit", "unit")):
-        node = page.node(str(slot.node_by_role.get(role) or ""))
-        found[key] = " ".join(str(node.text or "").split()).lstrip("/") if node is not None else ""
-    found["name"] = found["name"].upper()
-    return found
+    return Bank({"made": 24, "scene": 12, "act": 12, "giant": 90, "back": 12, "solo": 60, "face": 60, "belt": 1, "opening": 3, "cut": 120})
 
 
 # --------------------------------------------------------------------------
@@ -172,7 +104,10 @@ class Cast:
         wall = self.walls[screen]
         if who == "nenhuma":
             return 0
-        return len(wall.giants) if who == "destaques" else turn_count(len(wall.items))
+        return len(wall.giants) if who == "destaques" else turn_count(len(wall.items), wall.layout)
+
+    def plan(self, screen: int) -> Plan:
+        return plan_of(self.walls[screen].layout, len(self.walls[screen].items))
 
     def _plain(self, screen: int) -> dict[str, Any]:
         """O documento só com a página que empresta a arte: base de todos os desenhos desta tela."""
@@ -186,7 +121,7 @@ class Cast:
         if screen not in self._keys:
             wall = self.walls[screen]
             raw = self._plain(screen)
-            text = json.dumps([raw["pages"], wall.items, self.sharp, self.stage.size], sort_keys=True, default=str)
+            text = json.dumps([raw["pages"], wall.items, wall.layout, self.sharp, self.stage.size], sort_keys=True, default=str)
             self._keys[screen] = sha256(text.encode()).hexdigest()
         return self._keys[screen]
 
@@ -194,16 +129,28 @@ class Cast:
         return self.bank.get("made", self.key(screen), lambda: wall_document(self.document, self.walls[screen]))
 
     def scene(self, screen: int) -> Scene:
+        wall = self.walls[screen]
+
         def make() -> Scene:
             self.say(screen)
-            return build_scene(self.document, self.walls[screen], self.folder, size=self.sharp, made=self.made(screen))
+            if wall.layout == "cartoes":
+                return build_scene(self.document, wall, self.folder, size=self.sharp, made=self.made(screen))
+            made = self.made(screen)
+            raw, art = build_ground(made, self.folder, size=self.sharp)
+            return draw_scene(wall.layout, raw, art, [self.offer(screen, place) for place in range(len(wall.items))], top=wall_top(made))
         made = self.made(screen)
-        return self.bank.get("scene", (document_key(made, self.sharp), self.stage.size), make)
+        return self.bank.get("scene", (document_key(made, self.sharp), wall.layout, self.stage.size), make)
+
+    def offer(self, screen: int, place: int) -> Offer:
+        return Offer(self.texts(screen, place), self.cutout(screen, place))
+
+    def cutout(self, screen: int, place: int) -> Any:
+        """A foto do produto, recortada e sem sobra em volta; ``None`` quando não há foto."""
+        return self.bank.get("cut", self._item_key(screen, place), lambda: _cut(self._picture(screen, place)))
 
     def _item_of(self, screen: int, card: int) -> int:
-        """Com poucos produtos o destaque aparece em mais de uma TV: vários cartões, o mesmo produto."""
-        heroes = len(art_places(len(self.walls[screen].items) - 1))
-        return 0 if card < heroes else card - heroes + 1
+        """O destaque, ou qualquer oferta quando são poucas, pode aparecer em mais de uma TV."""
+        return self.plan(screen).spots[card].item
 
     def texts(self, screen: int, place: int) -> dict[str, str]:
         board = self.made(screen).pages[1]
@@ -216,8 +163,8 @@ class Cast:
         wall = self.walls[screen]
         act.rounds = [] if who == "nenhuma" else turns_of(act.cards)
         if who == "destaques":
-            heroes = len(art_places(len(wall.items) - 1))
-            act.rounds = [[0 if place == 0 else heroes + place - 1] for place in wall.giants]
+            spots = self.plan(screen).spots
+            act.rounds = [[next(i for i, spot in enumerate(spots) if spot.item == place)] for place in wall.giants]
         if turns == "virar" and who != "nenhuma" and not act.backs:
             act.backs = [self._back(screen, index, card) for index, card in enumerate(act.cards)]
         if turns == "trio" and who != "nenhuma":
@@ -227,7 +174,7 @@ class Cast:
     def _act(self, screen: int) -> Act:
         from PIL import ImageEnhance
         scene, stage = self.scene(screen), self.stage
-        full = stage.fit(compose(scene), scene.size)
+        full, framed = stage.fit(compose(scene), scene.size), LAYOUTS[self.walls[screen].layout].framed
         cards = []
         for piece in scene.pieces:
             x, y = piece.box[0] / scene.size, piece.box[1] / scene.size
@@ -237,12 +184,14 @@ class Cast:
                 joined.alpha_composite(layer)
             whole = stage.sprite(joined, x, y, source=scene.size)
             edge = 14  # o recorte passa esse tanto da moldura
-            box = (x + edge, y + edge, (piece.box[2] - piece.box[0]) / scene.size - 2 * edge, (piece.box[3] - piece.box[1]) / scene.size - 2 * edge)
-            cards.append(Card(layers[0] or whole, layers[1], layers[2], whole, box))
-        others = len(self.walls[screen].items) - 1
-        bottom = min((card.box[1] for card in cards[: len(art_places(others))]), default=430)
-        air = [(x, x + ART_W, bottom) for x in art_places(others)]
-        return Act(stage.fit(scene.base, scene.size), full, ImageEnhance.Brightness(full).enhance(.50), cards, air=air)
+            box = ((x + edge, y + edge, (piece.box[2] - piece.box[0]) / scene.size - 2 * edge, (piece.box[3] - piece.box[1]) / scene.size - 2 * edge)
+                   if piece.rect is None else (piece.rect.x, piece.rect.y, piece.rect.width, piece.rect.height))
+            cards.append(Card(layers[0] or whole, layers[1], layers[2], whole, box, framed))
+        plan = self.plan(screen)
+        bottom = min((card.box[1] for card, spot in zip(cards, plan.spots, strict=True) if spot.kind == "hero"), default=430)
+        air = [(x, x + ART_W, bottom) for x in plan.arts] or [(0, TV, 150), (TV, 2 * TV, 150), (2 * TV, WIDTH, 150)]
+        base = stage.fit(scene.base, scene.size)
+        return Act(base, full, ImageEnhance.Brightness(full).enhance(.50), cards, ImageEnhance.Brightness(base).enhance(.50), air=air)
 
     def _back(self, screen: int, index: int, card: Card) -> Sprite:
         """Verso do cartão: nome pequeno em cima e o preço do tamanho que couber."""
@@ -250,12 +199,13 @@ class Cast:
         stage, texts = self.stage, self.texts(screen, self._item_of(screen, index))
         k = stage.ky  # desenha sem espremer e só depois encolhe a largura
         width, height = card.box[2] * k, card.box[3] * k
-        image = Image.new("RGBA", (max(1, round(width)), max(1, round(height))), _clear(self.color(screen)))
-        ImageDraw.Draw(image).rounded_rectangle((0, 0, image.width - 1, image.height - 1), 18 * k, fill=self.color(screen))
+        image = Image.new("RGBA", (max(1, round(width)), max(1, round(height))), clear(self.color(screen)))
+        if card.framed:  # oferta solta vira e mostra só as letras, sem cartão
+            ImageDraw.Draw(image).rounded_rectangle((0, 0, image.width - 1, image.height - 1), 18 * k, fill=self.color(screen))
         head = height * .20
         name = text_block(texts["name"], width * .90, head * .72, "#FFFFFF", biggest=head * .80, lines=2)
         image.alpha_composite(name, (round((image.width - name.width) / 2), max(0, round(height * .05 + (head - name.height) / 2))))
-        price = price_block(texts, width * .86, height * .56, "#FFFFFF")
+        price = price_block(texts, width * .86, height * .56, "#FFFFFF" if card.framed else "#FFD23F")
         image.alpha_composite(price, (round((image.width - price.width) / 2), round(height * .26 + (height * .66 - price.height) / 2)))
         flat = image.resize((max(1, round(card.box[2] * stage.kx)), image.height), Image.Resampling.LANCZOS)
         return Sprite(flat, card.cx * stage.kx, card.cy * stage.ky)
@@ -282,44 +232,61 @@ class Cast:
         return (json.dumps(wall.items[place], sort_keys=True, default=str), self.color(screen), self.stage.size, self.sharp)
 
     def _solo(self, screen: int, place: int) -> Sprite:
-        """Cartão do tamanho de uma TV, no mesmo desenho dos cartões do encarte."""
+        """Uma oferta do tamanho de uma TV, sem quadro."""
         def make() -> Sprite:
-            zoom = SCALE * 1.75  # menos pontos na mesma TV: letra e preço bem maiores
-            session = self._board(screen, TV / zoom, HEIGHT / zoom)
-            slot = _card(session, Rect(44 * SCALE / zoom, 44 * SCALE / zoom, (TV - 88) * SCALE / zoom, (HEIGHT - 100) * SCALE / zoom), self.color(screen), hero=True)
-            _restore(session, slot, {**self.walls[screen].items[place], "locked": False})
-            width = min(3840, round(TV * self.stage.ky))
-            return self.stage.sprite(self._shot(session, width), 0, 0, source=width / TV)
+            piece = spot_piece("solto", Kit(self.stage.ky, self.color(screen)), Rect(0, 0, TV, HEIGHT), self.offer(screen, place), place, kind="big")
+            joined = piece.card
+            for layer in (piece.photo, piece.price):
+                joined.alpha_composite(layer)
+            return self.stage.sprite(joined, piece.box[0] / self.stage.ky, piece.box[1] / self.stage.ky, source=self.stage.ky)
         return self.bank.get("solo", self._item_key(screen, place), make)
 
     # ---- Destaque nas três TVs ---------------------------------------------
-    def _photo(self, screen: int, place: int) -> Sprite | None:
-        def make() -> Sprite | None:
-            from .layout_memory import create_learned_slot
-            session = self._board(screen, TV / SCALE, HEIGHT / SCALE)
-            slot = create_learned_slot(session, _photo_spec(), self.color(screen))
-            _restore(session, slot, {**self.walls[screen].items[place], "locked": False})
-            photo = str(slot.node_by_role["image"])
-            board = session.page
-            for node_id in board.descendants(str(slot.metadata["root_node_id"])):
-                if node_id != photo:
-                    board.node(node_id).visible = False
-            width = min(3840, round(TV * self.stage.ky))
-            return self.stage.sprite(self._shot(session, width), TV, 0, source=width / TV)
-        return self.bank.get("face", self._item_key(screen, place), make)
+    def _picture(self, screen: int, place: int) -> Any:
+        """A foto desenhada pelo motor do encarte, com os ajustes que a pessoa fez nela."""
+        from .layout_memory import create_learned_slot
+        session = self._board(screen, TV / SCALE, HEIGHT / SCALE)
+        slot = create_learned_slot(session, _photo_spec(), self.color(screen))
+        _restore(session, slot, {**self.walls[screen].items[place], "locked": False})
+        photo, board = str(slot.node_by_role["image"]), session.page
+        for node_id in board.descendants(str(slot.metadata["root_node_id"])):
+            if node_id != photo:
+                board.node(node_id).visible = False
+        return self._shot(session, min(3840, round(TV * self.stage.ky)))
 
-    def _back_of(self, screen: int):
-        """Fundo sempre escuro, na cor da campanha: o nome em branco se lê de longe."""
+    def _photo(self, screen: int, place: int, mode: str) -> Sprite | None:
+        """Foto do destaque: solta no maior tamanho da TV, enchendo a TV ou no quadro branco."""
+        def make() -> Sprite | None:
+            cut, k = self.cutout(screen, place), self.stage.ky
+            if cut is None:
+                return None
+            if mode == "tela":
+                return _centered(self.stage, _full_tv(cut, round(TV * k), round(HEIGHT * k), self.color(screen)), k, 1.5 * TV, HEIGHT / 2)
+            wide, tall = (TV - 240, HEIGHT - 240) if mode == "quadro" else (TV - 50, HEIGHT - 44)
+            scale = min(wide * k / cut.width, tall * k / cut.height)
+            image = cut.resize((max(1, round(cut.width * scale)), max(1, round(cut.height * scale))))
+            if mode != "quadro":
+                image = Kit(k, self.color(screen)).lift(image, 22, .6, down=.9)
+            return _centered(self.stage, image, k, 1.5 * TV, HEIGHT / 2)
+        return self.bank.get("face", (*self._item_key(screen, place), mode), make)
+
+    def _back_of(self, screen: int, lit: bool):
+        """Fundo sempre escuro, na cor da campanha: o nome em branco se lê de longe. ``lit``: luz atrás do produto."""
         def make():
-            from PIL import Image, ImageEnhance, ImageStat
+            from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageStat
             backdrop = self.scene(screen).backdrop
             small = backdrop.resize((576, 108))
             back = Image.blend(small, Image.new("RGB", small.size, self.color(screen)), .72)
             light = sum(ImageStat.Stat(back).mean) / 3
-            return ImageEnhance.Brightness(back).enhance(min(1.0, 62 / max(light, 1.0))).resize(self.stage.size, Image.Resampling.BICUBIC)
-        return self.bank.get("back", self.key(screen), make)
+            back = ImageEnhance.Brightness(back).enhance(min(1.0, 62 / max(light, 1.0)))
+            if lit:
+                glow = Image.new("L", back.size, 0)
+                ImageDraw.Draw(glow).ellipse((206, 4, 370, 104), fill=190)
+                back.paste(mix(self.color(screen), "#FFFFFF", .30 if light_of(self.color(screen)) < 60 else .22), (0, 0), glow.filter(ImageFilter.GaussianBlur(20)))
+            return back.resize(self.stage.size, Image.Resampling.BICUBIC)
+        return self.bank.get("back", (self.key(screen), lit), make)
 
-    def giant(self, screen: int, place: int, note: str = "") -> Giant:
+    def giant(self, screen: int, place: int, note: str = "", mode: str = "solta") -> Giant:
         def make() -> Giant:
             stage, texts = self.stage, self.texts(screen, place)
             k = stage.ky
@@ -328,9 +295,9 @@ class Cast:
             digits = _centered(stage, price_block(texts, (PLATE[2] - 150) * k, 500 * k, "#FFFFFF"), k, PLATE[0] + PLATE[2] / 2, middle + 20)
             until = date_of(self.walls[screen].page)
             words = note or (f"OFERTA VÁLIDA {until}" if until else "")
-            line = _centered(stage, _text(words.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf"), k, TV / 2, 990) if words else None
-            return Giant(name, self._photo(screen, place), digits, line, self._back_of(screen), texts["name"])
-        return self.bank.get("giant", (*self._item_key(screen, place), note, self.key(screen)), make)
+            line = _centered(stage, line_of(words.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf"), k, TV / 2, 990) if words else None
+            return Giant(name, self._photo(screen, place, mode), digits, line, self._back_of(screen, mode == "solta"), texts["name"], mode)
+        return self.bank.get("giant", (*self._item_key(screen, place), note, mode, self.key(screen)), make)
 
     # ---- Abertura ------------------------------------------------------------
     def opening(self, screen: int, chosen: dict[str, Any]) -> tuple[Sprite | None, tuple[Sprite, Sprite]]:
@@ -371,15 +338,60 @@ def _photo_spec() -> dict[str, Any]:
 
     def text(value: str) -> dict[str, Any]:
         return {"cx": 60.0, "cy": 20.0, "px": 10.0, "w": 60.0, "lines": 1, "adv": 1.08, "ls": 0.0, "color": "#FFFFFF", "text": value, "font": FONT, "z": 5}
-    area = [v / SCALE for v in (110, 110, TV - 220, HEIGHT - 220)]
+    area = [0.0, 0.0, TV / SCALE, HEIGHT / SCALE]
     return {"image": area, "image_z": 20, "plates": [], "name": text("NOME"), "currency": text("R$"), "integer": text("8"), "cents": text(",88"), "unit": text("KG")}
 
 
-def turn_count(count: int) -> int:
-    """Vezes em que os cartões se revezam: a TV mais cheia manda."""
-    first, second, third = SHARE[count - 1]
-    heroes = len(art_places(count - 1))
-    return max(first + 1, second + (heroes == 3), third + (heroes >= 2))
+def _cut(image) -> Any:
+    """Tira a sobra transparente e, em foto com fundo branco, o branco em volta do produto."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    box = image.getchannel("A").getbbox()
+    if box is None:
+        return None
+    image = image.crop(box)
+    small = image.resize((max(1, min(360, image.width)), max(1, round(image.height * min(360, image.width) / image.width))))
+    if min(small.getchannel("A").getpixel(at) for at in ((0, 0), (small.width - 1, 0), (0, small.height - 1), (small.width - 1, small.height - 1))) < 250:
+        return image
+    board = small.convert("RGB")
+    if min(min(board.getpixel(at)) for at in ((0, 0), (small.width - 1, 0), (0, small.height - 1), (small.width - 1, small.height - 1))) < 232:
+        return image  # foto de ambiente: fica inteira
+    key = (255, 0, 255)
+    for x in range(0, small.width, 8):
+        for at in ((x, 0), (x, small.height - 1)):
+            if min(board.getpixel(at)) > 236 and board.getpixel(at) != key:
+                ImageDraw.floodfill(board, at, key, thresh=26)
+    gone = ImageChops.difference(board, Image.new("RGB", board.size, key)).convert("L").point(lambda v: 255 if v else 0)
+    kept = gone.histogram()[255] / (gone.width * gone.height)
+    if not .12 < kept < .97:
+        return image
+    mask = gone.filter(ImageFilter.MinFilter(3)).resize(image.size, Image.Resampling.BICUBIC)
+    image.putalpha(ImageChops.multiply(image.getchannel("A"), mask))
+    box = image.getchannel("A").getbbox()
+    return image.crop(box) if box else None
+
+
+def _full_tv(cut, width: int, height: int, color: str):
+    """O produto chega tão perto que enche a TV de ponta a ponta."""
+    from PIL import Image, ImageFilter
+    scale = max(width / cut.width, height / cut.height) * 1.04
+    near = cut.resize((round(cut.width * scale), round(cut.height * scale)), Image.Resampling.LANCZOS)
+    # O que sobrar nos cantos recebe o próprio produto desfocado, e não um fundo liso.
+    blur = cut.resize((192, 108)).filter(ImageFilter.GaussianBlur(14))
+    board = Image.new("RGBA", (192, 108), mix(color, "#FFFFFF", .10))
+    board.alpha_composite(blur)
+    board = board.resize((width, height), Image.Resampling.BICUBIC)
+    left, top = (near.width - width) // 2, (near.height - height) // 2
+    board.alpha_composite(near.crop((left, top, left + width, top + height)))
+    board.putalpha(255)
+    return board
+
+
+def turn_count(count: int, layout: str = "cartoes") -> int:
+    """Vezes em que as ofertas se revezam: a TV mais cheia manda."""
+    amounts = [0, 0, 0]
+    for spot in plan_of(layout, count).spots:
+        amounts[min(2, int((spot.rect.x + spot.rect.width / 2) // TV))] += 1
+    return max(amounts)
 
 
 # --------------------------------------------------------------------------
@@ -399,6 +411,9 @@ class Belt:
         stage = self.stage = cast.stage
         # Pontos do painel por quadro que dão um número inteiro de pontos no vídeo: anda liso.
         self.speed = 4.5 if pace > 1.1 else 9.0 if pace < .9 else 6.0
+        # A esteira precisa da arte na primeira TV e de lugares iguais; layout que não tem isso usa o solto.
+        layout = next((wall.layout for wall in cast.walls if LAYOUTS[wall.layout].belt), "solto")
+        cast = Cast(cast.document, [replace(wall, layout=layout) for wall in cast.walls], stage, cast.folder, bank=cast.bank, sharp=cast.sharp, say=cast.say)
         scenes = [cast.scene(number) for number in range(len(cast.walls))]
         items = [(number, item) for number, wall in enumerate(cast.walls) for item in wall.items]
         items += items[: len(items) % 2]
@@ -413,14 +428,17 @@ class Belt:
             tile = Image.new("RGBA", (round(self.step * size), round(HEIGHT * size)), (0, 0, 0, 0))
             for row in range(2):
                 card = cards[column * 2 + row]
-                tile.alpha_composite(card, (max(0, round((tile.width - card.width) / 2)), max(0, round((MARGIN + row * (tall + GAP) - 14) * size))))
+                extra = max(0, card.width - tile.width) // 2
+                if extra:  # a folga em volta da oferta pode passar da coluna
+                    card = card.crop((extra, 0, extra + tile.width, card.height))
+                tile.alpha_composite(card, (max(0, round((tile.width - card.width) / 2)), max(0, round((MARGIN + row * (tall + GAP)) * size - (card.height - tall * size) / 2))))
             self.tiles.append(stage.fit(tile, size))
         self.total = round(self.columns * self.step / self.speed)
         self.seconds = self.total / FPS
         self.backs = [stage.fit(scene.backdrop, scene.size) for scene in scenes]
         self.lefts = []
         for scene in scenes:
-            hero, middle = scene.pieces[0], 0 if len(scene.pieces) > 3 else (TV - ART_W) // 2
+            hero, middle = scene.pieces[0], art_places(len(scene.pieces) - 1)[0] if len(scene.pieces) > 3 else (TV - ART_W) // 2
             art = scene.base.crop(tuple(round(v * size) for v in (middle, 0, middle + ART_W, HEIGHT)))
             layers = [stage.sprite(layer, hero.box[0] / size - middle, hero.box[1] / size, source=size) for layer in (hero.card, hero.photo, hero.price)]
             self.lefts.append(_Left(stage.fit(art, size), layers))
@@ -435,6 +453,17 @@ class Belt:
         """Todos os cartões no mesmo tamanho, inclusive os destaques."""
         from PIL import Image
         made, size = [], cast.sharp
+        layout = cast.walls[0].layout
+        if layout != "cartoes":
+            place = Rect(40, MARGIN, wide, tall)
+            owners = [(number, at) for number, wall in enumerate(cast.walls) for at in range(len(wall.items))]
+            owners += owners[: len(owners) % 2]
+            for turn, (number, at) in enumerate(owners):
+                piece = spot_piece(layout, Kit(size, cast.color(number)), place, cast.offer(number, at), turn + turn // 2)
+                piece.card.alpha_composite(piece.photo)
+                piece.card.alpha_composite(piece.price)
+                made.append(piece.card)
+            return made
         for start in range(0, len(items), 10):
             group = items[start:start + 10]
             page = cast.walls[group[0][0]].page

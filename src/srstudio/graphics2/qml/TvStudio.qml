@@ -16,6 +16,9 @@ Rectangle {
     property real now: 0
     property int serial: 0
     property var thumbs: ({})
+    property string shelf: "layouts"
+    property bool showAll: false  // trocou o layout: a prévia vai para a hora em que todas as ofertas aparecem
+    property var layouts: []
     property var styles: []  // não muda: a lista não pisca a cada escolha
     property string problem: ""
     property string picked: ""
@@ -46,7 +49,7 @@ Rectangle {
     function reload() {
         var place = wallView.contentY
         try { desk = JSON.parse(sceneBridge.tvDeskJson()) } catch (error) { return }
-        if (!styles.length) styles = desk.styles
+        if (!styles.length) { styles = desk.styles; layouts = desk.layouts }
         wallView.contentY = Math.max(0, Math.min(place, wallView.contentHeight - wallView.height))
         if (screen >= desk.screens.length) screen = Math.max(0, desk.screens.length - 1)
         if (!empty) sceneBridge.tvLoad()
@@ -77,6 +80,7 @@ Rectangle {
     function setOne(key, value) { var values = {}; values[key] = value; set(values) }
     function showMode(value) {
         mode = value
+        if (value === "normal") shelf = "layouts"
         sceneBridge.tvShow(mode, screen)
         play(value === "animado")
     }
@@ -135,7 +139,7 @@ Rectangle {
         interval: 400
         onTriggered: {
             var keep = {}
-            ;["style", "pace", "who", "transition", "entrance", "turns", "giant", "effect", "accent"].forEach(function(k) { keep[k] = studio.options[k] })
+            ;["layout", "photo", "style", "pace", "who", "transition", "entrance", "turns", "giant", "effect", "accent"].forEach(function(k) { keep[k] = studio.options[k] })
             sceneBridge.saveTvOptions(JSON.stringify(keep))
         }
     }
@@ -145,7 +149,14 @@ Rectangle {
         function onSceneChanged() { later.restart() }
         function onStatusChanged() { if (sceneBridge.busy && studio.playing) studio.play(false) }
         function onTvFrame(number, seconds) { studio.serial = number; if (!timeline.pressed) studio.now = seconds }
-        function onTvReady(raw) { studio.info = JSON.parse(raw); studio.problem = "" }
+        function onTvReady(raw) {
+            studio.info = JSON.parse(raw)
+            studio.problem = ""
+            if (!studio.showAll) return
+            studio.showAll = false
+            var found = studio.info.chapters.find(function(c) { return c.kind === "leitura" && c.screen === Math.min(studio.screen, studio.info.screens - 1) })
+            if (studio.mode === "animado" && found) studio.seek(found.start + .1)
+        }
         function onTvThumb(name) { var next = Object.assign({}, studio.thumbs); next[name] = (next[name] || 0) + 1; studio.thumbs = next }
         function onTvProblem(message) { studio.playing = false; studio.problem = message }
     }
@@ -425,19 +436,73 @@ Rectangle {
                 Layout.maximumWidth: 336
                 Layout.margins: 12
                 Layout.rightMargin: 0
-                enabled: studio.mode === "animado"
-                opacity: enabled ? 1 : .45
                 spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
-                    Heading { Layout.fillWidth: true; text: "Estilo da animação" }
-                    Label { text: studio.styles.length + " estilos"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+                    spacing: 6
+                    Tap { objectName: "tvShelfLayouts"; text: "Layout"; hint: "Como as ofertas ficam arrumadas na tela"; chosen: studio.shelf === "layouts"; tone: studio.tone; onClicked: studio.shelf = "layouts" }
+                    Tap { objectName: "tvShelfStyles"; text: "Animação"; hint: "Como as ofertas entram, se destacam e saem"; chosen: studio.shelf === "estilos"; tone: studio.tone
+                          enabled: studio.mode === "animado"; onClicked: studio.shelf = "estilos" }
+                    Item { Layout.fillWidth: true }
+                    Label { text: studio.shelf === "layouts" ? studio.layouts.length + " layouts" : studio.styles.length + " estilos"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+                }
+                ListView {
+                    id: layoutList
+                    objectName: "tvLayouts"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: studio.shelf === "layouts"
+                    clip: true
+                    spacing: 8
+                    model: studio.layouts
+                    cacheBuffer: 3000
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: Rectangle {
+                        id: layoutCard
+                        required property var modelData
+                        readonly property bool chosen: studio.options.layout === modelData.id
+                        width: layoutList.width - 18
+                        height: layoutColumn.implicitHeight + 14
+                        radius: 10
+                        color: chosen ? studio.ink("#FDECEC") : layoutMouse.containsMouse ? studio.ink("#F3F6FE") : studio.ink("#FFFFFF")
+                        border.width: chosen ? 2 : 1
+                        border.color: chosen ? studio.tone : studio.host.uiColor("#DCE4F2", "border")
+                        ColumnLayout {
+                            id: layoutColumn
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                            anchors.margins: 7
+                            spacing: 3
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: width * 3 / 16
+                                color: "#0B0D12"
+                                Image {
+                                    readonly property string name: "layout-" + layoutCard.modelData.id
+                                    readonly property int made: studio.thumbs[name] || 0
+                                    anchors.fill: parent
+                                    cache: false
+                                    smooth: true
+                                    source: made ? "image://tvpanel/thumb/" + name + "/" + made : ""
+                                }
+                            }
+                            Label { Layout.fillWidth: true; text: layoutCard.modelData.label; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; color: studio.ink("#152033") }
+                            Note { text: layoutCard.modelData.detail + ". Até " + layoutCard.modelData.most + " por tela." }
+                        }
+                        MouseArea {
+                            id: layoutMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (!layoutCard.chosen) { studio.showAll = true; studio.set({"layout": layoutCard.modelData.id}) }
+                        }
+                    }
                 }
                 ListView {
                     id: styleList
                     objectName: "tvStyles"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    visible: studio.shelf === "estilos"
                     clip: true
                     spacing: 8
                     model: studio.styles
@@ -720,16 +785,21 @@ Rectangle {
                     id: sideColumn
                     width: side.width - 18
                     spacing: 8
-                    Heading { text: "Ofertas por tela: até " + (perWall.pressed ? Math.round(perWall.value) : studio.options.per_wall) }
+                    Heading { text: "Ofertas por tela: até " + (perWall.pressed ? Math.round(perWall.value) : Math.min(studio.options.per_wall, studio.desk.most)) }
                     Slider {
                         id: perWall
                         objectName: "tvPerWall"
                         Layout.fillWidth: true
-                        from: 3; to: 11; stepSize: 1; snapMode: Slider.SnapAlways
-                        value: Number(studio.options.per_wall || 11)
-                        onPressedChanged: if (!pressed && Math.round(value) !== studio.options.per_wall) studio.setOne("per_wall", Math.round(value))
+                        visible: studio.desk.most > studio.desk.fewest
+                        from: studio.desk.fewest || 3; to: studio.desk.most || 11; stepSize: 1; snapMode: Slider.SnapAlways
+                        value: Math.min(Number(studio.options.per_wall || 11), studio.desk.most || 11)
+                        // No fim da régua vale o máximo de cada layout, e não só o deste.
+                        onPressedChanged: {
+                            var wanted = Math.round(value) >= studio.desk.most ? 11 : Math.round(value)
+                            if (!pressed && wanted !== studio.options.per_wall) studio.setOne("per_wall", wanted)
+                        }
                     }
-                    Note { text: "Menos ofertas por tela deixa a letra e o preço maiores. Mudar aqui divide as telas de novo." }
+                    Note { text: studio.desk.most <= studio.desk.fewest ? "Este layout mostra uma oferta por TV." : "Menos ofertas por tela deixa a letra e o preço maiores. Mudar aqui divide as telas de novo." }
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -764,6 +834,14 @@ Rectangle {
                         Note { text: "O selo da campanha no meio e uma frase em cada ponta, antes das ofertas." }
                         Phrase { visible: !!studio.options.opening; key: "open_left"; placeholderText: "Primeira TV: Vem economizar!" }
                         Phrase { visible: !!studio.options.opening; key: "open_right"; placeholderText: "Terceira TV: " + (studio.desk.total || "") + " ofertas" }
+                        Heading { Layout.topMargin: 6; text: "Foto do destaque" }
+                        RowLayout {
+                            spacing: 6
+                            Repeater {
+                                model: studio.desk.photos || []
+                                delegate: Tap { required property var modelData; objectName: "tvPhoto_" + modelData.id; text: modelData.label; chosen: studio.options.photo === modelData.id; onClicked: studio.setOne("photo", modelData.id) }
+                            }
+                        }
                         Heading { Layout.topMargin: 6; text: "Frase embaixo do destaque" }
                         Phrase { key: "note"; placeholderText: studio.desk.screens.length && studio.desk.screens[0].date ? "Oferta válida " + studio.desk.screens[0].date : "Só hoje" }
 

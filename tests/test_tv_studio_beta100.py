@@ -13,6 +13,7 @@ from test_wall_beta99 import fake_drawing
 
 from srstudio.graphics2 import tv_desk, tv_motion, tv_player, tv_plan, tv_styles
 from srstudio.graphics2 import wall_video as video
+from srstudio.graphics2.tv_layouts import LAYOUTS
 
 SIZE = (960, 180)
 QML = Path(tv_plan.__file__).with_name("qml")
@@ -256,7 +257,7 @@ def test_preview_plays_seeks_and_changes_style(router, monkeypatch) -> None:
     try:
         player.load(router.session.document)
         player.play(True)
-        screen.wait(lambda: len(screen.frames) > 8 and screen.thumbs == set(tv_styles.STYLES))
+        screen.wait(lambda: len(screen.frames) > 8 and screen.thumbs == {*tv_styles.STYLES, *(f"layout-{key}" for key in LAYOUTS)})
         assert screen.ready[0]["chapters"] and screen.frames[-1][2].size == SIZE
         assert player.thumbs["neon"].size == (tv_player.THUMB[0] * tv_player.SHOTS, tv_player.THUMB[1])
         player.play(False)

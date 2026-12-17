@@ -20,12 +20,14 @@ from .page_lead import lead_slots
 KEY = "tv"
 PER_WALL = 11
 OPTIONS: dict[str, Any] = {
-    "style": "risco", "pace": "normal", "who": "todas", "per_wall": PER_WALL, "opening": False, "open_left": "", "open_right": "", "note": "",
+    "layout": "solto", "photo": "solta", "style": "risco", "pace": "normal", "who": "todas", "per_wall": PER_WALL, "opening": False, "open_left": "", "open_right": "", "note": "",
     # Vazio: o que o estilo já traz.
     "transition": "", "entrance": "", "turns": "", "giant": "", "effect": "", "accent": "",
 }
 PACES = {"calma": 1.35, "normal": 1.0, "rapida": .72}
 WHO = ("todas", "destaques", "nenhuma")
+PHOTOS = {"solta": "Solta", "tela": "Enche a TV", "quadro": "No quadro"}
+FEWEST = 3
 
 
 @dataclass(slots=True)
@@ -36,6 +38,7 @@ class Wall:
     items: list[dict[str, Any]]
     keys: list[str] = field(default_factory=list)
     giants: list[int] = field(default_factory=list)  # quem toma as três TVs, na ordem
+    layout: str = "cartoes"
 
 
 def split_walls(count: int, most: int = PER_WALL) -> list[int]:
@@ -52,12 +55,13 @@ def saved(document: GraphicsDocument) -> dict[str, Any]:
 
 def options(document: GraphicsDocument) -> dict[str, Any]:
     """Opções válidas; valor estranho volta para o padrão."""
+    from .tv_layouts import LAYOUTS
     from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect
     from .tv_styles import STYLES
     chosen = {**OPTIONS, **{key: value for key, value in (saved(document).get("options") or {}).items() if key in OPTIONS}}
-    valid = {"style": STYLES, "pace": PACES, "who": WHO}
+    valid = {"layout": LAYOUTS, "photo": PHOTOS, "style": STYLES, "pace": PACES, "who": WHO}
     for key, allowed in valid.items():
-        if chosen[key] not in allowed:
+        if not isinstance(chosen[key], str) or chosen[key] not in allowed:
             chosen[key] = OPTIONS[key]
     for key, allowed in (("transition", TRANSITIONS), ("entrance", ENTRANCES), ("turns", TURNS), ("giant", GIANTS), ("effect", (*Effect.KINDS, "nenhum"))):
         if chosen[key] and chosen[key] not in allowed:
@@ -65,7 +69,7 @@ def options(document: GraphicsDocument) -> dict[str, Any]:
     accent = str(chosen["accent"])
     if accent and not (len(accent) == 7 and accent[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in accent[1:])):
         chosen["accent"] = ""
-    chosen["per_wall"] = min(PER_WALL, max(3, int(chosen["per_wall"] or PER_WALL)))
+    chosen["per_wall"] = min(PER_WALL, max(FEWEST, int(chosen["per_wall"] or PER_WALL)))
     for key in ("open_left", "open_right", "note"):
         chosen[key] = " ".join(str(chosen[key] or "").split())[:40]
     chosen["opening"] = bool(chosen["opening"])
@@ -91,6 +95,12 @@ def offers(document: GraphicsDocument) -> dict[str, tuple[GraphicsPage, dict[str
     return found
 
 
+def most_of(chosen: dict[str, Any]) -> int:
+    """Ofertas por tela: o que a pessoa pediu, até onde o layout aguenta."""
+    from .tv_layouts import LAYOUTS
+    return min(chosen["per_wall"], LAYOUTS[chosen["layout"]].most)
+
+
 def _automatic(rows: dict[str, tuple[GraphicsPage, dict[str, Any], bool]], most: int) -> list[list[str]]:
     """Junta as páginas da mesma campanha e divide por igual; o destaque abre cada tela."""
     groups: dict[str, list[str]] = {}
@@ -113,16 +123,21 @@ def screens_of(document: GraphicsDocument, rows=None) -> list[list[str]]:
     rows = offers(document) if rows is None else rows
     plan, hidden = saved(document), set(saved(document).get("hidden") or [])
     shown = {key: row for key, row in rows.items() if key not in hidden}
-    most = options(document)["per_wall"]
+    chosen = options(document)
+    most = most_of(chosen)
     kept = plan.get("screens")
     if not isinstance(kept, list):
         return _automatic(shown, most)
+    from .tv_layouts import LAYOUTS
+    limit = LAYOUTS[chosen["layout"]].most
     used: set[str] = set()
     screens: list[list[str]] = []
     for screen in kept:
-        keys = [key for key in screen if key in shown and not (key in used or used.add(key))][:PER_WALL]
-        if keys:
-            screens.append(keys)
+        keys = [key for key in screen if key in shown and not (key in used or used.add(key))]
+        # Layout com menos lugares: a tela montada à mão vira duas ou mais, na mesma ordem.
+        for size in split_walls(len(keys), limit):
+            screens.append(keys[:size])
+            keys = keys[size:]
     # Produto que entrou depois no encarte vai para a última tela da campanha dele que tiver lugar.
     for key, (page, _item, _lead) in shown.items():
         if any(key in screen for screen in screens):
@@ -137,9 +152,10 @@ def screens_of(document: GraphicsDocument, rows=None) -> list[list[str]]:
 
 
 def plan_walls(document: GraphicsDocument) -> list[Wall]:
+    from .tv_layouts import LAYOUTS
     rows = offers(document)
     screens = screens_of(document, rows)
-    chosen = saved(document).get("giants")
+    chosen, layout = saved(document).get("giants"), options(document)["layout"]
     pages: dict[str, int] = {}
     walls = []
     for keys in screens:
@@ -148,8 +164,10 @@ def plan_walls(document: GraphicsDocument) -> list[Wall]:
         same = [p for p in document.pages if str(p.metadata.get("campaign_id") or p.id) == campaign and _filled(p)]
         place = pages.get(campaign, 0)
         pages[campaign] = place + 1
-        giants = [0] if not isinstance(chosen, list) else sorted((keys.index(key) for key in chosen if key in keys), key=lambda i: chosen.index(keys[i]))
-        walls.append(Wall(same[min(place, len(same) - 1)], [rows[key][1] for key in keys], keys, giants))
+        # Com uma oferta por TV todas já aparecem enormes: só vira destaque quem a pessoa marcar.
+        automatic = [0] if LAYOUTS[layout].most > 3 else []
+        giants = automatic if not isinstance(chosen, list) else sorted((keys.index(key) for key in chosen if key in keys), key=lambda i: chosen.index(keys[i]))
+        walls.append(Wall(same[min(place, len(same) - 1)], [rows[key][1] for key in keys], keys, giants, layout))
     return walls
 
 
@@ -177,7 +195,7 @@ def _fixed(session, plan: dict[str, Any]) -> list[list[str]]:
 
 def _giants(session, plan: dict[str, Any]) -> list[str]:
     if not isinstance(plan.get("giants"), list):
-        plan["giants"] = [screen[0] for screen in screens_of(session.document)]
+        plan["giants"] = [wall.keys[place] for wall in plan_walls(session.document) for place in wall.giants]
     return plan["giants"]
 
 
@@ -276,6 +294,7 @@ def swap(session, key: str, other: str) -> str:
 
 def move(session, key: str, screen: int) -> str:
     """Leva a oferta para o fim de outra tela; o número depois da última cria uma tela."""
+    from .tv_layouts import LAYOUTS
     name = _name(session, key)
     with _edit(session, "Mudar a oferta de tela") as plan:
         screens = _fixed(session, plan)
@@ -284,8 +303,9 @@ def move(session, key: str, screen: int) -> str:
             raise ValueError("Tela não encontrada.")
         if screen == number:
             return f"{name} já está nesta tela."
-        if screen < len(screens) and len(screens[screen]) >= PER_WALL:
-            raise ValueError(f"A tela {screen + 1} já está com {PER_WALL} ofertas. Troque com uma delas.")
+        limit = LAYOUTS[options(session.document)["layout"]].most
+        if screen < len(screens) and len(screens[screen]) >= limit:
+            raise ValueError(f"A tela {screen + 1} já está com {limit} ofertas, o máximo deste layout. Troque com uma delas.")
         if screen == len(screens):
             screens.append([])
         screens[number].remove(key)

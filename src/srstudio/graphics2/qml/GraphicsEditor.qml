@@ -671,9 +671,11 @@ ApplicationWindow {
             if (["painel", "animado", "uma"].indexOf(saved.tv) >= 0) tvMode = saved.tv
         } catch (error) { }
         wallStyleName = ""
+        wallLayoutName = ""
         try {
             var desk = JSON.parse(sceneBridge.tvDeskJson())
             wallStyleName = desk.styles.find(function(style) { return style.id === desk.options.style }).label
+            wallLayoutName = desk.layouts.find(function(layout) { return layout.id === desk.options.layout }).label
         } catch (error) { }
         exportDialog.open()
     }
@@ -1378,6 +1380,7 @@ ApplicationWindow {
     // Painel de 3 TVs (parado ou animado) ou uma TV só.
     property string tvMode: "painel"
     property string wallStyleName: ""
+    property string wallLayoutName: ""
     FileDialog {
         id: exportWallVideoDialog
         title: "Salvar o vídeo do painel"
@@ -1468,7 +1471,8 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     font.pixelSize: 13
                     color: window.uiColor("#152033", "auto")
-                    text: window.tvMode === "animado" && window.wallStyleName ? "Estilo: " + window.wallStyleName : "Telas, destaques e animação são escolhidos na aba TV."
+                    text: !window.wallLayoutName ? "Layout, destaques e animação são escolhidos na aba TV."
+                          : "Layout: " + window.wallLayoutName + (window.tvMode === "animado" ? ". Animação: " + window.wallStyleName : "")
                 }
                 LifeButton {
                     objectName: "openTvStudio"

@@ -520,6 +520,7 @@ class Card:
     price: Sprite | None
     whole: Sprite  # tudo junto
     box: tuple[float, float, float, float]  # moldura no painel: x, y, largura, altura
+    framed: bool = True  # bloco cheio; produto solto não tem verso nem reflexo retangular
 
     @property
     def cx(self) -> float:
@@ -540,6 +541,7 @@ class Act:
     full: Any
     dark: Any
     cards: list[Card]
+    shade: Any = None  # fundo sem ofertas, escurecido como ``dark``
     solos: list[Sprite] = field(default_factory=list)  # cartões do tamanho de uma TV
     backs: list[Sprite] = field(default_factory=list)  # verso: só o preço, enorme
     rounds: list[list[int]] = field(default_factory=list)
@@ -559,10 +561,24 @@ def turns_of(cards: list[Card]) -> list[list[int]]:
 def draw_card(look: Look, frame, card: Card, grow: float = 1.0, *, photo: float = 0.0, price: float = 0.0, dy: float = 0.0, opacity: float = 1.0) -> None:
     """Camadas crescem a partir do centro do cartão, para continuarem encaixadas."""
     stage = look.stage
+    if card.box[2] > 1000:  # oferta do tamanho da TV: cresce pouco, para não passar para a TV do lado
+        grow, photo, price = 1 + (grow - 1) * .35, photo * .5, price * .45
     for sprite, extra in ((card.card, 0.0), (card.photo, photo), (card.price, price)):
         if sprite is not None:
             dx, lift = (sprite.x - card.card.x) * (grow - 1) / stage.kx, (sprite.y - card.card.y) * (grow - 1) / stage.ky
             stage.draw(frame, sprite, grow + extra, opacity, dx, dy + lift)
+
+
+def clean(look: Look, frame, ground, card: Card) -> None:
+    """Apaga a oferta parada antes de desenhá-la maior; cartão cheio cobre a si mesmo e não precisa."""
+    if card.framed:
+        return
+    whole = card.whole.image
+    left, top = round(card.whole.x - whole.width / 2), round(card.whole.y - whole.height / 2)
+    a, b = max(0, left), max(0, top)
+    c, d = min(look.stage.size[0], left + whole.width), min(look.stage.size[1], top + whole.height)
+    mask = whole.getchannel("A").point(lambda v: 255 if v else 0).crop((a - left, b - top, c - left, d - top))
+    frame.paste(ground.crop((a, b, c, d)), (a, b), mask)
 
 
 def _hit(look: Look, frame, card: Card, t: float, strong: float = .7) -> None:
@@ -670,9 +686,11 @@ def e_flip(look: Look, act: Act, t: float):
     for card in act.cards:
         done = (t - .16 - .98 * card.cx / WIDTH - (.08 if card.cy > HEIGHT / 2 else 0)) / .46
         if done <= 0:
-            _plain(look, frame, card, 1.0)
+            if card.framed:
+                _plain(look, frame, card, 1.0)
         elif done < .5:
-            _plain(look, frame, card, math.cos(done * math.pi))
+            if card.framed:
+                _plain(look, frame, card, math.cos(done * math.pi))
         else:
             look.stage.draw(frame, card.whole, sx=min(1.0, -math.cos(min(1.0, done) * math.pi)))
     return frame
@@ -731,7 +749,9 @@ def tube(look: Look, frame, box: tuple[float, float, float, float], start: float
     if strength <= .03 or length <= 0:
         return
     stage = look.stage
-    x, y, w, h = box[0] - grow, box[1] - grow, box[2] + 2 * grow, box[3] + 2 * grow
+    screen = min(2, int((box[0] + box[2] / 2) // TV))
+    x, y = max(screen * TV + 16, box[0] - grow), max(16, box[1] - grow)  # o tubo nunca cai na emenda nem fora da TV
+    w, h = min((screen + 1) * TV - 16, box[0] + box[2] + grow) - x, min(HEIGHT - 16, box[1] + box[3] + grow) - y
     around = 2 * (w + h)
     corners = [0, w, w + h, 2 * w + h, around]
 
@@ -781,18 +801,20 @@ def v_grow(look: Look, act: Act, t: float, each: float):
     else:
         frame = act.dark.copy()
     for index in lit:
+        clean(look, frame, act.shade, act.cards[index])
         draw_card(look, frame, act.cards[index], 1 + .07 * strength, photo=.05 * strength * (at / each), price=.13 * wave((at - .35) / .42))
     return frame
 
 
 def v_shine(look: Look, act: Act, t: float, each: float):
     """Nada escurece: um brilho passa pela oferta da vez e o preço pulsa."""
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageChops, ImageDraw
     frame = act.full.copy()
     lit, at, _first, _last = _round(act, t, each)
     stage = look.stage
     for index in lit:
         card = act.cards[index]
+        clean(look, frame, act.base, card)
         draw_card(look, frame, card, 1 + .022 * wave(at / each), price=.17 * wave((at - .55) / .45))
         x, y, w, h = card.box
         box = tuple(round(v) for v in stage.box(x, y, w, h))
@@ -802,8 +824,18 @@ def v_shine(look: Look, act: Act, t: float, each: float):
             band = Image.new("L", size, 0)
             front, lean, wide = -size[0] * .4 + size[0] * 1.8 * smooth(go), 120 * stage.kx, size[0] * .20
             ImageDraw.Draw(band).polygon([(front + lean, 0), (front + lean + wide, 0), (front + wide - lean, size[1]), (front - lean, size[1])], fill=120)
+            if not card.framed:  # o brilho passa só por cima do produto e das letras
+                band = ImageChops.multiply(band, _silhouette(card, box, size))
             frame.paste((255, 255, 255), box[:2], band)
     return frame
+
+
+def _silhouette(card: Card, box: tuple[int, ...], size: tuple[int, int]):
+    from PIL import Image
+    mask = Image.new("L", size, 0)
+    whole = card.whole.image
+    mask.paste(whole.getchannel("A").point(lambda v: 255 if v > 200 else 0), (round(card.whole.x - whole.width / 2) - box[0], round(card.whole.y - whole.height / 2) - box[1]))
+    return mask
 
 
 def v_neon(look: Look, act: Act, t: float, each: float):
@@ -813,9 +845,11 @@ def v_neon(look: Look, act: Act, t: float, each: float):
     total = each * len(act.rounds)
     soft = min(_clamp(t / .3), _clamp((total - t) / .3))
     frame = Image.blend(act.full, act.dark, .55 * soft)
+    ground = Image.blend(act.base, act.shade, .55 * soft)
     for index in lit:
         card = act.cards[index]
         strength = min(ease_out(at / .15), ease_out((each - at) / .15))
+        clean(look, frame, ground, card)
         draw_card(look, frame, card, 1 + .04 * strength, price=.12 * wave((at - .35) / .4))
         tube(look, frame, card.box, at * .62, .46, strength=strength, grow=12 + w_extra(card) * strength)
         tube(look, frame, card.box, at * .62 + .5, .46, strength=strength, grow=12 + w_extra(card) * strength)
@@ -834,8 +868,9 @@ def v_flip(look: Look, act: Act, t: float, each: float):
     for index in lit:
         card, back = act.cards[index], act.backs[index]
         go = at / turn if at < each / 2 else (each - at) / turn
+        room = 13 if card.framed else 26
         # Apaga o cartão parado enquanto o que vira passa por cima.
-        box = tuple(round(v) for v in look.stage.box(card.box[0] - 12, card.box[1] - 12, card.box[2] + 24, card.box[3] + 28))
+        box = tuple(round(v) for v in look.stage.box(card.box[0] - room, card.box[1] - room, card.box[2] + 2 * room, card.box[3] + 2 * room))
         frame.paste(act.base.crop(box), box[:2])
         if go < .5:
             look.stage.draw(frame, card.whole, 1 + .10 * wave(_clamp(go)), sx=max(.02, math.cos(_clamp(go) * math.pi)))
@@ -903,6 +938,7 @@ def v_spot(look: Look, act: Act, t: float, each: float):
     mask = mask.filter(ImageFilter.GaussianBlur(small[1] / 26)).resize(look.stage.size, Image.Resampling.BILINEAR)
     lighted = act.full.copy()
     for index in lit:
+        clean(look, lighted, act.base, act.cards[index])
         draw_card(look, lighted, act.cards[index], 1.0, price=.16 * wave((at - .55) / .42))
     frame = Image.composite(lighted, act.dark, mask)
     return Image.blend(act.full, frame, soft) if soft < 1 else frame
@@ -938,6 +974,7 @@ class Giant:
     note: Sprite | None
     back: Any  # fundo escuro da campanha
     label: str = ""
+    mode: str = "quadro"  # solta, tela ou quadro: como a foto aparece
 
 
 PLATE = (2 * TV + 130, 190, TV - 260, 700)
@@ -995,7 +1032,17 @@ def _name(look: Look, frame, giant: Giant, t: float, *, dx: float = 0.0, side: b
     look.stage.draw(frame, giant.note, 1.0, ease_out((t - .5) / .4), dx=dx)
 
 
+def _panel(look: Look, frame, giant: Giant, *, scale: float = 1.0, dy: float = 0.0, fill: str = "#FFFFFF") -> None:
+    """Quadro branco atrás da foto, só para quem escolheu."""
+    if giant.mode == "quadro":
+        _rounded(look, frame, PANEL, 70, fill, scale=scale, dy=dy)
+
+
 def _photo(look: Look, frame, giant: Giant, t: float, *, base: float = 1.0, dx: float = 0.0, dy: float = 0.0) -> None:
+    if giant.mode == "tela":
+        if t > 0:  # enche a TV do meio e vai se aproximando; nada passa para as outras TVs
+            look.stage.draw(frame, giant.photo, 1.14 - .13 * ease_out(t / .5) + .008 * t, ease_out(t / .22), clip=(TV, 0, 2 * TV, HEIGHT))
+        return
     if t > 0:
         look.stage.draw(frame, giant.photo, base * (.78 + .22 * spring(t / .5)) * (1 + .010 * t), ease_out(t / .25), dx, dy)
 
@@ -1010,7 +1057,7 @@ def _dark(look: Look, giant: Giant, t: float):
 def g_classic(look: Look, giant: Giant, t: float):
     """Nome, foto e preço, um em cada TV."""
     frame = _dark(look, giant, t)
-    _rounded(look, frame, PANEL, 70, "#FFFFFF")
+    _panel(look, frame, giant)
     _name(look, frame, giant, t - .30)
     _photo(look, frame, giant, t - .48)
     _price(look, frame, giant, t - .92, plate=look.color)
@@ -1049,10 +1096,11 @@ def g_burst(look: Look, giant: Giant, t: float):
         look.effect.draw(frame, t)
     come = spring((t - .18) / .5)
     middle = (WIDTH / 2, HEIGHT / 2)
-    if come > 0:
-        _splash(look, frame, middle, 590 * come, look.accent, turn=t * .10)
-        _splash(look, frame, middle, 548 * come, "#FFFFFF", turn=t * .10)
-    _photo(look, frame, giant, t - .42, base=.80)
+    if come > 0 and giant.mode != "tela":
+        white = giant.mode == "quadro"
+        _splash(look, frame, middle, (590 if white else 640) * come, look.accent, turn=t * .10)
+        _splash(look, frame, middle, (548 if white else 586) * come, "#FFFFFF" if white else look.bright, turn=t * .10)
+    _photo(look, frame, giant, t - .42, base=.80 if giant.mode == "quadro" else .96)
     _name(look, frame, giant, t - .30)
     found = _slam(t - .90)
     if found is not None:
@@ -1084,8 +1132,8 @@ def g_stage(look: Look, giant: Giant, t: float):
     ImageDraw.Draw(frame).ellipse(stage.box(WIDTH / 2 - 900, 905, 1800, 250), fill=mix(look.bright, "#FFFFFF", .12))
     rise = spring((t - .18) / .6)
     if rise > 0:
-        _rounded(look, frame, PANEL, 70, "#FFFFFF", scale=.94, dy=(1 - rise) * 900)
-        _photo(look, frame, giant, t - .40, base=.92)
+        _panel(look, frame, giant, scale=.94, dy=(1 - rise) * 900)
+        _photo(look, frame, giant, t - .40, base=.92 if giant.mode == "quadro" else .97)
     _name(look, frame, giant, t - .55)
     _price(look, frame, giant, t - 1.0, plate=look.color)
     return frame
@@ -1123,7 +1171,7 @@ def g_ticker(look: Look, giant: Giant, t: float):
         del row
     if look.effect is not None:
         look.effect.draw(frame, t)
-    _rounded(look, frame, PANEL, 70, "#FFFFFF", scale=.90 + .10 * spring((t - .1) / .45))
+    _panel(look, frame, giant, scale=.90 + .10 * spring((t - .1) / .45))
     _photo(look, frame, giant, t - .35)
     if t > .40 and giant.name is not None:
         come = ease_out((t - .40) / .4)
@@ -1140,8 +1188,10 @@ def g_close(look: Look, giant: Giant, t: float):
     stage = look.stage
     frame = _dark(look, giant, t)
     pen = ImageDraw.Draw(frame)
-    pen.rectangle(stage.box(0, 0, TV, HEIGHT), fill="#FFFFFF")
-    if giant.photo is not None:
+    pen.rectangle(stage.box(0, 0, TV, HEIGHT), fill="#FFFFFF" if giant.mode == "quadro" else look.bright)
+    if giant.photo is not None and giant.mode == "tela":
+        stage.draw(frame, giant.photo, 1.04 + .012 * t, ease_out(t / .3), dx=-TV, clip=(0, 0, TV, HEIGHT))
+    elif giant.photo is not None:
         tall = giant.photo.image.height / stage.ky
         close = 1480 / max(tall, 1) * (1.06 + .035 * t)
         stage.draw(frame, giant.photo, close, ease_out(t / .3), dx=-TV + 110 * math.sin(t * .22), dy=-70 * math.sin(t * .3 + .5), clip=(0, 0, TV, HEIGHT))
@@ -1174,7 +1224,7 @@ def g_spin(look: Look, giant: Giant, t: float):
     from PIL import Image
     stage = look.stage
     frame = _dark(look, giant, t)
-    _rounded(look, frame, PANEL, 70, "#FFFFFF")
+    _panel(look, frame, giant)
     _name(look, frame, giant, t - .25)
     _photo(look, frame, giant, t - .40)
     x, y, w, h = PLATE
@@ -1215,7 +1265,7 @@ def g_neon(look: Look, giant: Giant, t: float):
     stage.draw(frame, giant.name, .92, flicker(t - .55), dy=20)
     stage.draw(frame, giant.note, .9, flicker(t - 1.1), dy=-95)
     if t > .7:
-        _rounded(look, frame, PANEL, 70, "#FFFFFF" if flicker(t - .7) > .5 else "#777777", scale=.93)
+        _panel(look, frame, giant, scale=.93, fill="#FFFFFF" if flicker(t - .7) > .5 else "#777777")
         _photo(look, frame, giant, t - .78, base=.92)
     tube(look, frame, (PANEL[0] + 24, PANEL[1] + 6, PANEL[2] - 48, PANEL[3] - 12), t * .35, .42, strength=flicker(t - .7))
     tube(look, frame, (PANEL[0] + 24, PANEL[1] + 6, PANEL[2] - 48, PANEL[3] - 12), t * .35 + .5, .42, strength=flicker(t - .7))
@@ -1232,12 +1282,12 @@ def g_blocks(look: Look, giant: Giant, t: float):
     frame = _dark(look, giant, t)
     pen = ImageDraw.Draw(frame)
     strong = look.color if light_of(look.color) < 150 else look.deep
-    for screen, fill in enumerate((strong, "#FFFFFF", look.accent)):
+    for screen, fill in enumerate((strong, "#FFFFFF" if giant.mode == "quadro" else look.bright, look.accent)):
         come = ease_out((t - .08 - screen * .10) / .42)
         dy = (1 - come) * HEIGHT * (1 if screen % 2 else -1)
         pen.rectangle(stage.box(screen * TV, dy, TV + 2, HEIGHT), fill=fill)
     _name(look, frame, giant, t - .50, side=True)
-    _photo(look, frame, giant, t - .42, base=1.08)
+    _photo(look, frame, giant, t - .42, base=1.08 if giant.mode == "quadro" else 1.0)
     box = (PLATE[0] + 10, PLATE[1] - 30, PLATE[2] - 20, PLATE[3] + 60)
     _price(look, frame, giant, t - .80, plate=strong, radius=60, box=box)
     return frame

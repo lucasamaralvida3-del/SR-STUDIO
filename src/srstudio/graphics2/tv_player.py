@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from .model import GraphicsDocument
+from .tv_layouts import LAYOUTS
 from .tv_motion import Stage
-from .tv_plan import OPTIONS, plan_walls
+from .tv_plan import OPTIONS, Wall, plan_walls
 from .tv_plan import options as plan_options
 from .tv_styles import FPS, STYLES, Program
-from .wall_video import Cast, make_program, panel_options, preview_bank
+from .wall_video import Bank, Cast, make_program, panel_options, preview_bank
 
 SIZE = (1920, 360)
 THUMB = (256, 48)
@@ -31,6 +32,7 @@ class Player:
         self.on_frame, self.on_ready, self.on_thumb, self.on_problem = on_frame, on_ready, on_thumb, on_problem
         self.size, self.stage = size, Stage(size)
         self.bank = preview_bank()
+        self.small = Bank({"made": 2, "scene": 1, "act": 1, "cut": 14})  # miniaturas dos layouts
         self.turn = threading.Condition()
         self.shown = threading.Event()  # a tela já pegou o último quadro
         self.shown.set()
@@ -163,13 +165,19 @@ class Player:
             order = list(dict.fromkeys([plan_options(document)["style"], *STYLES]))
             faces = [(style, STYLES[style].face) for style in order]
             # Primeiro o quadro que fica parado em cada miniatura; depois os que se mexem com o mouse em cima.
-            self._queue = faces + [(style, shot) for style, face in faces for shot in range(SHOTS) if shot != face]
+            chosen = plan_options(document)["layout"]
+            layouts = [(f"layout-{key}", 0) for key in dict.fromkeys([chosen, *LAYOUTS])]
+            self._queue = faces[:4] + layouts + faces[4:] + [(style, shot) for style, face in faces for shot in range(SHOTS) if shot != face]
             self._samples, self.thumbs = {}, {}
 
     def _thumb(self, style: str, shot: int) -> None:
-        """Um quadro da miniatura de um estilo, com as ofertas da primeira tela."""
+        """Um quadro da miniatura de um estilo ou um layout, com as ofertas da primeira tela."""
         from PIL import Image
         assert self.program is not None and self.document is not None
+        if style.startswith("layout-"):
+            self.thumbs[style] = self._still_of(style.removeprefix("layout-"))
+            self.on_thumb(style, 1)
+            return
         if style not in self._samples:
             cast = next(iter(self._samples.values()))[0].cast if self._samples else Cast(
                 self.document, self.program.cast.walls[:1], self.stage, Path(self._folder.name), bank=self.bank, sharp=self.size[0] / 5760)
@@ -181,6 +189,16 @@ class Player:
         self.thumbs[style] = strip
         if shot == STYLES[style].face or not any(name == style for name, _shot in self._queue):
             self.on_thumb(style, SHOTS)
+
+
+    def _still_of(self, layout: str) -> Any:
+        from PIL import Image
+        assert self.program is not None and self.document is not None
+        walls = self.program.cast.walls
+        items = [item for wall in walls for item in wall.items][:LAYOUTS[layout].most]
+        wall = Wall(walls[0].page, items, layout=layout)
+        cast = Cast(self.document, [wall], Stage((960, 180)), Path(self._folder.name), bank=self.small, sharp=1 / 6)
+        return cast.act(0).full.resize((THUMB[0] * 2, THUMB[1] * 2), Image.Resampling.LANCZOS)
 
 
 def moments(program: Program) -> list[int]:

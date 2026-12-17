@@ -40,6 +40,7 @@ class Piece:
     card: Any
     photo: Any
     price: Any
+    rect: Rect | None = None  # o lugar da oferta, sem a folga do recorte
 
 
 @dataclass(slots=True)
@@ -182,24 +183,32 @@ def document_key(made: GraphicsDocument, size: float) -> str:
     return sha256(json.dumps([pages, round(size, 4)], default=str).encode()).hexdigest()[:24]
 
 
+def wall_top(made: GraphicsDocument) -> float:
+    """Altura em que começa o destaque: acima dela fica o título da campanha."""
+    board = made.pages[1]
+    first = next(iter(board.slots.values()), None)
+    return board.node(str(first.metadata["root_node_id"])).rect.y * SCALE if first is not None else HERO.y
+
+
+def build_ground(made: GraphicsDocument, folder: Path, *, size: float = 1.0) -> tuple[Scene, Any]:
+    """Fundo da tela, sem oferta nenhuma, e a página da campanha na altura da TV."""
+    from PIL import Image
+    large = _render(made, 0, round(TV * min(1.0, size * 1.2)), folder)
+    art = large.resize((round(ART_W * size), round(HEIGHT * size)), Image.Resampling.LANCZOS)
+    scene = Scene(_backdrop(art, (round(WIDTH * size), round(HEIGHT * size))), None, color=_colors(made.pages[0])[0], size=size)
+    scene.backdrop = scene.base.copy()
+    scene.header = large.crop((0, 0, large.width, round(large.width * wall_top(made) / ART_W)))
+    return scene, art
+
+
 def build_scene(document: GraphicsDocument, wall: Wall, folder: Path, *, size: float = 1.0, made: GraphicsDocument | None = None) -> Scene:
     """Desenha a tela em camadas. Juntas, dão a imagem parada; separadas, servem para animar."""
-    from PIL import Image
-
     from .export_output import draw_page
     made = made or wall_document(document, wall)
-    width, height, art_w = round(WIDTH * size), round(HEIGHT * size), round(ART_W * size)
-    large = _render(made, 0, round(TV * min(1.0, size * 1.2)), folder)
-    art = large.resize((art_w, height), Image.Resampling.LANCZOS)
-    board = made.pages[1]
-    others = len(wall.items) - 1
-    scene = Scene(_backdrop(art, (width, height)), None, color=_colors(made.pages[0])[0], size=size)
-    scene.backdrop = scene.base.copy()
-    for x in art_places(others):
+    scene, art = build_ground(made, folder, size=size)
+    width, height, board = scene.base.width, scene.base.height, made.pages[1]
+    for x in art_places(len(wall.items) - 1):
         scene.base.paste(art, (round(x * size), 0))
-    first = next(iter(board.slots.values()), None)
-    top = board.node(str(first.metadata["root_node_id"])).rect.y * SCALE if first is not None else HERO.y
-    scene.header = large.crop((0, 0, large.width, round(large.width * top / ART_W)))
     shown = {node_id: node.visible for node_id, node in board.nodes.items()}
     layers = []
     for keep in layers_of(board):
@@ -224,6 +233,13 @@ def compose(scene: Scene):
     return image
 
 
+def wall_scene(document: GraphicsDocument, wall: Wall, folder: Path) -> Scene:
+    """A tela no tamanho do painel, no layout dela."""
+    from .tv_motion import Stage
+    from .wall_video import Cast, export_bank
+    return Cast(document, [wall], Stage((WIDTH, HEIGHT)), folder, bank=export_bank()).scene(0)
+
+
 def export_wall(document: GraphicsDocument, parent: Path, *, progress: Callable[[int, int], None] | None = None) -> tuple[Path, int]:
     """Uma imagem PNG de 5760 x 1080 por tela. Falhou no meio: não deixa pasta pela metade."""
     walls = plan_walls(document)
@@ -235,7 +251,7 @@ def export_wall(document: GraphicsDocument, parent: Path, *, progress: Callable[
             for number, wall in enumerate(walls, 1):
                 if progress is not None:
                     progress(number, len(walls))
-                compose(build_scene(document, wall, Path(temporary))).save(folder / f"painel {number:02d}.png", compress_level=3)
+                compose(wall_scene(document, wall, Path(temporary))).save(folder / f"painel {number:02d}.png", compress_level=3)
     except BaseException:
         for path in folder.iterdir():
             path.unlink(missing_ok=True)
