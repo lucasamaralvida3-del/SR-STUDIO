@@ -103,12 +103,27 @@ def test_phone_photo_becomes_the_product_photo(photo, monkeypatch) -> None:
 
 
 def test_photo_that_does_not_separate_stays_whole(photo, tmp_path, monkeypatch) -> None:
-    def everything(self):
-        self.select_lasso([(0, 0), (640, 0), (640, 480), (0, 480)])
-    monkeypatch.setattr(PhotoDesk, "select_subject", everything)
+    def speck(self):  # o motor achou só um pontinho
+        self.select_lasso([(300, 200), (310, 200), (310, 210)])
+    monkeypatch.setattr(PhotoDesk, "select_subject", speck)
     made, said = mobile_job.cut_out(photo, tmp_path / "fotos")
     with Image.open(made) as image:
         assert "inteira" in said and image.size == (640, 480)
+
+
+def test_table_and_its_shadow_leave_the_cut(tmp_path) -> None:
+    """Produto sobre a mesa: a seleção pega a sombra junto; ela sai, e o rótulo da cor da mesa fica."""
+    table = Image.new("RGB", (600, 800), (150, 130, 100))
+    pen = ImageDraw.Draw(table)
+    pen.ellipse((120, 560, 480, 700), fill=(90, 78, 60))  # sombra: a mesma cor, mais escura
+    pen.rectangle((200, 200, 400, 620), fill=(30, 90, 200))
+    pen.rectangle((260, 380, 340, 440), fill=(150, 130, 100))  # rótulo da cor da mesa
+    mask = Image.new("L", table.size)
+    ImageDraw.Draw(mask).rectangle((120, 200, 480, 700), fill=255)
+    kept = mobile_job.table_and_shadow(table, mask)
+    assert kept.getbbox()[0] >= 190 and kept.getbbox()[2] <= 410 and kept.getbbox()[3] <= 640
+    assert kept.getpixel((300, 410)) == 255 and kept.getpixel((150, 680)) == 0
+    assert mobile_job.table_and_shadow(Image.new("RGB", (60, 60), (150, 130, 100)), Image.new("L", (60, 60), 255)) is None
 
 
 # ---- A fila -------------------------------------------------------------------------------------------

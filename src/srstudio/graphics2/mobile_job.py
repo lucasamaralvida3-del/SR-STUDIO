@@ -86,6 +86,42 @@ def make_flyer(job: dict[str, Any], sheet: Path) -> dict[str, Any]:
     return {"ok": True, "flyer_id": flyer_id, "message": words[:300], "project": str(project)}
 
 
+def table_and_shadow(pixels, mask):
+    """O que a seleção pegou da mesa: mesma cor do fundo, só mais escuro (a sombra) ou igual. Devolve a seleção sem isso, ou None."""
+    from statistics import median
+
+    from PIL import Image, ImageDraw, ImageFilter
+    small = pixels.convert("RGB")
+    small.thumbnail((360, 360))
+    width, height = small.size
+    rgb = list(small.getdata())
+    chosen = list(mask.resize(small.size).getdata())
+    border = max(2, round(min(width, height) * .04))
+    edge = [rgb[y * width + x] for y in range(height) for x in range(width) if x < border or y < border or x >= width - border or y >= height - border]
+    back = [median(color[k] for color in edge) for k in range(3)]
+    back_sum = sum(back) or 1
+    back_tone = [value / back_sum for value in back]
+    keep = bytearray(len(rgb))
+    for index, (color, inside) in enumerate(zip(rgb, chosen, strict=True)):
+        if inside < 128:
+            continue
+        total = sum(color) or 1
+        tone = abs(color[0] / total - back_tone[0]) + abs(color[1] / total - back_tone[1]) + abs(color[2] / total - back_tone[2])
+        # A sombra tem a cor da mesa com menos luz; o produto tem outra cor ou outro brilho.
+        keep[index] = 0 if tone < .045 and .2 < total / back_sum < 1.12 else 255
+    before = sum(1 for value in chosen if value >= 128)
+    left = sum(1 for value in keep if value)
+    if not before or left == before or left < before * .12:
+        return None
+    clean = Image.frombytes("L", small.size, bytes(keep)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(5))
+    # Furos no meio do produto (rótulo da cor da mesa) voltam: só sai o que encosta no fundo.
+    framed = Image.new("L", (width + 2, height + 2))
+    framed.paste(clean, (1, 1))
+    ImageDraw.floodfill(framed, (0, 0), 128, thresh=0)
+    clean = framed.crop((1, 1, width + 1, height + 1)).point(lambda v: 0 if v == 128 else 255)
+    return Image.composite(mask, Image.new("L", mask.size), clean.resize(mask.size, Image.BILINEAR).point(lambda v: 255 if v > 100 else 0))
+
+
 def cut_out(photo: Path, folder: Path) -> tuple[Path, str]:
     """Tira o fundo da foto do celular e acerta a luz. Se não der para separar o produto, a foto entra inteira."""
     from . import photo_engine
@@ -95,6 +131,10 @@ def cut_out(photo: Path, folder: Path) -> tuple[Path, str]:
     try:
         desk.select_subject()
         mask = desk.state.selection
+        trimmed = table_and_shadow(desk.state.pixels, mask) if mask is not None else None
+        if trimmed is not None:
+            desk._select(trimmed, "nova", "Tirar a mesa e a sombra")
+            mask = trimmed
         share = sum(mask.resize((64, 64)).tobytes()) / 255 / 4096
         if not .03 < share < .93:
             raise ValueError

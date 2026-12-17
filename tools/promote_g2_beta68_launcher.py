@@ -67,6 +67,7 @@ RELEASES = {
     104: ("Beta 1.04 - Editar foto", "Um editor de foto dentro do encarte: seleção inteligente com o pincel ou com a caixa, apagar sujeira e objetos completando o fundo, carimbo, borracha, restaurar, cortar, girar e ajustes de cor prontos para carne, verdura, bebida e pão. A foto original nunca é alterada e dá para guardar a editada para os próximos encartes."),
     105: ("Beta 1.05 - Editor completo", "O montador virou editor: efeitos em qualquer item (sombra, contorno, brilho, volume 3D, relevo e degradê) com a opção de valer para o encarte inteiro, texto em curva, 28 formas prontas, caneta para desenhar a sua e arquivos do Photoshop, que abrem e salvam com as camadas separadas."),
     106: ("Beta 1.06 - Níveis de acesso", "Cada pessoa entra com o seu nível: Operador, Divulgação, Encartes, Gestor ou Dono, com permissões que você ajusta por pessoa. Registro mostra quem fez o quê no PC e no celular. Pedir usuário ao abrir o PC é opcional."),
+    107: ("Beta 1.07 - Encarte pelo celular", "Mande a planilha pelo celular e o PC da loja monta o encarte. Gestor aprova ou devolve com recado antes de aparecer para compartilhar. Foto do produto tirada no celular entra no banco sem o fundo."),
 }
 
 
