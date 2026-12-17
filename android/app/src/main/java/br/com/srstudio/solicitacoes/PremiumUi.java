@@ -51,6 +51,7 @@ final class PremiumUi {
                 case "box":line(c,12,2,22,7,22,17,12,22,2,17,2,7,12,2,12,12,22,7);line(c,2,7,12,12,12,22);break;
                 case "share":c.drawCircle(18,5,2.6f,p);c.drawCircle(6,12,2.6f,p);c.drawCircle(18,19,2.6f,p);line(c,8.3f,10.7f,15.7f,6.4f);line(c,8.3f,13.3f,15.7f,17.6f);break;
                 case "flyer":c.drawRoundRect(4,3,20,21,2,2,p);line(c,8,7,16,7);c.drawRoundRect(7,10,11,14,1,1,p);c.drawRoundRect(13,10,17,14,1,1,p);line(c,8,17.5f,16,17.5f);break;
+                case "flash":line(c,13,2,5,13.5f,11,13.5f,10,22,19,10,12.5f,10,13,2);break;
                 case "star":line(c,12,2,15,9,22,9,17,14,19,22,12,18,5,22,7,14,2,9,9,9,12,2);break;
                 default:c.drawRoundRect(5,4,19,21,2,2,p);c.drawRoundRect(9,2,15,6,1,1,p);line(c,8,10,16,10);line(c,8,14,16,14);line(c,8,18,13,18);
             }c.restore();}

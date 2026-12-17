@@ -10,8 +10,9 @@ android {
         applicationId 'br.com.srstudio.mobile'
         minSdk 23
         targetSdk 35
-        versionCode 11
-        versionName '2.0-beta8'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        versionCode 12
+        versionName '2.0-beta9'
     }
 
     buildTypes {
@@ -31,4 +32,6 @@ dependencies {
     implementation 'com.google.zxing:core:3.3.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
 }

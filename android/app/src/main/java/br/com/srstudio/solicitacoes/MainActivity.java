@@ -173,6 +173,10 @@ public final class MainActivity extends Activity {
         PremiumUi.icon(this,flyersButton,"flyer",YELLOW,26,false);
         flyersButton.setOnClickListener(v->startActivity(new Intent(this,FlyersActivity.class)));
         add(page,flyersButton,8);
+        Button flashButton=PremiumUi.tile(this,"Criar oferta relâmpago","flash",false);
+        PremiumUi.icon(this,flashButton,"flash",YELLOW,26,false);
+        flashButton.setOnClickListener(v->startActivity(new Intent(this,FlashOfferActivity.class)));
+        add(page,flashButton,8);
         add(page, label("CARTAZES", 12, YELLOW, true), 20);
         LinearLayout cardRow = new LinearLayout(this);
         promotionButton=PremiumUi.tile(this,"Promoções","tag",false);
