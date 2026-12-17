@@ -11,6 +11,8 @@ import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from queue import Queue
+from threading import Thread
 from typing import Any
 
 from . import reference_flyers as ref
@@ -266,6 +268,7 @@ class Mp4Writer:
             self._stream.bit_rate = 8_000_000
         self._stream.width, self._stream.height = size
         self._stream.pix_fmt = "yuv420p"
+        self._stream.thread_type = "FRAME"  # vários quadros ao mesmo tempo: usa todos os núcleos
 
     def write(self, image) -> None:
         for packet in self._stream.encode(self._av.VideoFrame.from_image(image)):
@@ -281,6 +284,43 @@ class Mp4Writer:
             self._container.close()
         except Exception:  # noqa: BLE001 - já falhou; o arquivo incompleto será apagado
             pass
+
+
+class Queued:
+    """Grava em outra linha: enquanto um quadro é comprimido, o próximo já está sendo desenhado."""
+
+    def __init__(self, writer, waiting: int = 3) -> None:
+        self._writer, self._queue, self._error = writer, Queue(maxsize=waiting), None
+        self._thread = Thread(target=self._work, name="sr-video", daemon=True)
+        self._thread.start()
+
+    def _work(self) -> None:
+        while (image := self._queue.get()) is not None:
+            if self._error is None:
+                try:
+                    self._writer.write(image)
+                except BaseException as exc:  # noqa: BLE001 - quem desenha recebe o erro no próximo quadro
+                    self._error = exc
+
+    def _finish(self) -> None:
+        if self._thread.is_alive():
+            self._queue.put(None)
+            self._thread.join()
+
+    def write(self, image) -> None:
+        if self._error is not None:
+            raise self._error
+        self._queue.put(image)
+
+    def close(self) -> None:
+        self._finish()
+        if self._error is not None:
+            raise self._error
+        self._writer.close()
+
+    def abort(self) -> None:
+        self._finish()
+        self._writer.abort()
 
 
 def export_video(document: GraphicsDocument, target: Path, *, video_format: str = "status", indices: list[int] | None = None,

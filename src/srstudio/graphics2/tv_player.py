@@ -15,8 +15,8 @@ from typing import Any
 
 from .model import GraphicsDocument
 from .tv_motion import Stage
+from .tv_plan import OPTIONS, plan_walls
 from .tv_plan import options as plan_options
-from .tv_plan import plan_walls
 from .tv_styles import FPS, STYLES, Program
 from .wall_video import make_program, panel_options, preview_bank
 
@@ -167,7 +167,7 @@ class Player:
         from PIL import Image
         assert self.program is not None and self.document is not None
         walls = self.program.cast.walls[:1]
-        program = make_program(self.document, self.stage, Path(self._folder.name), options={**panel_options(self.document, style), "opening": False, "who": "todas"},
+        program = make_program(self.document, self.stage, Path(self._folder.name), options={**OPTIONS, "style": style},
                                bank=self.bank, sharp=self.size[0] / 5760, walls=walls)
         strip = Image.new("RGB", (THUMB[0] * SHOTS, THUMB[1]))
         for place, number in enumerate(moments(program)):

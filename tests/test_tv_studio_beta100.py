@@ -300,3 +300,36 @@ def test_tab_is_on_the_rail_and_talks_only_to_slots_that_exist() -> None:
         assert re.search(rf"def {name}\(|{name} = Signal", host), name
     for name in set(re.findall(r'"name": "(tv_\w+)"', tab)):
         assert f'"{name}": lambda' in Path(tv_plan.__file__).with_name("command_router.py").read_text(encoding="utf-8"), name
+
+
+def test_frames_are_recorded_in_order_and_a_write_error_reaches_the_person() -> None:
+    from srstudio.graphics2.video_export import Queued
+
+    class Disk:
+        def __init__(self, room: int) -> None:
+            self.room, self.frames, self.ended = room, [], ""
+
+        def write(self, image) -> None:
+            if len(self.frames) == self.room:
+                raise OSError("disco cheio")
+            self.frames.append(image)
+
+        def close(self) -> None:
+            self.ended = "pronto"
+
+        def abort(self) -> None:
+            self.ended = "apagado"
+    disk = Disk(100)
+    output = Queued(disk)
+    for number in range(50):
+        output.write(number)
+    output.close()
+    assert disk.frames == list(range(50)) and disk.ended == "pronto"
+    disk = Disk(5)
+    output = Queued(disk)
+    with pytest.raises(OSError, match="disco cheio"):
+        for number in range(50):
+            output.write(number)
+        output.close()
+    output.abort()
+    assert disk.ended == "apagado" and len(disk.frames) == 5

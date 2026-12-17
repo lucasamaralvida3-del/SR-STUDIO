@@ -28,6 +28,7 @@ Rectangle {
     readonly property bool empty: !(desk.screens || []).length
     readonly property var style: styles.find(function(s) { return s.id === studio.options.style }) || ({})
     readonly property var pickedItem: findItem(picked)
+    readonly property bool customized: ["transition", "entrance", "turns", "giant", "effect", "accent"].some(function(k) { return !!options[k] })
     readonly property color tone: "#DC2626"
 
     color: host.uiColor("#F1F4FB", "auto")
@@ -472,7 +473,7 @@ Rectangle {
                                     source: made ? "image://tvpanel/thumb/" + styleCard.modelData.id + "/" + made : ""
                                 }
                             }
-                            Label { Layout.fillWidth: true; text: styleCard.modelData.label; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; color: studio.ink("#152033") }
+                            Label { Layout.fillWidth: true; text: styleCard.modelData.label + (styleCard.chosen && studio.customized ? " (personalizado)" : ""); font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; color: studio.ink("#152033") }
                             Note { text: styleCard.modelData.detail }
                         }
                         Timer { interval: 420; repeat: true; running: styleMouse.containsMouse; onRunningChanged: if (!running) styleCard.shot = styleCard.modelData.face; onTriggered: styleCard.shot = (styleCard.shot + 1) % 8 }
@@ -656,7 +657,8 @@ Rectangle {
                         Tap {
                             objectName: "tvMove"
                             text: "Mudar de tela"
-                            onClicked: moveMenu.popup()
+                            id: moveTap
+                            onClicked: moveMenu.popup(moveTap, 0, -moveMenu.implicitHeight - 4)
                             Menu {
                                 id: moveMenu
                                 Repeater {

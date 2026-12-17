@@ -26,7 +26,7 @@ from .tv_motion import PLATE, Act, Card, Giant, Sprite, Stage, font, turns_of
 from .tv_plan import options as plan_options
 from .tv_plan import plan_walls
 from .tv_styles import FPS, STYLES, Program
-from .video_export import Mp4Writer, _clamp, ease_out, spring
+from .video_export import Mp4Writer, Queued, _clamp, ease_out, spring
 from .wall_export import (
     ART_W,
     GAP,
@@ -525,7 +525,7 @@ def export_wall_video(document: GraphicsDocument, target: Path, *, style: str | 
         program = make_program(document, Stage(size), Path(temporary), options=panel_options(document, style), walls=walls,
                                say=lambda screen: report(percent(), f"Preparando a tela {screen + 1} de {len(walls)}"))
         partial = target.with_name(f".{target.stem}.parte.mp4")
-        output = writer(partial, size)
+        output = Queued(writer(partial, size))
         try:
             for frame in program.frames():
                 output.write(frame)

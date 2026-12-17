@@ -34,8 +34,8 @@ class Style:
 
 STYLES: dict[str, Style] = {
     "risco": Style("Risco de luz", "Uma luz corta as 3 TVs e os cartões entram atrás dela", effect="brasas"),
-    "cutelo": Style("Cutelo", "Um golpe de faca parte a tela ao meio e os cartões caem como carimbo", "corte", "carimbo", "brilho", "estouro", "brasas", face=1),
-    "brasa": Style("Brasa", "A tela pega fogo e a próxima aparece atrás das chamas", "fogo", "subida", "crescer", "pertinho", "brasas", "#FF8A1F", face=1),
+    "cutelo": Style("Cutelo", "Um golpe de faca parte a tela ao meio e os cartões caem como carimbo", "corte", "carimbo", "brilho", "estouro", "brasas", face=6),
+    "brasa": Style("Brasa", "A tela pega fogo e a próxima aparece atrás das chamas", "fogo", "subida", "crescer", "pertinho", "brasas", "#FF8A1F", face=5),
     "baralho": Style("Baralho", "As ofertas são dadas como cartas e viram mostrando o preço", "empurrao", "baralho", "virar", "palco", face=3),
     "roleta": Style("Roleta", "As TVs rolam como caça-níquel e o preço do destaque gira até parar", "bobina", "cacaniquel", "batida", "roleta", "confete", face=6),
     "cortina": Style("Cortina de teatro", "A cortina abre e os holofotes passeiam pelas ofertas", "cortina", "suave", "holofote", "palco", "estrelas"),
