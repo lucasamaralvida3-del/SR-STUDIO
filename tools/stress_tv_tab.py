@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 from random import Random
@@ -83,6 +84,21 @@ def main() -> int:
             self.frames.append(time.perf_counter())
 
     watch, chance, report = Watch(), Random(4), {"memoria": []}
+    def spy() -> None:
+        """Quando a tela demora a responder, anota onde cada linha está. ``cego``: ninguém rodou Python nesse tempo."""
+        import traceback
+        last, noted = time.perf_counter(), 0.0
+        while not state.get("over"):
+            time.sleep(.02)
+            now = time.perf_counter()
+            blind, last = now - last, now
+            if now - watch.beat > .12 and watch.beat != noted and state["step"] > 0:
+                noted = watch.beat
+                places = {names.name: " < ".join(f"{f.name}:{f.lineno}" for f in reversed(traceback.extract_stack(sys._current_frames()[names.ident])[-7:]))
+                          for names in threading.enumerate() if names.ident in sys._current_frames() and names.name != "espiao"}
+                stalls.append({"passo": state["step"], "acao": watch.action, "cego_ms": round(blind * 1000), **places})
+
+    stalls: list[dict] = []
     heart = QTimer()
     heart.setTimerType(Qt.TimerType.PreciseTimer)
     heart.setInterval(5)
@@ -138,6 +154,7 @@ def main() -> int:
             state["bridge"].tvFrame.connect(watch.frame, Qt.ConnectionType.QueuedConnection)
             watch.beat = time.perf_counter()
             heart.start()
+            threading.Thread(target=spy, name="espiao", daemon=True).start()
             return
         state["step"] += 1
         if state["step"] == 0:
@@ -189,6 +206,8 @@ def main() -> int:
     def finish() -> None:
         frames = [(b - a) * 1000 for a, b in zip(watch.frames, watch.frames[1:], strict=False)]
         frames.sort()
+        state["over"] = True
+        report["travadas"] = stalls[:24]
         report.update({
             "tela: maior travada por ação (ms)": {key: round(value) for key, value in sorted(watch.worst.items(), key=lambda item: -item[1])},
             "tela: travadas acima de 100 ms": sum(gap > 100 for gap in watch.gaps), "tela: acima de 300 ms": sum(gap > 300 for gap in watch.gaps),
