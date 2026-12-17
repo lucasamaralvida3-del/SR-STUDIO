@@ -68,27 +68,34 @@ def test_wall_document_has_art_without_offers_and_cards_in_place(tmp_path, campa
         assert art.metadata["campaign_id"] == campaign and wall.date_of(art)
 
 
-def _fake_scene(_document, planned, _folder) -> wall.Scene:
-    base = Image.new("RGB", (wall.WIDTH, wall.HEIGHT), "#301010")
-    scene = wall.Scene(base, base.copy(), color="#470000")
+def _fake_scene(_document, planned, _folder, *, size=1.0, made=None) -> wall.Scene:
+    width, height = round(wall.WIDTH * size), round(wall.HEIGHT * size)
+    base = Image.new("RGB", (width, height), "#301010")
+    scene = wall.Scene(base, base.copy(), color="#470000", size=size, header=Image.new("RGB", (192, 96), "#AA3300"))
     places = [(x + 22, 432, 820, 578) for x in wall.art_places(len(planned.items) - 1)]
-    places += [(round(c.x), round(c.y), round(c.width), round(c.height)) for c in wall.cells(len(planned.items) - 1)]
+    places += [(c.x, c.y, c.width, c.height) for c in wall.cells(len(planned.items) - 1)]
     for x, y, w, h in places:
-        box = (x - 10, y - 10, x + w + 10, y + h + 10)
-        size = (box[2] - box[0], box[3] - box[1])
-        card, photo, price = (Image.new("RGBA", size, (0, 0, 0, 0)) for _ in range(3))
-        card.paste("#FFFFFF", (10, 10, 10 + w, 10 + h))
-        photo.paste("#CC3322", (w // 3, h // 3, 2 * w // 3, 2 * h // 3))
-        price.paste("#470000", (w - 230, h - 120, w + 10, h + 10))
+        box = tuple(round(v * size) for v in (x - 14, y - 14, x + w + 14, y + h + 14))
+        shape = (box[2] - box[0], box[3] - box[1])
+        card, photo, price = (Image.new("RGBA", shape, (0, 0, 0, 0)) for _ in range(3))
+        edge = round(14 * size)
+        card.paste("#FFFFFF", (edge, edge, shape[0] - edge, shape[1] - edge))
+        photo.paste("#CC3322", (shape[0] // 3, shape[1] // 3, 2 * shape[0] // 3, 2 * shape[1] // 3))
+        price.paste("#470000", (shape[0] * 2 // 3, shape[1] * 3 // 4, shape[0], shape[1]))
         scene.pieces.append(wall.Piece(box, card, photo, price))
     return scene
 
 
-def _fake_giant(_document, _wall, _item, scene, stage, _folder) -> video.Giant:
-    def part(size, color, x, y):
-        return stage.sprite(Image.new("RGBA", size, color), x, y)
-    return video.Giant(stage.fit(scene.backdrop), part((1800, 960), "#FFFFFF", 1980, 60), part((900, 300), "#EEEEEE", 400, 350),
-                       part((900, 600), "#CC3322", 2400, 240), part((1500, 700), "#470000", 4000, 190), None)
+def _fake_shot(_self, _session, width: int):
+    image = Image.new("RGBA", (width, round(width * 1080 / 1920)), (0, 0, 0, 0))
+    image.paste("#CC3322", (width // 4, image.height // 4, 3 * width // 4, 3 * image.height // 4))
+    return image
+
+
+def fake_drawing(monkeypatch) -> None:
+    """Troca só o desenho do Qt; roteiro, posições e movimentos são os de verdade."""
+    monkeypatch.setattr(video, "build_scene", _fake_scene)
+    monkeypatch.setattr(video.Cast, "_shot", _fake_shot)
 
 
 class _Frames:
@@ -113,12 +120,8 @@ class _Frames:
 @pytest.mark.parametrize("style", tuple(video.STYLES))
 def test_video_repeats_without_a_jump_and_lasts_what_it_says(tmp_path, monkeypatch, style: str) -> None:
     from PIL import ImageChops
-    monkeypatch.setattr(video, "build_scene", _fake_scene)
-    monkeypatch.setattr(video, "build_giant", _fake_giant)
-    monkeypatch.setattr(video, "FPS", 10)
-    monkeypatch.setattr(video, "SPEED", 18)
-    monkeypatch.setattr(video, "_belt_cards", lambda _d, _w, items, wide, tall, _f: [
-        Image.new("RGBA", (round(wide) + 28, round(tall) + 28), (0, (i * 9) % 255, 90, 255)) for i in range(len(items))])
+    fake_drawing(monkeypatch)
+    monkeypatch.setattr("srstudio.graphics2.tv_styles.FPS", 10)
     document = _flyer(tmp_path, 7).session.document
     percents = []
     size = (960, 180)
@@ -126,7 +129,8 @@ def test_video_repeats_without_a_jump_and_lasts_what_it_says(tmp_path, monkeypat
                                               progress=lambda percent, _text: percents.append(percent))
     made = _Frames.made[-1]
     assert target == tmp_path / "painel.mp4" and target.is_file()
-    assert made.count == round(video.seconds_of(style, wall.plan_walls(document)) * 10) and seconds == made.count / 10
+    program = video.make_program(document, video.Stage(size), tmp_path, options=video.panel_options(document, style))
+    assert made.count == program.total and seconds == made.count / video.FPS
     assert percents == sorted(percents) and percents[-1] <= 99
     changed = ImageChops.difference(made.first, made.last).convert("L").point(lambda v: 255 if v > 60 else 0)
     assert changed.histogram()[255] < .16 * size[0] * size[1]
@@ -137,7 +141,7 @@ def test_failure_leaves_nothing_behind(tmp_path, monkeypatch) -> None:
     target = tmp_path / "saida"
     target.mkdir()
 
-    def broken(*_args):
+    def broken(*_args, **_options):
         raise RuntimeError("sem memória")
     monkeypatch.setattr(video, "build_scene", broken)
     monkeypatch.setattr(wall, "build_scene", broken)

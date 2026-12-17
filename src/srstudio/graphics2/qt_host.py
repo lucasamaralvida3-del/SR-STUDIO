@@ -18,7 +18,12 @@ from .fonts import register_qt_document_fonts
 from .model import GraphicsDocument
 from .operations import GraphicsSession
 from .quality import ProductionGateReport, inspect_production_gate
-from .qt_image_provider import PREVIEW_PROVIDER_NAME, create_live_scene_image_provider, inject_preview_image_urls
+from .qt_image_provider import (
+    PREVIEW_PROVIDER_NAME,
+    create_live_scene_image_provider,
+    create_panel_image_provider,
+    inject_preview_image_urls,
+)
 
 GRAPHICS_API_CHOICES = ("auto", "d3d11", "d3d12", "vulkan", "opengl", "software")
 AUTOSAVE_DELAY_MS = 1500
@@ -252,6 +257,8 @@ def launch_qt_quick_editor(
     from srstudio.settings.store import SettingsStore
     apply_stored_product_links(session.document)
     hydrate_legacy_bank(session.document)
+    from .tv_player import Player
+
     preview_provider = create_live_scene_image_provider()
 
     class SceneBridge(QObject):
@@ -266,6 +273,10 @@ def launch_qt_quick_editor(
         productImageDone = Signal(bool, str, str, str)
         productImagesBatchDone = Signal(bool, str, str)
         historicalImageBankDone = Signal(bool, str)
+        tvFrame = Signal(int, float)
+        tvReady = Signal(str)
+        tvThumb = Signal(str)
+        tvProblem = Signal(str)
 
         def __init__(self) -> None:
             super().__init__()
@@ -1117,6 +1128,48 @@ def launch_qt_quick_editor(
             from .video_export import video_name
             return video_name(session.document)
 
+        # ---- Aba TV: prévia do painel --------------------------------------
+        @Slot(result=str)
+        def tvDeskJson(self) -> str:
+            from .tv_desk import desk
+            return json.dumps(desk(session.document), ensure_ascii=False)
+
+        @Slot()
+        def tvLoad(self) -> None:
+            """O encarte ou as escolhas mudaram: a prévia recebe uma cópia."""
+            if session.document.pages:
+                player.load(_snapshot_document(session))
+
+        @Slot(str, int)
+        def tvShow(self, mode: str, screen: int) -> None:
+            player.show(mode, screen)
+
+        @Slot(bool)
+        def tvPlay(self, on: bool) -> None:
+            player.play(on)
+
+        @Slot(float)
+        def tvSeek(self, seconds: float) -> None:
+            player.seek(seconds)
+
+        @Slot()
+        def tvHide(self) -> None:
+            player.hide()
+
+        @Slot(result=str)
+        def tvSurpriseJson(self) -> str:
+            from .tv_desk import surprise
+            return json.dumps(surprise())
+
+        @Property(str, constant=True)
+        def tvLastJson(self) -> str:
+            """Estilo e ritmo do último painel, para o próximo encarte começar igual."""
+            return str(QSettings("SRStudio", "GraphicsEditor").value("tvOptions", "") or "{}")
+
+        @Slot(str)
+        def saveTvOptions(self, raw: str) -> None:
+            QSettings("SRStudio", "GraphicsEditor").setValue("tvOptions", str(raw)[:600])
+
         @Slot(str, result=str)
         def wallVideoName(self, style: str) -> str:
             from .wall_video import wall_video_name
@@ -1138,7 +1191,7 @@ def launch_qt_quick_editor(
                 from .wall_video import export_wall_video
 
                 _require_reference_prices(snapshot.pages)
-                path, seconds = export_wall_video(snapshot, output, style=style,
+                path, seconds = export_wall_video(snapshot, output, style=style or None,
                                                   progress=lambda percent, text: self.fileJobProgress.emit(f"{text} · {percent}%"))
                 return f"Painel animado pronto: {path.name}, {round(seconds)} segundos.\n{path.parent}"
 
@@ -1244,6 +1297,10 @@ def launch_qt_quick_editor(
     engine = QQmlApplicationEngine()
     engine.addImageProvider(PREVIEW_PROVIDER_NAME, preview_provider)
     bridge = SceneBridge()
+    player = Player(on_frame=bridge.tvFrame.emit, on_thumb=lambda style, _shots: bridge.tvThumb.emit(style),
+                    on_ready=lambda info: bridge.tvReady.emit(json.dumps(info, ensure_ascii=False)), on_problem=bridge.tvProblem.emit)
+    engine.addImageProvider("tvpanel", create_panel_image_provider(player))
+    app.aboutToQuit.connect(player.stop)
     engine.rootContext().setContextProperty("sceneBridge", bridge)
     qml_dir = Path(__file__).with_name("qml")
     qml = qml_dir / "GraphicsEditor.qml"

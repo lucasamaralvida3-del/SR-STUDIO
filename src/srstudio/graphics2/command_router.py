@@ -96,6 +96,27 @@ class GraphicsCommandRouter:
             {key: item[key] for key in ("id", "kind", "name", "preview_url")} for item in gallery_items()]
         return scene
 
+    def _panel(self, name: str, command: dict[str, Any]) -> CommandResult:
+        """Aba TV: cada escolha é uma ação que dá para desfazer."""
+        from . import tv_plan as plan
+        session, key = self.session, str(command.get("key") or "")
+        actions = {
+            "tv_set": lambda: plan.set_options(session, dict(command.get("values") or {})),
+            "tv_lead": lambda: plan.make_lead(session, key),
+            "tv_giant": lambda: plan.set_giant(session, key, bool(command.get("on", True))),
+            "tv_hide": lambda: plan.hide(session, key),
+            "tv_show": lambda: plan.show(session, key),
+            "tv_swap": lambda: plan.swap(session, key, str(command.get("other") or "")),
+            "tv_move": lambda: plan.move(session, key, int(command.get("screen") or 0)),
+            "tv_reset": lambda: plan.reset(session, everything=bool(command.get("everything"))),
+        }
+        if name not in actions:
+            return CommandResult(False, False, "Comando do painel desconhecido.")
+        try:
+            return CommandResult(True, True, actions[name]())
+        except ValueError as exc:
+            return CommandResult(False, False, str(exc))
+
     def dispatch_json(self, raw: str, *, include_scene_payload: bool = True) -> str:
         try:
             command = json.loads(raw)
@@ -865,6 +886,8 @@ class GraphicsCommandRouter:
                 found = make_lead(self.session, str(command.get("slot_id") or ""), instead_of=str(command.get("instead_of") or ""))
                 return CommandResult(True, found["changed"], f"{found['name']} é o destaque da página." if found["changed"]
                                      else f"{found['name']} já é o destaque.", found)
+            if name.startswith("tv_"):
+                return self._panel(name, command)
             if name == "suggest_page_leads":
                 from .page_lead import lead_every_page
                 found = lead_every_page(self.session)

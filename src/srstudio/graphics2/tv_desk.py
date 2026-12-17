@@ -1,0 +1,72 @@
+"""O que a aba TV mostra: telas com as ofertas no lugar, estilos e opções; e o sorteio de combinações."""
+from __future__ import annotations
+
+from pathlib import Path
+from random import Random
+from typing import Any
+
+from .layout_swap import _colors
+from .model import GraphicsDocument, Rect
+from .operations import _price_parts
+from .reference_flyers import reference_prices
+from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect
+from .tv_plan import PER_WALL, offers, options, plan_walls, saved
+from .tv_styles import STYLES
+from .wall_export import ART_W, HEIGHT, HERO, WIDTH, art_places, cells, date_of
+
+EFFECT_NAMES = {"nenhum": "Nenhum", "brasas": "Brasas", "neve": "Neve", "confete": "Confete", "bolhas": "Bolhas", "estrelas": "Estrelas"}
+ACCENTS = ("#FFD23F", "#FF8A1F", "#FF4D9D", "#39FFC8", "#7FE3FF", "#FFFFFF", "#FF3B30", "#8CE563")
+LOOKS = ("transition", "entrance", "turns", "giant", "effect", "accent")
+
+
+def _photo(document: GraphicsDocument, item: dict[str, Any]) -> str:
+    asset = document.assets.get(str((item.get("photo") or {}).get("asset_id") or ""))
+    for source in (getattr(asset, "source", ""), item["product"].get("image_path")):
+        path = Path(str(source or ""))
+        if str(source or "") and path.is_file():
+            return path.resolve().as_uri()
+    return ""
+
+
+def _row(document: GraphicsDocument, key: str, item: dict[str, Any]) -> dict[str, Any]:
+    product = item["product"]
+    price, _promo = reference_prices(product, str(item.get("price_mode") or "auto"))
+    try:
+        reais, cents = _price_parts(price)
+    except (TypeError, ValueError, ArithmeticError):
+        reais, cents = "", ""
+    return {"key": key, "name": str(product.get("display_name") or product.get("name") or product.get("original_name") or "Oferta"),
+            "price": f"R$ {reais},{str(cents).strip(',. ')}" if reais else "", "photo": _photo(document, item)}
+
+
+def desk(document: GraphicsDocument) -> dict[str, Any]:
+    """Retrato do painel para a tela. Posições vão de 0 a 1 dentro das três TVs."""
+    rows, walls, chosen = offers(document), plan_walls(document), options(document)
+    screens = []
+    for wall in walls:
+        others = len(wall.items) - 1
+        places = [Rect(art_places(others)[0] + HERO.x, HERO.y, HERO.width, HERO.height), *cells(others)]
+        screens.append({
+            "color": _colors(wall.page)[0], "date": date_of(wall.page), "arts": [x / WIDTH for x in art_places(others)], "art_width": ART_W / WIDTH,
+            "items": [{**_row(document, key, item), "lead": place == 0, "giant": wall.giants.index(place) + 1 if place in wall.giants else 0,
+                       "x": cell.x / WIDTH, "y": cell.y / HEIGHT, "w": cell.width / WIDTH, "h": cell.height / HEIGHT}
+                      for place, (key, item, cell) in enumerate(zip(wall.keys, wall.items, places, strict=True))]})
+    hidden = [key for key in saved(document).get("hidden") or [] if key in rows]
+    return {
+        "options": chosen, "screens": screens, "hidden": [_row(document, key, rows[key][1]) for key in hidden], "total": len(rows),
+        "own_screens": isinstance(saved(document).get("screens"), list) or bool(hidden) or isinstance(saved(document).get("giants"), list),
+        "started": bool(saved(document)), "most": PER_WALL,
+        "styles": [{"id": key, "label": style.label, "detail": style.detail, "kind": style.kind, "effect": style.effect, "accent": style.accent,
+                    **{part: getattr(style, part) for part in ("transition", "entrance", "turns", "giant")}} for key, style in STYLES.items()],
+        "choices": {**{part: [{"id": key, "label": value[0]} for key, value in table.items()]
+                       for part, table in (("transition", TRANSITIONS), ("entrance", ENTRANCES), ("turns", TURNS), ("giant", GIANTS))},
+                    "effect": [{"id": key, "label": label} for key, label in EFFECT_NAMES.items()]},
+        "accents": list(ACCENTS),
+    }
+
+
+def surprise(seed: int | None = None) -> dict[str, str]:
+    """Uma combinação nova de peças, sempre de cartões."""
+    chance = Random(seed)
+    return {"transition": chance.choice([*TRANSITIONS]), "entrance": chance.choice([*ENTRANCES]), "turns": chance.choice([*TURNS]),
+            "giant": chance.choice([*GIANTS]), "effect": chance.choice([*Effect.KINDS, "nenhum"]), "accent": chance.choice(ACCENTS)}

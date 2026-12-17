@@ -427,3 +427,26 @@ def _compose(
         return target
     finally:
         painter.end()
+
+
+def create_panel_image_provider(player):
+    """Quadros da prévia do painel das TVs (``frame/…``) e miniaturas dos estilos (``thumb/<estilo>/…``)."""
+    from PySide6.QtGui import QImage
+    from PySide6.QtQuick import QQuickImageProvider
+    image_type = getattr(getattr(QQuickImageProvider, "ImageType", QQuickImageProvider), "Image")
+
+    class PanelImageProvider(QQuickImageProvider):
+        def __init__(self) -> None:
+            super().__init__(image_type)
+
+        def requestImage(self, image_id, size, requested_size):  # noqa: N802 - contrato Qt
+            del size, requested_size
+            parts = str(image_id or "").split("/")
+            picture = player.thumbs.get(parts[1]) if parts[0] == "thumb" and len(parts) > 1 else player.image()
+            if picture is None:
+                blank = QImage(16, 3, QImage.Format.Format_RGB888)
+                blank.fill(0)
+                return blank
+            return QImage(picture.tobytes(), picture.width, picture.height, picture.width * 3, QImage.Format.Format_RGB888).copy()
+
+    return PanelImageProvider()

@@ -1,0 +1,910 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// Aba TV: monta o painel das 3 TVs. Em cima, a prévia tocando; embaixo, os estilos,
+// as telas com as ofertas no lugar em que aparecem e os ajustes da animação.
+Rectangle {
+    id: studio
+    objectName: "tvStudio"
+    required property var host
+    property var desk: ({"options": {}, "screens": [], "hidden": [], "styles": [], "choices": {}, "accents": [], "total": 0})
+    property var info: ({"seconds": 0, "chapters": [], "screens": 0})
+    property string mode: "animado"
+    property int screen: 0
+    property bool playing: false
+    property real now: 0
+    property int serial: 0
+    property var thumbs: ({})
+    property var styles: []  // não muda: a lista não pisca a cada escolha
+    property string problem: ""
+    property string picked: ""
+    property string dragged: ""
+    property point dragAt: Qt.point(0, 0)
+    property bool seams: true
+    property bool big: false
+    property bool pieces: false
+    readonly property var options: desk.options || ({})
+    readonly property bool empty: !(desk.screens || []).length
+    readonly property var style: styles.find(function(s) { return s.id === studio.options.style }) || ({})
+    readonly property var pickedItem: findItem(picked)
+    readonly property color tone: "#DC2626"
+
+    color: host.uiColor("#F1F4FB", "auto")
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: function(wheel) { wheel.accepted = true } }
+
+    // ---- Dados -----------------------------------------------------------------
+    function ink(value) { return host.uiColor(value, "auto") }
+    function findItem(key) {
+        var found = null
+        ;(desk.screens || []).forEach(function(s, number) {
+            s.items.forEach(function(item) { if (item.key === key) found = Object.assign({"screen": number}, item) })
+        })
+        return found
+    }
+    function reload() {
+        var place = wallView.contentY
+        try { desk = JSON.parse(sceneBridge.tvDeskJson()) } catch (error) { return }
+        if (!styles.length) styles = desk.styles
+        wallView.contentY = Math.max(0, Math.min(place, wallView.contentHeight - wallView.height))
+        if (screen >= desk.screens.length) screen = Math.max(0, desk.screens.length - 1)
+        if (!empty) sceneBridge.tvLoad()
+    }
+    function enter() {
+        reload()
+        if (!empty && !desk.started) {
+            // Encarte novo: começa com o estilo e o ritmo do painel anterior.
+            var last = {}
+            try { last = JSON.parse(sceneBridge.tvLastJson || "{}") } catch (error) { }
+            if (last.style && last.style !== options.style) set(last)
+        }
+        sceneBridge.tvShow(mode, screen)
+        play(mode === "animado")
+    }
+    function play(on) {
+        playing = on && !sceneBridge.busy
+        sceneBridge.tvPlay(playing)
+    }
+    function act(command) {
+        var result = host.run(command)
+        problem = result.ok ? "" : String(result.message || "")
+        return result.ok
+    }
+    function set(values) {
+        if (act({"name": "tv_set", "values": values})) remember.restart()
+    }
+    function setOne(key, value) { var values = {}; values[key] = value; set(values) }
+    function showMode(value) {
+        mode = value
+        sceneBridge.tvShow(mode, screen)
+        play(value === "animado")
+    }
+    function showScreen(number) {
+        screen = number
+        if (mode === "normal") { sceneBridge.tvShow(mode, screen); return }
+        var found = (info.chapters || []).find(function(c) { return c.screen === number && c.kind !== "abertura" })
+        if (found) seek(found.start)
+    }
+    function seek(seconds) { now = seconds; sceneBridge.tvSeek(seconds) }
+    function clock(seconds) {
+        var whole = Math.round(seconds)
+        return Math.floor(whole / 60) + ":" + ("0" + whole % 60).slice(-2)
+    }
+    function exportNow() {
+        play(false)
+        host.exportFormat = "tv"
+        host.tvMode = mode === "animado" ? "animado" : "painel"
+        host.refreshCheck()
+        if (host.checkRows.length) checks.open()
+        else { host.pendingExport = "tv"; host.continueExport() }
+    }
+    function dropAt(x, y) {
+        // Solta em cima de outra oferta: troca. Solta em um espaço de outra tela: vai para lá.
+        var key = dragged
+        dragged = ""
+        for (var n = 0; n < walls.count; ++n) {
+            var wall = walls.itemAt(n)
+            var at = wall.map.mapFromItem(studio, x, y)
+            if (at.x < 0 || at.y < 0 || at.x > wall.map.width || at.y > wall.map.height) continue
+            var px = at.x / wall.map.width, py = at.y / wall.map.height
+            var other = desk.screens[n].items.find(function(i) { return px >= i.x && px <= i.x + i.w && py >= i.y && py <= i.y + i.h })
+            if (other && other.key !== key) act({"name": "tv_swap", "key": key, "other": other.key})
+            else if (!other) act({"name": "tv_move", "key": key, "screen": n})
+            return
+        }
+        var bin = outside.mapFromItem(studio, x, y)
+        if (bin.x >= 0 && bin.y >= 0 && bin.x <= outside.width && bin.y <= outside.height) act({"name": "tv_hide", "key": key})
+    }
+
+    property bool alive: false
+    onVisibleChanged: {
+        if (!alive)
+            return
+        if (visible) {
+            enter()
+        } else {
+            playing = false
+            sceneBridge.tvHide()
+        }
+    }
+    Component.onCompleted: { alive = true; if (visible) enter() }
+    Timer { id: later; interval: 50; onTriggered: if (studio.visible) studio.reload() }
+    Timer {
+        id: remember
+        interval: 400
+        onTriggered: {
+            var keep = {}
+            ;["style", "pace", "who", "transition", "entrance", "turns", "giant", "effect", "accent"].forEach(function(k) { keep[k] = studio.options[k] })
+            sceneBridge.saveTvOptions(JSON.stringify(keep))
+        }
+    }
+    Connections {
+        target: sceneBridge
+        enabled: studio.visible
+        function onSceneChanged() { later.restart() }
+        function onStatusChanged() { if (sceneBridge.busy && studio.playing) studio.play(false) }
+        function onTvFrame(number, seconds) { studio.serial = number; if (!timeline.pressed) studio.now = seconds }
+        function onTvReady(raw) { studio.info = JSON.parse(raw); studio.problem = "" }
+        function onTvThumb(name) { var next = Object.assign({}, studio.thumbs); next[name] = (next[name] || 0) + 1; studio.thumbs = next }
+        function onTvProblem(message) { studio.playing = false; studio.problem = message }
+    }
+    Shortcut { sequence: "Space"; enabled: studio.visible && !studio.empty && studio.mode === "animado" && !host.fieldFocused; onActivated: studio.play(!studio.playing) }
+    Shortcut { sequence: "Escape"; enabled: studio.visible && studio.big; onActivated: studio.big = false }
+
+    // ---- Peças da tela -----------------------------------------------------------
+    component Heading: Label { font.bold: true; font.pixelSize: 13; color: studio.ink("#152033") }
+    component Note: Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+    component Tap: Rectangle {
+        id: tap
+        property string text: ""
+        property string icon: ""
+        property string hint: ""
+        property bool chosen: false
+        property color tone: "#2C4BFA"
+        signal clicked()
+        implicitWidth: tapRow.implicitWidth + 20
+        implicitHeight: 30
+        radius: 8
+        opacity: enabled ? 1 : .42
+        color: chosen ? tone : tapMouse.containsMouse ? studio.ink("#E9EEFB") : studio.ink("#FFFFFF")
+        border.color: chosen ? tone : studio.host.uiColor("#CFD9EA", "border")
+        Row {
+            id: tapRow
+            anchors.centerIn: parent
+            spacing: 6
+            Image {
+                visible: tap.icon !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16; height: 16
+                source: tap.icon ? "icons/" + tap.icon + ".png" : ""
+                sourceSize.width: 48; sourceSize.height: 48
+            }
+            Label { visible: text !== ""; anchors.verticalCenter: parent.verticalCenter; text: tap.text; font.pixelSize: 12; font.bold: tap.chosen; color: tap.chosen ? "#FFFFFF" : studio.ink("#152033") }
+        }
+        MouseArea { id: tapMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tap.clicked() }
+        ToolTip.visible: hint !== "" && tapMouse.containsMouse
+        ToolTip.delay: 500
+        ToolTip.text: hint
+    }
+    component Part: ColumnLayout {
+        // Uma peça da animação: a do estilo ou outra.
+        id: part
+        property string key: ""
+        property string title: ""
+        property bool usable: true
+        readonly property var list: (studio.desk.choices || {})[key] || []
+        readonly property string own: { var f = list.find(function(c) { return c.id === studio.style[part.key] }); return f ? f.label : "" }
+        Layout.fillWidth: true
+        spacing: 2
+        enabled: usable
+        opacity: usable ? 1 : .45
+        Label { text: part.title; font.pixelSize: 11; color: studio.ink("#425072") }
+        ComboBox {
+            objectName: "tvPart_" + part.key
+            Layout.fillWidth: true
+            implicitHeight: 30
+            font.pixelSize: 12
+            model: ["Do estilo: " + part.own].concat(part.list.map(function(c) { return c.label }))
+            currentIndex: studio.options[part.key] ? 1 + part.list.findIndex(function(c) { return c.id === studio.options[part.key] }) : 0
+            onActivated: function(index) { studio.setOne(part.key, index ? part.list[index - 1].id : "") }
+        }
+    }
+    component Phrase: TextField {
+        property string key: ""
+        Layout.fillWidth: true
+        implicitHeight: 32
+        maximumLength: 40
+        font.pixelSize: 12
+        text: studio.options[key] || ""
+        onEditingFinished: if (text !== String(studio.options[key] || "")) studio.setOne(key, text)
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ---- Barra de cima -------------------------------------------------------
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 50
+            color: studio.ink("#FFFFFF")
+            border.color: studio.host.uiColor("#E5EAF4", "border")
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16; anchors.rightMargin: 12
+                spacing: 8
+                Label { text: "Painel da TV"; font.pixelSize: 18; font.bold: true; color: studio.ink("#111B38") }
+                Label {
+                    Layout.leftMargin: 6
+                    visible: !studio.empty
+                    text: {
+                        var shown = studio.desk.screens.reduce(function(sum, s) { return sum + s.items.length }, 0)
+                        return studio.desk.screens.length + (studio.desk.screens.length === 1 ? " tela, " : " telas, ") + shown + (shown === 1 ? " oferta" : " ofertas")
+                               + (studio.mode === "animado" && studio.info.seconds ? ", vídeo de " + studio.clock(studio.info.seconds) : "")
+                    }
+                    font.pixelSize: 12
+                    color: studio.ink("#5B6E96")
+                }
+                Item { Layout.fillWidth: true }
+                Tap { objectName: "tvModeStill"; text: "Normal"; hint: "Imagem parada, uma por tela"; chosen: studio.mode === "normal"; tone: studio.tone; onClicked: studio.showMode("normal") }
+                Tap { objectName: "tvModeVideo"; text: "Animado"; hint: "Vídeo que repete sem emenda"; chosen: studio.mode === "animado"; tone: studio.tone; onClicked: studio.showMode("animado") }
+                Item { Layout.preferredWidth: 8 }
+                Tap { icon: "desfazer"; hint: "Desfazer"; enabled: !!studio.host.scene.editor && studio.host.scene.editor.can_undo; onClicked: sceneBridge.undo() }
+                Tap { icon: "refazer"; hint: "Refazer"; enabled: !!studio.host.scene.editor && studio.host.scene.editor.can_redo; onClicked: sceneBridge.redo() }
+                Tap { objectName: "tvAutomatic"; text: "Telas automáticas"; hint: "Desfaz as trocas, os destaques e as ofertas tiradas"; enabled: !!studio.desk.own_screens; onClicked: studio.act({"name": "tv_reset"}) }
+                Item { Layout.preferredWidth: 8 }
+                Rectangle {
+                    id: go
+                    objectName: "tvExport"
+                    Layout.preferredWidth: goText.implicitWidth + 56
+                    Layout.preferredHeight: 34
+                    radius: 9
+                    enabled: !studio.empty && !sceneBridge.busy
+                    opacity: enabled ? 1 : .45
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: goMouse.containsMouse ? "#C2410C" : "#EA580C" }
+                        GradientStop { position: 1; color: "#F59E0B" }
+                    }
+                    Image { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; source: "icons/exportar-claro.png"; sourceSize.width: 54; sourceSize.height: 54 }
+                    Text { id: goText; x: 40; anchors.verticalCenter: parent.verticalCenter; text: studio.mode === "animado" ? "Gerar o vídeo" : "Gerar as imagens"; color: "#FFFFFF"; font.pixelSize: 13; font.bold: true }
+                    MouseArea { id: goMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: studio.exportNow() }
+                }
+            }
+        }
+
+        // ---- Sem encarte ------------------------------------------------------------
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: studio.empty
+            spacing: 12
+            Item { Layout.fillHeight: true }
+            Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 72; Layout.preferredHeight: 72; source: "icons/tv.png"; sourceSize.width: 144; sourceSize.height: 144 }
+            Label { Layout.alignment: Qt.AlignHCenter; text: studio.desk.hidden.length ? "Todas as ofertas estão fora da TV" : "Monte o encarte primeiro"; font.pixelSize: 18; font.bold: true; color: studio.ink("#152033") }
+            Label { Layout.alignment: Qt.AlignHCenter; text: "As ofertas do encarte aberto aparecem aqui, já divididas nas telas do painel."; font.pixelSize: 13; color: studio.ink("#5B6E96") }
+            Tap { Layout.alignment: Qt.AlignHCenter; text: studio.desk.hidden.length ? "Telas automáticas" : "Ir para os produtos"; chosen: true
+                  onClicked: studio.desk.hidden.length ? studio.act({"name": "tv_reset"}) : studio.host.studioSection = 0 }
+            Item { Layout.fillHeight: true }
+        }
+
+        // ---- Prévia --------------------------------------------------------------------
+        Rectangle {
+            id: stage
+            objectName: "tvStage"
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min((width - 40) * 3 / 16, studio.height * .40) + 20
+            visible: !studio.empty
+            color: "#0B0D12"
+            Item {
+                id: panel
+                anchors.centerIn: parent
+                height: Math.min(parent.height - 20, (parent.width - 40) * 3 / 16)
+                width: height * 16 / 3
+                Image {
+                    id: screenImage
+                    objectName: "tvPreview"
+                    anchors.fill: parent
+                    cache: false
+                    smooth: true
+                    source: studio.serial ? "image://tvpanel/frame/" + studio.serial : ""
+                }
+                Repeater {
+                    model: studio.seams ? 2 : 0
+                    delegate: Rectangle { required property int index; x: panel.width * (index + 1) / 3 - 2; width: 4; height: panel.height; color: "#0B0D12" }
+                }
+                MouseArea { anchors.fill: parent; enabled: studio.mode === "animado"; cursorShape: Qt.PointingHandCursor; onClicked: studio.play(!studio.playing) }
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: studio.mode === "animado" && !studio.playing && studio.serial > 0 && !sceneBridge.busy
+                    width: 62; height: 62; radius: 31
+                    color: "#B3000000"
+                    border.width: 2; border.color: "#FFFFFF"
+                    Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 3; text: "▶"; color: "#FFFFFF"; font.pixelSize: 26 }
+                }
+            }
+            Label { anchors.centerIn: parent; visible: studio.serial === 0 && studio.problem === ""; text: "Preparando a prévia…"; color: "#FFFFFF"; font.pixelSize: 14 }
+        }
+
+        // ---- Linha do tempo ---------------------------------------------------------------
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
+            visible: !studio.empty
+            color: "#14171F"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16; anchors.rightMargin: 12
+                spacing: 10
+                Rectangle {
+                    objectName: "tvPlayButton"
+                    Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                    visible: studio.mode === "animado"
+                    radius: 17
+                    color: playMouse.containsMouse ? "#EF4444" : studio.tone
+                    Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: studio.playing ? 0 : 2; text: studio.playing ? "❚❚" : "▶"; color: "#FFFFFF"; font.pixelSize: studio.playing ? 12 : 15 }
+                    MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: studio.play(!studio.playing) }
+                    ToolTip.visible: playMouse.containsMouse; ToolTip.delay: 500; ToolTip.text: "Tocar ou parar (barra de espaço)"
+                }
+                Label {
+                    visible: studio.mode === "animado"
+                    Layout.preferredWidth: 78
+                    text: studio.clock(studio.now) + " / " + studio.clock(studio.info.seconds)
+                    color: "#E8EFFA"; font.pixelSize: 12
+                }
+                Item {
+                    id: timeline
+                    objectName: "tvTimeline"
+                    property bool pressed: timeMouse.pressed
+                    readonly property real total: Math.max(.1, Number(studio.info.seconds) || .1)
+                    visible: studio.mode === "animado"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 28
+                    Repeater {
+                        model: studio.info.chapters || []
+                        delegate: Rectangle {
+                            id: chapter
+                            required property var modelData
+                            readonly property bool current: studio.now >= modelData.start && studio.now < modelData.start + modelData.seconds
+                            x: timeline.width * modelData.start / timeline.total
+                            width: Math.max(1, timeline.width * modelData.seconds / timeline.total - 2)
+                            height: timeline.height
+                            radius: 4
+                            color: ({"abertura": "#7C3AED", "entrada": "#0369A1", "leitura": "#334155", "vez": "#0F766E", "gigante": "#B91C1C", "esteira": "#0369A1"})[modelData.kind] || "#334155"
+                            opacity: current ? 1 : .62
+                            Label {
+                                anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 4
+                                verticalAlignment: Text.AlignVCenter
+                                visible: parent.width > 46
+                                text: chapter.modelData.label
+                                elide: Text.ElideRight
+                                color: "#FFFFFF"; font.pixelSize: 10
+                            }
+                        }
+                    }
+                    Rectangle { x: timeline.width * studio.now / timeline.total - 1; y: -3; width: 3; height: timeline.height + 6; radius: 1.5; color: "#FFFFFF" }
+                    MouseArea {
+                        id: timeMouse
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        function go(x) { studio.seek(Math.max(0, Math.min(timeline.total - .05, x / width * timeline.total))) }
+                        onPressed: function(mouse) { go(mouse.x) }
+                        onPositionChanged: function(mouse) { if (pressed) go(mouse.x) }
+                    }
+                }
+                Repeater {
+                    model: studio.mode === "normal" ? studio.desk.screens.length : 0
+                    delegate: Tap { required property int index; text: "Tela " + (index + 1); chosen: studio.screen === index; tone: studio.tone; onClicked: studio.showScreen(index) }
+                }
+                Item { visible: studio.mode === "normal"; Layout.fillWidth: true }
+                Tap { text: "Emendas"; hint: "Mostra onde uma TV termina e a outra começa"; chosen: studio.seams; tone: "#475569"; onClicked: studio.seams = !studio.seams }
+                Tap { objectName: "tvBig"; text: "Ver grande"; onClicked: studio.big = true }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: problemText.implicitHeight + 14
+            visible: studio.problem !== "" && !studio.empty
+            color: studio.ink("#FFF1F0")
+            Label { id: problemText; anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; anchors.margins: 16; text: studio.problem; wrapMode: Text.WordWrap; font.pixelSize: 12; font.bold: true; color: studio.ink("#B42318") }
+        }
+
+        // ---- Estilos, telas e ajustes ------------------------------------------------------
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !studio.empty
+            spacing: 0
+
+            // Estilos: a miniatura usa as ofertas do encarte e se mexe com o mouse em cima.
+            ColumnLayout {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 336
+                Layout.maximumWidth: 336
+                Layout.margins: 12
+                Layout.rightMargin: 0
+                enabled: studio.mode === "animado"
+                opacity: enabled ? 1 : .45
+                spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true
+                    Heading { Layout.fillWidth: true; text: "Estilo da animação" }
+                    Label { text: studio.styles.length + " estilos"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+                }
+                ListView {
+                    id: styleList
+                    objectName: "tvStyles"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 8
+                    model: studio.styles
+                    cacheBuffer: 4000
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: Rectangle {
+                        id: styleCard
+                        required property var modelData
+                        readonly property bool chosen: studio.options.style === modelData.id
+                        property int shot: 7
+                        width: styleList.width - 12
+                        height: styleColumn.implicitHeight + 14
+                        radius: 10
+                        color: chosen ? studio.ink("#FDECEC") : styleMouse.containsMouse ? studio.ink("#F3F6FE") : studio.ink("#FFFFFF")
+                        border.width: chosen ? 2 : 1
+                        border.color: chosen ? studio.tone : studio.host.uiColor("#DCE4F2", "border")
+                        ColumnLayout {
+                            id: styleColumn
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                            anchors.margins: 7
+                            spacing: 3
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: width * 3 / 16
+                                color: "#0B0D12"
+                                clip: true
+                                Image {
+                                    readonly property int made: studio.thumbs[styleCard.modelData.id] || 0
+                                    width: parent.width * 8; height: parent.height
+                                    x: -styleCard.shot * parent.width
+                                    cache: false
+                                    smooth: true
+                                    source: made ? "image://tvpanel/thumb/" + styleCard.modelData.id + "/" + made : ""
+                                }
+                            }
+                            Label { Layout.fillWidth: true; text: styleCard.modelData.label; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; color: studio.ink("#152033") }
+                            Note { text: styleCard.modelData.detail }
+                        }
+                        Timer { interval: 420; repeat: true; running: styleMouse.containsMouse; onRunningChanged: if (!running) styleCard.shot = 7; onTriggered: styleCard.shot = (styleCard.shot + 1) % 8 }
+                        MouseArea {
+                            id: styleMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                studio.set({"style": styleCard.modelData.id})
+                                studio.play(true)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Telas: cada oferta no lugar em que aparece no painel.
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 12
+                spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true
+                    Heading { text: "Telas e destaques" }
+                    Note { text: "Clique em uma oferta para escolher. Arraste para trocar de lugar." }
+                }
+                Flickable {
+                    id: wallView
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    contentHeight: wallColumn.implicitHeight
+                    interactive: studio.dragged === ""
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {}
+                    Column {
+                        id: wallColumn
+                        width: wallView.width - 12
+                        spacing: 12
+                        Repeater {
+                            id: walls
+                            model: studio.desk.screens
+                            delegate: Column {
+                                id: wallItem
+                                required property var modelData
+                                required property int index
+                                property alias map: wallMap
+                                width: wallColumn.width
+                                spacing: 4
+                                RowLayout {
+                                    width: parent.width
+                                    Label { text: "Tela " + (wallItem.index + 1); font.bold: true; font.pixelSize: 12; color: studio.ink("#152033") }
+                                    Label { Layout.fillWidth: true; text: wallItem.modelData.items.length + " de " + studio.desk.most + " ofertas"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+                                    Tap { implicitHeight: 24; text: "Ver na prévia"; onClicked: studio.showScreen(wallItem.index) }
+                                }
+                                Rectangle {
+                                    id: wallMap
+                                    width: parent.width
+                                    height: width * 3 / 16
+                                    radius: 6
+                                    color: Qt.darker(wallItem.modelData.color, 1.5)
+                                    Repeater {
+                                        model: wallItem.modelData.arts
+                                        delegate: Rectangle {
+                                            required property real modelData
+                                            x: modelData * wallMap.width; width: wallItem.modelData.art_width * wallMap.width; height: wallMap.height
+                                            color: wallItem.modelData.color
+                                            Label { anchors.horizontalCenter: parent.horizontalCenter; y: wallMap.height * .14; text: "ARTE"; color: "#CCFFFFFF"; font.pixelSize: 11; font.bold: true }
+                                        }
+                                    }
+                                    Repeater {
+                                        model: 2
+                                        delegate: Rectangle { required property int index; x: wallMap.width * (index + 1) / 3; width: 1; height: wallMap.height; color: "#66FFFFFF" }
+                                    }
+                                    Repeater {
+                                        model: wallItem.modelData.items
+                                        delegate: Rectangle {
+                                            id: offer
+                                            required property var modelData
+                                            readonly property bool chosen: studio.picked === modelData.key
+                                            objectName: "tvOffer"
+                                            x: modelData.x * wallMap.width; y: modelData.y * wallMap.height
+                                            width: modelData.w * wallMap.width; height: modelData.h * wallMap.height
+                                            radius: 4
+                                            clip: true
+                                            color: "#FFFFFF"
+                                            opacity: studio.dragged === modelData.key ? .35 : 1
+                                            border.width: chosen ? 3 : offerMouse.containsMouse ? 2 : 0
+                                            border.color: chosen ? "#2C4BFA" : "#93A4F9"
+                                            Image {
+                                                anchors.fill: parent; anchors.margins: 5; anchors.bottomMargin: 17
+                                                source: offer.modelData.photo; asynchronous: true; fillMode: Image.PreserveAspectFit
+                                                sourceSize.width: 160; sourceSize.height: 160
+                                            }
+                                            Label {
+                                                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                                                anchors.margins: 4; anchors.bottomMargin: 3
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: offer.modelData.name; elide: Text.ElideRight; font.pixelSize: 9; font.bold: true; color: "#152033"
+                                            }
+                                            Row {
+                                                x: 4; y: 4
+                                                spacing: 3
+                                                Rectangle {
+                                                    visible: offer.modelData.lead
+                                                    width: 18; height: 18; radius: 9; color: "#F59E0B"
+                                                    Text { anchors.centerIn: parent; text: "★"; color: "#FFFFFF"; font.pixelSize: 11 }
+                                                }
+                                                Rectangle {
+                                                    visible: offer.modelData.giant > 0
+                                                    width: 34; height: 18; radius: 9; color: studio.tone
+                                                    Text { anchors.centerIn: parent; text: "3 TVs"; color: "#FFFFFF"; font.pixelSize: 9; font.bold: true }
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: offerMouse
+                                                property point from: Qt.point(0, 0)
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                preventStealing: true
+                                                cursorShape: studio.dragged !== "" ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                                onPressed: function(mouse) { from = Qt.point(mouse.x, mouse.y) }
+                                                onPositionChanged: function(mouse) {
+                                                    if (!pressed) return
+                                                    if (studio.dragged === "" && Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) < 9) return
+                                                    studio.dragged = offer.modelData.key
+                                                    studio.dragAt = mapToItem(studio, mouse.x, mouse.y)
+                                                }
+                                                onReleased: function(mouse) {
+                                                    if (studio.dragged === "") { studio.picked = studio.picked === offer.modelData.key ? "" : offer.modelData.key; return }
+                                                    var at = mapToItem(studio, mouse.x, mouse.y)
+                                                    studio.dropAt(at.x, at.y)
+                                                }
+                                                onCanceled: studio.dragged = ""
+                                                onDoubleClicked: studio.act({"name": "tv_giant", "key": offer.modelData.key, "on": !offer.modelData.giant})
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    // O que fazer com a oferta escolhida.
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 62
+                    visible: !!studio.pickedItem
+                    radius: 10
+                    color: studio.ink("#FFFFFF")
+                    border.color: "#2C4BFA"
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 8
+                        Image { Layout.preferredWidth: 46; Layout.preferredHeight: 46; source: studio.pickedItem ? studio.pickedItem.photo : ""; asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.width: 120; sourceSize.height: 120 }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 60
+                            spacing: 1
+                            Label { Layout.fillWidth: true; text: studio.pickedItem ? studio.pickedItem.name : ""; elide: Text.ElideRight; font.bold: true; font.pixelSize: 12; color: studio.ink("#152033") }
+                            Label { text: studio.pickedItem ? studio.pickedItem.price : ""; font.pixelSize: 12; color: studio.ink("#5B6E96") }
+                        }
+                        Tap {
+                            objectName: "tvLead"
+                            text: "★ Destaque da tela"
+                            hint: "Fica grande ao lado da arte"
+                            enabled: !!studio.pickedItem && !studio.pickedItem.lead
+                            onClicked: studio.act({"name": "tv_lead", "key": studio.picked})
+                        }
+                        Tap {
+                            objectName: "tvGiant"
+                            text: studio.pickedItem && studio.pickedItem.giant ? "Toma as 3 TVs ✓" : "Tomar as 3 TVs"
+                            hint: "No vídeo, aparece sozinho e enorme no fim da tela. Dois cliques na oferta fazem o mesmo."
+                            chosen: !!studio.pickedItem && studio.pickedItem.giant > 0
+                            tone: studio.tone
+                            onClicked: studio.act({"name": "tv_giant", "key": studio.picked, "on": !studio.pickedItem.giant})
+                        }
+                        Tap {
+                            text: "Mudar de tela"
+                            onClicked: moveMenu.popup()
+                            Menu {
+                                id: moveMenu
+                                Instantiator {
+                                    model: studio.desk.screens.length + 1
+                                    delegate: MenuItem {
+                                        required property int index
+                                        text: index < studio.desk.screens.length ? "Tela " + (index + 1) : "Tela nova"
+                                        enabled: !studio.pickedItem || studio.pickedItem.screen !== index
+                                        onTriggered: studio.act({"name": "tv_move", "key": studio.picked, "screen": index})
+                                    }
+                                    onObjectAdded: function(index, object) { moveMenu.insertItem(index, object) }
+                                    onObjectRemoved: function(index, object) { moveMenu.removeItem(object) }
+                                }
+                            }
+                        }
+                        Tap { objectName: "tvHideOffer"; text: "Tirar da TV"; hint: "Sai só do painel. No encarte continua."; onClicked: { var key = studio.picked; studio.picked = ""; studio.act({"name": "tv_hide", "key": key}) } }
+                    }
+                }
+                Rectangle {
+                    id: outside
+                    objectName: "tvOutside"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    visible: studio.dragged !== "" || studio.desk.hidden.length > 0
+                    radius: 8
+                    color: studio.dragged !== "" ? studio.ink("#FFF1F0") : studio.ink("#E9EDF6")
+                    border.width: studio.dragged !== "" ? 2 : 0
+                    border.color: studio.tone
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10; anchors.rightMargin: 6
+                        spacing: 6
+                        Label { text: studio.dragged !== "" ? "Solte aqui para tirar da TV" : "Fora da TV:"; font.pixelSize: 11; font.bold: true; color: studio.ink("#425072") }
+                        ListView {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            orientation: ListView.Horizontal
+                            clip: true
+                            spacing: 6
+                            visible: studio.dragged === ""
+                            model: studio.desk.hidden
+                            delegate: Tap { required property var modelData; implicitHeight: 28; text: modelData.name + "  ↩"; hint: "Voltar para o painel"; onClicked: studio.act({"name": "tv_show", "key": modelData.key}) }
+                        }
+                    }
+                }
+            }
+
+            // Ajustes da animação.
+            Flickable {
+                id: side
+                Layout.fillHeight: true
+                Layout.preferredWidth: 290
+                Layout.maximumWidth: 290
+                Layout.margins: 12
+                Layout.leftMargin: 0
+                clip: true
+                contentHeight: sideColumn.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {}
+                ColumnLayout {
+                    id: sideColumn
+                    width: side.width - 12
+                    spacing: 8
+                    Heading { text: "Ofertas por tela: até " + (perWall.pressed ? Math.round(perWall.value) : studio.options.per_wall) }
+                    Slider {
+                        id: perWall
+                        objectName: "tvPerWall"
+                        Layout.fillWidth: true
+                        from: 3; to: 11; stepSize: 1; snapMode: Slider.SnapAlways
+                        value: Number(studio.options.per_wall || 11)
+                        onPressedChanged: if (!pressed && Math.round(value) !== studio.options.per_wall) studio.setOne("per_wall", Math.round(value))
+                    }
+                    Note { text: "Menos ofertas por tela deixa a letra e o preço maiores. Mudar aqui divide as telas de novo." }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: studio.mode === "animado"
+                        spacing: 8
+                        Heading { Layout.topMargin: 6; text: "Ritmo" }
+                        RowLayout {
+                            spacing: 6
+                            Repeater {
+                                model: [{"id": "calma", "label": "Calmo"}, {"id": "normal", "label": "Normal"}, {"id": "rapida", "label": "Rápido"}]
+                                delegate: Tap { required property var modelData; text: modelData.label; chosen: studio.options.pace === modelData.id; onClicked: studio.setOne("pace", modelData.id) }
+                            }
+                        }
+                        Heading { Layout.topMargin: 6; text: "Quem tem a vez na tela" }
+                        RowLayout {
+                            spacing: 6
+                            enabled: studio.style.kind === "cartoes"
+                            opacity: enabled ? 1 : .45
+                            Repeater {
+                                model: [{"id": "todas", "label": "Todas"}, {"id": "destaques", "label": "Destaques"}, {"id": "nenhuma", "label": "Nenhuma"}]
+                                delegate: Tap { required property var modelData; text: modelData.label; chosen: studio.options.who === modelData.id; onClicked: studio.setOne("who", modelData.id) }
+                            }
+                        }
+                        Note { text: studio.options.who === "todas" ? "Todas as ofertas ganham um momento só delas."
+                                     : studio.options.who === "destaques" ? "Só as marcadas com 3 TVs ganham um momento na tela cheia de ofertas." : "As ofertas entram e ficam paradas até o destaque." }
+                        RowLayout {
+                            Layout.topMargin: 6
+                            Layout.fillWidth: true
+                            Heading { Layout.fillWidth: true; text: "Abertura" }
+                            Switch { objectName: "tvOpening"; checked: !!studio.options.opening; onToggled: { studio.setOne("opening", checked); if (checked) { studio.seek(0); studio.play(true) } } }
+                        }
+                        Note { text: "O selo da campanha no meio e uma frase em cada ponta, antes das ofertas." }
+                        Phrase { visible: !!studio.options.opening; key: "open_left"; placeholderText: "Primeira TV: Vem economizar!" }
+                        Phrase { visible: !!studio.options.opening; key: "open_right"; placeholderText: "Terceira TV: " + (studio.desk.total || "") + " ofertas" }
+                        Heading { Layout.topMargin: 6; text: "Frase embaixo do destaque" }
+                        Phrase { key: "note"; placeholderText: studio.desk.screens.length && studio.desk.screens[0].date ? "Oferta válida " + studio.desk.screens[0].date : "Só hoje" }
+
+                        RowLayout {
+                            Layout.topMargin: 8
+                            Layout.fillWidth: true
+                            Heading { Layout.fillWidth: true; text: "Peças da animação" }
+                            Tap { objectName: "tvPieces"; text: studio.pieces ? "Esconder" : "Trocar"; onClicked: studio.pieces = !studio.pieces }
+                        }
+                        Tap {
+                            objectName: "tvSurprise"
+                            Layout.fillWidth: true
+                            icon: "varinha-claro"; chosen: true; tone: "#7C3AED"
+                            text: "Sortear uma combinação"
+                            hint: "Mistura passagem, entrada, destaque, efeito e cor"
+                            onClicked: {
+                                var values = JSON.parse(sceneBridge.tvSurpriseJson())
+                                if (studio.style.kind !== "cartoes") values.style = "risco"
+                                studio.pieces = true
+                                studio.set(values)
+                                studio.seek(0)
+                                studio.play(true)
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            visible: studio.pieces
+                            spacing: 6
+                            Part { key: "transition"; title: "Passagem entre telas" }
+                            Part { key: "entrance"; title: "Entrada das ofertas"; usable: studio.style.kind === "cartoes" }
+                            Part { key: "turns"; title: "Vez das ofertas"; usable: studio.style.kind === "cartoes" }
+                            Part { key: "giant"; title: "Destaque nas 3 TVs"; usable: studio.style.kind !== "esteira" }
+                            Part { key: "effect"; title: "Efeito no fundo" }
+                            Label { text: "Cor dos detalhes"; font.pixelSize: 11; color: studio.ink("#425072") }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Repeater {
+                                    model: studio.desk.accents
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        readonly property bool chosen: (studio.options.accent || studio.style.accent) === modelData
+                                        width: 26; height: 26; radius: 13
+                                        color: modelData
+                                        border.width: chosen ? 3 : 1
+                                        border.color: chosen ? "#2C4BFA" : "#94A3B8"
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: studio.setOne("accent", parent.modelData) }
+                                    }
+                                }
+                            }
+                            Tap { Layout.fillWidth: true; text: "Voltar ao estilo original"; onClicked: studio.set({"transition": "", "entrance": "", "turns": "", "giant": "", "effect": "", "accent": ""}) }
+                        }
+                    }
+                    Item { Layout.preferredHeight: 8 }
+                }
+            }
+        }
+    }
+
+    // Oferta sendo arrastada.
+    Rectangle {
+        visible: studio.dragged !== ""
+        x: studio.dragAt.x - width / 2; y: studio.dragAt.y - height / 2
+        z: 50
+        width: 120; height: 66; radius: 6
+        color: "#FFFFFF"; opacity: .92
+        border.width: 2; border.color: "#2C4BFA"
+        readonly property var item: studio.findItem(studio.dragged)
+        Image { anchors.fill: parent; anchors.margins: 5; anchors.bottomMargin: 17; source: parent.item ? parent.item.photo : ""; fillMode: Image.PreserveAspectFit; sourceSize.width: 160; sourceSize.height: 160 }
+        Label { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4; horizontalAlignment: Text.AlignHCenter; text: parent.item ? parent.item.name : ""; elide: Text.ElideRight; font.pixelSize: 9; font.bold: true; color: "#152033" }
+    }
+
+    // O andamento da gravação e o aviso de pronto.
+    Rectangle {
+        id: progress
+        objectName: "tvProgress"
+        readonly property bool done: !sceneBridge.busy && /^(Painel animado pronto|.*imagens? prontas? para o painel)/.test(sceneBridge.status)
+        property bool dismissed: false
+        Connections { target: sceneBridge; function onStatusChanged() { if (sceneBridge.busy) progress.dismissed = false } }
+        visible: (sceneBridge.busy || done) && !dismissed
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 18
+        z: 60
+        width: Math.min(parent.width - 60, progressRow.implicitWidth + 32)
+        height: 50
+        radius: 10
+        color: "#F21F2937"
+        RowLayout {
+            id: progressRow
+            anchors.centerIn: parent
+            spacing: 12
+            BusyIndicator { visible: sceneBridge.busy; running: visible; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
+            Label { text: sceneBridge.status; color: "#FFFFFF"; font.pixelSize: 13; Layout.maximumWidth: studio.width - 320; elide: Text.ElideRight }
+            Tap { visible: progress.done; text: "Abrir a pasta"; onClicked: sceneBridge.openLastExport() }
+            Tap { visible: progress.done; text: "✕"; onClicked: progress.dismissed = true }
+        }
+    }
+
+    Dialog {
+        id: checks
+        objectName: "tvChecks"
+        modal: true
+        anchors.centerIn: parent
+        width: 520
+        padding: 18
+        background: Rectangle { radius: 14; color: studio.ink("#FFFFFF"); border.color: studio.host.uiColor("#CFD9EA", "border") }
+        contentItem: ColumnLayout {
+            spacing: 8
+            Label { text: "Antes de gerar, confira"; font.pixelSize: 17; font.bold: true; color: studio.ink("#152033") }
+            Repeater {
+                model: studio.host.checkRows.slice(0, 5)
+                delegate: Label { required property var modelData; Layout.fillWidth: true; text: "• " + modelData.title + (modelData.detail ? ": " + modelData.detail : ""); wrapMode: Text.WordWrap; font.pixelSize: 12; color: studio.ink(modelData.level === "error" ? "#B42318" : "#425072") }
+            }
+            Note { visible: studio.host.checkRows.length > 5; text: "E mais " + (studio.host.checkRows.length - 5) + "." }
+            RowLayout {
+                Layout.topMargin: 6
+                spacing: 8
+                Item { Layout.fillWidth: true }
+                Tap { text: "Ver no encarte"; onClicked: { checks.close(); studio.host.studioSection = 0; studio.host.openCheck() } }
+                Tap { objectName: "tvExportAnyway"; text: "Gerar assim mesmo"; chosen: true; tone: "#EA580C"; onClicked: { checks.close(); studio.host.pendingExport = "tv"; studio.host.continueExport() } }
+            }
+        }
+    }
+
+    // Prévia ocupando a aba inteira.
+    Rectangle {
+        anchors.fill: parent
+        visible: studio.big
+        z: 100
+        color: "#000000"
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: studio.big = false }
+        Image {
+            id: bigImage
+            width: parent.width; height: width * 3 / 16
+            anchors.centerIn: parent
+            cache: false
+            source: studio.big ? screenImage.source : ""
+            Repeater {
+                model: studio.seams ? 2 : 0
+                delegate: Rectangle { required property int index; x: bigImage.width * (index + 1) / 3 - 3; width: 6; height: bigImage.height; color: "#000000" }
+            }
+        }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 24; text: "Clique para voltar"; color: "#94A3B8"; font.pixelSize: 13 }
+    }
+}

@@ -669,7 +669,11 @@ ApplicationWindow {
             if (saved.all !== undefined) exportAll = !!saved.all
             if (["social", "alta", "maxima"].indexOf(saved.quality) >= 0) exportQuality = saved.quality
             if (["painel", "animado", "uma"].indexOf(saved.tv) >= 0) tvMode = saved.tv
-            if (["completa", "gigante", "esteira"].indexOf(saved.wall) >= 0) wallStyle = saved.wall
+        } catch (error) { }
+        wallStyleName = ""
+        try {
+            var desk = JSON.parse(sceneBridge.tvDeskJson())
+            wallStyleName = desk.styles.find(function(style) { return style.id === desk.options.style }).label
         } catch (error) { }
         exportDialog.open()
     }
@@ -699,7 +703,7 @@ ApplicationWindow {
             return
         }
         if (kind === "tv" && tvMode === "animado") {
-            exportWallVideoDialog.currentFile = exportWallVideoDialog.currentFolder + "/" + encodeURIComponent(sceneBridge.wallVideoName(wallStyle) || "Painel.mp4")
+            exportWallVideoDialog.currentFile = exportWallVideoDialog.currentFolder + "/" + encodeURIComponent(sceneBridge.wallVideoName("") || "Painel.mp4")
             exportWallVideoDialog.open()
             return
         }
@@ -842,7 +846,7 @@ ApplicationWindow {
     }
 
     // Cor de cada área: a mesma no ícone, no título e nos destaques.
-    readonly property var sectionColors: ["#2C4BFA", "#7C3AED", "#0D9488", "", "#EA6A0C", "#DB2777", "#16A34A", "#0284C7", "#D08700"]
+    readonly property var sectionColors: ["#2C4BFA", "#7C3AED", "#0D9488", "", "#EA6A0C", "#DB2777", "#16A34A", "#0284C7", "#D08700", "#DC2626"]
     readonly property color sectionColor: sectionColors[studioSection] || "#2C4BFA"
 
     component LifeButton: Rectangle {
@@ -1373,14 +1377,14 @@ ApplicationWindow {
     }
     // Painel de 3 TVs (parado ou animado) ou uma TV só.
     property string tvMode: "painel"
-    property string wallStyle: "completa"
+    property string wallStyleName: ""
     FileDialog {
         id: exportWallVideoDialog
         title: "Salvar o vídeo do painel"
         fileMode: FileDialog.SaveFile
         defaultSuffix: "mp4"
         nameFilters: ["Vídeo MP4 (*.mp4)"]
-        onAccepted: sceneBridge.exportWallVideo(selectedFile.toString(), window.wallStyle)
+        onAccepted: sceneBridge.exportWallVideo(selectedFile.toString(), "")
     }
     component ChoiceCard: Rectangle {
         // Uma opção de uma escolha: a marcada fica com a cor cheia na borda.
@@ -1457,11 +1461,21 @@ ApplicationWindow {
             }
             RowLayout {
                 Layout.fillWidth: true
-                visible: window.exportFormat === "tv" && window.tvMode === "animado"
-                spacing: 8
-                ChoiceCard { objectName: "wallComplete"; title: "Completo"; detail: "Cartões e destaque gigante"; tone: "#DB2777"; chosen: window.wallStyle === "completa"; onClicked: window.wallStyle = "completa" }
-                ChoiceCard { objectName: "wallGiant"; title: "Um por vez"; detail: "Cada oferta nas 3 TVs"; tone: "#DB2777"; chosen: window.wallStyle === "gigante"; onClicked: window.wallStyle = "gigante" }
-                ChoiceCard { objectName: "wallBelt"; title: "Esteira"; detail: "Passa sem parar"; tone: "#DB2777"; chosen: window.wallStyle === "esteira"; onClicked: window.wallStyle = "esteira" }
+                visible: window.exportFormat === "tv" && window.tvMode !== "uma"
+                spacing: 10
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 13
+                    color: window.uiColor("#152033", "auto")
+                    text: window.tvMode === "animado" && window.wallStyleName ? "Estilo: " + window.wallStyleName : "Telas, destaques e animação são escolhidos na aba TV."
+                }
+                LifeButton {
+                    objectName: "openTvStudio"
+                    icon: "tv"; tone: "#DC2626"; toneEnd: "#F97316"
+                    label: window.tvMode === "animado" ? "Ver e trocar a animação" : "Montar na aba TV"
+                    onClicked: { exportDialog.close(); window.studioSection = 9 }
+                }
             }
             Label { visible: exportDialog.imagePages; text: "Páginas"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
             RowLayout {
@@ -1501,7 +1515,7 @@ ApplicationWindow {
                 label: window.exportFormat === "tv" && window.tvMode === "animado" ? "Escolher onde salvar e gerar o vídeo" : window.exportFormat === "tv" ? "Escolher a pasta e gerar as telas" : window.exportFormat === "video" ? "Escolher onde salvar e gerar o vídeo" : window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
                 onClicked: {
                     if (typeof sceneBridge.saveExportChoice === "function")
-                        sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality, "tv": window.tvMode, "wall": window.wallStyle}))
+                        sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality, "tv": window.tvMode}))
                     exportDialog.close()
                     window.startExport(window.exportFormat)
                 }
@@ -1820,7 +1834,9 @@ ApplicationWindow {
     property bool liveScalesText: false
     property string inlineTextId: ""
     readonly property bool manipulating: liveRectId !== "" || liveRotationId !== "" || Object.keys(liveNodeIds).length > 0
-    readonly property bool typing: inlineTextId !== "" || !!(activeFocusItem && activeFocusItem.cursorPosition !== undefined)
+    readonly property bool fieldFocused: !!(activeFocusItem && activeFocusItem.cursorPosition !== undefined)
+    // Na aba TV as teclas do encarte ficam desligadas: ninguém apaga uma oferta sem ver.
+    readonly property bool typing: inlineTextId !== "" || fieldFocused || studioSection === 9
     readonly property bool canvasKeys: !typing && !!anchorNode && !smartSlotEditMode
 
     function run(command) {
@@ -2771,6 +2787,20 @@ ApplicationWindow {
     Shortcut { sequence: StandardKey.Paste; onActivated: sceneBridge.dispatch('{"name":"paste"}') }
     header: null
 
+    Loader {
+        // Aba TV: ocupa tudo à direita dos ícones. Só carrega quando é aberta.
+        id: tvLoader
+        objectName: "tvLoader"
+        property bool wanted: false
+        anchors.fill: parent
+        anchors.leftMargin: 67
+        z: 30000
+        active: wanted
+        visible: studioSection === 9
+        sourceComponent: TvStudio { host: window; visible: studioSection === 9 }
+        Connections { target: window; function onStudioSectionChanged() { if (studioSection === 9) tvLoader.wanted = true } }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -2812,7 +2842,7 @@ ApplicationWindow {
                                     { icon:"layouts", title:"Layouts", section:2 },
                                     { icon:"texto", title:"Texto", section:4 }, { icon:"formas", title:"Formas", section:5 },
                                     { icon:"fundos", title:"Fundos", section:6 }, { icon:"camadas", title:"Camadas", section:7 },
-                                    { icon:"projeto", title:"Projeto", section:8 }
+                                    { icon:"projeto", title:"Projeto", section:8 }, { icon:"tv", title:"TV", section:9 }
                                 ]
                                 delegate: Item {
                                     id: railItem
@@ -2870,7 +2900,7 @@ ApplicationWindow {
                             Rectangle { Layout.preferredWidth: 5; Layout.preferredHeight: 20; radius: 2.5; color: window.sectionColor }
                             Label {
                                 text: (studioSection === 0 && showProductImageReview) ? "Banco SR · Produtos" :
-                                      ["Produtos","Slots","Layouts de Promoção","","Texto","Formas","Fundos","Camadas","Projeto"][studioSection]
+                                      ["Produtos","Slots","Layouts de Promoção","","Texto","Formas","Fundos","Camadas","Projeto","TV"][studioSection]
                                 color: window.uiColor("#111B38", "auto"); font.pixelSize: 17; font.bold: true
                             }
                             Item { Layout.fillWidth: true }
@@ -5290,7 +5320,7 @@ ApplicationWindow {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 14
                     // Exportou: o aviso fica mais tempo e leva direto à pasta.
-                    readonly property bool exported: /(exportad[oa]s? (em|·)|^P(DF|NG) exportado|^JPG exportado)/.test(message) && !!sceneBridge.lastExportFolder
+                    readonly property bool exported: /(exportad[oa]s? (em|·)|^P(DF|NG) exportado|^JPG exportado|^(Vídeo|Painel animado) pronto|prontas? para (a TV|o painel))/.test(message) && !!sceneBridge.lastExportFolder
                     width: Math.min(noticeLabel.implicitWidth + 28 + (exported ? openFolder.width + 10 : 0), parent.width - 40)
                     height: noticeLabel.implicitHeight + (exported ? 24 : 16)
                     z: 60

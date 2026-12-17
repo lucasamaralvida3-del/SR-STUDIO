@@ -12,8 +12,8 @@ from typing import Any
 
 from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect, Look, Stage, light_of, mix
 from .tv_plan import PACES
+from .video_export import FPS
 
-FPS = 30
 STAGE, READ, TURN, GIANT, SOLO, OPENING = 2.5, 1.5, 1.6, 4.6, 3.4, 3.6
 
 
