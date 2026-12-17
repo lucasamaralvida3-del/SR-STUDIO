@@ -49,7 +49,11 @@ def main() -> int:
     def live(window):
         """O encarte que o editor tem agora (o Ctrl+Z troca o documento inteiro por outro)."""
         from PySide6.QtQml import qmlContext
-        return GraphicsDocument.from_dict(json.loads(qmlContext(window).contextProperty("sceneBridge").property("sceneJson")))
+        raw = json.loads(qmlContext(window).contextProperty("sceneBridge").property("sceneJson"))
+        for page in raw["pages"]:
+            for item in page["nodes"].values():
+                item.pop("selected", None)  # só a tela usa
+        return GraphicsDocument.from_dict(raw)
 
     def source(window) -> str:
         return str(photo(window).metadata["graphics2_preview_original_source"])
