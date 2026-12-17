@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 12,
-  "versionName": "2.0-beta9",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-12/SR-Studio-Mobile.apk",
-  "size": 2215155,
-  "sha256": "f6d53012e738ebf58d6d1549df9ce87bd35171c6e2fefb847e4d81dce6b9f905",
-  "notes": "Oferta relâmpago: fotografe o produto, digite o preço e até que horas. Sai a imagem e o vídeo prontos para o WhatsApp."
+  "versionCode": 14,
+  "versionName": "2.0-beta11",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-14/SR-Studio-Mobile.apk",
+  "size": 2235635,
+  "sha256": "a7b32083a208db4a443693cddeadd6a8573566be45cecd540dfe6278990c4b9d",
+  "notes": "Criar encarte pelo celular: mande a planilha e o PC da loja monta. Gestor aprova ou devolve com recado. Foto do produto tirada no celular vai para o banco, sem o fundo."
 }
