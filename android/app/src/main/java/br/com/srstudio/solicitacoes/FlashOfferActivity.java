@@ -155,7 +155,7 @@ public final class FlashOfferActivity extends Activity {
         LinearLayout prices = row();
         int decimal = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
         prices.addView(field("Preço, ex.: 19,90", decimal, 9, value -> offer.cents = FlashOffer.parsePrice(value)), half(0));
-        prices.addView(field("Preço antigo (opcional)", decimal, 9, value -> offer.oldCents = value.trim().isEmpty() ? -1 : FlashOffer.parsePrice(value)), half(10));
+        prices.addView(field("Antigo (opcional)", decimal, 9, value -> offer.oldCents = value.trim().isEmpty() ? -1 : FlashOffer.parsePrice(value)), half(10));
         LinearLayout choices = row();
         unit = button("", false, this::nextUnit);
         until = button("", false, this::chooseHour);

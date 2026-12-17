@@ -48,7 +48,7 @@ public final class FlashOfferDeviceTest {
         FlashOfferArt art = new FlashOfferArt(context);
         save(art.still(offer("Acém bovino", "29,90", "38,90", "KG", 18, 0), photo(), 1, 0, 0, FlashOfferArt.STATUS), "arte-status.jpg");
         save(art.still(offer("Refrigerante Coca Cola Original 2 litros", "8,99", "", "UN", 19, 30), photo(), 1.4f, .5f, 0, FlashOfferArt.FEED), "arte-feed.jpg");
-        save(art.still(offer("Máquina de lavar", "1299,00", "1599,90", "UN", 12, 0), photo(), 1, 0, 0, FlashOfferArt.FEED), "arte-preco-grande.jpg");
+        save(art.still(offer("Máquina de lavar", "1299,00", "1599,90", "UN", 19, 30), photo(), 1, 0, 0, FlashOfferArt.FEED), "arte-preco-grande.jpg");
         for (float t : new float[] {.3f, .9f, 1.38f, 2.0f, 5f})
             save(frame(art, t), "quadro-" + Math.round(t * 100) + ".jpg");
     }

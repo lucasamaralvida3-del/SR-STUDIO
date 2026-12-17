@@ -107,7 +107,8 @@ final class FlashOfferArt {
 
     private void name(Canvas canvas, String value, float bottom, float shown) {
         List<String> lines = fit(value.trim().toUpperCase(new Locale("pt", "BR")), WIDTH - 130, 108);
-        float size = text.getTextSize(), advance = size * 1.06f;
+        // O nome nunca encosta na ponta do raio, que termina em 554.
+        float size = Math.min(text.getTextSize(), (bottom - 34 - 562) / (CAP + 1.06f * (lines.size() - 1))), advance = size * 1.06f;
         float first = bottom - 34 - advance * (lines.size() - 1);
         int alpha = Math.round(255 * shown);
         for (int i = 0; i < lines.size(); i++) {
@@ -183,6 +184,9 @@ final class FlashOfferArt {
         String whole = FlashOffer.whole(offer.cents), cents = FlashOffer.decimals(offer.cents);
         text.setTypeface(anton);
         text.setTextSize(212);
+        // Preço de milhar diminui para sobrar lugar para o prazo e o preço antigo.
+        float number = Math.min(212, 212 * 300 / text.measureText(whole));
+        text.setTextSize(number);
         float wide = text.measureText(whole);
         float plate = Math.max(470, wide + 290), high = 236;
         RectF box = new RectF(WIDTH - 46 - plate, area.bottom - 118, WIDTH - 46, area.bottom - 118 + high);
@@ -199,7 +203,7 @@ final class FlashOfferArt {
         paint.setAlpha(255);
         float left = box.centerX() - (wide + 214) / 2;
         left(canvas, "R$", left, box.top + 154, 78, alpha);
-        left(canvas, whole, left + 78, box.bottom - 28, 212, alpha);
+        left(canvas, whole, left + 78, box.centerY() + number * .425f, number, alpha);
         left(canvas, cents, left + 88 + wide, box.top + 108, 94, alpha);
         left(canvas, offer.unit, left + 100 + wide, box.bottom - 34, 66, alpha);
         canvas.restore();
@@ -212,11 +216,23 @@ final class FlashOfferArt {
             paint.setAlpha(230 * alpha / 255);
             canvas.drawRoundRect(old, 30, 30, paint);
             left(canvas, before, old.left + 20, old.bottom - 20, 52, alpha);
+            float from = old.left + 12 + text.measureText("DE R$ ");
             paint.setColor(RED);
             paint.setAlpha(alpha);
-            canvas.drawRect(old.left + 14, old.centerY() - 3, old.right - 14, old.centerY() + 4, paint);
+            paint.setStrokeWidth(6);
+            canvas.drawLine(from, old.bottom - 26, old.right - 14, old.top + 24, paint);
             paint.setAlpha(255);
         }
+    }
+
+    private float priceWidth(FlashOffer offer) {
+        if (offer.cents < 0) return 470;
+        text.setTypeface(anton);
+        float before = text.getTextSize();
+        text.setTextSize(212);
+        float width = Math.max(470, Math.min(300, text.measureText(FlashOffer.whole(offer.cents))) + 290);
+        text.setTextSize(before);
+        return width;
     }
 
     private void deadline(Canvas canvas, FlashOffer offer, RectF area, int height, float t) {
@@ -228,6 +244,12 @@ final class FlashOfferArt {
         text.setTypeface(anton);
         text.setTextSize(size);
         float width = text.measureText(until) + high + 62;
+        float room = WIDTH - 46 - priceWidth(offer) - 56 - 14;
+        if (height <= FEED && width > room) {
+            size *= (room - high - 44) / (width - high - 62);
+            text.setTextSize(size);
+            width = room;
+        }
         float from = height > FEED ? (WIDTH - width) / 2 : 56;
         RectF box = new RectF(from, top, from + width, top + high);
         canvas.save();
