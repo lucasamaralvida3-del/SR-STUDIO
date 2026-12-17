@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import sys
+import tempfile
 import threading
 
 from .autosave import AutosaveManager, source_autosave_root
@@ -255,6 +256,7 @@ def launch_qt_quick_editor(
 
     class SceneBridge(QObject):
         sceneChanged = Signal()
+        libraryChanged = Signal()
         statusChanged = Signal()
         uiThemeChanged = Signal()
         fileJobDone = Signal(bool, str, str, str)
@@ -377,7 +379,7 @@ def launch_qt_quick_editor(
             self.statusChanged.emit()
             self.sceneChanged.emit()
 
-        @Property(str, constant=True)
+        @Property(str, notify=libraryChanged)
         def libraryCatalogJson(self) -> str:
             from .layout_library import layout_catalog, slot_catalog
             return json.dumps({"layouts": layout_catalog(), "slots": slot_catalog()}, ensure_ascii=False)
@@ -668,6 +670,8 @@ def launch_qt_quick_editor(
                 self._status = str(result_data.get("message") or "")
                 if bool(result_data.get("changed")):
                     self._schedule_autosave()
+                if bool(result_data.get("ok")) and ('"save_style"' in payload or '"delete_style"' in payload):
+                    self.libraryChanged.emit()
             except Exception:
                 self._status = "Comando processado"
             self.statusChanged.emit()
@@ -705,6 +709,44 @@ def launch_qt_quick_editor(
                 return json.dumps({**layout_options(session.page), "lead": lead_options(session.page)}, ensure_ascii=False)
             except Exception as exc:
                 return json.dumps({"count": 0, "layouts": [], "error": f"{type(exc).__name__}: {exc}"})
+
+        @Slot(result=str)
+        def styleListJson(self) -> str:
+            """Estilos criados pela pessoa e selos do SR para o topo do encarte."""
+            from .style_copy import seals, user_styles
+            return json.dumps({"styles": user_styles(), "seals": seals()}, ensure_ascii=False)
+
+        @Slot(str, result=str)
+        def readStyleJson(self, raw: str) -> str:
+            """Mede a foto escolhida ou a imagem copiada; não mexe no encarte."""
+            from .style_copy import read_photo
+            try:
+                if raw == "clipboard:":
+                    picture = QGuiApplication.clipboard().image()
+                    if picture.isNull():
+                        raise ValueError("Não há imagem copiada. Copie a imagem do encarte e cole de novo.")
+                    source = Path(tempfile.gettempdir()) / "sr-estilo-copiado.png"
+                    if not picture.save(str(source)):
+                        raise ValueError("Não consegui ler a imagem copiada.")
+                else:
+                    source = _qml_file_path(raw, "", QUrl)
+                    if source is None:
+                        raise ValueError("Escolha a foto do encarte.")
+                return json.dumps(read_photo(source), ensure_ascii=False)
+            except ValueError as exc:
+                return json.dumps({"error": str(exc)}, ensure_ascii=False)
+            except Exception as exc:
+                return json.dumps({"error": f"Não consegui medir esta foto ({type(exc).__name__})."}, ensure_ascii=False)
+
+        @Slot(str, result=str)
+        def stylePreviewJson(self, raw: str) -> str:
+            from .style_copy import preview, sample_photos
+            try:
+                return json.dumps({**preview(json.loads(raw)), "photos": sample_photos(session.document)}, ensure_ascii=False)
+            except ValueError as exc:
+                return json.dumps({"error": str(exc)}, ensure_ascii=False)
+            except Exception as exc:
+                return json.dumps({"error": f"Prévia indisponível ({type(exc).__name__})."}, ensure_ascii=False)
 
         @Slot(result=str)
         def imageBankJson(self) -> str:

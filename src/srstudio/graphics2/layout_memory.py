@@ -55,7 +55,43 @@ def _memory() -> dict[str, dict[str, Any]]:
         layouts = [layout for layout in campaign["layouts"] if _art_names(layout) <= available]
         if layouts:
             result[campaign["id"]] = {**campaign, "layouts": layouts}
+    return {**_user_styles(), **result}
+
+
+def user_styles_root() -> Path:
+    """Estilos que a pessoa criou a partir da foto de um encarte."""
+    from os import getenv
+    return Path(getenv("APPDATA") or Path.home() / ".config") / "SRStudio" / "estilos"
+
+
+def _user_styles() -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    root = user_styles_root()
+    files = sorted(root.glob("*/style.json"), key=lambda path: path.stat().st_mtime, reverse=True) if root.is_dir() else []
+    for path in files:
+        try:
+            campaign = json.loads(path.read_text(encoding="utf-8"))
+            if campaign["id"] != path.parent.name or not campaign["layouts"] or not campaign["label"] or not campaign["color"]:
+                continue
+            if not all((path.parent / name).is_file() for layout in campaign["layouts"] for name in _art_names(layout)):
+                continue
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # um estilo estragado não derruba as campanhas do programa
+        result[campaign["id"]] = campaign
     return result
+
+
+def refresh_memory() -> None:
+    """Depois de criar ou apagar um estilo, todas as listas são lidas de novo."""
+    from . import layout_library, layout_swap
+    for cached in (_memory, learned_preview, layout_library.layout_catalog, layout_swap._learned_color):
+        cached.cache_clear()
+
+
+def _art_path(name: str) -> Path:
+    path = memory_root() / "art" / name
+    own = user_styles_root() / Path(name).stem / name
+    return own if not path.is_file() and own.is_file() else path
 
 
 def _art_names(layout: dict[str, Any]) -> set[str]:
@@ -76,6 +112,9 @@ def is_learned_campaign(campaign_id: str) -> bool:
 def learned_preview(campaign_id: str, layout_id: str = "") -> str:
     layouts = _memory()[campaign_id]["layouts"]
     layout = next((item for item in layouts if item["id"] == layout_id), layouts[0])
+    if _memory()[campaign_id].get("user_style"):
+        path = user_styles_root() / campaign_id / "thumb.webp"
+        return path.resolve().as_uri() if path.is_file() else ""
     path = memory_root() / "thumbs" / f"{layout['id']}.webp"
     return path.resolve().as_uri() if path.is_file() else ""
 
@@ -95,12 +134,13 @@ def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str
     for layout in layouts:
         by_count.setdefault(int(layout["count"]), []).append(layout)
     smallest = min(by_count)
+    weight = {count: min(float(item.get("weight") or 0) for item in rows) for count, rows in by_count.items()}
     if smallest > 1 and featured:  # campanha sem página individual: destaques abrem o encarte
         ordinary, featured = [*featured, *ordinary], []
     total = len(ordinary)
 
     def page_cost(capacity: int, used: int) -> float:
-        base = 1.0 + (0.6 if capacity == 1 else 0.3 if capacity == 2 else 0.0)
+        base = 1.0 + weight[capacity] + (0.6 if capacity == 1 else 0.3 if capacity == 2 else 0.0)
         if total > 5:  # com produtos de sobra, nenhuma página sai com meia dúzia de espaços vazios
             base += 0.3 * max(0, 5 - used)
         return base + 0.4 * (capacity - used)
@@ -247,7 +287,7 @@ def _fit(text: str, spec: dict[str, Any], width: float, height: float, *, growth
 # Construção da página
 # --------------------------------------------------------------------------
 def _asset(document, name: str) -> str:
-    path = str((memory_root() / "art" / name).resolve())
+    path = str(_art_path(name).resolve())
     for existing in document.assets.values():
         if existing.metadata.get("layout_memory_art") == name:
             return existing.id

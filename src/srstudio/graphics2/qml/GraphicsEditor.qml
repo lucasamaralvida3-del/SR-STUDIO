@@ -344,6 +344,11 @@ ApplicationWindow {
                     checked = Qt.binding(function() { return window.splitByCategory })
                 }
             }
+            Button {
+                objectName: "autoCopyStyle"
+                text: "Criar estilo a partir de uma foto"
+                onClicked: window.copyStyle(true)
+            }
             Label {
                 Layout.fillWidth: true
                 visible: window.autoByCategory && !window.autoSections.length && !!(autoProposal && autoProposal.categories)
@@ -1088,6 +1093,23 @@ ApplicationWindow {
         onAccepted: {
             window.importSheetOrCompare(selectedFile.toString())
         }
+    }
+    StyleCopyDialog { id: styleCopyDialog; host: window }
+    property bool styleFromAuto: false
+    function copyStyle(fromAuto) {
+        styleFromAuto = fromAuto
+        if (fromAuto)
+            autoPromotionDialog.close()
+        styleCopyDialog.start()
+    }
+    function styleSaved(id) {
+        // Veio da montagem automática: volta para ela com o estilo novo escolhido.
+        refreshLayoutOptions()
+        if (!styleFromAuto || id === "")
+            return
+        previewAutoPromotion()
+        autoBySection = false
+        autoCampaign = id
     }
     FileDialog {
         id: priceUpdateFile
@@ -3430,6 +3452,14 @@ ApplicationWindow {
                             Layout.fillHeight: true
                             visible: studioSection === 2
                             spacing: 8
+                            LifeButton {
+                                objectName: "copyStyleButton"
+                                Layout.fillWidth: true
+                                label: "Copiar estilo de uma foto"
+                                tone: "#0F766E"; toneEnd: "#0EA5A4"
+                                hint: "Tire as cores e os lugares de qualquer encarte e use com os seus produtos"
+                                onClicked: window.copyStyle(false)
+                            }
                             CheckBox {
                                 id: keepArtChoice
                                 objectName: "keepArtChoice"

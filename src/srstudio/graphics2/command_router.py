@@ -845,6 +845,21 @@ class GraphicsCommandRouter:
                         "set_flyer_date"}:
                 from .talk import run_own
                 return CommandResult(True, True, run_own(self.session, {**command, "name": name}))
+            if name == "save_style":
+                from .campaign_change import change_campaign
+                from .style_copy import save_style
+                style_id = save_style(dict(command.get("style") or {}))
+                if not command.get("use"):
+                    return CommandResult(True, False, "Estilo salvo. Ele aparece na lista de campanhas.", {"id": style_id})
+                try:
+                    found = change_campaign(self.session, style_id)
+                except ValueError as exc:
+                    return CommandResult(True, False, f"Estilo salvo, mas o encarte não mudou: {exc}", {"id": style_id})
+                return CommandResult(True, True, f"Estilo salvo e usado em {found['pages'] + found['extra_pages']} página(s).", {"id": style_id, **found})
+            if name == "delete_style":
+                from .style_copy import delete_style
+                delete_style(str(command.get("id") or ""))
+                return CommandResult(True, False, "Estilo apagado. Os encartes já feitos com ele continuam iguais.")
             if name == "set_page_lead":
                 from .page_lead import make_lead
                 found = make_lead(self.session, str(command.get("slot_id") or ""), instead_of=str(command.get("instead_of") or ""))
