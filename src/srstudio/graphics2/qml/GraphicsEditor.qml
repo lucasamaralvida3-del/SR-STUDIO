@@ -2801,10 +2801,7 @@ ApplicationWindow {
         if (problem) { sceneBridge.setStatusText(problem); return }
         photoOpen = true
     }
-    Connections {
-        target: photoBridge
-        function onClosed(message) { photoOpen = false; if (message) sceneBridge.setStatusText(message) }
-    }
+    function photoDone(message) { photoOpen = false; if (message) sceneBridge.setStatusText(message) }
     Loader {
         // Editar foto: fica na frente de tudo enquanto está aberta.
         objectName: "photoLoader"

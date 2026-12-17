@@ -75,9 +75,11 @@ Rectangle {
             desk.info = Object.assign({}, was, next)
             if (next.message !== undefined) desk.message = next.message
             if (next.tone && !sliding.running) desk.tone = next.tone
+            if (next.open && !was.open) desk.brush = Math.max(6, Math.max(next.width, next.height) / 14)
             if (next.width && (next.width !== was.width || next.height !== was.height || desk.fitted)) desk.fit()
         }
     }
+    Connections { target: photoBridge; function onClosed(message) { desk.host.photoDone(message) } }
     Timer { id: sliding; interval: 400 }  // enquanto corre, a pessoa ainda está com o controle na mão
     onWidthChanged: if (fitted && info.open) Qt.callLater(fit)
     onHeightChanged: if (fitted && info.open) Qt.callLater(fit)
