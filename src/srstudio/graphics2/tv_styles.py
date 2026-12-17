@@ -106,7 +106,7 @@ class Program:
 
     def _opening(self) -> None:
         if self.options["opening"]:
-            self._add("Abertura", "abertura", 0, OPENING, lambda t: opening(self.look(0), self.cast.header(0), self.cast.phrases(0, self.options), t),
+            self._add("Abertura", "abertura", 0, OPENING, lambda t: opening(self.look(0), *self.cast.opening(0, self.options), t),
                       self.style.transition)
 
     def _giant(self, screen: int, place: int, seconds: float, transition: str) -> None:

@@ -69,11 +69,11 @@ class Bank:
 
 
 def export_bank() -> Bank:
-    return Bank({"made": 6, "scene": 1, "act": 2, "giant": 3, "back": 2, "solo": 12, "face": 12, "belt": 1})
+    return Bank({"made": 6, "scene": 1, "act": 2, "giant": 3, "back": 2, "solo": 12, "face": 12, "belt": 1, "opening": 1})
 
 
 def preview_bank() -> Bank:
-    return Bank({"made": 24, "scene": 12, "act": 12, "giant": 90, "back": 12, "solo": 60, "face": 60, "belt": 1})
+    return Bank({"made": 24, "scene": 12, "act": 12, "giant": 90, "back": 12, "solo": 60, "face": 60, "belt": 1, "opening": 3})
 
 
 # --------------------------------------------------------------------------
@@ -333,7 +333,12 @@ class Cast:
         return self.bank.get("giant", (*self._item_key(screen, place), note, self.key(screen)), make)
 
     # ---- Abertura ------------------------------------------------------------
-    def header(self, screen: int) -> Sprite | None:
+    def opening(self, screen: int, chosen: dict[str, Any]) -> tuple[Sprite | None, tuple[Sprite, Sprite]]:
+        """Selo e frases, desenhados uma vez só: valem para todos os quadros da abertura."""
+        words = (chosen["open_left"], chosen["open_right"], chosen["accent"], chosen["style"], sum(len(wall.items) for wall in self.walls))
+        return self.bank.get("opening", (self.key(screen), words), lambda: (self._header(screen), self._phrases(chosen)))
+
+    def _header(self, screen: int) -> Sprite | None:
         """Topo da arte, com borda redonda, do maior tamanho que cabe na TV do meio."""
         from PIL import Image
         image = self.scene(screen).header
@@ -345,8 +350,7 @@ class Cast:
         image.putalpha(_round_mask(*size, round(44 * k), round(44 * k)))
         return _centered(self.stage, image, k, WIDTH / 2, HEIGHT / 2)
 
-    def phrases(self, screen: int, chosen: dict[str, Any]) -> tuple[Sprite, Sprite]:
-        del screen
+    def _phrases(self, chosen: dict[str, Any]) -> tuple[Sprite, Sprite]:
         total = sum(len(wall.items) for wall in self.walls)
         words = (chosen["open_left"] or "VEM ECONOMIZAR!", chosen["open_right"] or (f"{total} OFERTAS" if total > 1 else "OFERTA DO DIA"))
         k = self.stage.ky

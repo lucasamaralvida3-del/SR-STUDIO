@@ -187,6 +187,8 @@ def _tree(page: GraphicsPage, slot: SmartSlot) -> set[str]:
 
 def build_scene(document: GraphicsDocument, page: GraphicsPage, width: int, folder: Path) -> Scene:
     """Desenha cada peça separada, na resolução do vídeo."""
+    from PIL import Image
+
     from .export_output import draw_page
     raw = {**document.to_dict(), "active_page_id": page.id, "metadata": {}}
     raw["pages"] = [item for item in raw["pages"] if item["id"] == page.id]
