@@ -105,14 +105,16 @@ def main() -> int:
             failures.append(what)
 
     def ready(window, seconds: float = 25.0) -> None:
-        """Espera o trabalho que está na fila."""
+        """Espera a próxima figura pronta; cada ação termina com uma."""
         limit = time.time() + seconds
-        for _ in range(8):
+        while time.time() < limit and (desk(window) is None or info(window).get("busy") or info(window).get("serial") == seen.get("serial")):
             app.processEvents()
             time.sleep(.02)
-        while time.time() < limit and (desk(window) is None or info(window).get("busy")):
+        seen["serial"] = info(window).get("serial") if desk(window) else None
+        for _ in range(12):  # o controle arrastado ainda pode mandar mais uma
             app.processEvents()
             time.sleep(.02)
+        seen["serial"] = info(window).get("serial") if desk(window) else None
 
     def open_photo(window) -> None:
         check("o motor de foto está instalado", photo_engine.available())
@@ -242,8 +244,12 @@ def main() -> int:
         shot(window, "encarte-com-foto")
 
     def undo(window) -> None:
+        print("antes do Ctrl+Z:", session.history.undo_label, window.property("photoOpen"), window.property("typing"))
         QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
-        app.processEvents()
+        for _ in range(20):
+            app.processEvents()
+            time.sleep(.02)
+        print("depois:", session.history.undo_label, "|", session.history.redo_label, "|", source(), "|", seen["source"])
         check("Ctrl+Z no encarte volta a foto", source() == seen["source"])
 
     steps = iter((open_photo, opened, box, keys, brush, heal, tone, crop, night, use, used, undo))
