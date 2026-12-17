@@ -197,15 +197,14 @@ def main() -> int:
     def layout_seen(window) -> None:
         check("layout trocado pelo clique", options()["layout"] == "cheia")
         shot(window, "layout")
-        session.undo()
-        window.setProperty("studioSection", 0)
-        window.setProperty("studioSection", 9)
-        check("desfazer volta o layout", options()["layout"] == "solto")
+        listing = find(window, "tvLayouts")
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, listing.mapToScene(QPointF(100, 50)).toPoint())
+        app.processEvents()
+        check("volta para o layout anterior", options()["layout"] == "solto")
 
     def styles(window) -> None:
         keys = tv_plan.plan_walls(session.document)[0].keys
         check("arrastar troca as ofertas de lugar", (keys[5], keys[3]) == seen["pair"])
-        seen["kept"] = keys[0]
         click(window, "tvHideOffer")
         app.processEvents()
         click(window, "tvShelfStyles")

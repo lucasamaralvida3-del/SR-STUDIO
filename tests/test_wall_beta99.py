@@ -170,6 +170,7 @@ def test_empty_flyer_explains_what_is_missing(tmp_path) -> None:
 def test_real_drawing_matches_the_size_of_the_panel(tmp_path) -> None:
     pytest.importorskip("PySide6")
     document = _flyer(tmp_path, 7).session.document
+    document.metadata["tv"] = {"options": {"layout": "cartoes"}}
     folder, count = wall.export_wall(document, tmp_path)
     files = sorted(folder.glob("*.png"))
     assert len(files) == count == len(wall.plan_walls(document))
