@@ -285,25 +285,15 @@ class Mp4Writer:
 
     def prepare(self, image):
         """Converte as cores do quadro. Pode ser feito em várias linhas ao mesmo tempo, antes de ``write``."""
-        frame = self._av.VideoFrame.from_image(image)
-        if image.size == (self._size[0], self._size[1] // 2):
-            return self._doubled(frame)
-        return frame.reformat(format=self.pixels)
-
-    def _doubled(self, frame):
-        """Repete cada linha sem esticar a imagem: a cor, que no vídeo já tem metade das linhas, é copiada como está."""
-        from PIL import Image
         width, height = self._size
-        half = frame.reformat(format="nv16" if self.pixels == "nv12" else "yuv422p")
-        made = self._av.VideoFrame(width, height, self.pixels)
-        if any(a.line_size != b.line_size for a, b in zip(half.planes, made.planes, strict=True)):  # largura fora do comum: do jeito demorado
-            return frame.reformat(width=width, height=height, format=self.pixels)
-        light = half.planes[0]
-        rows = Image.frombuffer("L", (light.line_size, height // 2), bytes(light)[:light.line_size * (height // 2)], "raw", "L", 0, 1)
-        _fill(made.planes[0], rows.resize((light.line_size, height), Image.Resampling.NEAREST).tobytes())
-        for old, new in zip(half.planes[1:], made.planes[1:], strict=True):
-            _fill(new, bytes(old))
-        return made
+        frame = self._av.VideoFrame(*image.size, "rgb24")
+        data = _packed(image)
+        if frame.planes[0].buffer_size == len(data):
+            frame.planes[0].update(data)
+        else:
+            frame = self._av.VideoFrame.from_image(image)
+        # Metade das linhas: cada uma é repetida, sem misturar com a vizinha.
+        return frame.reformat(width=width, height=height, format=self.pixels, interpolation="POINT" if image.height != height else None)
 
     def write(self, image) -> None:
         frame = image if isinstance(image, self._av.VideoFrame) else self.prepare(image)
@@ -323,8 +313,19 @@ class Mp4Writer:
             pass
 
 
-def _fill(plane, data: bytes) -> None:
-    plane.update(data[:plane.buffer_size].ljust(plane.buffer_size, b"\0"))
+def _packed(image) -> bytes:
+    """Os pontos da imagem, um atrás do outro. O ``tobytes`` junta pedacinhos e em 4K pesa; aqui sai de uma vez."""
+    from PIL import Image
+    try:
+        encoder = Image._getencoder(image.mode, "raw", (image.mode,), image.encoderconfig if hasattr(image, "encoderconfig") else ())
+        encoder.setimage(image.im)
+        size = image.width * image.height * len(image.getbands())
+        _used, status, data = encoder.encode(size)
+        if status == 1 and len(data) == size:
+            return data
+    except Exception:  # noqa: BLE001 - peça interna do Pillow: se mudar, vale o caminho comum
+        pass
+    return image.tobytes()
 
 
 def drawn_together(total: int, draw: Callable[[int], Any], same: Callable[[int], Any] | None = None, workers: int | None = None) -> Iterator[Any]:
