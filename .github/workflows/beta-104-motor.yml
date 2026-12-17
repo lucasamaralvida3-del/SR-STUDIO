@@ -1,0 +1,27 @@
+name: Beta 1.04 - motor de foto
+on:
+  push:
+    branches: [dev/motor-foto]
+permissions:
+  contents: read
+jobs:
+  motor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: native/foto
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.95.0 --profile minimal && rustup override set 1.95.0 && rustc --version
+      - run: cargo generate-lockfile
+      - run: cargo test --release 2>&1 | tail -40
+      - run: cargo build --release 2>&1 | tail -20
+      - run: ls -la target/release | grep -i "sr_foto\|\.dll\|\.so"
+      - if: runner.os == 'Linux'
+        run: gzip -9c Cargo.lock | base64 -w 4000 | sed 's/^/LOCK:/'

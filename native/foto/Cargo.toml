@@ -1,0 +1,24 @@
+[package]
+name = "sr-foto"
+version = "1.4.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Ponte entre o SR Studio e os algoritmos de foto do PhotoCraft"
+
+[lib]
+name = "sr_foto"
+crate-type = ["cdylib"]
+
+[dependencies]
+# Versão fixa: o mesmo código é compilado em toda publicação.
+photocraft-algo = { git = "https://github.com/storytold/photocraft", rev = "3a2b31306a119d56cc3631d97318c4f5d5838e88" }
+photocraft-geom = { git = "https://github.com/storytold/photocraft", rev = "3a2b31306a119d56cc3631d97318c4f5d5838e88" }
+photocraft-raster = { git = "https://github.com/storytold/photocraft", rev = "3a2b31306a119d56cc3631d97318c4f5d5838e88" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+strip = true
