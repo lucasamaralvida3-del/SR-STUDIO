@@ -1117,6 +1117,52 @@ def launch_qt_quick_editor(
             from .video_export import video_name
             return video_name(session.document)
 
+        @Slot(str, result=str)
+        def wallVideoName(self, style: str) -> str:
+            from .wall_video import wall_video_name
+            return wall_video_name(session.document, style)
+
+        @Slot(str, str)
+        def exportWallVideo(self, raw_target: str, style: str) -> None:
+            """Painel de 3 TVs em vídeo."""
+            from .wall_video import wall_video_name
+            target = _qml_file_path(raw_target, "", QUrl)
+            if target is not None and target.is_dir():
+                target = target / wall_video_name(session.document, style)
+            if target is None:
+                self._status = "Escolha onde salvar o vídeo do painel."
+                self.statusChanged.emit()
+                return
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .wall_video import export_wall_video
+
+                _require_reference_prices(snapshot.pages)
+                path, seconds = export_wall_video(snapshot, output, style=style,
+                                                  progress=lambda percent, text: self.fileJobProgress.emit(f"{text} · {percent}%"))
+                return f"Painel animado pronto: {path.name}, {round(seconds)} segundos.\n{path.parent}"
+
+            self._start_file_job("video", target, task)
+
+        @Slot(str)
+        def exportWall(self, raw_folder: str) -> None:
+            """Painel de 3 TVs parado: uma imagem de 5760 x 1080 por tela."""
+            parent = _qml_file_path(raw_folder, "", QUrl)
+            if parent is None or not parent.is_dir():
+                self._status = "Escolha uma pasta que exista para salvar o painel."
+                self.statusChanged.emit()
+                return
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .wall_export import export_wall
+
+                _require_reference_prices(snapshot.pages)
+                folder, count = export_wall(snapshot, output, progress=lambda done, total: self.fileJobProgress.emit(
+                    f"Preparando a tela {done} de {total} do painel"))
+                return f"{'1 imagem pronta' if count == 1 else f'{count} imagens prontas'} para o painel de 3 TVs.\n{folder}"
+
+            self._start_file_job("images", parent, task)
+
         @Slot(str)
         def exportTv(self, raw_folder: str) -> None:
             """Telas deitadas e o apresentador, em uma pasta nova dentro da escolhida."""

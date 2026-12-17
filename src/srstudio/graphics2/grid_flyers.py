@@ -125,9 +125,9 @@ def _px(rect: Rect) -> Rect:
     return Rect(rect.x * U, rect.y * U, rect.width * U, rect.height * U)
 
 
-def create_grid_card(session, cell: Rect, size: str, color: str) -> SmartSlot:
-    plate_height = 121.0 if size == "big" else 92.0
-    header = 84.0 if size == "big" else 50.0
+def create_grid_card(session, cell: Rect, size: str, color: str, *, plate_height: float = 0.0, header: float = 0.0) -> SmartSlot:
+    plate_height = plate_height or (121.0 if size == "big" else 92.0)
+    header = header or (84.0 if size == "big" else 50.0)
     root = _px(Rect(cell.x, cell.y, cell.width + 6, cell.height + 12))
 
     def decorate(root_id: str) -> list[str]:

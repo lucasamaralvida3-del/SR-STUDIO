@@ -668,6 +668,8 @@ ApplicationWindow {
             if (["png", "jpg", "pdf", "tv", "video"].indexOf(saved.format) >= 0) exportFormat = saved.format
             if (saved.all !== undefined) exportAll = !!saved.all
             if (["social", "alta", "maxima"].indexOf(saved.quality) >= 0) exportQuality = saved.quality
+            if (["painel", "animado", "uma"].indexOf(saved.tv) >= 0) tvMode = saved.tv
+            if (["completa", "gigante", "esteira"].indexOf(saved.wall) >= 0) wallStyle = saved.wall
         } catch (error) { }
         exportDialog.open()
     }
@@ -694,6 +696,11 @@ ApplicationWindow {
         }
         if (kind === "pdf") {
             exportPdfDialog.open()
+            return
+        }
+        if (kind === "tv" && tvMode === "animado") {
+            exportWallVideoDialog.currentFile = exportWallVideoDialog.currentFolder + "/" + encodeURIComponent(sceneBridge.wallVideoName(wallStyle) || "Painel.mp4")
+            exportWallVideoDialog.open()
             return
         }
         if (kind === "tv") {
@@ -1362,7 +1369,18 @@ ApplicationWindow {
     FolderDialog {
         id: exportTvDialog
         title: "Escolha onde criar a pasta da TV"
-        onAccepted: sceneBridge.exportTv(selectedFolder.toString())
+        onAccepted: window.tvMode === "uma" ? sceneBridge.exportTv(selectedFolder.toString()) : sceneBridge.exportWall(selectedFolder.toString())
+    }
+    // Painel de 3 TVs (parado ou animado) ou uma TV só.
+    property string tvMode: "painel"
+    property string wallStyle: "completa"
+    FileDialog {
+        id: exportWallVideoDialog
+        title: "Salvar o vídeo do painel"
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "mp4"
+        nameFilters: ["Vídeo MP4 (*.mp4)"]
+        onAccepted: sceneBridge.exportWallVideo(selectedFile.toString(), window.wallStyle)
     }
     component ChoiceCard: Rectangle {
         // Uma opção de uma escolha: a marcada fica com a cor cheia na borda.
@@ -1419,7 +1437,7 @@ ApplicationWindow {
                 ChoiceCard { objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp"; chosen: window.exportFormat === "jpg"; onClicked: window.exportFormat = "jpg" }
                 ChoiceCard { objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: window.exportFormat === "png"; onClicked: window.exportFormat = "png" }
                 ChoiceCard { objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: window.exportFormat === "pdf"; onClicked: window.exportFormat = "pdf" }
-                ChoiceCard { objectName: "exportTvChoice"; title: "TV"; detail: "Telas deitadas"; chosen: window.exportFormat === "tv"; onClicked: window.exportFormat = "tv" }
+                ChoiceCard { objectName: "exportTvChoice"; title: "TV"; detail: "Painel da loja"; chosen: window.exportFormat === "tv"; onClicked: window.exportFormat = "tv" }
                 ChoiceCard { objectName: "exportVideoChoice"; title: "Vídeo"; detail: "Encarte animado"; tone: "#DB2777"; chosen: window.exportFormat === "video"; onClicked: window.exportFormat = "video" }
             }
             RowLayout {
@@ -1428,6 +1446,22 @@ ApplicationWindow {
                 spacing: 8
                 ChoiceCard { objectName: "videoStatus"; title: "Status e Reels"; detail: "Em pé, tela cheia no celular"; tone: "#DB2777"; chosen: window.videoFormat === "status"; onClicked: window.videoFormat = "status" }
                 ChoiceCard { objectName: "videoFeed"; title: "Feed e grupos"; detail: "No formato do encarte"; tone: "#DB2777"; chosen: window.videoFormat === "feed"; onClicked: window.videoFormat = "feed" }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: window.exportFormat === "tv"
+                spacing: 8
+                ChoiceCard { objectName: "tvWall"; title: "Painel normal"; detail: "3 TVs, imagem parada"; chosen: window.tvMode === "painel"; onClicked: window.tvMode = "painel" }
+                ChoiceCard { objectName: "tvWallVideo"; title: "Painel animado"; detail: "3 TVs, vídeo"; tone: "#DB2777"; chosen: window.tvMode === "animado"; onClicked: window.tvMode = "animado" }
+                ChoiceCard { objectName: "tvSingle"; title: "Uma TV"; detail: "Telas que trocam sozinhas"; chosen: window.tvMode === "uma"; onClicked: window.tvMode = "uma" }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: window.exportFormat === "tv" && window.tvMode === "animado"
+                spacing: 8
+                ChoiceCard { objectName: "wallComplete"; title: "Completo"; detail: "Cartões e destaque gigante"; tone: "#DB2777"; chosen: window.wallStyle === "completa"; onClicked: window.wallStyle = "completa" }
+                ChoiceCard { objectName: "wallGiant"; title: "Um por vez"; detail: "Cada oferta nas 3 TVs"; tone: "#DB2777"; chosen: window.wallStyle === "gigante"; onClicked: window.wallStyle = "gigante" }
+                ChoiceCard { objectName: "wallBelt"; title: "Esteira"; detail: "Passa sem parar"; tone: "#DB2777"; chosen: window.wallStyle === "esteira"; onClicked: window.wallStyle = "esteira" }
             }
             Label { visible: exportDialog.imagePages; text: "Páginas"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
             RowLayout {
@@ -1453,6 +1487,8 @@ ApplicationWindow {
                 color: window.uiColor("#5B6E96", "auto")
                 text: window.exportFormat === "pdf" ? "Todas as páginas em um arquivo só, em 600 dpi."
                       : window.exportFormat === "video" ? "Os produtos entram um a um, o preço bate na tela e o selo pulsa. Todas as páginas em um vídeo só, sem som."
+                      : window.exportFormat === "tv" && window.tvMode === "painel" ? "Uma imagem PNG de 5760 × 1080 por tela, com até 11 produtos. A primeira TV leva a arte e o destaque."
+                      : window.exportFormat === "tv" && window.tvMode === "animado" ? "Vídeo MP4 em 4K, sem som, que repete sem emenda. No computador ele aparece espremido; no painel das 3 TVs fica na proporção certa."
                       : window.exportFormat === "tv" ? "Cada tela leva até 5 produtos, com letra grande. Sai em imagens, para o pen drive, e em uma apresentação que troca sozinha."
                       : "Cada página sai com " + window.exportSize() + (window.exportQuality === "maxima" ? ". Demora mais para gerar." : ".")
             }
@@ -1462,10 +1498,10 @@ ApplicationWindow {
                 implicitHeight: 40
                 icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
                 enabled: !sceneBridge.busy
-                label: window.exportFormat === "tv" ? "Escolher a pasta e gerar as telas" : window.exportFormat === "video" ? "Escolher onde salvar e gerar o vídeo" : window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
+                label: window.exportFormat === "tv" && window.tvMode === "animado" ? "Escolher onde salvar e gerar o vídeo" : window.exportFormat === "tv" ? "Escolher a pasta e gerar as telas" : window.exportFormat === "video" ? "Escolher onde salvar e gerar o vídeo" : window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
                 onClicked: {
                     if (typeof sceneBridge.saveExportChoice === "function")
-                        sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality}))
+                        sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality, "tv": window.tvMode, "wall": window.wallStyle}))
                     exportDialog.close()
                     window.startExport(window.exportFormat)
                 }
