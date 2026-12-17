@@ -321,7 +321,7 @@ Rectangle {
                     width: 62; height: 62; radius: 31
                     color: "#B3000000"
                     border.width: 2; border.color: "#FFFFFF"
-                    Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 3; text: "▶"; color: "#FFFFFF"; font.pixelSize: 26 }
+                    Image { anchors.centerIn: parent; width: 44; height: 44; source: "icons/tocar-claro.png"; sourceSize.width: 88; sourceSize.height: 88 }
                 }
             }
             Label { anchors.centerIn: parent; visible: studio.serial === 0 && studio.problem === ""; text: "Preparando a prévia…"; color: "#FFFFFF"; font.pixelSize: 14 }
@@ -343,7 +343,7 @@ Rectangle {
                     visible: studio.mode === "animado"
                     radius: 17
                     color: playMouse.containsMouse ? "#EF4444" : studio.tone
-                    Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: studio.playing ? 0 : 2; text: studio.playing ? "❚❚" : "▶"; color: "#FFFFFF"; font.pixelSize: studio.playing ? 12 : 15 }
+                    Image { anchors.centerIn: parent; width: 24; height: 24; source: studio.playing ? "icons/pausar-claro.png" : "icons/tocar-claro.png"; sourceSize.width: 72; sourceSize.height: 72 }
                     MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: studio.play(!studio.playing) }
                     ToolTip.visible: playMouse.containsMouse; ToolTip.delay: 500; ToolTip.text: "Tocar ou parar (barra de espaço)"
                 }
@@ -448,7 +448,7 @@ Rectangle {
                         required property var modelData
                         readonly property bool chosen: studio.options.style === modelData.id
                         property int shot: modelData.face
-                        width: styleList.width - 12
+                        width: styleList.width - 18
                         height: styleColumn.implicitHeight + 14
                         radius: 10
                         color: chosen ? studio.ink("#FDECEC") : styleMouse.containsMouse ? studio.ink("#F3F6FE") : studio.ink("#FFFFFF")
@@ -513,7 +513,7 @@ Rectangle {
                     ScrollBar.vertical: ScrollBar {}
                     Column {
                         id: wallColumn
-                        width: wallView.width - 12
+                        width: wallView.width - 18
                         spacing: 12
                         Repeater {
                             id: walls
@@ -698,7 +698,7 @@ Rectangle {
                             spacing: 6
                             visible: studio.dragged === ""
                             model: studio.desk.hidden
-                            delegate: Tap { required property var modelData; implicitHeight: 28; text: modelData.name + "  ↩"; hint: "Voltar para o painel"; onClicked: studio.act({"name": "tv_show", "key": modelData.key}) }
+                            delegate: Tap { required property var modelData; implicitHeight: 28; text: modelData.name + " (voltar)"; hint: "Voltar para o painel"; onClicked: studio.act({"name": "tv_show", "key": modelData.key}) }
                         }
                     }
                 }
@@ -718,7 +718,7 @@ Rectangle {
                 ScrollBar.vertical: ScrollBar {}
                 ColumnLayout {
                     id: sideColumn
-                    width: side.width - 12
+                    width: side.width - 18
                     spacing: 8
                     Heading { text: "Ofertas por tela: até " + (perWall.pressed ? Math.round(perWall.value) : studio.options.per_wall) }
                     Slider {

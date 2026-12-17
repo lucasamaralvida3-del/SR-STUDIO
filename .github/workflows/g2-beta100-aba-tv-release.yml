@@ -67,7 +67,7 @@ jobs:
           foreach ($asset in @("fonts/SRAnton-Regular.ttf", "fonts/SRData-Regular.ttf", "reference_campaigns/catalog.json", "reference_campaigns/terca-verde-background.webp", "fonts/ArchivoBlack-Regular.ttf", "fonts/RobotoCondensed-Regular.ttf", "fonts/SRBarlow-Regular.ttf", "layout_memory/memory.json", "reference_campaigns/ofertas-economia-background.webp", "layout_memory/thumbs/pescados-1.webp", "layout_memory/thumbs/limpeza-1.webp", "product_bank/index.json", "slot_library/index.json", "slot_library/thumbs/sr-card.webp", "flyer_gallery/index.json")) {
             if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/assets/$asset")) { throw "Recurso ausente no pacote: $asset" }
           }
-          foreach ($icon in @("produtos", "produtos-claro", "precos-claro", "conferir-claro", "exportar-claro", "aviso", "certo", "tv", "tv-claro")) {
+          foreach ($icon in @("produtos", "produtos-claro", "precos-claro", "conferir-claro", "exportar-claro", "aviso", "certo", "tv", "tv-claro", "tocar-claro", "pausar-claro")) {
             if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/$icon.png")) { throw "Icone ausente no pacote: $icon" }
           }
           if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/StyleCopyDialog.qml")) { throw "Janela de copiar estilo ausente no pacote" }
