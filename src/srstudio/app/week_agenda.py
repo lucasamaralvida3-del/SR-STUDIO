@@ -42,9 +42,10 @@ class WeekAgenda(tk.Frame):
         title = "Encartes desta semana" if not self.offset else "Encartes da próxima semana" if self.offset == 1 else "Encartes da semana"
         tk.Label(top, text=title, bg=COLORS.bg, fg=COLORS.text, font=(FONT["family"], 12, "bold")).pack(side="left")
         tk.Label(top, text=f"{start:%d/%m} a {end:%d/%m}", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(side="left", padx=10)
-        ttk.Button(top, text="Editar", style="Toolbar.TButton", command=self._edit).pack(side="right")
-        ttk.Button(top, text="Próxima", style="Toolbar.TButton", command=lambda: self._move(1)).pack(side="right", padx=6)
-        ttk.Button(top, text="Anterior", style="Toolbar.TButton", command=lambda: self._move(-1)).pack(side="right")
+        for text, command in (("Editar", self._edit), ("Próxima", lambda: self._move(1)), ("Anterior", lambda: self._move(-1))):
+            tk.Button(top, text=text, command=command, relief="flat", bd=0, padx=11, pady=5, cursor="hand2", bg=COLORS.primary_soft, fg=COLORS.text,
+                      activebackground=COLORS.primary_soft_hover, activeforeground=COLORS.text,
+                      font=(FONT["family"], FONT["small"])).pack(side="right", padx=(6, 0))
         row = tk.Frame(self, bg=COLORS.bg)
         row.pack(fill="x")
         if not self.items:

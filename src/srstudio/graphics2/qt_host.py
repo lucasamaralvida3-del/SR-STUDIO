@@ -558,9 +558,9 @@ def launch_qt_quick_editor(
             snapshot = _snapshot_document(session)
             self._busy = True
             labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando imagem",
-                      "images": "Exportando as páginas em", "app": "Preparando para o celular"}
+                      "images": "Exportando as páginas em", "app": "Preparando para o celular", "video": "Gerando o vídeo"}
             self._status = f"{labels.get(kind, 'Processando')} · {target.name}..."
-            if kind in ("pdf", "png", "images", "app"):
+            if kind in ("pdf", "png", "images", "app", "video"):
                 from .slot_export_audit import inspect_smart_slot_flyer
                 scope = ({snapshot.active_page_id} if kind == "png" else None)
                 warnings = inspect_smart_slot_flyer(snapshot, page_ids=scope)
@@ -571,7 +571,7 @@ def launch_qt_quick_editor(
             def worker() -> None:
                 try:
                     message = task(snapshot, target)
-                    if kind in ("pdf", "images", "app"):
+                    if kind in ("pdf", "images", "app", "video"):
                         _remember_flyer(snapshot, kind, message.partition("\n")[2] or ("" if kind == "app" else str(target.parent)))
                     self.fileJobDone.emit(True, kind, str(target), message)
                 except Exception as exc:
@@ -585,12 +585,12 @@ def launch_qt_quick_editor(
                 context.source = Path(target)
                 self._reset_autosave_manager(context.source)
                 self._schedule_autosave()
-            if ok and kind in ("pdf", "png", "images"):
+            if ok and kind in ("pdf", "png", "images", "video"):
                 # "images" devolve a pasta nova junto com o aviso.
                 message, _, folder = message.partition("\n")
                 self._last_export = folder or str(Path(target).parent)
             self._status = message if ok else f"Falha: {message}"
-            if not ok and kind == "app":
+            if not ok and kind in ("app", "video"):
                 self._status = message.partition(": ")[2] or message
             self.statusChanged.emit()
             self.sceneChanged.emit()
@@ -1034,6 +1034,33 @@ def launch_qt_quick_editor(
                 return f"{pages} em {label} · pasta {folder.name}\n{folder}"
 
             self._start_file_job("images", parent, task)
+
+        @Slot(str, str)
+        def exportVideo(self, raw_target: str, video_format: str) -> None:
+            """Encarte animado em MP4, em pé para Status ou no formato do feed."""
+            from .video_export import video_name
+            target = _qml_file_path(raw_target, "", QUrl)
+            if target is not None and target.is_dir():
+                target = target / video_name(session.document)
+            if target is None:
+                self._status = "Escolha onde salvar o vídeo."
+                self.statusChanged.emit()
+                return
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .video_export import export_video
+
+                _require_reference_prices(snapshot.pages)
+                path, seconds = export_video(snapshot, output, video_format=video_format,
+                                             progress=lambda percent, text: self.fileJobProgress.emit(f"{text} · {percent}%"))
+                return f"Vídeo pronto: {path.name}, {round(seconds)} segundos.\n{path.parent}"
+
+            self._start_file_job("video", target, task)
+
+        @Property(str, notify=sceneChanged)
+        def videoName(self) -> str:
+            from .video_export import video_name
+            return video_name(session.document)
 
         @Slot(str)
         def exportTv(self, raw_folder: str) -> None:

@@ -14,7 +14,7 @@ from srstudio.mobile.catalog import validity_bounds
 DAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 # estado: (texto, tom)
 STATES = {"done": ("Pronto", "success"), "started": ("Planilha importada", "primary"), "today": ("Fazer hoje", "warning"),
-          "late": ("Não foi feito", "danger"), "todo": ("A fazer", "neutral")}
+          "late": ("Passou", "neutral"), "todo": ("A fazer", "neutral")}
 
 
 @dataclass(slots=True)
@@ -103,7 +103,7 @@ def build_agenda(plan: list[PlannedFlyer], log: list[dict[str, Any]], products, 
         if mine:
             found.append(AgendaItem(flyer, day, "started", f"{len(mine)} produtos esperando o encarte"))
         elif day < today:
-            found.append(AgendaItem(flyer, day, "late"))
+            found.append(AgendaItem(flyer, day, "late", "Sem registro de encarte"))
         elif day - today <= timedelta(days=1):
             found.append(AgendaItem(flyer, day, "today", "Vale hoje" if day == today else "Vale amanhã"))
         else:

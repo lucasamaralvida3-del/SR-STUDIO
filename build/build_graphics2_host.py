@@ -92,6 +92,8 @@ def pyinstaller_args(
         "withoutbg",
         "--collect-all",
         "onnxruntime",
+        "--collect-all",  # gerador de vídeo (encarte animado)
+        "av",
     ]
     for module in QT_RUNTIME_MODULES:
         args.extend(["--hidden-import", module])

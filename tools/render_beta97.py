@@ -59,13 +59,31 @@ def main() -> int:
                 Image.open(path).save(root / f"tv-{campaign}-{path.name[:2]}.png")
             if campaign == "quinta-file":
                 shutil.copy2(folder / "Abrir na TV.html", root / "tv.html")
+    # Vídeo da primeira campanha: uma folha com os quadros, para conferir o movimento.
+    import av
+
+    from srstudio.graphics2.video_export import export_video
+    for video_format in ("status", "feed"):
+        video, seconds = export_video(sample[0].document, root / video_format, video_format=video_format)
+        print("video", video_format, round(seconds, 1), "s", video.stat().st_size)
+        with av.open(str(video)) as container:
+            stream = container.streams.video[0]
+            print("codec", stream.codec_context.name, stream.codec_context.pix_fmt, stream.width, stream.height, stream.average_rate)
+            pictures = [frame.to_image() for number, frame in enumerate(container.decode(stream)) if number % 11 == 0]
+        size = (200, round(200 * pictures[0].height / pictures[0].width))
+        sheet = Image.new("RGB", (size[0] * 9, size[1] * -(-len(pictures) // 9)))
+        for number, picture in enumerate(pictures):
+            sheet.paste(picture.resize(size), (number % 9 * size[0], number // 9 * size[1]))
+        sheet.save(root / f"tv-video-{video_format}.png")
+        if video_format == "status":
+            pictures[min(len(pictures) - 1, 14)].save(root / "tv-video-quadro.png")
     # A planilha nova que o SR Studio deixou esperando: um preço, um nome, um que entrou e um que saiu.
     session, rows = sample
     new = [dict(row) for row in rows]
     new[1]["price"] = 39.90
     new[2].update(name=new[2]["name"] + " ESPECIAL", original_name=new[2]["original_name"] + " ESPECIAL")
     session.document.metadata["pending_products"] = new[:4] + new[5:]
-    steps = iter(("tela-planilha", "tela-destaque", "tela-exportar"))
+    steps = iter(("tela-planilha", "tela-destaque", "tela-exportar", "tela-video"))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
@@ -84,6 +102,8 @@ def main() -> int:
             windows[0].setProperty("studioSection", 0)
             QMetaObject.invokeMethod(windows[0], "openExport", Qt.DirectConnection)
             windows[0].setProperty("exportFormat", "tv")
+        if name == "tela-video":
+            windows[0].setProperty("exportFormat", "video")
         for _ in range(60):
             app.processEvents()
         windows[0].grabWindow().save(str(root / f"{name}.png"))

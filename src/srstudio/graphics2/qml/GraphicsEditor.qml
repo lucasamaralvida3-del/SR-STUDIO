@@ -660,7 +660,7 @@ ApplicationWindow {
     function openExport() {
         try {
             var saved = JSON.parse(sceneBridge.exportChoiceJson || "{}")
-            if (["png", "jpg", "pdf", "tv"].indexOf(saved.format) >= 0) exportFormat = saved.format
+            if (["png", "jpg", "pdf", "tv", "video"].indexOf(saved.format) >= 0) exportFormat = saved.format
             if (saved.all !== undefined) exportAll = !!saved.all
             if (["social", "alta", "maxima"].indexOf(saved.quality) >= 0) exportQuality = saved.quality
         } catch (error) { }
@@ -693,6 +693,11 @@ ApplicationWindow {
         }
         if (kind === "tv") {
             exportTvDialog.open()
+            return
+        }
+        if (kind === "video") {
+            exportVideoDialog.currentFile = exportVideoDialog.currentFolder + "/" + encodeURIComponent(sceneBridge.videoName || "Encarte.mp4")
+            exportVideoDialog.open()
             return
         }
         if (typeof sceneBridge.setExportQuality === "function")
@@ -1201,6 +1206,15 @@ ApplicationWindow {
         title: "Escolha onde criar a pasta do encarte"
         onAccepted: sceneBridge.exportAllImages(selectedFolder.toString(), window.exportFormat, window.exportQuality)
     }
+    property string videoFormat: "status"
+    FileDialog {
+        id: exportVideoDialog
+        title: "Salvar o vídeo do encarte"
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "mp4"
+        nameFilters: ["Vídeo MP4 (*.mp4)"]
+        onAccepted: sceneBridge.exportVideo(selectedFile.toString(), window.videoFormat)
+    }
     FolderDialog {
         id: exportTvDialog
         title: "Escolha onde criar a pasta da TV"
@@ -1242,7 +1256,7 @@ ApplicationWindow {
         objectName: "exportDialog"
         modal: true
         anchors.centerIn: parent
-        width: 520
+        width: 600
         padding: 20
         background: Rectangle { radius: 14; color: window.uiColor("#FFFFFF", "auto"); border.color: window.uiColor("#CFD9EA", "border") }
         readonly property int pageCount: (window.scene.pages || []).length
@@ -1262,6 +1276,14 @@ ApplicationWindow {
                 ChoiceCard { objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: window.exportFormat === "png"; onClicked: window.exportFormat = "png" }
                 ChoiceCard { objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: window.exportFormat === "pdf"; onClicked: window.exportFormat = "pdf" }
                 ChoiceCard { objectName: "exportTvChoice"; title: "TV"; detail: "Telas deitadas"; chosen: window.exportFormat === "tv"; onClicked: window.exportFormat = "tv" }
+                ChoiceCard { objectName: "exportVideoChoice"; title: "Vídeo"; detail: "Encarte animado"; tone: "#DB2777"; chosen: window.exportFormat === "video"; onClicked: window.exportFormat = "video" }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: window.exportFormat === "video"
+                spacing: 8
+                ChoiceCard { objectName: "videoStatus"; title: "Status e Reels"; detail: "Em pé, tela cheia no celular"; tone: "#DB2777"; chosen: window.videoFormat === "status"; onClicked: window.videoFormat = "status" }
+                ChoiceCard { objectName: "videoFeed"; title: "Feed e grupos"; detail: "No formato do encarte"; tone: "#DB2777"; chosen: window.videoFormat === "feed"; onClicked: window.videoFormat = "feed" }
             }
             Label { visible: exportDialog.imagePages; text: "Páginas"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
             RowLayout {
@@ -1286,6 +1308,7 @@ ApplicationWindow {
                 font.pixelSize: 12
                 color: window.uiColor("#5B6E96", "auto")
                 text: window.exportFormat === "pdf" ? "Todas as páginas em um arquivo só, em 600 dpi."
+                      : window.exportFormat === "video" ? "Os produtos entram um a um, o preço bate na tela e o selo pulsa. Todas as páginas em um vídeo só, sem som."
                       : window.exportFormat === "tv" ? "Cada tela leva até 5 produtos, com letra grande. Sai em imagens, para o pen drive, e em uma apresentação que troca sozinha."
                       : "Cada página sai com " + window.exportSize() + (window.exportQuality === "maxima" ? ". Demora mais para gerar." : ".")
             }
@@ -1295,7 +1318,7 @@ ApplicationWindow {
                 implicitHeight: 40
                 icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
                 enabled: !sceneBridge.busy
-                label: window.exportFormat === "tv" ? "Escolher a pasta e gerar as telas" : window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
+                label: window.exportFormat === "tv" ? "Escolher a pasta e gerar as telas" : window.exportFormat === "video" ? "Escolher onde salvar e gerar o vídeo" : window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
                 onClicked: {
                     if (typeof sceneBridge.saveExportChoice === "function")
                         sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality}))
