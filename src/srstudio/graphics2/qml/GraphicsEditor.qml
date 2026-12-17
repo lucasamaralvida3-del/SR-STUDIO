@@ -5322,6 +5322,7 @@ ApplicationWindow {
                 }
 
                 EffectsPanel {
+                    id: effectsPanel
                     objectName: "effectsPanel"
                     host: window
                     node: anchorNode
@@ -5539,14 +5540,14 @@ ApplicationWindow {
                     readonly property bool isText: !!anchorNode && anchorNode.kind === "text"
                     readonly property bool isPhoto: !!anchorNode && anchorNode.kind === "image"
                     readonly property bool isLocked: !!anchorNode && effectiveLocked(anchorNode)
-                    visible: selectionOverlay.visible && !window.manipulating && !productDragActive
+                    visible: selectionOverlay.visible && !window.manipulating && !productDragActive && !pen.active
                     z: 50
                     width: quickRow.implicitWidth + 12
                     height: 36
                     radius: 9
                     color: window.uiColor("#FFFFFF", "auto")
                     border.color: window.uiColor("#CFD9EA", "border")
-                    x: Math.round(Math.max(6, Math.min(workspace.width - width - 6,
+                    x: Math.round(Math.max(6, Math.min(workspace.width - width - (effectsPanel.visible ? effectsPanel.width + 14 : 6),
                         viewport.x - viewport.contentX + sheet.x + selectionOverlay.x + selectionOverlay.width / 2 - width / 2)))
                     readonly property real above: viewport.y - viewport.contentY + sheet.y + selectionOverlay.y - 88
                     readonly property real below: above + 88 + selectionOverlay.height + 14

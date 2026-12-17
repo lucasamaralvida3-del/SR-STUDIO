@@ -15,7 +15,7 @@ from srstudio.graphics2 import node_effects as fx
 from srstudio.graphics2 import psd_file, psd_pages
 from srstudio.graphics2 import vector_shapes as shapes
 from srstudio.graphics2.command_router import GraphicsCommandRouter
-from srstudio.graphics2.effects_desk import PRICE, RULES
+from srstudio.graphics2.effects_desk import PRICE, RULES, size_of
 from srstudio.graphics2.model import GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Transform
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.psd_file import Layer
@@ -102,6 +102,24 @@ def test_effect_on_one_price_takes_all_its_pieces_and_undoes_at_once() -> None:
     assert sum(bool(node.style.get("effects")) for node in page.nodes.values()) == 4
     _do(router, "undo")
     assert not any(node.style.get("effects") for node in session.page.nodes.values())
+
+
+def test_small_letters_get_a_small_effect() -> None:
+    session = _flyer(9)
+    router = GraphicsCommandRouter(session)
+    _page, slot, _image = _first(session)
+    reais, cents = (session.page.node(slot.node_by_role[role]) for role in ("price_reais", "price_cents"))
+    _do(router, "select", node_id=reais.id)
+    share = size_of(cents) / size_of(reais)
+    assert share < .7
+    _do(router, "set_effects", preset="volume")
+    assert cents.style["effects"]["volume"]["depth"] == pytest.approx(reais.style["effects"]["volume"]["depth"] * share, rel=.05)
+    _do(router, "set_effects", effects={"outline": {"width": 10}}, scope="page")
+    assert reais.style["effects"]["outline"]["width"] == 10
+    for other in session.page.slots.values():
+        node = session.page.node(other.node_by_role["price_reais"])
+        assert node.style["effects"]["outline"]["width"] == pytest.approx(10 * size_of(node) / size_of(reais), rel=.02)
+        assert node.style["effects"]["outline"]["color"] == "#FFFFFF"
 
 
 def test_same_effect_for_the_page_or_the_whole_flyer() -> None:

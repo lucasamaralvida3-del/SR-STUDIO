@@ -77,6 +77,20 @@ def main() -> int:
         if not ok:
             failures.append(what)
 
+    def bridge_of(window):
+        from PySide6.QtQml import qmlContext
+        return qmlContext(window).contextProperty("sceneBridge")
+
+    def live() -> GraphicsDocument:
+        """O encarte que o editor tem agora (o Ctrl+Z troca o documento inteiro por outro)."""
+        raw = json.loads(seen["bridge"].property("sceneJson"))
+        seen["anchor"] = raw["editor"]["anchor_id"]
+        return GraphicsDocument.from_dict(raw)
+
+    def anchor() -> str:
+        live()
+        return str(seen["anchor"])
+
     def settle(seconds: float = .5) -> None:
         limit = time.time() + seconds
         while time.time() < limit:
@@ -84,7 +98,7 @@ def main() -> int:
             time.sleep(.01)
 
     def node(node_id: str):
-        return session.page.node(node_id)
+        return live().active_page.node(node_id)
 
     def effects(node_id: str) -> dict:
         return node(node_id).style.get("effects") or {}
@@ -108,6 +122,7 @@ def main() -> int:
         settle()
 
     def panel(window) -> None:
+        seen["bridge"] = bridge_of(window)
         click(window, "sceneNode-" + price_id)
         settle()
         click(window, "effectsButton")
@@ -120,31 +135,40 @@ def main() -> int:
         settle(.2)
         click(window, "fxPreset_volume")
         settle(1)
-        pages = [page.node(s.node_by_role["price_reais"]) for page in session.document.pages for s in page.slots.values() if s.node_by_role.get("price_reais")]
+        pages = [page.node(s.node_by_role["price_reais"]) for page in live().pages for s in page.slots.values() if s.node_by_role.get("price_reais")]
         check("volume 3D em todos os preços do encarte", len(pages) > 5 and all(item.style.get("effects", {}).get("volume") for item in pages))
         shot(window, "efeitos-precos")
 
     def sliders(window) -> None:
-        steps = len(session.history._undo)
         before = effects(price_id)["volume"]["depth"]
         drag_slider(window, "fx_volume_depth_slider", 40)
         check("arrastar aumentou o volume", effects(price_id)["volume"]["depth"] > before + 3)
-        check("o arrasto inteiro é um passo só", len(session.history._undo) == steps + 1)
+        QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
+        settle()
+        check("um Ctrl+Z desfaz o arrasto inteiro", effects(price_id)["volume"]["depth"] == before)
+        click(window, "sceneNode-" + price_id)
+        settle()
+        click(window, "fxScope_all")
+        settle(.2)
         click(window, "fxSwitch_shadow")
         settle()
         check("ligou a sombra", "shadow" in effects(price_id))
 
     def photos(window) -> None:
+        QTest.keyClick(window, Qt.Key_Escape)  # a barra do item cobria a foto
+        settle(.3)
         click(window, "sceneNode-" + photo_id)
         settle()
         click(window, "fxScope_page")
         settle(.2)
         click(window, "fxPreset_adesivo")
         settle(1.2)
-        check("adesivo em todas as fotos da página", all(effects(s.node_by_role["image"]).get("outline") for s in session.page.slots.values() if s.node_by_role.get("image")))
+        check("adesivo em todas as fotos da página", all(effects(s.node_by_role["image"]).get("outline") for s in live().active_page.slots.values() if s.node_by_role.get("image")))
         shot(window, "efeitos-fotos")
 
     def names(window) -> None:
+        QTest.keyClick(window, Qt.Key_Escape)
+        settle(.3)
         click(window, "sceneNode-" + name_id)
         settle()
         drag_slider(window, "fxCurve_slider", 45)
@@ -159,7 +183,7 @@ def main() -> int:
         settle()
         click(window, "shape_explosao")
         settle(.8)
-        seen["shape"] = session.anchor_id
+        seen["shape"] = anchor()
         check("forma na página", node(seen["shape"]).metadata.get("shape") == "explosao")
         click(window, "fxPreset_relevo")
         settle(.8)
@@ -207,29 +231,27 @@ def main() -> int:
         shot(window, "caneta")
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at(200, 300))  # clicar no primeiro ponto fecha
         settle(.8)
-        made = node(session.anchor_id)
+        made = node(anchor())
         check("o desenho da caneta entrou fechado", bool(made and made.metadata.get("pen", {}).get("closed")) and len(made.metadata["pen"]["points"]) == 3)
         check("a curva da caneta é curva", made is not None and any(step["op"] == "C" for step in made.metadata["custom_path"]["paths"][0]["commands"]))
         shot(window, "desenho")
         QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
         settle()
 
-    def inline(window) -> None:
-        session_page = session.page
-        seen["png"] = None
+    def export(window) -> None:
         from srstudio.graphics2.qt_renderer import render_png
-        render_png(session.document, root / "encarte-com-efeitos.png", page_index=session.document.pages.index(session_page), target_width=1400)
+        page = live()
+        for item in page.active_page.nodes.values():  # a tela recebe endereços de prévia no lugar dos arquivos
+            if item.metadata.get("graphics2_preview_original_source"):
+                item.metadata["bound_image_source"] = item.metadata["graphics2_preview_original_source"]
+        index = [item.id for item in page.pages].index(page.active_page_id)
+        render_png(page, root / "encarte-com-efeitos.png", page_index=index, target_width=1400)
         check("exportou com os efeitos", (root / "encarte-com-efeitos.png").is_file())
 
     def psd(window) -> None:
         from PySide6.QtCore import Q_ARG, QMetaObject, QUrl
-        bridge = window.property("pageBridge") or engine_bridge(window)
-        seen["bridge"], seen["psd"] = bridge, root / "pagina.psd"
-        QMetaObject.invokeMethod(bridge, "exportPsd", Qt.DirectConnection, Q_ARG(str, QUrl.fromLocalFile(str(seen["psd"])).toString()))
-
-    def engine_bridge(window):
-        from PySide6.QtQml import qmlContext
-        return qmlContext(window).contextProperty("sceneBridge")
+        seen["psd"] = root / "pagina.psd"
+        QMetaObject.invokeMethod(seen["bridge"], "exportPsd", Qt.DirectConnection, Q_ARG(str, QUrl.fromLocalFile(str(seen["psd"])).toString()))
 
     def psd_open(window) -> None:
         limit = time.time() + 90
@@ -237,20 +259,20 @@ def main() -> int:
             settle(.1)
         check("PSD salvo", seen["psd"].is_file())
         from PySide6.QtCore import Q_ARG, QMetaObject, QUrl
-        seen["pages"] = len(session.document.pages)
+        seen["pages"] = len(live().pages)
         QMetaObject.invokeMethod(seen["bridge"], "openPsd", Qt.DirectConnection, Q_ARG(str, QUrl.fromLocalFile(str(seen["psd"])).toString()))
 
     def psd_seen(window) -> None:
         limit = time.time() + 90
-        while time.time() < limit and len(session.document.pages) == seen["pages"]:
+        while time.time() < limit and len(live().pages) == seen["pages"]:
             settle(.1)
         settle(3)
-        check("o PSD abriu em uma página nova com camadas", len(session.document.pages) == seen["pages"] + 1 and len(session.page.nodes) > 20)
+        check("o PSD abriu em uma página nova com camadas", len(live().pages) == seen["pages"] + 1 and len(live().active_page.nodes) > 20)
         print(seen["bridge"].property("status"), "|", round(seen["psd"].stat().st_size / 1e6, 1), "MB")
         seen["psd"].unlink()
         shot(window, "psd-aberto")
 
-    steps = iter((panel, preset, sliders, photos, names, shelf, points, pen, inline, psd, psd_open, psd_seen))
+    steps = iter((panel, preset, sliders, photos, names, shelf, points, pen, export, psd, psd_open, psd_seen))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]

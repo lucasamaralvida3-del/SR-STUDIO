@@ -153,7 +153,7 @@ Rectangle {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Chip { objectName: "fxCopy"; Layout.fillWidth: true; text: "Copiar"; hint: "Copia os efeitos deste item"; onClicked: panel.copied = {"effects": panel.look.effects, "curve": panel.look.curve, "gradient": panel.look.gradient} }
+                    Chip { objectName: "fxCopy"; Layout.fillWidth: true; text: "Copiar"; hint: "Copia os efeitos deste item"; onClicked: panel.copied = {"effects": panel.look.effects, "curve": panel.look.curve, "gradient": panel.look.gradient, "size": panel.look.size} }
                     Chip { objectName: "fxPaste"; Layout.fillWidth: true; text: "Colar"; enabled: !!panel.copied; hint: "Põe neste item os efeitos copiados"; onClicked: panel.send({"look": panel.copied}) }
                     Chip { objectName: "fxClear"; Layout.fillWidth: true; text: "Tirar tudo"; onClicked: panel.send({"clear": true}) }
                 }

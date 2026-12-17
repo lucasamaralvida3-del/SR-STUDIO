@@ -70,6 +70,14 @@ def merge(old: object, patch: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return clean(made)
 
 
+LENGTHS = ("distance", "blur", "width", "size", "depth")
+
+
+def resized(effects: dict[str, Any], ratio: float) -> dict[str, Any]:
+    """O mesmo efeito para um item de outro tamanho: os centavos não podem ter o contorno dos reais."""
+    return {kind: {key: round(value * ratio, 3) if key in LENGTHS else value for key, value in values.items()} if isinstance(values, dict) else values for kind, values in effects.items()}
+
+
 def margins(effects: dict[str, dict[str, Any]]) -> tuple[float, float, float, float]:
     """Quanto o efeito passa da caixa do item: esquerda, cima, direita, baixo."""
     ring = sum(effects[key]["width"] for key in ("outline", "outline2") if key in effects)
@@ -205,4 +213,4 @@ def under_and_over(mask, effects: dict[str, dict[str, Any]], scale: float = 1.0,
     return board, _paint(over, (255, 255, 255), ImageChops.multiply(ImageChops.subtract(lit, dark).point(gain), mask))
 
 
-__all__ = ["COLORS", "ORDER", "PRESETS", "RANGES", "clean", "margins", "merge", "soft", "swollen", "under_and_over"]
+__all__ = ["COLORS", "ORDER", "PRESETS", "RANGES", "clean", "margins", "merge", "resized", "soft", "swollen", "under_and_over"]

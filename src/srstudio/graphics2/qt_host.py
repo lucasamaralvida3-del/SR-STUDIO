@@ -804,14 +804,14 @@ def launch_qt_quick_editor(
         @Slot(str, result=str)
         def lookJson(self, node_id: str) -> str:
             """O que o item tem agora, para o painel de efeitos."""
-            from .effects_desk import _role_of, look_of
+            from .effects_desk import _role_of, look_of, size_of
             from .node_effects import clean
             node = session.page.node(str(node_id))
             if node is None:
                 return "{}"
             look = look_of(node)
             return json.dumps({"effects": clean(look.get("effects")), "curve": look.get("curve", 0), "gradient": look.get("gradient"), "repeats": bool(_role_of(session.page, node.id)[1]),
-                               "opacity": node.opacity}, ensure_ascii=False)
+                               "opacity": node.opacity, "size": size_of(node)}, ensure_ascii=False)
 
         @Slot(str, result=str)
         def dispatch(self, payload: str) -> str:
