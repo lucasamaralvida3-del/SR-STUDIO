@@ -2745,7 +2745,7 @@ ApplicationWindow {
 
     Shortcut { sequence: StandardKey.Undo; onActivated: sceneBridge.undo() }
     Shortcut { sequence: StandardKey.Redo; onActivated: sceneBridge.redo() }
-    Shortcut { sequence: StandardKey.Delete; onActivated: sceneBridge.dispatch('{"name":"delete"}') }
+    Shortcut { sequence: StandardKey.Delete; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"delete"}') }
     Timer {
         id: saveProductSidebarWidth
         interval: 650
@@ -2753,10 +2753,10 @@ ApplicationWindow {
         onTriggered: sceneBridge.saveProductSidebarWidth(Math.round(window.productSidebarWidth))
     }
 
-    Shortcut { sequence: "Ctrl+K"; enabled: window.hasPlacedProducts(); onActivated: window.openTalk() }
-    Shortcut { sequence: "Ctrl+D"; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
-    Shortcut { sequence: "Ctrl+G"; onActivated: sceneBridge.dispatch('{"name":"group"}') }
-    Shortcut { sequence: "Ctrl+Shift+G"; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
+    Shortcut { sequence: "Ctrl+K"; enabled: studioSection !== 9 && window.hasPlacedProducts(); onActivated: window.openTalk() }
+    Shortcut { sequence: "Ctrl+D"; enabled: studioSection !== 9; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
+    Shortcut { sequence: "Ctrl+G"; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"group"}') }
+    Shortcut { sequence: "Ctrl+Shift+G"; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
     Shortcut { sequence: "G"; enabled: !window.typing; onActivated: showGrid = !showGrid }
     Shortcut { sequence: "T"; enabled: !window.typing && !!page; onActivated: window.addTextHere() }
     Shortcut { sequence: "Left"; enabled: window.canvasKeys; onActivated: window.nudge(-1, 0) }
@@ -2787,8 +2787,8 @@ ApplicationWindow {
     // Shortcuts once owned by ProjectActions.qml. Preserve them after
     // eliminating the floating legacy project toolbar.
     Shortcut { sequence: StandardKey.Save; onActivated: saveProjectDialog.open() }
-    Shortcut { sequence: StandardKey.Copy; onActivated: sceneBridge.dispatch('{"name":"copy"}') }
-    Shortcut { sequence: StandardKey.Paste; onActivated: sceneBridge.dispatch('{"name":"paste"}') }
+    Shortcut { sequence: StandardKey.Copy; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"copy"}') }
+    Shortcut { sequence: StandardKey.Paste; enabled: studioSection !== 9; onActivated: sceneBridge.dispatch('{"name":"paste"}') }
     header: null
 
     Loader {
@@ -4115,6 +4115,7 @@ ApplicationWindow {
 
             Rectangle {
                 id: workspace
+                opacity: studioSection === 9 ? 0 : 1  // escondido atrás da aba TV: não gasta vídeo a cada quadro da prévia
                 SplitView.fillWidth: true
                 SplitView.fillHeight: true
                 gradient: Gradient {
@@ -5487,6 +5488,7 @@ ApplicationWindow {
             Rectangle {
                 // Opções avançadas: fechadas; a barra do próprio item cobre o dia a dia.
                 objectName: "advancedPanel"
+                opacity: studioSection === 9 ? 0 : 1
                 visible: window.showAdvancedPanel
                 SplitView.preferredWidth: 300
                 SplitView.minimumWidth: 265

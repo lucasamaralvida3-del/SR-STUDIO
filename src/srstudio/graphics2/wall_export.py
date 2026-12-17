@@ -6,11 +6,9 @@ cada. Nenhum cartão cai na emenda entre as TVs.
 """
 from __future__ import annotations
 
-import json
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +49,6 @@ class Scene:
     color: str = "#000000"
     size: float = 1.0  # tamanho do desenho em relação ao painel; a prévia usa menos
     header: Any = None  # topo da arte, na largura de uma TV, para a abertura
-    key: str = ""  # muda quando qualquer coisa desta tela muda
 
 
 def cells(count: int) -> list[Rect]:
@@ -171,16 +168,6 @@ def layers_of(page: GraphicsPage) -> tuple[set[str], set[str], set[str]]:
             node = page.node(node_id)
             (photo if node_id == image else price if node.z_index >= 30 and node_id != name else card).add(node_id)
     return card, photo, price
-
-
-def document_key(made: GraphicsDocument, size: float) -> str:
-    """Impressão digital do que será desenhado: os números internos dos nós não contam."""
-    pages = []
-    for page in made.pages:
-        nodes = [(node.kind.value, node.z_index, node.visible, node.opacity, node.text, str(node.rect), json.dumps(node.style, sort_keys=True, default=str),
-                  str(getattr(made.assets.get(str(node.asset_id or "")), "source", ""))) for node in page.nodes.values()]
-        pages.append((page.width, page.height, sorted(nodes, key=str)))
-    return sha256(json.dumps([pages, round(size, 4)], default=str).encode()).hexdigest()[:24]
 
 
 def wall_top(made: GraphicsDocument) -> float:

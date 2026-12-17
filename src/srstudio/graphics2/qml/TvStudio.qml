@@ -20,6 +20,13 @@ Rectangle {
     property bool showAll: false  // trocou o layout: a prévia vai para a hora em que todas as ofertas aparecem
     property var layouts: []
     property var styles: []  // não muda: a lista não pisca a cada escolha
+    property var choices: ({})
+    property var accents: []
+    property var photos: []
+    property string shownDesk: ""  // o último retrato recebido: igual não redesenha nada
+    property bool waiting: false  // mudou no meio de um arrasto: atualiza quando soltar
+    property int chapterNow: -1
+    readonly property bool minimized: host.visibility === Window.Minimized
     property string problem: ""
     property string picked: ""
     property string dragged: ""
@@ -33,6 +40,7 @@ Rectangle {
     readonly property var pickedItem: findItem(picked)
     readonly property bool customized: ["transition", "entrance", "turns", "giant", "effect", "accent"].some(function(k) { return !!options[k] })
     readonly property color tone: "#DC2626"
+    readonly property string frame: "image://tvpanel/frame/" + serial
 
     color: host.uiColor("#F1F4FB", "auto")
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: function(wheel) { wheel.accepted = true } }
@@ -47,14 +55,29 @@ Rectangle {
         return found
     }
     function reload() {
-        var place = wallView.contentY
-        try { desk = JSON.parse(sceneBridge.tvDeskJson()) } catch (error) { return }
-        if (!styles.length) { styles = desk.styles; layouts = desk.layouts }
-        wallView.contentY = Math.max(0, Math.min(place, wallView.contentHeight - wallView.height))
-        if (screen >= desk.screens.length) screen = Math.max(0, desk.screens.length - 1)
-        if (!empty) sceneBridge.tvLoad()
+        // Arrastando: refazer a lista agora tiraria a oferta da mão da pessoa.
+        if (dragged !== "") { waiting = true; return }
+        waiting = false
+        var raw = sceneBridge.tvDeskJson()
+        if (raw !== shownDesk) {
+            var next = null
+            try { next = JSON.parse(raw) } catch (error) { return }
+            shownDesk = raw
+            if (!styles.length) { styles = next.styles; layouts = next.layouts; choices = next.choices; accents = next.accents; photos = next.photos }
+            var place = wallView.contentY, same = next.screens.length === desk.screens.length
+            desk = next
+            if (!same) {
+                wallView.forceLayout()
+                wallView.contentY = Math.max(0, Math.min(place, wallView.contentHeight - wallView.height))
+            }
+            if (screen >= desk.screens.length) screen = Math.max(0, desk.screens.length - 1)
+            if (picked !== "" && !findItem(picked)) picked = ""
+        }
+        if (empty) { if (playing) play(false) } else sceneBridge.tvLoad()
     }
     function enter() {
+        sceneBridge.tvOpen()
+        sceneBridge.tvShelf(shelf)
         reload()
         if (!empty && !desk.started) {
             // Encarte novo: começa com o estilo e o ritmo do painel anterior.
@@ -90,7 +113,13 @@ Rectangle {
         var found = (info.chapters || []).find(function(c) { return c.screen === number && c.kind !== "abertura" })
         if (found) seek(found.start)
     }
-    function seek(seconds) { now = seconds; sceneBridge.tvSeek(seconds) }
+    function seek(seconds) { moveTo(seconds); sceneBridge.tvSeek(seconds) }
+    function moveTo(seconds) {
+        now = seconds
+        var list = info.chapters || [], at = chapterNow
+        if (at >= 0 && at < list.length && seconds >= list[at].start && seconds < list[at].start + list[at].seconds) return
+        chapterNow = list.findIndex(function(c) { return seconds >= c.start && seconds < c.start + c.seconds })
+    }
     function clock(seconds) {
         var whole = Math.round(seconds)
         return Math.floor(whole / 60) + ":" + ("0" + whole % 60).slice(-2)
@@ -107,8 +136,12 @@ Rectangle {
         // Solta em cima de outra oferta: troca. Solta em um espaço de outra tela: vai para lá.
         var key = dragged
         dragged = ""
-        for (var n = 0; n < walls.count; ++n) {
-            var wall = walls.itemAt(n)
+        if (waiting) later.restart()
+        var view = wallView.mapFromItem(studio, x, y)
+        var inside = view.x >= 0 && view.y >= 0 && view.x <= wallView.width && view.y <= wallView.height
+        for (var n = 0; inside && n < desk.screens.length; ++n) {
+            var wall = wallView.itemAtIndex(n)
+            if (!wall) continue
             var at = wall.map.mapFromItem(studio, x, y)
             if (at.x < 0 || at.y < 0 || at.x > wall.map.width || at.y > wall.map.height) continue
             var px = at.x / wall.map.width, py = at.y / wall.map.height
@@ -133,7 +166,9 @@ Rectangle {
         }
     }
     Component.onCompleted: { alive = true; if (visible) enter() }
-    Timer { id: later; interval: 50; onTriggered: if (studio.visible) studio.reload() }
+    onShelfChanged: if (alive) sceneBridge.tvShelf(shelf)
+    onMinimizedChanged: sceneBridge.tvPlay(playing && !minimized)  // ninguém está vendo: não gasta o computador
+    Timer { id: later; interval: 30; onTriggered: if (studio.visible) studio.reload() }
     Timer {
         id: remember
         interval: 400
@@ -146,12 +181,14 @@ Rectangle {
     Connections {
         target: sceneBridge
         enabled: studio.visible
-        function onSceneChanged() { later.restart() }
+        function onTvChanged() { later.restart() }
         function onStatusChanged() { if (sceneBridge.busy && studio.playing) studio.play(false) }
-        function onTvFrame(number, seconds) { studio.serial = number; if (!timeline.pressed) studio.now = seconds }
+        function onTvFrame(number, seconds) { studio.serial = number; if (!timeline.pressed) studio.moveTo(seconds) }
         function onTvReady(raw) {
             studio.info = JSON.parse(raw)
-            studio.problem = ""
+            studio.chapterNow = -1
+            studio.moveTo(studio.now)
+            studio.problem = (studio.info.missing || []).length ? "Sem a foto na prévia: " + studio.info.missing.join(", ") + ". O arquivo não foi encontrado; troque a foto no encarte antes de gerar." : ""
             if (!studio.showAll) return
             studio.showAll = false
             var found = studio.info.chapters.find(function(c) { return c.kind === "leitura" && c.screen === Math.min(studio.screen, studio.info.screens - 1) })
@@ -204,7 +241,7 @@ Rectangle {
         property string key: ""
         property string title: ""
         property bool usable: true
-        readonly property var list: (studio.desk.choices || {})[key] || []
+        readonly property var list: studio.choices[key] || []
         readonly property string own: { var f = list.find(function(c) { return c.id === studio.style[part.key] }); return f ? f.label : "" }
         Layout.fillWidth: true
         spacing: 2
@@ -227,7 +264,9 @@ Rectangle {
         implicitHeight: 32
         maximumLength: 40
         font.pixelSize: 12
-        text: studio.options[key] || ""
+        id: phrase
+        // Quem está digitando manda: uma atualização no meio não apaga o que já foi escrito.
+        Binding on text { when: !phrase.activeFocus; value: studio.options[phrase.key] || ""; restoreMode: Binding.RestoreNone }
         onEditingFinished: if (text !== String(studio.options[key] || "")) studio.setOne(key, text)
     }
 
@@ -261,8 +300,8 @@ Rectangle {
                 Tap { objectName: "tvModeStill"; text: "Normal"; hint: "Imagem parada, uma por tela"; chosen: studio.mode === "normal"; tone: studio.tone; onClicked: studio.showMode("normal") }
                 Tap { objectName: "tvModeVideo"; text: "Animado"; hint: "Vídeo que repete sem emenda"; chosen: studio.mode === "animado"; tone: studio.tone; onClicked: studio.showMode("animado") }
                 Item { Layout.preferredWidth: 8 }
-                Tap { icon: "desfazer"; hint: "Desfazer"; enabled: !!studio.host.scene.editor && studio.host.scene.editor.can_undo; onClicked: sceneBridge.undo() }
-                Tap { icon: "refazer"; hint: "Refazer"; enabled: !!studio.host.scene.editor && studio.host.scene.editor.can_redo; onClicked: sceneBridge.redo() }
+                Tap { icon: "desfazer"; hint: "Desfazer"; enabled: !!studio.desk.can_undo; onClicked: sceneBridge.undo() }
+                Tap { icon: "refazer"; hint: "Refazer"; enabled: !!studio.desk.can_redo; onClicked: sceneBridge.redo() }
                 Tap { objectName: "tvAutomatic"; text: "Telas automáticas"; hint: "Desfaz as trocas, os destaques e as ofertas tiradas"; enabled: !!studio.desk.own_screens; onClicked: studio.act({"name": "tv_reset"}) }
                 Item { Layout.preferredWidth: 8 }
                 Rectangle {
@@ -319,7 +358,7 @@ Rectangle {
                     anchors.fill: parent
                     cache: false
                     smooth: true
-                    source: studio.serial ? "image://tvpanel/frame/" + studio.serial : ""
+                    source: studio.serial && !studio.big ? studio.frame : ""
                 }
                 Repeater {
                     model: studio.seams ? 2 : 0
@@ -377,7 +416,8 @@ Rectangle {
                         delegate: Rectangle {
                             id: chapter
                             required property var modelData
-                            readonly property bool current: studio.now >= modelData.start && studio.now < modelData.start + modelData.seconds
+                            required property int index
+                            readonly property bool current: studio.chapterNow === index
                             x: timeline.width * modelData.start / timeline.total
                             width: Math.max(1, timeline.width * modelData.seconds / timeline.total - 2)
                             height: timeline.height
@@ -567,117 +607,125 @@ Rectangle {
                     Heading { text: "Telas e destaques" }
                     Note { text: "Clique em uma oferta para escolher. Arraste para trocar de lugar." }
                 }
-                Flickable {
+                ListView {
+                    // As telas e as ofertas ficam no lugar e só trocam o conteúdo: nada é recriado a cada escolha.
                     id: wallView
+                    objectName: "tvWalls"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    contentHeight: wallColumn.implicitHeight
+                    spacing: 12
+                    model: studio.desk.screens.length
+                    // Arrastando, a lista inteira fica viva: rolar não pode apagar a oferta que está na mão.
+                    cacheBuffer: studio.dragged !== "" ? 100000 : 300
                     interactive: studio.dragged === ""
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar {}
-                    Column {
-                        id: wallColumn
+                    Timer {
+                        // Chegou perto da borda com uma oferta na mão: a lista anda sozinha.
+                        interval: 16
+                        repeat: true
+                        running: studio.dragged !== ""
+                        onTriggered: {
+                            var y = wallView.mapFromItem(studio, studio.dragAt.x, studio.dragAt.y).y
+                            var step = y < 34 ? -Math.min(14, (34 - y) / 3) : y > wallView.height - 34 && y < wallView.height + 8 ? Math.min(14, (y - wallView.height + 34) / 3) : 0
+                            if (step) wallView.contentY = Math.max(wallView.originY, Math.min(wallView.contentY + step, wallView.originY + Math.max(0, wallView.contentHeight - wallView.height)))
+                        }
+                    }
+                    delegate: Column {
+                        id: wallItem
+                        required property int index
+                        readonly property var modelData: studio.desk.screens[index] || ({"items": [], "arts": [], "color": "#334155", "art_width": 0})
+                        property alias map: wallMap
                         width: wallView.width - 18
-                        spacing: 12
-                        Repeater {
-                            id: walls
-                            model: studio.desk.screens
-                            delegate: Column {
-                                id: wallItem
-                                required property var modelData
-                                required property int index
-                                property alias map: wallMap
-                                width: wallColumn.width
-                                spacing: 4
-                                RowLayout {
-                                    width: parent.width
-                                    Label { text: "Tela " + (wallItem.index + 1); font.bold: true; font.pixelSize: 12; color: studio.ink("#152033") }
-                                    Label { Layout.fillWidth: true; text: wallItem.modelData.items.length + " de " + studio.desk.most + " ofertas"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
-                                    Tap { implicitHeight: 24; text: "Ver na prévia"; onClicked: studio.showScreen(wallItem.index) }
+                        spacing: 4
+                        RowLayout {
+                            width: parent.width
+                            Label { text: "Tela " + (wallItem.index + 1); font.bold: true; font.pixelSize: 12; color: studio.ink("#152033") }
+                            Label { Layout.fillWidth: true; text: wallItem.modelData.items.length + " de " + studio.desk.most + " ofertas"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+                            Tap { implicitHeight: 24; text: "Ver na prévia"; onClicked: studio.showScreen(wallItem.index) }
+                        }
+                        Rectangle {
+                            id: wallMap
+                            width: parent.width
+                            height: width * 3 / 16
+                            radius: 6
+                            color: Qt.darker(wallItem.modelData.color, 1.5)
+                            Repeater {
+                                model: wallItem.modelData.arts
+                                delegate: Rectangle {
+                                    required property real modelData
+                                    x: modelData * wallMap.width; width: wallItem.modelData.art_width * wallMap.width; height: wallMap.height
+                                    color: wallItem.modelData.color
+                                    Label { anchors.horizontalCenter: parent.horizontalCenter; y: wallMap.height * .14; text: "ARTE"; color: "#CCFFFFFF"; font.pixelSize: 11; font.bold: true }
                                 }
-                                Rectangle {
-                                    id: wallMap
-                                    width: parent.width
-                                    height: width * 3 / 16
-                                    radius: 6
-                                    color: Qt.darker(wallItem.modelData.color, 1.5)
-                                    Repeater {
-                                        model: wallItem.modelData.arts
-                                        delegate: Rectangle {
-                                            required property real modelData
-                                            x: modelData * wallMap.width; width: wallItem.modelData.art_width * wallMap.width; height: wallMap.height
-                                            color: wallItem.modelData.color
-                                            Label { anchors.horizontalCenter: parent.horizontalCenter; y: wallMap.height * .14; text: "ARTE"; color: "#CCFFFFFF"; font.pixelSize: 11; font.bold: true }
+                            }
+                            Repeater {
+                                model: 2
+                                delegate: Rectangle { required property int index; x: wallMap.width * (index + 1) / 3; width: 1; height: wallMap.height; color: "#66FFFFFF" }
+                            }
+                            Repeater {
+                                model: wallItem.modelData.items.length
+                                delegate: Rectangle {
+                                    id: offer
+                                    required property int index
+                                    readonly property var modelData: wallItem.modelData.items[index] || ({"key": "", "name": "", "photo": "", "x": 0, "y": 0, "w": 0, "h": 0, "giant": 0, "lead": false})
+                                    readonly property bool chosen: studio.picked === modelData.key
+                                    objectName: "tvOffer"
+                                    x: modelData.x * wallMap.width; y: modelData.y * wallMap.height
+                                    width: modelData.w * wallMap.width; height: modelData.h * wallMap.height
+                                    radius: 4
+                                    clip: true
+                                    color: "#FFFFFF"
+                                    opacity: studio.dragged === modelData.key ? .35 : 1
+                                    border.width: chosen ? 3 : offerMouse.containsMouse ? 2 : 0
+                                    border.color: chosen ? "#2C4BFA" : "#93A4F9"
+                                    Image {
+                                        anchors.fill: parent; anchors.margins: 5; anchors.bottomMargin: 17
+                                        source: offer.modelData.photo; asynchronous: true; fillMode: Image.PreserveAspectFit
+                                        sourceSize.width: 160; sourceSize.height: 160
+                                    }
+                                    Label {
+                                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                                        anchors.margins: 4; anchors.bottomMargin: 3
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: offer.modelData.name; elide: Text.ElideRight; font.pixelSize: 9; font.bold: true; color: "#152033"
+                                    }
+                                    Row {
+                                        x: 4; y: 4
+                                        spacing: 3
+                                        Rectangle {
+                                            visible: offer.modelData.lead
+                                            width: 18; height: 18; radius: 9; color: "#F59E0B"
+                                            Text { anchors.centerIn: parent; text: "★"; color: "#FFFFFF"; font.pixelSize: 11 }
+                                        }
+                                        Rectangle {
+                                            visible: offer.modelData.giant > 0
+                                            width: 34; height: 18; radius: 9; color: studio.tone
+                                            Text { anchors.centerIn: parent; text: "3 TVs"; color: "#FFFFFF"; font.pixelSize: 9; font.bold: true }
                                         }
                                     }
-                                    Repeater {
-                                        model: 2
-                                        delegate: Rectangle { required property int index; x: wallMap.width * (index + 1) / 3; width: 1; height: wallMap.height; color: "#66FFFFFF" }
-                                    }
-                                    Repeater {
-                                        model: wallItem.modelData.items
-                                        delegate: Rectangle {
-                                            id: offer
-                                            required property var modelData
-                                            readonly property bool chosen: studio.picked === modelData.key
-                                            objectName: "tvOffer"
-                                            x: modelData.x * wallMap.width; y: modelData.y * wallMap.height
-                                            width: modelData.w * wallMap.width; height: modelData.h * wallMap.height
-                                            radius: 4
-                                            clip: true
-                                            color: "#FFFFFF"
-                                            opacity: studio.dragged === modelData.key ? .35 : 1
-                                            border.width: chosen ? 3 : offerMouse.containsMouse ? 2 : 0
-                                            border.color: chosen ? "#2C4BFA" : "#93A4F9"
-                                            Image {
-                                                anchors.fill: parent; anchors.margins: 5; anchors.bottomMargin: 17
-                                                source: offer.modelData.photo; asynchronous: true; fillMode: Image.PreserveAspectFit
-                                                sourceSize.width: 160; sourceSize.height: 160
-                                            }
-                                            Label {
-                                                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                                anchors.margins: 4; anchors.bottomMargin: 3
-                                                horizontalAlignment: Text.AlignHCenter
-                                                text: offer.modelData.name; elide: Text.ElideRight; font.pixelSize: 9; font.bold: true; color: "#152033"
-                                            }
-                                            Row {
-                                                x: 4; y: 4
-                                                spacing: 3
-                                                Rectangle {
-                                                    visible: offer.modelData.lead
-                                                    width: 18; height: 18; radius: 9; color: "#F59E0B"
-                                                    Text { anchors.centerIn: parent; text: "★"; color: "#FFFFFF"; font.pixelSize: 11 }
-                                                }
-                                                Rectangle {
-                                                    visible: offer.modelData.giant > 0
-                                                    width: 34; height: 18; radius: 9; color: studio.tone
-                                                    Text { anchors.centerIn: parent; text: "3 TVs"; color: "#FFFFFF"; font.pixelSize: 9; font.bold: true }
-                                                }
-                                            }
-                                            MouseArea {
-                                                id: offerMouse
-                                                property point from: Qt.point(0, 0)
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                preventStealing: true
-                                                cursorShape: studio.dragged !== "" ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                                                onPressed: function(mouse) { from = Qt.point(mouse.x, mouse.y) }
-                                                onPositionChanged: function(mouse) {
-                                                    if (!pressed) return
-                                                    if (studio.dragged === "" && Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) < 9) return
-                                                    studio.dragged = offer.modelData.key
-                                                    studio.dragAt = mapToItem(studio, mouse.x, mouse.y)
-                                                }
-                                                onReleased: function(mouse) {
-                                                    if (studio.dragged === "") { studio.picked = studio.picked === offer.modelData.key ? "" : offer.modelData.key; return }
-                                                    var at = mapToItem(studio, mouse.x, mouse.y)
-                                                    studio.dropAt(at.x, at.y)
-                                                }
-                                                onCanceled: studio.dragged = ""
-                                                onDoubleClicked: studio.act({"name": "tv_giant", "key": offer.modelData.key, "on": !offer.modelData.giant})
-                                            }
+                                    MouseArea {
+                                        id: offerMouse
+                                        property point from: Qt.point(0, 0)
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        preventStealing: true
+                                        cursorShape: studio.dragged !== "" ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                        onPressed: function(mouse) { from = Qt.point(mouse.x, mouse.y) }
+                                        onPositionChanged: function(mouse) {
+                                            if (!pressed) return
+                                            if (studio.dragged === "" && Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) < 9) return
+                                            studio.dragged = offer.modelData.key
+                                            studio.dragAt = mapToItem(studio, mouse.x, mouse.y)
                                         }
+                                        onReleased: function(mouse) {
+                                            if (studio.dragged === "") { studio.picked = studio.picked === offer.modelData.key ? "" : offer.modelData.key; return }
+                                            var at = mapToItem(studio, mouse.x, mouse.y)
+                                            studio.dropAt(at.x, at.y)
+                                        }
+                                        onCanceled: { studio.dragged = ""; if (studio.waiting) later.restart() }
+                                        onDoubleClicked: studio.act({"name": "tv_giant", "key": offer.modelData.key, "on": !offer.modelData.giant})
                                     }
                                 }
                             }
@@ -838,7 +886,7 @@ Rectangle {
                         RowLayout {
                             spacing: 6
                             Repeater {
-                                model: studio.desk.photos || []
+                                model: studio.photos
                                 delegate: Tap { required property var modelData; objectName: "tvPhoto_" + modelData.id; text: modelData.label; chosen: studio.options.photo === modelData.id; onClicked: studio.setOne("photo", modelData.id) }
                             }
                         }
@@ -880,7 +928,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 spacing: 6
                                 Repeater {
-                                    model: studio.desk.accents
+                                    model: studio.accents
                                     delegate: Rectangle {
                                         required property string modelData
                                         readonly property bool chosen: (studio.options.accent || studio.style.accent) === modelData
@@ -935,6 +983,7 @@ Rectangle {
             spacing: 12
             BusyIndicator { visible: sceneBridge.busy; running: visible; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
             Label { text: sceneBridge.status; color: "#FFFFFF"; font.pixelSize: 13; Layout.maximumWidth: studio.width - 320; elide: Text.ElideRight }
+            Tap { objectName: "tvCancel"; visible: sceneBridge.canCancel; text: "Cancelar"; hint: "Para a gravação. Nenhum arquivo é criado."; onClicked: sceneBridge.cancelFileJob() }
             Tap { visible: progress.done; text: "Abrir a pasta"; onClicked: sceneBridge.openLastExport() }
             Tap { visible: progress.done; text: "✕"; onClicked: progress.dismissed = true }
         }
@@ -978,7 +1027,7 @@ Rectangle {
             width: parent.width; height: width * 3 / 16
             anchors.centerIn: parent
             cache: false
-            source: studio.big ? screenImage.source : ""
+            source: studio.big && studio.serial ? studio.frame : ""
             Repeater {
                 model: studio.seams ? 2 : 0
                 delegate: Rectangle { required property int index; x: bigImage.width * (index + 1) / 3 - 3; width: 6; height: bigImage.height; color: "#000000" }

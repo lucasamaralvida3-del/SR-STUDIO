@@ -178,13 +178,9 @@ def plan_walls(document: GraphicsDocument) -> list[Wall]:
 def _edit(session, label: str) -> Iterator[dict[str, Any]]:
     """Uma ação desfazível sobre uma cópia das escolhas."""
     import copy
-    with session.transaction(label):
-        plan = copy.deepcopy(saved(session.document))
-        yield plan
-        if plan:
-            session.document.metadata[KEY] = plan
-        else:
-            session.document.metadata.pop(KEY, None)
+    plan = copy.deepcopy(saved(session.document))
+    yield plan  # erro aqui dentro não muda nada
+    session.set_metadata(label, KEY, plan)
 
 
 def _fixed(session, plan: dict[str, Any]) -> list[list[str]]:

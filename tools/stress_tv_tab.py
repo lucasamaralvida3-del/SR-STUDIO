@@ -135,6 +135,7 @@ def main() -> int:
             state["bridge"] = qmlContext(window).contextProperty("sceneBridge")
             state["session"] = lambda: state["bridge"].stressSession() if hasattr(state["bridge"], "stressSession") else HOLDER["session"]
             state["bridge"].tvFrame.connect(watch.frame, Qt.ConnectionType.QueuedConnection)
+            watch.beat = time.perf_counter()
             heart.start()
             return
         state["step"] += 1

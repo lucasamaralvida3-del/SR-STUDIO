@@ -158,5 +158,5 @@ def test_offer_without_photo_still_shows_name_and_price(tmp_path) -> None:
     for layout in LAYOUTS:
         if layout != "cartoes":
             spot = plan_of(layout, LAYOUTS[layout].most).spots[-1]
-            piece = tv_layouts.spot_piece(layout, kit, spot.rect, tv_layouts.Offer(texts, None), 0, kind=spot.kind)
+            piece = tv_layouts.spot_piece(layout, kit, spot, tv_layouts.Offer(texts, None))
             assert piece.photo.getchannel("A").getbbox() is None and piece.price.getchannel("A").getbbox() and piece.card.getchannel("A").getbbox()

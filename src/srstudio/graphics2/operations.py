@@ -10,7 +10,7 @@ from srstudio.core.money import price_text
 
 from .history import TransactionHistory
 from .image_crop import update_crop
-from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
+from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id, plain_copy
 from .page_clone import clone_page_with_fresh_ids
 from .preflight import assert_document_integrity
 
@@ -122,6 +122,18 @@ class GraphicsSession:
             self.history.push(label, before, self.history.capture(self.document))
         finally:
             self._transaction_depth = 0
+
+    def set_metadata(self, label: str, key: str, value: Any) -> None:
+        """Troca um valor do ``metadata`` como uma ação desfazível, sem recapturar as páginas, que não mudam."""
+        if self._transaction_depth:
+            raise RuntimeError("Use transaction() para agrupar mudanças.")
+        before = self.history.capture(self.document)
+        metadata = {name: kept for name, kept in before["metadata"].items() if name != key}
+        self.document.metadata.pop(key, None)
+        if value:
+            self.document.metadata[key] = value
+            metadata[key] = plain_copy(value)
+        self.history.push(label, before, {**before, "metadata": metadata})
 
     def undo(self) -> bool:
         if not self.history.can_undo:

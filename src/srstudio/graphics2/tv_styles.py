@@ -152,8 +152,9 @@ class Program:
 
     def _plan_esteira(self) -> None:
         self._opening()
-        belt = self.cast.belt(self.style.pace)
-        self._add("Esteira", "esteira", 0, belt.seconds, lambda t: belt.draw(self.look, t), self.style.transition if self.options["opening"] else "")
+        pace = self.style.pace  # a esteira só é montada quando aparece: montar aqui seguraria a troca de estilo
+        self._add("Esteira", "esteira", 0, self.cast.belt_seconds(pace), lambda t: self.cast.belt(pace).draw(self.look, t),
+                  self.style.transition if self.options["opening"] else "")
 
     # ---- Quadros ----------------------------------------------------------
     def at(self, number: int) -> tuple[int, float]:
@@ -187,6 +188,46 @@ class Program:
             if t < length:
                 image = paint(self.look(segment.screen), self._end_of(index - 1), image, t / length)
         return image
+
+    def still(self, number: int) -> tuple[int, ...] | None:
+        """Trecho em que nada se mexe: quadros com o mesmo valor são iguais."""
+        index, _t = self.at(number)
+        return (index,) if self.segments[index].kind == "leitura" and self.effect is None else None
+
+    def jobs(self, screen: int, reach: int = 3) -> Iterator[Callable[[], Any]]:
+        """Pedaços pequenos de preparo para a tela de agora e as próximas, na ordem em que vão aparecer."""
+        cast, style, options = self.cast, self.style, self.options
+        walls, count = cast.walls, len(cast.walls)
+        note, photo, who = options["note"], options["photo"], options["who"]
+
+        def offers(number: int) -> Iterator[Callable[[], Any]]:
+            for place in range(len(walls[number].items)):
+                yield lambda place=place: cast.texts(number, place)
+                yield lambda place=place: cast.cutout(number, place)
+        if options["opening"] and screen == 0:
+            yield lambda: cast.opening(0, options)
+        if style.kind == "esteira":
+            for number in range(count):
+                yield from offers(number)
+            yield lambda: cast.belt(style.pace)
+            return
+        order = [(screen + step) % count for step in range(min(reach, count))]
+        for number in order:
+            yield lambda number=number: cast.ground(number)
+            yield from offers(number)
+            if style.kind == "gigante":
+                places = range(len(walls[number].items))
+            else:
+                places = walls[number].giants
+                if walls[number].layout != "cartoes":
+                    for index in range(len(cast.plan(number).spots)):
+                        yield lambda number=number, index=index: cast.card(number, index)
+                if style.turns == "trio" and who != "nenhuma":
+                    for place in range(len(walls[number].items)):
+                        yield lambda number=number, place=place: cast.solo(number, place)
+                yield lambda number=number: cast.act(number, style.turns, who)
+            for place in places:
+                yield lambda number=number, place=place: cast.giant(number, place, note, photo)
 
     def frames(self) -> Iterator[Any]:
         for number in range(self.total):

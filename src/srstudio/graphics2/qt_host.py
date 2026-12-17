@@ -183,6 +183,10 @@ def _require_reference_prices(pages) -> None:
         raise ValueError(f"Produto(s) sem preço: {names}. Corrija antes de exportar.")
 
 
+class _Canceled(Exception):
+    """A pessoa pediu para parar a gravação."""
+
+
 def _snapshot_document(session: GraphicsSession) -> GraphicsDocument:
     return GraphicsDocument.from_dict(session.document.to_dict())
 
@@ -277,6 +281,7 @@ def launch_qt_quick_editor(
         tvReady = Signal(str)
         tvThumb = Signal(str)
         tvProblem = Signal(str)
+        tvChanged = Signal()
 
         def __init__(self) -> None:
             super().__init__()
@@ -296,6 +301,9 @@ def launch_qt_quick_editor(
             )
             self._autosave_running = False
             self._autosave_pending = False
+            self._autosave_point = None
+            self._tv_open = self._scene_stale = False
+            self._cancel_job, self._can_cancel = threading.Event(), False
             self._last_autosave_digest = _document_digest(session.document)
             self._recovery_point = self._find_recovery_point()
             self._autosave_timer = QTimer(self)
@@ -408,9 +416,18 @@ def launch_qt_quick_editor(
             return self._slot_previews_json
 
         def _publish_scene(self) -> None:
-            """Limpa antes de avisar: o QML recebe o sinal antes de qualquer função Python ligada a ele."""
+            """Limpa antes de avisar: o QML recebe o sinal antes de qualquer função Python ligada a ele.
+
+            Com a aba TV aberta o encarte está escondido atrás dela. Redesenhá-lo a cada escolha
+            travava a tela; ele é atualizado uma vez só, quando a pessoa sai da aba.
+            """
             self._scene_json_cache = None
-            self.sceneChanged.emit()
+            if self._tv_open:
+                self._scene_stale = True
+                self.tvChanged.emit()
+            else:
+                self._scene_stale = False
+                self.sceneChanged.emit()
 
         @Property(str, notify=sceneChanged)
         def sceneJson(self) -> str:
@@ -477,18 +494,23 @@ def launch_qt_quick_editor(
             if self._autosave_running:
                 self._autosave_pending = True
                 return
-            snapshot = _snapshot_document(session)
-            digest = _document_digest(snapshot)
-            if digest == self._last_autosave_digest:
-                self._autosave_pending = False
-                return
+            # Na linha da tela fica só a cópia. Conferir, gravar e reler os pontos salvos (com as
+            # fotos dentro) é feito fora dela.
+            source, last = session.document.to_dict(), self._last_autosave_digest
             manager = self._autosave_manager
             self._autosave_running = True
             self._autosave_pending = False
 
             def worker() -> None:
+                digest = ""
                 try:
+                    snapshot = GraphicsDocument.from_dict(source)
+                    digest = _document_digest(snapshot)
+                    if digest == last:
+                        self.autosaveDone.emit(True, "", digest)
+                        return
                     path = manager.save(snapshot)
+                    self._autosave_point = manager.latest(snapshot.id) or manager.latest_any()
                     self.autosaveDone.emit(True, str(path), digest)
                 except Exception as exc:
                     self.autosaveDone.emit(False, f"{type(exc).__name__}: {exc}", digest)
@@ -497,19 +519,20 @@ def launch_qt_quick_editor(
 
         def _finish_autosave(self, ok: bool, detail: str, digest: str) -> None:
             self._autosave_running = False
-            if ok:
-                self._last_autosave_digest = digest
+            had_point = self._recovery_point is not None
+            if ok and detail:
                 try:
-                    saved_path = Path(detail).resolve()
-                    current_root = self._autosave_manager.root.resolve()
-                    if saved_path == current_root or current_root in saved_path.parents:
-                        self._recovery_point = self._find_recovery_point()
+                    current = self._autosave_manager.root.resolve() in Path(detail).resolve().parents
                 except OSError:
-                    self._recovery_point = self._find_recovery_point()
-            else:
+                    current = True
+                if current:  # o projeto pode ter sido trocado enquanto gravava
+                    self._last_autosave_digest = digest
+                    self._recovery_point = self._autosave_point
+            elif not ok:
                 self._status = f"Falha no autosave: {detail}"
                 self.statusChanged.emit()
-            self._publish_scene()
+            if had_point != (self._recovery_point is not None):
+                self._publish_scene()  # o autosave não muda o encarte: só o aviso de recuperação depende dele
             if self._autosave_pending:
                 self._autosave_timer.start(250)
 
@@ -570,6 +593,9 @@ def launch_qt_quick_editor(
                 return
             snapshot = _snapshot_document(session)
             self._busy = True
+            self._cancel_job.clear()
+            self._can_cancel = kind == "video"
+            player.rest(True)
             labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando imagem",
                       "images": "Exportando as páginas em", "app": "Preparando para o celular", "video": "Gerando o vídeo"}
             self._status = f"{labels.get(kind, 'Processando')} · {target.name}..."
@@ -587,13 +613,34 @@ def launch_qt_quick_editor(
                     if kind in ("pdf", "images", "app", "video"):
                         _remember_flyer(snapshot, kind, message.partition("\n")[2] or ("" if kind == "app" else str(target.parent)))
                     self.fileJobDone.emit(True, kind, str(target), message)
+                except _Canceled:
+                    self.fileJobDone.emit(False, kind, str(target), "Cancelado: Gravação cancelada. Nenhum arquivo foi criado.")
                 except Exception as exc:
                     self.fileJobDone.emit(False, kind, str(target), f"{type(exc).__name__}: {exc}")
 
             threading.Thread(target=worker, name=f"sr-graphics2-{kind}", daemon=True).start()
 
+        def _report(self, percent: int, text: str) -> None:
+            """Andamento da gravação. Quem pediu para cancelar interrompe aqui."""
+            if self._cancel_job.is_set():
+                raise _Canceled
+            self.fileJobProgress.emit(f"{text} · {percent}%")
+
+        @Property(bool, notify=statusChanged)
+        def canCancel(self) -> bool:
+            return self._busy and self._can_cancel
+
+        @Slot()
+        def cancelFileJob(self) -> None:
+            if self._busy and self._can_cancel:
+                self._cancel_job.set()
+                self._can_cancel = False
+                self._status = "Cancelando a gravação..."
+                self.statusChanged.emit()
+
         def _finish_file_job(self, ok: bool, kind: str, target: str, message: str) -> None:
             self._busy = False
+            player.rest(False)
             if ok and kind == "save":
                 context.source = Path(target)
                 self._reset_autosave_manager(context.source)
@@ -609,7 +656,7 @@ def launch_qt_quick_editor(
             self._publish_scene()
 
         def _show_file_progress(self, message: str) -> None:
-            if self._busy:
+            if self._busy and not self._cancel_job.is_set():
                 self._status = message
                 self.statusChanged.emit()
 
@@ -1117,8 +1164,7 @@ def launch_qt_quick_editor(
                 from .video_export import export_video
 
                 _require_reference_prices(snapshot.pages)
-                path, seconds = export_video(snapshot, output, video_format=video_format,
-                                             progress=lambda percent, text: self.fileJobProgress.emit(f"{text} · {percent}%"))
+                path, seconds = export_video(snapshot, output, video_format=video_format, progress=self._report)
                 return f"Vídeo pronto: {path.name}, {round(seconds)} segundos.\n{path.parent}"
 
             self._start_file_job("video", target, task)
@@ -1132,13 +1178,22 @@ def launch_qt_quick_editor(
         @Slot(result=str)
         def tvDeskJson(self) -> str:
             from .tv_desk import desk
-            return json.dumps(desk(session.document), ensure_ascii=False)
+            return json.dumps({**desk(session.document), "can_undo": session.history.can_undo, "can_redo": session.history.can_redo}, ensure_ascii=False)
+
+        @Slot()
+        def tvOpen(self) -> None:
+            """A aba TV ficou na frente: o encarte só é redesenhado quando ela sair."""
+            self._tv_open = True
 
         @Slot()
         def tvLoad(self) -> None:
-            """O encarte ou as escolhas mudaram: a prévia recebe uma cópia."""
+            """O encarte ou as escolhas mudaram: a prévia recebe uma cópia. Sem mudança, segue tocando."""
             if session.document.pages:
-                player.load(_snapshot_document(session))
+                player.load(session.document.to_dict())
+
+        @Slot(str)
+        def tvShelf(self, name: str) -> None:
+            player.choose_shelf(name)
 
         @Slot(str, int)
         def tvShow(self, mode: str, screen: int) -> None:
@@ -1155,6 +1210,9 @@ def launch_qt_quick_editor(
         @Slot()
         def tvHide(self) -> None:
             player.hide()
+            self._tv_open = False
+            if self._scene_stale:
+                self._publish_scene()
 
         @Slot(result=str)
         def tvSurpriseJson(self) -> str:
@@ -1191,8 +1249,7 @@ def launch_qt_quick_editor(
                 from .wall_video import export_wall_video
 
                 _require_reference_prices(snapshot.pages)
-                path, seconds = export_wall_video(snapshot, output, style=style or None,
-                                                  progress=lambda percent, text: self.fileJobProgress.emit(f"{text} · {percent}%"))
+                path, seconds = export_wall_video(snapshot, output, style=style or None, progress=self._report)
                 return f"Painel animado pronto: {path.name}, {round(seconds)} segundos.\n{path.parent}"
 
             self._start_file_job("video", target, task)

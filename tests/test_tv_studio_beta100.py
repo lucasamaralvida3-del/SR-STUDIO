@@ -255,7 +255,7 @@ def test_preview_plays_seeks_and_changes_style(router, monkeypatch) -> None:
     screen = _Screen()
     player = screen.player
     try:
-        player.load(router.session.document)
+        player.load(router.session.document.to_dict())
         player.play(True)
         screen.wait(lambda: len(screen.frames) > 8 and screen.thumbs == {*tv_styles.STYLES, *(f"layout-{key}" for key in LAYOUTS)})
         assert screen.ready[0]["chapters"] and screen.frames[-1][2].size == SIZE
@@ -265,7 +265,7 @@ def test_preview_plays_seeks_and_changes_style(router, monkeypatch) -> None:
         screen.wait(lambda: screen.frames[-1][1] == pytest.approx(6.0, abs=.05))
         chapter = player.program.at(180)[0]
         _do(router, "tv_set", values={"style": "cortina"})
-        player.load(router.session.document)
+        player.load(router.session.document.to_dict())
         screen.wait(lambda: len(screen.ready) == 2)
         screen.wait(lambda: screen.frames[-1][1] != pytest.approx(6.0, abs=.01))
         assert player.program.style.transition == "cortina" and player.program.at(int(player.position))[0] == chapter
@@ -283,10 +283,10 @@ def test_preview_error_becomes_a_message_and_the_next_load_works(router, monkeyp
     fake_drawing(monkeypatch)
     screen = _Screen()
     try:
-        screen.player.load(GraphicsDocument())
+        screen.player.load(GraphicsDocument().to_dict())
         screen.wait(lambda: bool(screen.problems))
         assert "Monte o encarte" in screen.problems[0]
-        screen.player.load(router.session.document)
+        screen.player.load(router.session.document.to_dict())
         screen.wait(lambda: bool(screen.ready) and bool(screen.frames))
     finally:
         screen.player.stop()

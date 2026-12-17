@@ -574,12 +574,10 @@ def ground(backdrop, color: str):
     return board.resize(backdrop.size, Image.Resampling.BICUBIC)
 
 
-def draw_scene(layout: str, raw: Scene, art, offers: list[Offer], *, top: float) -> Scene:
-    """Monta a cena de um layout. ``raw`` traz o fundo desfocado da arte; ``art``, a página da campanha."""
-    chosen, plan, k = LAYOUTS[layout], plan_of(layout, len(offers)), raw.size
-    base = ground(raw.backdrop, raw.color)
-    kit = Kit(k, raw.color)
-    scene = Scene(base, base.copy(), color=raw.color, size=k, header=raw.header)
+def layout_base(layout: str, raw: Scene, art, count: int):
+    """Fundo de um layout, sem nenhuma oferta. Não depende dos produtos: trocar uma oferta não o redesenha."""
+    chosen, plan, k = LAYOUTS[layout], plan_of(layout, count), raw.size
+    base, kit = ground(raw.backdrop, raw.color), Kit(k, raw.color)
     if chosen.back is not None:
         chosen.back(kit, base, plan)
     for x in plan.arts:
@@ -588,15 +586,16 @@ def draw_scene(layout: str, raw: Scene, art, offers: list[Offer], *, top: float)
         tall = BADGE * raw.header.height / raw.header.width
         seal = raw.header.resize((kit.px(BADGE), kit.px(tall)))
         base.paste(seal, (kit.px(30), kit.px(30)), _round_mask(*seal.size, kit.px(26), kit.px(26)))
+    return base
+
+
+def lowered(spot: Spot, top: float) -> Spot:
+    """Campanha com título mais alto empurra o destaque da arte para baixo."""
     shift = max(0.0, top - HERO.y)
-    for spot in plan.spots:
-        if spot.kind == "hero" and shift:
-            spot = Spot(spot.item, Rect(spot.rect.x, spot.rect.y + shift, spot.rect.width, spot.rect.height - shift), spot.kind, spot.turn)
-        sheet = Sheet(kit, spot.rect)
-        assert chosen.draw is not None
-        chosen.draw(sheet, spot, offers[spot.item])
-        scene.pieces.append(Piece(sheet.box, sheet.card, sheet.photo, sheet.price, spot.rect))
-    return scene
+    if spot.kind != "hero" or not shift:
+        return spot
+    r = spot.rect
+    return Spot(spot.item, Rect(r.x, r.y + shift, r.width, r.height - shift), spot.kind, spot.turn)
 
 
 def _soft_edges(art, *, left: bool, right: bool, reach: int):
@@ -611,13 +610,13 @@ def _soft_edges(art, *, left: bool, right: bool, reach: int):
     return mask
 
 
-def spot_piece(layout: str, kit: Kit, rect: Rect, offer: Offer, turn: int, *, kind: str = "cell") -> Piece:
-    """Uma oferta sozinha, para a esteira e para a TV inteira."""
-    sheet = Sheet(kit, rect)
+def spot_piece(layout: str, kit: Kit, spot: Spot, offer: Offer) -> Piece:
+    """Uma oferta no lugar dela, em camadas."""
+    sheet = Sheet(kit, spot.rect)
     draw = LAYOUTS[layout].draw
     assert draw is not None
-    draw(sheet, Spot(0, rect, kind, turn), offer)
-    return Piece(sheet.box, sheet.card, sheet.photo, sheet.price, rect)
+    draw(sheet, spot, offer)
+    return Piece(sheet.box, sheet.card, sheet.photo, sheet.price, spot.rect)
 
 
-__all__ = ["LAYOUTS", "Kit", "Layout", "Offer", "Plan", "Spot", "draw_scene", "ground", "plan_of", "spot_piece"]
+__all__ = ["LAYOUTS", "Kit", "Layout", "Offer", "Plan", "Spot", "ground", "layout_base", "lowered", "plan_of", "spot_piece"]

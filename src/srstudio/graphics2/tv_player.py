@@ -1,7 +1,11 @@
 """Prévia do painel animado, tocando com as ofertas do encarte aberto.
 
-Roda em uma linha de trabalho própria. Os quadros saem do mesmo ``Program`` que grava o
-vídeo, só que menores; se o computador não der conta, ela pula quadros e não atrasa.
+Três tarefas, nenhuma na linha da tela:
+* **tocar**: desenha os quadros do mesmo ``Program`` que grava o vídeo, só que menores. Se o
+  computador não der conta, pula quadros; se ainda assim pesar, passa a desenhar menor;
+* **adiantar**: uma segunda linha prepara as próximas telas antes de a prévia chegar nelas;
+* **miniaturas**: só no tempo que sobra entre um quadro e outro.
+
 Sem nada do Qt aqui: quem mostra a imagem recebe um aviso e pede ``image()``.
 """
 from __future__ import annotations
@@ -9,6 +13,7 @@ from __future__ import annotations
 import tempfile
 import threading
 import time
+from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -22,48 +27,61 @@ from .tv_styles import FPS, STYLES, Program
 from .wall_video import Bank, Cast, make_program, panel_options, preview_bank
 
 SIZE = (1920, 360)
+LIGHT = (1280, 240)  # computador lento
+SLOW = .048  # segundos por quadro a partir dos quais a prévia passa para o tamanho menor
 THUMB = (256, 48)
 SHOTS = 8  # quadros de cada miniatura
+QUIET = .9  # as miniaturas esperam a pessoa parar de mexer
 
 
 class Player:
     def __init__(self, *, on_frame: Callable[[int, float], None], on_ready: Callable[[dict[str, Any]], None], on_thumb: Callable[[str, int], None],
-                 on_problem: Callable[[str], None], size: tuple[int, int] = SIZE) -> None:
+                 on_problem: Callable[[str], None], size: tuple[int, int] = SIZE, light: tuple[int, int] | None = LIGHT) -> None:
         self.on_frame, self.on_ready, self.on_thumb, self.on_problem = on_frame, on_ready, on_thumb, on_problem
-        self.size, self.stage = size, Stage(size)
+        self.size, self.light, self.stage = size, light, Stage(size)
         self.bank = preview_bank()
-        self.small = Bank({"made": 2, "scene": 1, "act": 1, "cut": 14})  # miniaturas dos layouts
+        self.small = Bank({"ground": 1, "base": 1, "texts": 30, "piece": 1, "card": 14, "scene": 1, "act": 1, "view": 1, "cut": 14, "made": 1})
         self.turn = threading.Condition()
         self.shown = threading.Event()  # a tela já pegou o último quadro
         self.shown.set()
+        self.source: dict[str, Any] | None = None
         self.document: GraphicsDocument | None = None
-        self.mode, self.screen = "animado", 0
-        self.playing = self.visible = self.stopped = False
+        self.mode, self.screen, self.shelf = "animado", 0, "layouts"
+        self.playing = self.visible = self.stopped = self.resting = False
         self.position = 0.0  # em quadros
         self.moved = self.changed = False
         self.serial = 0
         self._image: Any = None
+        self._still_key: Any = None  # o que está na tela, quando é uma imagem parada
         self.thumbs: dict[str, Any] = {}
-        self._thumb_of = ""
+        self._thumb_of: Any = None
         self._queue: list[tuple[str, int]] = []  # quadros de miniatura que faltam
         self._samples: dict[str, tuple[Program, list[int]]] = {}
+        self._thumb_cost, self._waited, self._calm = .02, 0, 0.0
+        self._spent: deque[float] = deque(maxlen=24)
         self.program: Program | None = None
+        self._on = -1  # tela que está tocando
+        self._ahead: tuple[Program, int] | None = None  # o que a segunda linha deve adiantar
         self._folder = tempfile.TemporaryDirectory(prefix="sr-previa-tv-")
-        self._thread: threading.Thread | None = None
+        self._threads: list[threading.Thread] = []
 
     # ---- Chamado pela tela -------------------------------------------------
     def _wake(self, **values: Any) -> None:
         with self.turn:
             for key, value in values.items():
                 setattr(self, key, value)
-            if self._thread is None and not self.stopped:
-                self._thread = threading.Thread(target=self._loop, name="sr-previa-tv", daemon=True)
-                self._thread.start()
+            if not self._threads and not self.stopped:
+                self._threads = [threading.Thread(target=self._loop, name="sr-previa-tv", daemon=True),
+                                 threading.Thread(target=self._prepare, name="sr-previa-tv-adiante", daemon=True)]
+                for thread in self._threads:
+                    thread.start()
             self.turn.notify_all()
 
-    def load(self, document: GraphicsDocument) -> None:
-        """Encarte ou escolhas mudaram. A prévia continua de onde estava."""
-        self._wake(document=document, changed=True, visible=True)
+    def load(self, source: dict[str, Any]) -> None:
+        """Encarte ou escolhas mudaram: recebe o documento já em ``to_dict``. A prévia continua de onde estava."""
+        if source == self.source and self.visible and self.program is not None:
+            return
+        self._wake(source=source, changed=True, visible=True)
 
     def show(self, mode: str, screen: int) -> None:
         """``normal`` mostra uma tela parada; ``animado`` toca o vídeo."""
@@ -75,129 +93,228 @@ class Player:
     def seek(self, seconds: float) -> None:
         self._wake(position=max(0.0, seconds * FPS), moved=True)
 
+    def choose_shelf(self, name: str) -> None:
+        """Qual lista de miniaturas está aberta: ela fica pronta primeiro."""
+        self._wake(shelf=name)
+
+    def rest(self, on: bool) -> None:
+        """Enquanto um arquivo é gravado, a prévia não disputa o processador."""
+        self._wake(resting=on)
+
     def hide(self) -> None:
         self._wake(visible=False)
 
     def stop(self) -> None:
         self._wake(stopped=True)
-        if self._thread is not None:
-            self._thread.join(timeout=3)
+        for thread in self._threads:
+            thread.join(timeout=3)
         self._folder.cleanup()
 
     def image(self) -> Any:
         self.shown.set()
         return self._image
 
-    # ---- Linha de trabalho ---------------------------------------------------
+    # ---- Tocar -----------------------------------------------------------------
+    def _idle(self) -> bool:
+        """Nada para desenhar agora."""
+        if self.moved or self.changed:
+            return False
+        if self.program is not None and self.playing and self.mode == "animado":
+            return False
+        return not self._queue or self.resting
+
     def _loop(self) -> None:
         clock = time.perf_counter()
         while True:
             with self.turn:
-                idle = not (self.playing and self.mode == "animado" and self.program is not None) and not self._queue
-                while not self.stopped and (not self.visible or (idle and not self.moved and not self.changed)):
+                while not self.stopped and (not self.visible or self._idle()):
                     self.turn.wait()
                     clock = time.perf_counter()
                 if self.stopped:
                     return
-                changed, document, moved = self.changed, self.document, self.moved
+                changed, source, moved = self.changed, self.source, self.moved
                 self.changed = self.moved = False
             try:
-                if changed and document is not None:
-                    self._build(document)
-                    clock = time.perf_counter()
+                if changed and source is not None:
+                    self._build(GraphicsDocument.from_dict(source))
                     moved = True
                 program = self.program
                 if program is None:
                     continue
                 now = time.perf_counter()
-                if moved:
-                    clock = now
                 running = self.playing and self.mode == "animado"
-                if running:
+                if running and not moved:
                     with self.turn:
                         if not self.moved:
-                            self.position = (self.position + (now - clock) * FPS) % program.total
-                    clock = now
+                            # Depois de um atraso continua de onde estava, em vez de saltar o trecho perdido.
+                            self.position = (self.position + min(now - clock, .1) * FPS) % program.total
+                clock = now
+                drew = False
                 if running or moved:
-                    self._publish(program.frame(int(self.position)) if self.mode == "animado" else self._still(program))
-                if self._queue:  # um por vez, para a prévia não engasgar
-                    self._thumb(*self._queue.pop(0))
+                    drew = self._publish(program)
+                spent = time.perf_counter() - now
+                if running and drew:
+                    self._weigh(spent)
+                self._thumbs(running, 1 / FPS - spent)
                 if running:
-                    self.shown.wait(.25)
+                    if drew:
+                        self.shown.wait(.25)
                     spare = 1 / FPS - (time.perf_counter() - now)
                     if spare > 0:
                         time.sleep(spare)
+                elif self._queue and not self.resting:
+                    time.sleep(.004)
             except Exception as exc:  # a prévia nunca derruba o estúdio
-                self.program = None if changed else self.program
-                with self.turn:
-                    self.playing = False
-                    self._queue = []
-                self.on_problem(f"{exc}" if isinstance(exc, ValueError) else f"Prévia indisponível ({type(exc).__name__}: {exc}).")
+                self._failed(exc, changed)
 
-    def _publish(self, image: Any) -> None:
-        self._image = image
+    def _failed(self, exc: Exception, building: bool) -> None:
+        with self.turn:
+            if building:
+                self.program, self.source = None, None
+            self.playing, self._queue, self._ahead = False, [], None
+            visible = self.visible
+        if visible:
+            self.on_problem(f"{exc}" if isinstance(exc, ValueError) else f"Prévia indisponível ({type(exc).__name__}: {exc}).")
+
+    def _publish(self, program: Program) -> bool:
+        """Entrega um quadro. Trecho parado não é desenhado de novo: só o ponteiro do tempo anda."""
+        number = int(self.position) % program.total
+        if self.mode != "animado":
+            screen = min(self.screen, len(program.cast.walls) - 1)
+            still, draw = (id(program), "tela", screen), lambda: program.cast.act(screen).full
+        else:
+            still, draw = program.still(number), lambda: program.frame(number)
+            still = (id(program), *still) if still else None
+        if still is not None and still == self._still_key:
+            self.on_frame(self.serial, self.position / FPS)
+            return False
+        if self.mode == "animado":
+            screen = program.segments[program.at(number)[0]].screen
+            if screen != self._on:  # entrou em outra tela: a segunda linha adianta as seguintes
+                self._on = screen
+                self._wake(_ahead=(program, screen))
+        self._image = draw()
+        self._still_key = still
         self.serial += 1
         self.shown.clear()
         self.on_frame(self.serial, self.position / FPS)
+        return True
 
-    def _still(self, program: Program) -> Any:
-        return program.cast.act(min(self.screen, len(program.cast.walls) - 1)).full
+    def _weigh(self, spent: float) -> None:
+        """Computador lento: depois de alguns segundos pesados, a prévia passa a ser desenhada menor."""
+        self._spent.append(spent)
+        if self.light is None or len(self._spent) < 24 or sorted(self._spent)[12] < SLOW:
+            return
+        self.size, self.light, self.stage, self.bank = self.light, None, Stage(self.light), preview_bank()
+        self._spent.clear()
+        self._samples = {}
+        with self.turn:
+            self.changed = True
 
     def _build(self, document: GraphicsDocument) -> None:
         before, place = self.program, None
         if before is not None:
             index, inside = before.at(int(self.position))
             old = before.segments[index]
-            place = (old.kind, old.screen, old.label, inside)
+            place = (old.kind, old.screen, old.label)
         walls = plan_walls(document)
+        missing: set[str] = set()
+        info: dict[str, Any] = {}
+
+        def missed(name: str) -> None:
+            """Uma foto que não abre não derruba a prévia: a oferta aparece sem ela, com um aviso."""
+            if name not in missing:
+                missing.add(name)
+                self.on_ready({**info, "missing": sorted(missing)})
         program = make_program(document, self.stage, Path(self._folder.name), options=panel_options(document), bank=self.bank,
                                sharp=self.size[0] / 5760, walls=walls)
-        self.program = program
-        if place is not None:
-            # Trocou o estilo no meio: continua no mesmo trecho, do começo dele, para ver o efeito novo.
-            match = next((s for s in program.segments if (s.kind, s.screen, s.label) == place[:3]),
+        if before is not None and place is not None and not self.moved:
+            match = next((s for s in program.segments if (s.kind, s.screen, s.label) == place),
                          next((s for s in program.segments if (s.kind, s.screen) == place[:2]), program.segments[0]))
-            self.position = float(match.start)
-        self.on_ready({"seconds": program.seconds, "chapters": program.chapters(), "screens": len(walls)})
-        key = program.cast.key(0)
-        if key != self._thumb_of:
-            self._thumb_of = key
-            order = list(dict.fromkeys([plan_options(document)["style"], *STYLES]))
-            faces = [(style, STYLES[style].face) for style in order]
+            # Trocou a animação: volta ao começo do trecho, para ver o efeito novo. Mexeu só nas ofertas: segue tocando.
+            same = program.style == before.style and (match.kind, match.screen) == place[:2]
+            self.position = float(match.start + (min(round(inside * FPS), match.frames - 1) if same else 0))
+        program.cast.missing = missed
+        info.update(seconds=program.seconds, chapters=program.chapters(), screens=len(walls))
+        with self.turn:
+            self.document, self.program = document, program
+            self._still_key, self._calm, self._on = None, time.perf_counter(), -1
+            self.turn.notify_all()
+        self.on_ready(info)
+        # As miniaturas só mudam quando mudam os produtos da primeira tela, e não a ordem deles.
+        cast = program.cast
+        of = (cast.color(0), tuple(sorted(cast._item_key(0, place)[0] for place in range(len(walls[0].items)))))
+        if of != self._thumb_of:
+            self._thumb_of, self._samples = of, {}
+            chosen = plan_options(document)
+            styles = list(dict.fromkeys([chosen["style"], *STYLES]))
+            faces = [(style, STYLES[style].face) for style in styles]
             # Primeiro o quadro que fica parado em cada miniatura; depois os que se mexem com o mouse em cima.
-            chosen = plan_options(document)["layout"]
-            layouts = [(f"layout-{key}", 0) for key in dict.fromkeys([chosen, *LAYOUTS])]
-            self._queue = faces[:4] + layouts + faces[4:] + [(style, shot) for style, face in faces for shot in range(SHOTS) if shot != face]
-            self._samples, self.thumbs = {}, {}
+            self._queue = [*((f"layout-{key}", 0) for key in dict.fromkeys([chosen["layout"], *LAYOUTS])), *faces,
+                           *((style, shot) for style, face in faces for shot in range(SHOTS) if shot != face)]
 
-    def _thumb(self, style: str, shot: int) -> None:
-        """Um quadro da miniatura de um estilo ou um layout, com as ofertas da primeira tela."""
+    # ---- Adiantar ----------------------------------------------------------------
+    def _prepare(self) -> None:
+        """Deixa pronto, aos poucos, o que os próximos trechos usam."""
+        while True:
+            with self.turn:
+                while not self.stopped and (self._ahead is None or not self.visible or self.resting):
+                    self.turn.wait()
+                if self.stopped:
+                    return
+                assert self._ahead is not None
+                (program, screen), self._ahead = self._ahead, None
+            try:
+                for job in program.jobs(screen):
+                    if self.program is not program or not self.visible or self.resting or self.stopped:
+                        break
+                    job()
+                    time.sleep(.002)  # dá a vez para a linha que está tocando
+            except Exception:  # noqa: BLE001 - quem toca vai tentar de novo e avisar
+                continue
+
+    # ---- Miniaturas ----------------------------------------------------------------
+    def _thumbs(self, running: bool, spare: float) -> None:
+        """Faz um quadro de miniatura se couber no tempo que sobrou; no aperto, um a cada meio segundo."""
+        if not self._queue or self.resting or time.perf_counter() - self._calm < QUIET:
+            return
+        self._waited += 1
+        if running and spare < self._thumb_cost * 1.2 and self._waited < 15:
+            return
+        self._waited, started = 0, time.perf_counter()
+        wanted = self.shelf == "layouts"
+        place = next((i for i, (name, _shot) in enumerate(self._queue) if name.startswith("layout-") == wanted), 0)
+        self._thumb(*self._queue.pop(place))
+        self._thumb_cost = .7 * self._thumb_cost + .3 * (time.perf_counter() - started)
+
+    def _thumb(self, name: str, shot: int) -> None:
+        """Um quadro da miniatura de um estilo ou de um layout, com as ofertas da primeira tela."""
         from PIL import Image
         assert self.program is not None and self.document is not None
-        if style.startswith("layout-"):
-            self.thumbs[style] = self._still_of(style.removeprefix("layout-"))
-            self.on_thumb(style, 1)
+        if name.startswith("layout-"):
+            self.thumbs[name] = self._still_of(name.removeprefix("layout-"))
+            self.on_thumb(name, 1)
             return
-        if style not in self._samples:
+        if name not in self._samples:
             cast = next(iter(self._samples.values()))[0].cast if self._samples else Cast(
                 self.document, self.program.cast.walls[:1], self.stage, Path(self._folder.name), bank=self.bank, sharp=self.size[0] / 5760)
-            program = Program(cast, {**OPTIONS, "style": style}, self.stage)
-            self._samples[style] = (program, moments(program))
-        program, numbers = self._samples[style]
-        strip = self.thumbs.get(style) or Image.new("RGB", (THUMB[0] * SHOTS, THUMB[1]))
+            cast.missing = self.program.cast.missing
+            program = Program(cast, {**OPTIONS, "style": name}, self.stage)
+            self._samples[name] = (program, moments(program))
+        program, numbers = self._samples[name]
+        strip = self.thumbs[name].copy() if name in self.thumbs else Image.new("RGB", (THUMB[0] * SHOTS, THUMB[1]))
         strip.paste(program.frame(numbers[shot]).resize(THUMB, Image.Resampling.BILINEAR), (THUMB[0] * shot, 0))
-        self.thumbs[style] = strip
-        if shot == STYLES[style].face or not any(name == style for name, _shot in self._queue):
-            self.on_thumb(style, SHOTS)
-
+        self.thumbs[name] = strip  # troca inteira: a tela pode estar lendo a anterior
+        if shot == STYLES[name].face or not any(other == name for other, _shot in self._queue):
+            self.on_thumb(name, SHOTS)
 
     def _still_of(self, layout: str) -> Any:
         from PIL import Image
         assert self.program is not None and self.document is not None
         walls = self.program.cast.walls
         items = [item for wall in walls for item in wall.items][:LAYOUTS[layout].most]
-        wall = Wall(walls[0].page, items, layout=layout)
-        cast = Cast(self.document, [wall], Stage((960, 180)), Path(self._folder.name), bank=self.small, sharp=1 / 6)
+        cast = Cast(self.document, [Wall(walls[0].page, items, layout=layout)], Stage((960, 180)), Path(self._folder.name), bank=self.small, sharp=1 / 6)
+        cast.missing = self.program.cast.missing
         return cast.act(0).full.resize((THUMB[0] * 2, THUMB[1] * 2), Image.Resampling.LANCZOS)
 
 
