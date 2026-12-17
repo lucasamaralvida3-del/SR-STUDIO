@@ -65,6 +65,7 @@ RELEASES = {
     102: ("G2 Beta 102 - Aba TV mais leve", "A aba TV ficou muito mais leve: a tela responde na hora a cada escolha e a prévia toca sem engasgar, mesmo com muitos produtos. A gravação do vídeo agora pode ser cancelada. As teclas Delete e Ctrl+V não mexem mais no encarte escondido atrás da aba, e uma foto com problema não derruba mais a prévia."),
     103: ("Beta 1.03 - TV viva", "Seis efeitos novos na aba TV, cada um com seu botão de ligar e desligar: cenário vivo que combina com a campanha, produto que sai da tela em 3D, foto viva, duelo de ofertas, carrinho que atravessa as três TVs e assinatura com o logo da loja. O vídeo grava mais rápido e pode usar a placa de vídeo do computador."),
     104: ("Beta 1.04 - Editar foto", "Um editor de foto dentro do encarte: seleção inteligente com o pincel ou com a caixa, apagar sujeira e objetos completando o fundo, carimbo, borracha, restaurar, cortar, girar e ajustes de cor prontos para carne, verdura, bebida e pão. A foto original nunca é alterada e dá para guardar a editada para os próximos encartes."),
+    105: ("Beta 1.05 - Editor completo", "O montador virou editor: efeitos em qualquer item (sombra, contorno, brilho, volume 3D, relevo e degradê) com a opção de valer para o encarte inteiro, texto em curva, 28 formas prontas, caneta para desenhar a sua e arquivos do Photoshop, que abrem e salvam com as camadas separadas."),
 }
 
 

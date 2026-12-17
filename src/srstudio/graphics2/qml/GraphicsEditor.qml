@@ -5130,7 +5130,7 @@ ApplicationWindow {
                             Item {
                                 id: selectionOverlay
                                 objectName: "selectionOverlay"
-                                visible: !smartSlotEditMode && anchorNode && page && effectiveVisible(anchorNode) && window.inlineTextId === ""
+                                visible: !smartSlotEditMode && anchorNode && page && effectiveVisible(anchorNode) && window.inlineTextId === "" && !pen.active
                                 readonly property var frame: anchorNode && window.liveRectId === String(anchorNode.id) && window.liveRect
                                     ? window.liveRect : (anchorNode ? anchorNode.transform : window.blankNode.transform)
                                 x: visible ? (Number(frame.x) + window.liveOffset(anchorNode, "x")) * zoom : 0

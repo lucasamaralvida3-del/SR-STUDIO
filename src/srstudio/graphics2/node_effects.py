@@ -29,7 +29,7 @@ PRESETS: dict[str, tuple[str, dict[str, dict[str, Any]]]] = {
     "varejo": ("Contorno duplo", {"outline": {"width": 4, "color": "#FFFFFF"}, "outline2": {"width": 5, "color": "#C8102E"}}),
     "volume": ("Volume 3D", {"outline": {"width": 2.5, "color": "#FFFFFF"}, "volume": {"depth": 13, "angle": 60, "color": "#B00018"}}),
     "neon": ("Neon", {"outline": {"width": 1.2, "color": "#FFFFFF"}, "glow": {"size": 22, "opacity": 1, "color": "#19E3FF"}}),
-    "brilho": ("Brilho dourado", {"glow": {"size": 20, "opacity": .95, "color": "#FFD64A"}}),
+    "brilho": ("Brilho quente", {"glow": {"size": 20, "opacity": .95, "color": "#FF8A1F"}}),
     "relevo": ("Relevo", {"relief": {"strength": .65, "size": 4}, "shadow": {"opacity": .35, "distance": 4, "blur": 7}}),
 }
 
