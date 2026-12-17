@@ -38,7 +38,7 @@ class PhotoWorker:
         self._thread: threading.Thread | None = None
         self._busy, self._share = "", 0.0
 
-    def ask(self, name: str, **values: Any) -> None:
+    def ask(self, name: str, /, **values: Any) -> None:
         with self._turn:
             if name == "tone_live" and self._jobs and self._jobs[-1][0] == "tone_live":
                 self._jobs.pop()  # só o último lugar do controle interessa

@@ -236,6 +236,8 @@ def test_worker_runs_in_order_and_reports(photo) -> None:
     assert watch.worker.pictures["marks"] is None and watch.worker.pictures["view"].mode == "RGBA"
     watch.worker.ask("undo")
     assert watch.until(watch.last(serial=5))["selected"]
+    watch.worker.ask("preset", name="carne")
+    assert watch.until(watch.last(serial=6))["tone"]["red"] > 0
     watch.worker.ask("save", bank=True)
     path, bank = watch.until(lambda: watch.saved and watch.saved[0])
     assert Path(path).is_file() and bank
