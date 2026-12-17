@@ -59,7 +59,7 @@ def main() -> int:
                 assert page.metadata["campaign_id"] == style_id
                 export_png(session.document, root / f"estilo-{number}-{count}-{index}.png", page_index=index, target_width=1080)
     session = flyer("quinta-file")
-    steps = iter(("inicio", "conferir", "usado"))
+    steps = iter(("inicio", "conferir", "usado", "depois"))
     failures: list[str] = []
 
     def tick() -> None:
@@ -80,7 +80,7 @@ def main() -> int:
             QMetaObject.invokeMethod(dialog, "read", Qt.DirectConnection, Q_ARG("QVariant", made[0][0].as_uri()))
             QMetaObject.invokeMethod(dialog, "change", Qt.DirectConnection, Q_ARG("QVariant", "name"), Q_ARG("QVariant", "Sexta do Açougue"))
             QMetaObject.invokeMethod(dialog, "refresh", Qt.DirectConnection)
-        else:
+        elif step == "usado":
             QMetaObject.invokeMethod(dialog, "save", Qt.DirectConnection, Q_ARG("QVariant", True))
         for _ in range(80):
             app.processEvents()
@@ -88,7 +88,9 @@ def main() -> int:
         problem = str(dialog.property("problem") or "")
         if problem:
             failures.append(f"{step}: {problem}")
-        if step == "usado":
+        shown = window.property("scene").toVariant()
+        print(step, [p["metadata"].get("campaign_id") for p in shown["pages"]], shown["editor"]["undo_label"], session.history.undo_label)
+        if step == "depois":
             campaign = str(session.page.metadata.get("campaign_id"))
             if not campaign.startswith("estilo-sexta-do-acougue") or dialog.property("opened"):
                 failures.append(f"o estilo salvo não foi usado: {campaign}")

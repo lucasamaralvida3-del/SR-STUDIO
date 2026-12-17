@@ -635,14 +635,16 @@ def _missing(prices: list[_Price], image) -> list[_Price]:
         w = min(across.plate.w, down.plate.w)
         x, y, h = across.plate.x if edge == "left" else across.plate.x + across.plate.w - w, down.plate.y, down.plate.h
         known = [p.plate for p in [*prices, *extra]]
-        if any(min(x + w, k.x + k.w) > max(x, k.x) and min(y + h, k.y + k.h) > max(y, k.y) for k in known):
+        if any(min(x + w * .9, k.x + k.w) > max(x + w * .1, k.x) and min(y + h, k.y + k.h) > max(y, k.y) for k in known):
             continue
-        spots = [(x + w * i // 12, y + h * j // 8) for i in range(1, 12) for j in range(1, 8)]
+        # Preço de um algarismo tem etiqueta mais curta: mede só o lado que está alinhado.
+        start, part = (x if edge == "left" else x + round(w * .35)), round(w * .65)
+        spots = [(start + part * i // 12, y + h * j // 8) for i in range(1, 12) for j in range(1, 8)]
         spots = [(a, b) for a, b in spots if a < image.width and b < image.height]
         share = sum(_distance(pixels[a, b], chief.fill) < 40 for a, b in spots) / max(len(spots), 1)
         letters = sum(_distance(pixels[a, b], chief.ink) < 70 for a, b in spots) / max(len(spots), 1)
         if share > .42 and letters > .08:
-            price = _Price(_Blob(0, x, y, w, h, 0), chief.fill, chief.ink, 1, down.size)
+            price = _Price(_Blob(0, start, y, part, h, 0), chief.fill, chief.ink, 1, down.size)
             _find_plate(price, image)
             price.solid = True
             extra.append(price)

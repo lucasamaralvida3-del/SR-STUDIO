@@ -22,9 +22,9 @@ Dialog {
     title: proposal ? "Copiar estilo · confira as áreas e as cores" : "Copiar o estilo de um encarte"
     modal: true
     anchors.centerIn: parent
-    width: Math.min(1320, host.width - 60)
-    height: proposal ? Math.min(860, host.height - 60) : 470
-    padding: 16
+    width: Math.min(proposal ? 1360 : 900, host.width - 60)
+    height: proposal ? Math.min(860, host.height - 60) : 500
+    padding: 18
     closePolicy: Popup.CloseOnEscape
 
     function start() {
@@ -82,6 +82,10 @@ Dialog {
         title: "Foto ou print do encarte"
         nameFilters: ["Imagens (*.jpg *.jpeg *.png *.webp *.bmp)"]
         onAccepted: dialog.read(selectedFile.toString())
+    }
+    header: RowLayout {
+        Label { Layout.fillWidth: true; Layout.margins: 18; Layout.bottomMargin: 0; text: dialog.title; font.pixelSize: 17; font.bold: true; color: dialog.host.uiColor("#152033", "auto") }
+        ToolButton { Layout.rightMargin: 10; Layout.topMargin: 10; text: "✕"; onClicked: dialog.close() }
     }
     background: Rectangle { radius: 14; color: dialog.host.uiColor("#FFFFFF", "auto"); border.width: 1; border.color: dialog.host.uiColor("#CFD9EA", "border") }
 
@@ -184,7 +188,9 @@ Dialog {
 
         ColumnLayout {
             Layout.fillHeight: true
+            Layout.fillWidth: false
             Layout.preferredWidth: 400
+            Layout.maximumWidth: 400
             spacing: 6
             Heading { text: dialog.proposal ? "Ofertas na foto: " + dialog.proposal.cells.length : "" }
             Note {
@@ -283,7 +289,9 @@ Dialog {
 
         ColumnLayout {
             Layout.fillHeight: true
+            Layout.fillWidth: false
             Layout.preferredWidth: 330
+            Layout.maximumWidth: 330
             spacing: 8
             Heading { text: "Nome do estilo" }
             TextField {
