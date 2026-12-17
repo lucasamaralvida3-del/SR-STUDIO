@@ -207,3 +207,12 @@ def test_preview_and_photo_for_the_screen(tmp_path) -> None:
     assert shown["count"] == 9 and shown["background"].startswith("file:")
     with Image.open(Path(shown["background"].removeprefix("file://").lstrip("/") if ":" in shown["background"][8:12] else shown["background"][7:])) as image:
         assert image.size == (round(PAGE_W / 2), round(PAGE_H / 2))
+
+
+def test_scene_is_cleared_before_the_screen_is_told() -> None:
+    """O QML reage ao sinal antes das funções Python: limpar depois mostrava a cena antiga na primeira mudança."""
+    from srstudio.graphics2 import qt_host
+    source = Path(qt_host.__file__).read_text(encoding="utf-8")
+    assert source.count("self.sceneChanged.emit()") == 1 and "sceneChanged.connect" not in source
+    publish = source[source.index("def _publish_scene"):]
+    assert publish.index("self._scene_json_cache = None") < publish.index("self.sceneChanged.emit()")

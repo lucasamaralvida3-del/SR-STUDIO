@@ -301,10 +301,8 @@ def launch_qt_quick_editor(
             self.historicalImageBankDone.connect(self._finish_historical_bank_import)
             self._bg_running = False
             self._slot_previews_json: str | None = None
-            # Vários painéis leem a mesma cena a cada mudança: ela é montada uma
-            # vez só. Conectado antes do QML, então sempre limpa primeiro.
+            # Vários painéis leem a mesma cena a cada mudança: ela é montada uma vez só.
             self._scene_json_cache: str | None = None
-            self.sceneChanged.connect(self._forget_scene_json)
             self._image_bank_cache_key = None
             self._image_bank_cache = None
 
@@ -377,7 +375,7 @@ def launch_qt_quick_editor(
                                 "Confira os códigos/EAN ou aprove as fotos "
                                 "pendentes antes de aplicá-las.")
             self.statusChanged.emit()
-            self.sceneChanged.emit()
+            self._publish_scene()
 
         @Property(str, notify=libraryChanged)
         def libraryCatalogJson(self) -> str:
@@ -398,8 +396,10 @@ def launch_qt_quick_editor(
                     self._status = f"Prévias dos Smart Slots: {type(exc).__name__}: {exc}"
             return self._slot_previews_json
 
-        def _forget_scene_json(self) -> None:
+        def _publish_scene(self) -> None:
+            """Limpa antes de avisar: o QML recebe o sinal antes de qualquer função Python ligada a ele."""
             self._scene_json_cache = None
+            self.sceneChanged.emit()
 
         @Property(str, notify=sceneChanged)
         def sceneJson(self) -> str:
@@ -438,7 +438,7 @@ def launch_qt_quick_editor(
             if result.changed:
                 self._schedule_autosave()
             self.statusChanged.emit()
-            self.sceneChanged.emit()
+            self._publish_scene()
 
         def set_status(self, text: str) -> None:
             self._status = str(text)
@@ -498,7 +498,7 @@ def launch_qt_quick_editor(
             else:
                 self._status = f"Falha no autosave: {detail}"
                 self.statusChanged.emit()
-            self.sceneChanged.emit()
+            self._publish_scene()
             if self._autosave_pending:
                 self._autosave_timer.start(250)
 
@@ -540,7 +540,7 @@ def launch_qt_quick_editor(
                 self._recovery_point = point
                 self._status = f"Projeto recuperado · {point.document_name} · {point.saved_at.astimezone().strftime('%d/%m %H:%M:%S')}"
                 self.statusChanged.emit()
-                self.sceneChanged.emit()
+                self._publish_scene()
                 return True
             except Exception as exc:
                 self._status = f"Falha ao recuperar autosave: {type(exc).__name__}: {exc}"
@@ -595,7 +595,7 @@ def launch_qt_quick_editor(
             if not ok and kind in ("app", "video"):
                 self._status = message.partition(": ")[2] or message
             self.statusChanged.emit()
-            self.sceneChanged.emit()
+            self._publish_scene()
 
         def _show_file_progress(self, message: str) -> None:
             if self._busy:
@@ -675,7 +675,7 @@ def launch_qt_quick_editor(
             except Exception:
                 self._status = "Comando processado"
             self.statusChanged.emit()
-            self.sceneChanged.emit()
+            self._publish_scene()
             return result_raw
 
         def _image_bank_inventory(self):
@@ -847,7 +847,7 @@ def launch_qt_quick_editor(
                 # The import only mutates the local photo library. Explicit
                 # product associations are done separately in the review panel.
                 self.refreshProductImages()
-                self.sceneChanged.emit()
+                self._publish_scene()
             else:
                 self._status = "Falha na importação do Banco SR: " + response
             self.statusChanged.emit()
@@ -878,7 +878,7 @@ def launch_qt_quick_editor(
                 if attach_image_to_document(session.document, product_id, entry):
                     self._status = "Imagem vinculada ao produto e salva na biblioteca."
                     self._schedule_autosave()
-                    self.sceneChanged.emit()
+                    self._publish_scene()
                 else:
                     self._status = "Imagem salva pelo código; o produto não está no catálogo atual."
             else:
@@ -920,7 +920,7 @@ def launch_qt_quick_editor(
                     attach_image_to_document(session.document, entry["product_id"], entry)
                 self._status = f"{len(entries)} imagens confirmadas e salvas para futuras planilhas."
                 self._schedule_autosave()
-                self.sceneChanged.emit()
+                self._publish_scene()
             else:
                 self._status = "Não foi possível confirmar o lote: " + error
             self.statusChanged.emit()
@@ -979,7 +979,7 @@ def launch_qt_quick_editor(
                     if result.changed:
                         self._schedule_autosave()
                     self._status = "Fundo removido com withoutBG · PNG transparente." if result.ok else result.message
-                    self.sceneChanged.emit()
+                    self._publish_scene()
                 except Exception as exc:
                     self._status = "Falha ao aplicar PNG: " + str(exc)
             else:
@@ -1015,7 +1015,7 @@ def launch_qt_quick_editor(
                     self._schedule_autosave()
                 self._status = result.message or f"Importado: {path.name}"
                 self.statusChanged.emit()
-                self.sceneChanged.emit()
+                self._publish_scene()
             except Exception as exc:
                 self._status = f"Erro ao importar: {type(exc).__name__}: {exc}"
                 self.statusChanged.emit()

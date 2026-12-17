@@ -174,7 +174,7 @@ def _prices(glyphs: list[_Blob], image) -> list[_Price]:
             continue
         line = [b for b in ordered if abs(b.cy - main.cy) < 1.3 * tall and abs(b.cx - main.cx) < 3.6 * tall]
         right = main.x + main.w
-        cents = [b for b in line if b is not main and _near(b.h / tall, .24, .68) and _near((b.x - right) / tall, -.08, .34)
+        cents = [b for b in line if b is not main and _near(b.h / tall, .24, .68) and _near((b.x - right) / tall, -.08, .48)
                  and _near((b.y - main.y) / tall, -.16, .26) and b.y + b.h < main.y + tall * .80]
         if not cents:
             continue

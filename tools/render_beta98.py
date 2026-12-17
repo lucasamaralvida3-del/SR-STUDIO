@@ -59,7 +59,7 @@ def main() -> int:
                 assert page.metadata["campaign_id"] == style_id
                 export_png(session.document, root / f"estilo-{number}-{count}-{index}.png", page_index=index, target_width=1080)
     session = flyer("quinta-file")
-    steps = iter(("inicio", "conferir", "usado", "depois"))
+    steps = iter(("inicio", "conferir", "usado"))
     failures: list[str] = []
 
     def tick() -> None:
@@ -90,8 +90,9 @@ def main() -> int:
             failures.append(f"{step}: {problem}")
         shown = window.property("scene").toVariant()
         print(step, [p["metadata"].get("campaign_id") for p in shown["pages"]], shown["editor"]["undo_label"], session.history.undo_label)
-        if step == "depois":
-            campaign = str(session.page.metadata.get("campaign_id"))
+        if step == "usado":
+            # Na hora, sem esperar o salvamento automático avisar de novo.
+            campaign = str(shown["pages"][0]["metadata"].get("campaign_id"))
             if not campaign.startswith("estilo-sexta-do-acougue") or dialog.property("opened"):
                 failures.append(f"o estilo salvo não foi usado: {campaign}")
             if "Sexta do Açougue" not in json.dumps(window.property("libraryCatalog").toVariant(), ensure_ascii=False):
