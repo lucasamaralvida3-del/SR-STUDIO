@@ -28,6 +28,10 @@ final class MobileUpdater {
     static SharedPreferences settings(Context c) { return c.getSharedPreferences("mobile_updates", Context.MODE_PRIVATE); }
     static String channel(Context c) { return "stable".equals(settings(c).getString("channel","beta")) ? "stable" : "beta"; }
     static long code(PackageInfo p) { return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode; }
+    /** "2.0-beta10" aparece como "Beta 10". */
+    static String shown(Context c) {
+        try { return "Beta " + installed(c).versionName.replaceAll(".*beta", ""); } catch (Exception unknown) { return "Beta"; }
+    }
     static PackageInfo installed(Context c) throws Exception { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0); }
     static final class Release {
         final long code, size; final String version, url, sha, notes;

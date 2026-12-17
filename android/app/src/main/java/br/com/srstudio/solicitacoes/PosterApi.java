@@ -96,7 +96,7 @@ final class PosterApi {
                     && !response.optString("status").isEmpty()) {
                     return new Result(true, false, response.getString("status"));
                 }
-                return new Result(false, http == 400 || http == 409 || http == 413,
+                return new Result(false, http == 400 || http == 403 || http == 409 || http == 413,
                     response.optString("error", "O PC devolveu uma resposta inesperada."));
             }
         } finally {
@@ -113,6 +113,9 @@ final class PosterApi {
             }
             if (http == 401) {
                 throw new IllegalArgumentException("O código expirou. Copie a conexão atual no SR Studio do PC.");
+            }
+            if (http == 403) {
+                throw new IllegalArgumentException("Seu acesso não inclui os cartazes. Fale com quem cuida das contas da loja.");
             }
             if (http != 200) {
                 throw new IllegalStateException("Catálogo indisponível.");
@@ -150,13 +153,46 @@ final class PosterApi {
         }
     }
 
-    boolean sessionValid() throws Exception {
+    /** A conta como está agora no servidor, ou nulo se a sessão terminou. */
+    JSONObject session() throws Exception {
         HttpURLConnection connection = connect("/v1/auth/session");
         try {
             int status = connection.getResponseCode();
-            if (status == 401) return false;
+            if (status == 401) return null;
             if (status != 200) throw new IllegalStateException("Não foi possível conferir a sessão.");
-            return true;
+            try (InputStream input = connection.getInputStream()) { return read(input); }
+        } finally { connection.disconnect(); }
+    }
+
+    /** Quem fez o quê, do mais novo para o mais antigo. {@code before} é o último número já visto. */
+    org.json.JSONArray log(long before) throws Exception {
+        return ask("GET", "/v1/log" + (before > 0 ? "?before=" + before : ""), null).getJSONArray("log");
+    }
+
+    /** Pedido com a conta da loja. A recusa vem com as palavras do servidor. */
+    JSONObject ask(String method, String path, JSONObject body) throws Exception {
+        if (!cloud) throw new IllegalArgumentException("Esta parte precisa da conexão HTTPS da loja.");
+        HttpURLConnection connection = connect(path);
+        try {
+            connection.setReadTimeout(20000);
+            connection.setRequestMethod(method);
+            if (body != null) {
+                byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setDoOutput(true);
+                connection.setFixedLengthStreamingMode(payload.length);
+                try (OutputStream output = connection.getOutputStream()) { output.write(payload); }
+            }
+            int http = connection.getResponseCode();
+            boolean good = http >= 200 && http < 300;
+            JSONObject answer;
+            try (InputStream input = good ? connection.getInputStream() : connection.getErrorStream()) {
+                answer = input == null ? new JSONObject() : read(input);
+            }
+            if (good) return answer;
+            if (http == 401) throw new IllegalArgumentException("Sua sessão terminou. Saia e entre de novo na conta.");
+            if (http == 404) throw new IllegalStateException("O servidor da loja ainda não tem esta parte.");
+            throw new IllegalStateException(answer.optString("error", "Não deu certo agora. Tente de novo."));
         } finally { connection.disconnect(); }
     }
 
@@ -214,6 +250,7 @@ final class PosterApi {
             connection.setReadTimeout(20000);
             int http = connection.getResponseCode();
             if (http == 401) throw new IllegalArgumentException("Sua sessão terminou. Saia e entre de novo na conta.");
+            if (http == 403) throw new IllegalArgumentException("Seu acesso não inclui os encartes. Fale com quem cuida das contas da loja.");
             if (http == 404) throw new IllegalStateException("O servidor da loja ainda não tem a área de encartes.");
             if (http != 200) throw new IllegalStateException("Encartes indisponíveis agora. Tente de novo.");
             try (InputStream input = connection.getInputStream()) {

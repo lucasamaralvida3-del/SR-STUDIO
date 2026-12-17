@@ -19,6 +19,7 @@
         <activity android:name=".FlyersActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout"/>
         <activity android:name=".FlashOfferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".HistoryActivity" android:exported="false"/>
+        <activity android:name=".LogActivity" android:exported="false"/>
         <activity android:name=".CatalogActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity

@@ -23,6 +23,8 @@ final class MobileSession {
     static String displayName = "";
     static String username = "";
     static String connection = "";
+    static String role = "";
+    private static JSONObject permissions;
     static long lastValidationMs;
 
     private MobileSession() { }
@@ -71,7 +73,8 @@ final class MobileSession {
             throw new IllegalArgumentException("O servidor não confirmou a sessão.");
         }
         JSONObject data = new JSONObject().put("token", savedToken).put("display_name", savedName)
-            .put("username", savedUser).put("connection", storeConnection);
+            .put("username", savedUser).put("connection", storeConnection)
+            .put("role", login.optString("role")).put("permissions", login.optJSONObject("permissions"));
         if (!prefs(context).edit().putString(ACTIVE, seal(data)).commit()) {
             throw new IllegalStateException("Não foi possível proteger a sessão neste aparelho.");
         }
@@ -79,7 +82,44 @@ final class MobileSession {
         displayName = savedName;
         username = savedUser;
         connection = storeConnection;
+        role = login.optString("role");
+        permissions = login.optJSONObject("permissions");
         lastValidationMs = 0;
+    }
+
+    /** O que o servidor respondeu agora sobre esta conta. Devolve se mudou alguma coisa que aparece na tela. */
+    static synchronized boolean refresh(Context context, JSONObject answer) {
+        if (token.isEmpty() || !username.equals(answer.optString("username"))) return false;
+        JSONObject fresh = answer.optJSONObject("permissions");
+        String name = answer.optString("display_name", displayName);
+        boolean changed = !name.equals(displayName) || !answer.optString("role").equals(role)
+            || !String.valueOf(fresh).equals(String.valueOf(permissions));
+        if (!changed) return false;
+        try {
+            save(context, new JSONObject().put("token", token).put("display_name", name).put("username", username)
+                .put("role", answer.optString("role")).put("permissions", fresh), connection);
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
+
+    /** Esconder um botão é só conforto: quem barra de verdade é o servidor. */
+    static boolean can(String permission) { return allowed(permissions, permission); }
+
+    static boolean allowed(JSONObject given, String permission) {
+        // Servidor antigo não manda as permissões: vale o que o aplicativo já fazia.
+        if (given == null) return "posters".equals(permission) || "flyers_view".equals(permission);
+        return given.optBoolean(permission, false);
+    }
+
+    static String level() {
+        switch (role) {
+            case "owner": return "Dono";
+            case "manager": return "Gestor";
+            case "designer": return "Encartes";
+            case "publisher": return "Divulgação";
+            case "operator": return "Operador";
+            default: return "";
+        }
     }
 
     static synchronized boolean restore(Context context) {
@@ -98,6 +138,8 @@ final class MobileSession {
             displayName = data.getString("display_name");
             username = data.getString("username");
             connection = activeConnection;
+            role = data.optString("role");
+            permissions = data.optJSONObject("permissions");
             return true;
         } catch (Exception invalid) {
             clearActive(context);
@@ -111,6 +153,8 @@ final class MobileSession {
         displayName = "";
         username = "";
         connection = "";
+        role = "";
+        permissions = null;
         lastValidationMs = 0;
     }
 

@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
         TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
         edition.setLetterSpacing(.08f);brandText.addView(edition);
         brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("Beta 8",12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
+        TextView version=label(MobileUpdater.shown(this),12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
         page.addView(brandRow);
         LinearLayout header = column();
         header.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -150,6 +150,8 @@ public final class MainActivity extends Activity {
         TextView eyebrow=label("CENTRAL DE OPERAÇÕES",11,YELLOW,true);eyebrow.setLetterSpacing(.09f);header.addView(eyebrow);
         LinearLayout heroRow=new LinearLayout(this);heroRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         LinearLayout heroCopy=column();heroCopy.addView(label("Supermercado SR",24,NAVY,true));add(heroCopy,label("Cartazes, catálogo e solicitações em um só lugar.",13,MUTED,false),5);
+        String level=MobileSession.level();
+        if(!level.isEmpty())add(heroCopy,label(MobileSession.displayName+" · "+level,13,YELLOW,true),6);
         heroRow.addView(heroCopy,new LinearLayout.LayoutParams(0,-2,1));
         android.widget.ImageView cart=new android.widget.ImageView(this);cart.setImageDrawable(new PremiumUi.LineIcon("cart",YELLOW));cart.setPadding(dp(9),dp(9),dp(9),dp(9));cart.setContentDescription("Cartazes do supermercado");heroRow.addView(cart,new LinearLayout.LayoutParams(dp(64),dp(64)));add(header,heroRow,6);
 
@@ -168,16 +170,23 @@ public final class MainActivity extends Activity {
         PremiumUi.icon(this,scanButton,"scan",INK,26,false);
         scanButton.setOnClickListener(v -> scan("product"));
         add(page,scanButton,14);
-        add(page, label("ENCARTES", 12, YELLOW, true), 20);
+        boolean posters=MobileSession.can("posters"),flyers=MobileSession.can("flyers_view");
+        if(flyers)add(page, label("ENCARTES", 12, YELLOW, true), 20);
         Button flyersButton=PremiumUi.tile(this,"Ver e compartilhar encartes","flyer",false);
         PremiumUi.icon(this,flyersButton,"flyer",YELLOW,26,false);
         flyersButton.setOnClickListener(v->startActivity(new Intent(this,FlyersActivity.class)));
-        add(page,flyersButton,8);
+        if(flyers)add(page,flyersButton,8);
         Button flashButton=PremiumUi.tile(this,"Criar oferta relâmpago","flash",false);
         PremiumUi.icon(this,flashButton,"flash",YELLOW,26,false);
         flashButton.setOnClickListener(v->startActivity(new Intent(this,FlashOfferActivity.class)));
-        add(page,flashButton,8);
-        add(page, label("CARTAZES", 12, YELLOW, true), 20);
+        if(flyers)add(page,flashButton,8);
+        if(MobileSession.can("log")){
+            Button logButton=PremiumUi.tile(this,"Registro da loja","history",false);
+            PremiumUi.icon(this,logButton,"history",YELLOW,26,false);
+            logButton.setOnClickListener(v->startActivity(new Intent(this,LogActivity.class)));
+            add(page,logButton,8);
+        }
+        if(posters)add(page, label("CARTAZES", 12, YELLOW, true), 20);
         LinearLayout cardRow = new LinearLayout(this);
         promotionButton=PremiumUi.tile(this,"Promoções","tag",false);
         promotionButton.setOnClickListener(view -> openCatalog(false));
@@ -186,7 +195,7 @@ public final class MainActivity extends Activity {
         clubButton=PremiumUi.tile(this,"Clube SR","star",false);
         clubButton.setOnClickListener(v -> openCatalog(false, true, ""));
         tileRow(cardRow,promotionButton,wholesaleButton,clubButton);
-        add(page,cardRow,8);
+        if(posters)add(page,cardRow,8);
         add(page, label("OPERAÇÕES", 12, YELLOW, true), 20);
         LinearLayout operations=new LinearLayout(this);
         Button catalogButton=PremiumUi.tile(this,"Catálogo","book",false);
@@ -195,7 +204,7 @@ public final class MainActivity extends Activity {
         historyButton.setOnClickListener(v->openHistory());
         manualButton=PremiumUi.tile(this,"Pedido manual","orders",false);
         manualButton.setOnClickListener(v->{manual=!manual;updateState();if(manual)form.post(()->form.requestRectangleOnScreen(new android.graphics.Rect(0,0,form.getWidth(),dp(200)),false));});
-        tileRow(operations,catalogButton,historyButton,manualButton);
+        if(posters)tileRow(operations,catalogButton,historyButton,manualButton);else tileRow(operations,historyButton);
         add(page,operations,8);
         LinearLayout smart=new LinearLayout(this);
         Button tasks=PremiumUi.tile(this,"Tarefas","orders",false);tasks.setOnClickListener(v->local("tasks",""));
@@ -277,7 +286,7 @@ public final class MainActivity extends Activity {
             if(i!=2){b.setBackground(PremiumUi.touch(this,PremiumUi.BG,12));b.setTextColor(i==0?YELLOW:MUTED);PremiumUi.icon(this,b,icons[i],i==0?YELLOW:MUTED,21,true);}
             b.setOnClickListener(v -> {
                 if (tab == 0) scroll.smoothScrollTo(0, 0);
-                else if (tab == 1) chooseCatalog("");
+                else if (tab == 1) { if (posters) chooseCatalog(""); else showMessage("Seu acesso não inclui os cartazes.", true); }
                 else if (tab == 2) scan("product");
                 else if (tab == 3) openHistory();
                 else showSettings();
@@ -432,11 +441,17 @@ public final class MainActivity extends Activity {
         String connection = preferences.getString("connection", "");
         new Thread(() -> {
             try {
-                if (!new PosterApi(connection).sessionValid()) runOnUiThread(() -> {
+                JSONObject account = new PosterApi(connection).session();
+                runOnUiThread(() -> {
                     if (!token.equals(MobileSession.token) || isFinishing() || isDestroyed()) return;
-                    MobileSession.clearActive(this);
-                    startActivity(new Intent(this, LoginActivity.class));
-                    finish();
+                    if (account == null) {
+                        MobileSession.clearActive(this);
+                        startActivity(new Intent(this, LoginActivity.class));
+                        finish();
+                    } else if (MobileSession.refresh(this, account)) {
+                        persistDraft();
+                        recreate();  // o nível mudou no PC: a tela mostra só o que vale agora
+                    }
                 });
             } catch (Exception ignored) { /* Keep local session while offline. */ }
         }, "sr-mobile-session-check").start();

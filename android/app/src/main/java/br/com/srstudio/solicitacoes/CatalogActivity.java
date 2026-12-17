@@ -125,7 +125,7 @@ public final class CatalogActivity extends Activity {
         String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
         new Thread(() -> {
             try {
-                if (!new PosterApi(connection).sessionValid()) runOnUiThread(() -> {
+                if (new PosterApi(connection).session() == null) runOnUiThread(() -> {
                     if (!token.equals(MobileSession.token) || isFinishing() || isDestroyed()) return;
                     MobileSession.clearActive(this);
                     startActivity(new Intent(this, LoginActivity.class));
