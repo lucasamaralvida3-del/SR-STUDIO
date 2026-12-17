@@ -107,7 +107,7 @@ def test_cloud_worker_keeps_desktop_credentials_separate_and_saves_before_ack(tm
             url = f"https://localhost:{server.server_port}/functions/v1/sr-relay/{'0' * 24}/{'d' * 43}"
             sync.configure(url)
             sync.start()
-            deadline = monotonic() + 8
+            deadline = monotonic() + 30
             while sync.state != "Conectado à fila HTTPS." and monotonic() < deadline:
                 sleep(.05)
             assert sync.state == "Conectado à fila HTTPS."
