@@ -85,6 +85,9 @@ def main() -> int:
         """O encarte que o editor tem agora (o Ctrl+Z troca o documento inteiro por outro)."""
         raw = json.loads(seen["bridge"].property("sceneJson"))
         seen["anchor"] = raw["editor"]["anchor_id"]
+        for page in raw["pages"]:
+            for item in page["nodes"].values():
+                item.pop("selected", None)  # só a tela usa
         return GraphicsDocument.from_dict(raw)
 
     def anchor() -> str:
