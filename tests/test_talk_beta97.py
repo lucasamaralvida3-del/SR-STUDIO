@@ -34,6 +34,7 @@ def test_one_sentence_becomes_separate_requests() -> None:
     assert split_requests("Destaca a picanha, tira o fígado e muda o fundo para churrasco") == [
         "destaca a picanha", "tira o figado", "muda o fundo para churrasco"]
     assert split_requests("picanha a 49,90") == ["picanha a 49,90"]
+    assert split_requests("muda o fundo para churrasco, acém a 19,90 e destaca o bacon") == ["muda o fundo para churrasco", "acem a 19,90", "destaca o bacon"]
     assert split_requests("troca a costela ripa pelo café com leite") == ["troca a costela ripa pelo cafe com leite"]
 
 
