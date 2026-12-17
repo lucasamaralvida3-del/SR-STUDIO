@@ -546,7 +546,7 @@ Rectangle {
                     spacing: 8
                     model: studio.layouts
                     cacheBuffer: 3000
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: SlimBar {}
                     delegate: Rectangle {
                         id: layoutCard
                         required property var modelData
@@ -596,7 +596,7 @@ Rectangle {
                     clip: true
                     contentHeight: effectColumn.implicitHeight + 12
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: SlimBar {}
                     ColumnLayout {
                         id: effectColumn
                         width: effectView.width - 18
@@ -661,7 +661,7 @@ Rectangle {
                     spacing: 8
                     model: studio.styles
                     cacheBuffer: 4000
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: SlimBar {}
                     delegate: Rectangle {
                         id: styleCard
                         required property var modelData
@@ -734,7 +734,7 @@ Rectangle {
                     cacheBuffer: studio.dragged !== "" ? 100000 : 300
                     interactive: studio.dragged === ""
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: SlimBar {}
                     Timer {
                         // Chegou perto da borda com uma oferta na mão: a lista anda sozinha.
                         interval: 16
@@ -951,7 +951,7 @@ Rectangle {
                 clip: true
                 contentHeight: sideColumn.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: SlimBar {}
                 ColumnLayout {
                     id: sideColumn
                     width: side.width - 18
