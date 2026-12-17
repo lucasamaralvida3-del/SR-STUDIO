@@ -1035,6 +1035,19 @@ def launch_qt_quick_editor(
 
             self._start_file_job("images", parent, task)
 
+        @Property(bool, constant=True)
+        def canDictate(self) -> bool:
+            return os.name == "nt"
+
+        @Slot()
+        def startDictation(self) -> None:
+            """Abre o ditado do próprio Windows (tecla Windows + H) no campo que está com o cursor."""
+            if os.name != "nt":
+                return
+            import ctypes
+            for key, up in ((0x5B, 0), (0x48, 0), (0x48, 2), (0x5B, 2)):
+                ctypes.windll.user32.keybd_event(key, 0, up, 0)
+
         @Slot(str, str)
         def exportVideo(self, raw_target: str, video_format: str) -> None:
             """Encarte animado em MP4, em pé para Status ou no formato do feed."""

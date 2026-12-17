@@ -83,7 +83,7 @@ def main() -> int:
     new[1]["price"] = 39.90
     new[2].update(name=new[2]["name"] + " ESPECIAL", original_name=new[2]["original_name"] + " ESPECIAL")
     session.document.metadata["pending_products"] = new[:4] + new[5:]
-    steps = iter(("tela-planilha", "tela-destaque", "tela-exportar", "tela-video"))
+    steps = iter(("tela-planilha", "tela-destaque", "tela-exportar", "tela-video", "tela-pedir"))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
@@ -104,6 +104,12 @@ def main() -> int:
             windows[0].setProperty("exportFormat", "tv")
         if name == "tela-video":
             windows[0].setProperty("exportFormat", "video")
+        if name == "tela-pedir":
+            from PySide6.QtCore import Q_ARG, QObject
+            windows[0].findChild(QObject, "exportDialog").setProperty("visible", False)
+            QMetaObject.invokeMethod(windows[0], "openTalk", Qt.DirectConnection)
+            QMetaObject.invokeMethod(windows[0], "sendTalk", Qt.DirectConnection,
+                                     Q_ARG("QVariant", "muda o fundo para churrasco, acém a 19,90 e destaca o bacon"), Q_ARG("QVariant", {}))
         for _ in range(60):
             app.processEvents()
         windows[0].grabWindow().save(str(root / f"{name}.png"))

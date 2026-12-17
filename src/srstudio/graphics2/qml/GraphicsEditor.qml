@@ -786,6 +786,45 @@ ApplicationWindow {
         })
         return rows
     }
+    // ---- Pedidos escritos ou falados ---------------------------------------
+    property var talkLines: []
+    property var talkChoices: []
+    property var talkPicked: ({})
+    function openTalk() {
+        finishPhotoScale()
+        talkPopup.open()
+        talkField.forceActiveFocus()
+    }
+    function sendTalk(text, picked) {
+        var asked = String(text || "").trim()
+        if (asked === "")
+            return
+        talkPicked = picked || {}
+        var result = run({"name": "talk", "text": asked, "picked": talkPicked})
+        var found = result.payload || {}
+        var fresh = result.ok ? (found.lines || []) : [{"ok": false, "request": asked, "text": result.message}]
+        talkLines = fresh.concat(talkLines).slice(0, 8)
+        talkChoices = found.choices || []
+        if (!talkChoices.length)
+            talkField.text = ""
+        talkField.forceActiveFocus()
+        if (studioSection === 2)
+            refreshLayoutOptions()
+        refreshCheck()
+        var action = String(found.action || "")
+        if (action === "")
+            return
+        talkPopup.close()
+        if (action === "check")
+            openCheck()
+        else if (action === "export:app") {
+            exportAll = true
+            startExport("app")
+        } else {
+            openExport()
+            exportFormat = action.substring(7)
+        }
+    }
     function hasPlacedProducts() {
         return Object.keys(placedProducts).length > 0
     }
@@ -1205,6 +1244,89 @@ ApplicationWindow {
         id: exportFolderDialog
         title: "Escolha onde criar a pasta do encarte"
         onAccepted: sceneBridge.exportAllImages(selectedFolder.toString(), window.exportFormat, window.exportQuality)
+    }
+    Popup {
+        id: talkPopup
+        objectName: "talkPopup"
+        width: Math.min(640, window.width - 60)
+        x: (window.width - width) / 2
+        y: window.height - height - 150
+        padding: 16
+        closePolicy: Popup.CloseOnEscape
+        background: Rectangle { radius: 16; color: window.uiColor("#FFFFFF", "auto"); border.width: 1; border.color: window.uiColor("#E3C6E8", "border") }
+        contentItem: ColumnLayout {
+            spacing: 10
+            RowLayout {
+                Layout.fillWidth: true
+                Label { Layout.fillWidth: true; text: "O que você quer mudar?"; font.pixelSize: 16; font.bold: true; color: window.uiColor("#152033", "auto") }
+                ToolButton { text: "✕"; onClicked: talkPopup.close() }
+            }
+            Repeater {
+                model: window.talkLines
+                delegate: RowLayout {
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    spacing: 8
+                    opacity: index < 3 ? 1 : .55
+                    Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: modelData.ok ? "#0F9D63" : "#D97706" }
+                    Label { Layout.fillWidth: true; text: modelData.text; wrapMode: Text.WordWrap; font.pixelSize: 13; color: window.uiColor("#152033", "auto") }
+                }
+            }
+            Flow {
+                Layout.fillWidth: true
+                visible: window.talkChoices.length > 0
+                spacing: 6
+                Repeater {
+                    model: window.talkChoices
+                    delegate: Button {
+                        required property var modelData
+                        text: modelData.label
+                        onClicked: {
+                            var picked = Object.assign({}, window.talkPicked)
+                            picked[modelData.key] = modelData.id
+                            window.sendTalk(modelData.request, picked)
+                        }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                TextField {
+                    id: talkField
+                    objectName: "talkField"
+                    Layout.fillWidth: true
+                    implicitHeight: 40
+                    font.pixelSize: 14
+                    placeholderText: "Destaca a picanha e muda o fundo para churrasco"
+                    onAccepted: window.sendTalk(text, {})
+                }
+                Button {
+                    visible: sceneBridge.canDictate === true
+                    implicitHeight: 40
+                    text: "Falar"
+                    ToolTip.visible: hovered; ToolTip.text: "Abre o ditado do Windows"
+                    onClicked: { talkField.forceActiveFocus(); sceneBridge.startDictation() }
+                }
+                LifeButton { implicitHeight: 40; label: "Fazer"; tone: "#DB2777"; toneEnd: "#9333EA"; onClicked: window.sendTalk(talkField.text, {}) }
+            }
+            Flow {
+                Layout.fillWidth: true
+                visible: !window.talkLines.length
+                spacing: 6
+                Repeater {
+                    model: ["tira o fígado", "picanha a 49,90", "troca a costela pela maminha", "muda o fundo para natal", "desfazer"]
+                    delegate: Rectangle {
+                        required property string modelData
+                        width: exampleText.implicitWidth + 20; height: 26; radius: 13
+                        color: window.uiColor("#FBEFF8", "auto")
+                        Label { id: exampleText; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 11; color: window.uiColor("#86198F", "auto") }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { talkField.text = parent.modelData; talkField.forceActiveFocus() } }
+                    }
+                }
+            }
+        }
     }
     property string videoFormat: "status"
     FileDialog {
@@ -2553,6 +2675,7 @@ ApplicationWindow {
         onTriggered: sceneBridge.saveProductSidebarWidth(Math.round(window.productSidebarWidth))
     }
 
+    Shortcut { sequence: "Ctrl+K"; enabled: window.hasPlacedProducts(); onActivated: window.openTalk() }
     Shortcut { sequence: "Ctrl+D"; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
     Shortcut { sequence: "Ctrl+G"; onActivated: sceneBridge.dispatch('{"name":"group"}') }
     Shortcut { sequence: "Ctrl+Shift+G"; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
@@ -3937,10 +4060,19 @@ ApplicationWindow {
                         IconTool { glyph: "refazer"; ToolTip.text: "Refazer"; enabled: !!scene.editor && scene.editor.can_redo; onClicked: sceneBridge.redo() }
                         Item { Layout.fillWidth: true }
                         LifeButton {
+                            objectName: "talkButton"
+                            icon: "varinha"; tone: "#DB2777"; toneEnd: "#9333EA"
+                            label: workspace.width > 980 ? "Pedir" : ""
+                            hint: "Escreva ou fale o que quer mudar no encarte (Ctrl+K)"
+                            enabled: window.hasPlacedProducts()
+                            onClicked: window.openTalk()
+                        }
+                        Item { Layout.preferredWidth: 5 }
+                        LifeButton {
                             objectName: "updatePricesButton"
                             icon: "precos"; tone: "#0F9D63"
                             label: workspace.width > 760 ? "Planilha mudou" : "Planilha"
-                            hint: "Escolha a planilha corrigida: só os preços mudam no encarte pronto"
+                            hint: "Mostra o que mudou na planilha nova e atualiza o encarte pronto"
                             enabled: window.hasPlacedProducts()
                             onClicked: priceUpdateFile.open()
                         }

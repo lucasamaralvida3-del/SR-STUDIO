@@ -236,6 +236,8 @@ def _backdrop(art, size: tuple[int, int]):
     """Fundo da própria página, desfocado, para preencher o que sobra em cima e embaixo."""
     from PIL import Image, ImageEnhance, ImageFilter
     width, height = size
+    # Só o meio da página: logo e selo desfocados viravam manchas coloridas em cima.
+    art = art.crop((0, round(art.height * .42), art.width, round(art.height * .78)))
     scale = max(width / art.width, height / art.height)
     small = art.resize((max(1, round(art.width * scale / 4)), max(1, round(art.height * scale / 4))), Image.Resampling.BILINEAR)
     left, top = (small.width - width // 4) // 2, (small.height - height // 4) // 2

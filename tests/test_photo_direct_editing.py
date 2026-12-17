@@ -640,6 +640,33 @@ def test_the_person_chooses_the_page_lead(editor) -> None:
     assert not _errors(problems)
 
 
+def test_request_typed_in_the_bar_changes_the_flyer(editor) -> None:
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
+    app, window, bridge, problems, _engine = editor
+    session = bridge.router.session
+    page = session.page
+    slot = next(s for s in page.slots.values() if s.product_id and s.node_by_role.get("price_reais"))
+    name = slot.metadata["product_snapshot"]["name"]
+    QMetaObject.invokeMethod(window, "openTalk", Qt.DirectConnection)
+    _wait(app, 200)
+    assert window.findChild(QObject, "talkPopup").property("visible")
+    QMetaObject.invokeMethod(window, "sendTalk", Qt.DirectConnection, Q_ARG("QVariant", f"{name} a 66,60"), Q_ARG("QVariant", {}))
+    _wait(app, 300)
+    lines = window.property("talkLines")
+    lines = lines.toVariant() if hasattr(lines, "toVariant") else lines
+    assert lines[0]["ok"], lines
+    shown = {p.node(s.node_by_role["price_reais"]).text for p in session.document.pages for s in p.slots.values() if s.product_id}
+    assert "66" in shown
+    bridge._run({"name": "undo"})
+    QMetaObject.invokeMethod(window, "sendTalk", Qt.DirectConnection, Q_ARG("QVariant", "exporta em vídeo"), Q_ARG("QVariant", {}))
+    _wait(app, 300)
+    assert window.property("exportFormat") == "video" and window.findChild(QObject, "exportDialog").property("visible")
+    window.findChild(QObject, "exportDialog").setProperty("visible", False)
+    window.setProperty("exportFormat", "jpg")
+    _wait(app, 200)
+    assert not _errors(problems)
+
+
 def test_product_dragged_to_a_thumbnail_or_the_background_adapts_the_pages(editor) -> None:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest

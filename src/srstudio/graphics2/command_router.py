@@ -836,6 +836,15 @@ class GraphicsCommandRouter:
                 if found["removed_page"]:
                     message += f" A página \"{found['removed_page']}\" ficou vazia e saiu do encarte."
                 return CommandResult(True, True, message, found)
+            if name == "talk":
+                from .talk import talk
+                found = talk(self, str(command.get("text") or ""), dict(command.get("picked") or {}))
+                done = [line["text"] for line in found["lines"]]
+                return CommandResult(True, bool(found["changed"]), " ".join(done)[:240], found)
+            if name in {"set_offer_price", "scale_offer_photo", "replace_offer", "swap_offers", "next_page_layout", "change_campaign",
+                        "set_flyer_date"}:
+                from .talk import run_own
+                return CommandResult(True, True, run_own(self.session, {**command, "name": name}))
             if name == "set_page_lead":
                 from .page_lead import make_lead
                 found = make_lead(self.session, str(command.get("slot_id") or ""), instead_of=str(command.get("instead_of") or ""))
