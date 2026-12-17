@@ -1,6 +1,7 @@
 package br.com.srstudio.solicitacoes;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -11,9 +12,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -22,6 +26,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -160,7 +166,8 @@ public final class FlyersActivity extends Activity {
             words.setOrientation(LinearLayout.VERTICAL);
             words.setPadding(dp(14), 0, 0, 0);
             words.addView(PremiumUi.text(this, flyer.title, 17, PremiumUi.TEXT, true));
-            words.addView(PremiumUi.text(this, count(flyer.pages.size()) + when(flyer.createdAt), 13, PremiumUi.MUTED, false));
+            words.addView(PremiumUi.text(this, count(flyer.pages.size()) + when(flyer.createdAt) + (flyer.author.isEmpty() ? "" : " · " + flyer.author), 13, PremiumUi.MUTED, false));
+            if (!flyer.approved()) words.addView(PremiumUi.text(this, flyer.waiting(), 13, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.GOLD, true));
             card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
             card.setOnClickListener(view -> show(flyer));
             add(card, 11);
@@ -184,9 +191,18 @@ public final class FlyersActivity extends Activity {
         chosen.clear();
         for (int i = 0; i < flyer.pages.size(); i++) chosen.add(i);
         frame(flyer.title, "Baixando as páginas…", this::showList);
-        share = action("", true, () -> send(flyer));
-        save = action("Salvar na galeria", false, () -> gallery(flyer));
-        save.setVisibility(Build.VERSION.SDK_INT >= 29 ? View.VISIBLE : View.GONE);
+        share = save = null;
+        if (flyer.approved()) {
+            share = action("", true, () -> send(flyer));
+            save = action("Salvar na galeria", false, () -> gallery(flyer));
+            save.setVisibility(Build.VERSION.SDK_INT >= 29 ? View.VISIBLE : View.GONE);
+        } else {
+            add(PremiumUi.text(this, flyer.waiting(), 15, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.GOLD, true), 10);
+            if (flyer.canDecide) {
+                action("Aprovar", true, () -> decide(flyer, "approved", ""));
+                action("Devolver com recado", false, () -> giveBack(flyer));
+            }
+        }
         final int mine = round;
         final ImageView[] pictures = new ImageView[flyer.pages.size()];
         LinearLayout row = null;
@@ -206,7 +222,9 @@ public final class FlyersActivity extends Activity {
             corner.setMargins(0, dp(7), dp(7), 0);
             cell.addView(mark, corner);
             mark(cell, mark, index, flyer);
+            cell.setOnLongClickListener(view -> { enlarge(flyer, index); return true; });
             cell.setOnClickListener(view -> {
+                if (!flyer.approved()) { enlarge(flyer, index); return; }
                 if (busy) return;
                 if (!chosen.remove(index)) chosen.add(index);
                 mark(cell, mark, index, flyer);
@@ -236,7 +254,8 @@ public final class FlyersActivity extends Activity {
                         status.setText("Baixando " + (index + 1) + " de " + flyer.pages.size() + "…");
                     });
                 }
-                post(mine, () -> { status.setText("Toque em uma página para tirar ou incluir."); ready(true); });
+                post(mine, () -> { status.setText(flyer.approved()
+                    ? "Toque em uma página para tirar ou incluir. Segure para ampliar." : "Toque em uma página para ampliar."); ready(true); });
             } catch (Exception failure) {
                 post(mine, () -> {
                     status.setText(failure.getMessage() == null ? "Não foi possível baixar. Tente de novo." : failure.getMessage());
@@ -246,7 +265,57 @@ public final class FlyersActivity extends Activity {
         });
     }
 
+    private void enlarge(FlyerFiles.Flyer flyer, int index) {
+        File file = file(flyer, index);
+        if (!file.isFile() || file.length() != flyer.pages.get(index).size) return;
+        try { ZoomImage.open(this, preview(file, 2000), "Página " + (index + 1) + " de " + flyer.title); }
+        catch (Exception | OutOfMemoryError failure) { status.setText("Não consegui ampliar esta página."); }
+    }
+
+    // ---- Aprovação ----------------------------------------------------------
+    private void giveBack(FlyerFiles.Flyer flyer) {
+        EditText input = new EditText(this);
+        input.setHint("Ex. Trocar a foto do café e conferir o preço do arroz");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(300)});
+        new AlertDialog.Builder(this).setTitle("O que precisa mudar?").setView(input).setNegativeButton("Voltar", null)
+            .setPositiveButton("Devolver", (dialog, which) -> {
+                String note = StudioJob.clean(input.getText().toString(), 300);
+                if (note.isEmpty()) status.setText("Escreva o que precisa mudar antes de devolver.");
+                else decide(flyer, "returned", note);
+            }).show();
+    }
+
+    private void decide(FlyerFiles.Flyer flyer, String decision, String note) {
+        if (busy) return;
+        ready(false);
+        status.setText("Enviando a decisão…");
+        final int mine = round;
+        worker.execute(() -> {
+            String problem = "";
+            try {
+                new PosterApi(getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", ""))
+                    .ask("POST", "/v1/flyers/decide", new JSONObject().put("id", flyer.id).put("decision", decision).put("note", note));
+            } catch (Exception failure) {
+                problem = failure instanceof IllegalArgumentException || failure instanceof IllegalStateException
+                    ? failure.getMessage() : "Sem acesso à internet. Confira a conexão e tente de novo.";
+            }
+            final String message = problem;
+            post(mine, () -> {
+                if (!message.isEmpty()) { status.setText(message); ready(true); return; }
+                Toast.makeText(this, "approved".equals(decision) ? "Aprovado. Já dá para compartilhar." : "Devolvido com o recado.", Toast.LENGTH_LONG).show();
+                load();
+            });
+        });
+    }
+
     private void mark(View cell, TextView mark, int index, FlyerFiles.Flyer flyer) {
+        if (!flyer.approved()) {
+            mark.setVisibility(View.GONE);
+            cell.setBackground(PremiumUi.card(this, PremiumUi.BORDER, 6));
+            cell.setContentDescription("Página " + (index + 1) + " de " + flyer.pages.size() + ", toque para ampliar");
+            return;
+        }
         boolean on = chosen.contains(index);
         cell.setBackground(PremiumUi.card(this, on ? PremiumUi.GOLD : PremiumUi.BORDER, 6));
         cell.setAlpha(on ? 1f : .5f);
@@ -256,6 +325,7 @@ public final class FlyersActivity extends Activity {
     }
 
     private void label() {
+        if (share == null) return;
         share.setText(chosen.isEmpty() ? "Escolha as páginas" : "Compartilhar " + count(chosen.size()));
         share.setEnabled(!busy && !chosen.isEmpty());
         save.setEnabled(!busy && !chosen.isEmpty());

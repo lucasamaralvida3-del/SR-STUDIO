@@ -75,6 +75,25 @@ public final class FlashOfferDeviceTest {
         reader.release();
     }
 
+    @Test public void studioScreensOpen() throws Exception {
+        MobileSession.token = "teste";
+        Activity activity = tools.startActivitySync(new Intent(context, StudioActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        show(activity, "Foto do produto", "pedir.jpg", "foto-produto.jpg");
+        activity.finish();
+    }
+
+    /** Guarda a tela, toca no botão e guarda a seguinte. */
+    private void show(Activity activity, String button, String before, String after) throws Exception {
+        Thread.sleep(1500);
+        save(tools.getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false), before);
+        java.util.ArrayList<android.view.View> found = new java.util.ArrayList<>();
+        activity.getWindow().getDecorView().findViewsWithText(found, button, android.view.View.FIND_VIEWS_WITH_TEXT);
+        assertEquals(1, found.size());
+        tools.runOnMainSync(() -> found.get(0).performClick());
+        Thread.sleep(1000);
+        save(tools.getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false), after);
+    }
+
     @Test public void screenOpens() throws Exception {
         MobileSession.token = "teste";
         Activity activity = tools.startActivitySync(new Intent(context, FlashOfferActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

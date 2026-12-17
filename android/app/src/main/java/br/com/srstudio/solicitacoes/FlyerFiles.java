@@ -21,9 +21,20 @@ final class FlyerFiles {
     static final class Flyer {
         final String id, title, createdAt;
         final List<Page> pages;
+        String status = "approved", author = "", note = "", decidedBy = "";
+        boolean canDecide;
 
         Flyer(String id, String title, String createdAt, List<Page> pages) {
             this.id = id; this.title = title; this.createdAt = createdAt; this.pages = pages;
+        }
+
+        boolean approved() { return "approved".equals(status); }
+
+        /** Por que ainda não dá para compartilhar, ou vazio. */
+        String waiting() {
+            if (approved()) return "";
+            if ("returned".equals(status)) return "Devolvido" + (decidedBy.isEmpty() ? "" : " por " + decidedBy) + (note.isEmpty() ? "" : ": " + note);
+            return canDecide ? "Esperando a sua aprovação" : "Esperando aprovação de um Gestor";
         }
     }
 
@@ -48,7 +59,14 @@ final class FlyerFiles {
                     || !url.startsWith(host + "/")) continue;
                 pages.add(new Page(fileName(page.getString("name"), n + 1, type), type, url, size));
             }
-            if (!pages.isEmpty()) flyers.add(new Flyer(id, row.getString("title"), row.optString("created_at"), pages));
+            if (pages.isEmpty()) continue;
+            Flyer flyer = new Flyer(id, row.getString("title"), row.optString("created_at"), pages);
+            flyer.status = row.optString("status", "approved");
+            flyer.author = row.optString("author");
+            flyer.note = row.optString("note");
+            flyer.decidedBy = row.optString("decided_by");
+            flyer.canDecide = row.optBoolean("can_decide") && "pending".equals(flyer.status);
+            flyers.add(flyer);
         }
         return flyers;
     }

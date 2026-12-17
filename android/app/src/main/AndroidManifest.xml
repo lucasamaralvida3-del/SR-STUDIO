@@ -20,6 +20,14 @@
         <activity android:name=".FlashOfferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".HistoryActivity" android:exported="false"/>
         <activity android:name=".LogActivity" android:exported="false"/>
+        <activity android:name=".StudioActivity" android:exported="true" android:label="Criar encarte no SR Studio" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroenabled.12"/>
+            </intent-filter>
+        </activity>
         <activity android:name=".CatalogActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity

@@ -180,6 +180,12 @@ public final class MainActivity extends Activity {
         PremiumUi.icon(this,flashButton,"flash",YELLOW,26,false);
         flashButton.setOnClickListener(v->startActivity(new Intent(this,FlashOfferActivity.class)));
         if(flyers)add(page,flashButton,8);
+        if(MobileSession.can("flyers_make")){
+            Button studioButton=PremiumUi.tile(this,"Criar encarte ou mandar foto","flyer",false);
+            PremiumUi.icon(this,studioButton,"monitor",YELLOW,26,false);
+            studioButton.setOnClickListener(v->startActivity(new Intent(this,StudioActivity.class)));
+            add(page,studioButton,8);
+        }
         if(MobileSession.can("log")){
             Button logButton=PremiumUi.tile(this,"Registro da loja","history",false);
             PremiumUi.icon(this,logButton,"history",YELLOW,26,false);

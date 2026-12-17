@@ -242,13 +242,42 @@ final class PosterApi {
         return open(path, true);
     }
 
-    /** Encartes que o PC compartilhou, do mais novo para o mais antigo. */
+    /** Manda o arquivo para o endereço assinado que a própria loja devolveu. */
+    void upload(String url, String type, byte[] data, Progress progress) throws Exception {
+        if (!url.startsWith(address.toLowerCase(java.util.Locale.ROOT) + "/")) throw new IllegalStateException("O servidor mandou um endereço inválido.");
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(60000);
+        connection.setInstanceFollowRedirects(false);
+        try {
+            connection.setRequestMethod("PUT");
+            connection.setRequestProperty("Content-Type", type);
+            connection.setDoOutput(true);
+            connection.setFixedLengthStreamingMode(data.length);
+            try (OutputStream output = connection.getOutputStream()) {
+                for (int at = 0; at < data.length; at += 65536) {
+                    output.write(data, at, Math.min(65536, data.length - at));
+                    progress.update(Math.min(100, (at + 65536L) * 100 / data.length));
+                }
+            }
+            int http = connection.getResponseCode();
+            if (http < 200 || http >= 300) throw new IllegalStateException("O arquivo não chegou inteiro. Tente de novo.");
+        } finally { connection.disconnect(); }
+    }
+
+    /** Encartes da loja, do mais novo para o mais antigo: os aprovados e, para quem fez ou aprova, os que ainda esperam. */
     java.util.List<FlyerFiles.Flyer> flyers() throws Exception {
+        java.util.List<FlyerFiles.Flyer> all = flyers("/v1/flyers/all");
+        return all != null ? all : flyers("/v1/flyers");
+    }
+
+    private java.util.List<FlyerFiles.Flyer> flyers(String path) throws Exception {
         if (!cloud) throw new IllegalArgumentException("Os encartes precisam da conexão HTTPS da loja.");
-        HttpURLConnection connection = connect("/v1/flyers");
+        HttpURLConnection connection = connect(path);
         try {
             connection.setReadTimeout(20000);
             int http = connection.getResponseCode();
+            if (http == 404 && path.endsWith("/all")) return null;  // servidor de antes da aprovação
             if (http == 401) throw new IllegalArgumentException("Sua sessão terminou. Saia e entre de novo na conta.");
             if (http == 403) throw new IllegalArgumentException("Seu acesso não inclui os encartes. Fale com quem cuida das contas da loja.");
             if (http == 404) throw new IllegalStateException("O servidor da loja ainda não tem a área de encartes.");
