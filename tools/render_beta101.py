@@ -241,9 +241,16 @@ def main() -> int:
         shot(window, "sorteio")
         click(window, "tvOpening")
 
+    def low(window) -> None:
+        """Mostra o fim da lista de efeitos, se ela não couber inteira."""
+        view = find(window, "tvEffects")
+        view.setProperty("contentY", max(0, view.property("contentHeight") - view.property("height")))
+        app.processEvents()
+
     def effects(window) -> None:
         click(window, "tvShelfEffects")
-        app.processEvents()
+
+    def scene_click(window) -> None:
         click(window, "tvSpecial_scene_switch")
 
     def scene_on(window) -> None:
@@ -260,34 +267,28 @@ def main() -> int:
         check("3D ligado", options()["leap"])
         shot(window, "salto")
         click(window, "tvSpecial_alive_switch")
-        find(window, "tvEffects").setProperty("contentY", 420)
 
     def duel_on(window) -> None:
         check("foto viva ligada", options()["alive"])
+        low(window)
         click(window, "tvSpecial_duel_switch")
 
     def duel_seen(window) -> None:
         check("duelo ligado", options()["duel"])
         check("a prévia foi para o duelo", "Duelo" in str(studio(window).property("chapterName")))
         shot(window, "duelo")
-        view = find(window, "tvEffects")
-        view.setProperty("contentY", view.property("contentHeight") - view.property("height"))
-        app.processEvents()
+        low(window)
         click(window, "tvSpecial_cart_switch")
 
     def brand_on(window) -> None:
         check("carrinho ligado", options()["cart"])
         shot(window, "carrinho")
-        view = find(window, "tvEffects")
-        view.setProperty("contentY", view.property("contentHeight") - view.property("height"))
-        app.processEvents()
+        low(window)
         click(window, "tvSpecial_brand_switch")
 
     def effects_off(window) -> None:
         check("assinatura ligada", options()["brand"])
-        view = find(window, "tvEffects")
-        view.setProperty("contentY", view.property("contentHeight") - view.property("height"))
-        app.processEvents()
+        low(window)
         shot(window, "efeitos")
         click(window, "tvEffectsOff")
 
@@ -342,7 +343,7 @@ def main() -> int:
     def finish(window) -> None:
         shot(window, "exportar")
 
-    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, layouts, layout_seen, styles, pick_style, surprise, opening, effects, scene_on, leap_on, leap_seen, duel_on, duel_seen, brand_on, effects_off, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
+    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, layouts, layout_seen, styles, pick_style, surprise, opening, effects, scene_click, scene_on, leap_on, leap_seen, duel_on, duel_seen, brand_on, effects_off, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
