@@ -54,16 +54,17 @@ def main() -> int:
     # Foto "do celular": o produto do banco sobre uma mesa com sombra e luz torta.
     item = product_bank.find_bank_photo(rows[0])
     product = Image.open(item["path"]).convert("RGBA")
-    product.thumbnail((900, 900))
+    scale = 1000 / max(product.size)  # no celular o produto enche a foto
+    product = product.resize((round(product.width * scale), round(product.height * scale)), Image.LANCZOS)
     table = Image.new("RGB", (1500, 2000), (182, 160, 128))
     pen = ImageDraw.Draw(table)
     for y in range(0, 2000, 90):
         pen.line((0, y, 1500, y + 40), fill=(170, 146, 112), width=14)
     table = table.filter(ImageFilter.GaussianBlur(3))
     shade = Image.new("L", table.size, 0)
-    ImageDraw.Draw(shade).ellipse((330, 1150, 1170, 1450), fill=120)
+    ImageDraw.Draw(shade).ellipse((300, 1250, 1200, 1550), fill=120)
     table.paste((70, 55, 40), mask=shade.filter(ImageFilter.GaussianBlur(40)))
-    table.paste(product, ((1500 - product.width) // 2, 1300 - product.height), product)
+    table.paste(product, ((1500 - product.width) // 2, 1450 - product.height), product)
     table = table.point(lambda v: int(v * .82))
     table.save(root / "foto-do-celular.jpg", quality=88)
     made, said = mobile_job.cut_out(root / "foto-do-celular.jpg", root / "fotos")
