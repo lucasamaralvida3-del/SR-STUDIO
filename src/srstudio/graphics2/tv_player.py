@@ -18,7 +18,7 @@ from .tv_motion import Stage
 from .tv_plan import OPTIONS, plan_walls
 from .tv_plan import options as plan_options
 from .tv_styles import FPS, STYLES, Program
-from .wall_video import make_program, panel_options, preview_bank
+from .wall_video import Cast, make_program, panel_options, preview_bank
 
 SIZE = (1920, 360)
 THUMB = (256, 48)
@@ -43,7 +43,8 @@ class Player:
         self._image: Any = None
         self.thumbs: dict[str, Any] = {}
         self._thumb_of = ""
-        self._queue: list[str] = []
+        self._queue: list[tuple[str, int]] = []  # quadros de miniatura que faltam
+        self._samples: dict[str, tuple[Program, list[int]]] = {}
         self.program: Program | None = None
         self._folder = tempfile.TemporaryDirectory(prefix="sr-previa-tv-")
         self._thread: threading.Thread | None = None
@@ -117,8 +118,8 @@ class Player:
                     clock = now
                 if running or moved:
                     self._publish(program.frame(int(self.position)) if self.mode == "animado" else self._still(program))
-                if self._queue:
-                    self._thumb(self._queue.pop(0))
+                if self._queue:  # um por vez, para a prévia não engasgar
+                    self._thumb(*self._queue.pop(0))
                 if running:
                     self.shown.wait(.25)
                     spare = 1 / FPS - (time.perf_counter() - now)
@@ -159,21 +160,27 @@ class Player:
         key = program.cast.key(0)
         if key != self._thumb_of:
             self._thumb_of = key
-            order = [plan_options(document)["style"], *STYLES]
-            self._queue = list(dict.fromkeys(order))
+            order = list(dict.fromkeys([plan_options(document)["style"], *STYLES]))
+            faces = [(style, STYLES[style].face) for style in order]
+            # Primeiro o quadro que fica parado em cada miniatura; depois os que se mexem com o mouse em cima.
+            self._queue = faces + [(style, shot) for style, face in faces for shot in range(SHOTS) if shot != face]
+            self._samples, self.thumbs = {}, {}
 
-    def _thumb(self, style: str) -> None:
-        """Miniatura de um estilo com as ofertas da primeira tela: alguns quadros empilhados."""
+    def _thumb(self, style: str, shot: int) -> None:
+        """Um quadro da miniatura de um estilo, com as ofertas da primeira tela."""
         from PIL import Image
         assert self.program is not None and self.document is not None
-        walls = self.program.cast.walls[:1]
-        program = make_program(self.document, self.stage, Path(self._folder.name), options={**OPTIONS, "style": style},
-                               bank=self.bank, sharp=self.size[0] / 5760, walls=walls)
-        strip = Image.new("RGB", (THUMB[0] * SHOTS, THUMB[1]))
-        for place, number in enumerate(moments(program)):
-            strip.paste(program.frame(number).resize(THUMB, Image.Resampling.BILINEAR), (THUMB[0] * place, 0))
+        if style not in self._samples:
+            cast = next(iter(self._samples.values()))[0].cast if self._samples else Cast(
+                self.document, self.program.cast.walls[:1], self.stage, Path(self._folder.name), bank=self.bank, sharp=self.size[0] / 5760)
+            program = Program(cast, {**OPTIONS, "style": style}, self.stage)
+            self._samples[style] = (program, moments(program))
+        program, numbers = self._samples[style]
+        strip = self.thumbs.get(style) or Image.new("RGB", (THUMB[0] * SHOTS, THUMB[1]))
+        strip.paste(program.frame(numbers[shot]).resize(THUMB, Image.Resampling.BILINEAR), (THUMB[0] * shot, 0))
         self.thumbs[style] = strip
-        self.on_thumb(style, SHOTS)
+        if shot == STYLES[style].face or not any(name == style for name, _shot in self._queue):
+            self.on_thumb(style, SHOTS)
 
 
 def moments(program: Program) -> list[int]:

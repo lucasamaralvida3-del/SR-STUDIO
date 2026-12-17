@@ -137,6 +137,10 @@ def main() -> int:
     def open_tab(window) -> None:
         window.setProperty("studioSection", 9)
 
+    def wait(window) -> None:
+        tab = studio(window)
+        print("depois de 3 s:", tab.property("serial") if tab else "sem aba", "quadros")
+
     def first_look(window) -> None:
         tab = studio(window)
         check("a prévia está tocando", tab is not None and bool(tab.property("playing")) and tab.property("serial") > 5)
@@ -237,7 +241,7 @@ def main() -> int:
     def finish(window) -> None:
         shot(window, "exportar")
 
-    steps = iter((open_tab, first_look, pick_offer, make_giant, make_lead, drag, styles, surprise, opening, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
+    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, styles, surprise, opening, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
