@@ -1181,7 +1181,7 @@ ApplicationWindow {
                 Layout.preferredHeight: Math.min(340, count * 46)
                 clip: true
                 model: window.updateRows
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: SlimBar {}
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
@@ -3066,7 +3066,7 @@ ApplicationWindow {
                                 clip: true
                                 spacing: 8
                                 model: filteredProducts()
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: Rectangle {
                                     id: productCard
                                     required property var modelData
@@ -3421,7 +3421,7 @@ ApplicationWindow {
                                 clip: true
                                 spacing: 7
                                 model: filteredBankImages()
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: Rectangle {
                                     required property var modelData
                                     width: imageBankList.width - 4
@@ -3559,7 +3559,7 @@ ApplicationWindow {
                                 Layout.fillHeight: true
                                 clip: true
                                 model: nodes().sort(function(a, b) { return b.z_index - a.z_index })
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: ItemDelegate {
                                     required property var modelData
                                     width: layerList.width
@@ -3659,7 +3659,7 @@ ApplicationWindow {
                                 cellWidth: Math.floor((width - 18) / 2)
                                 cellHeight: Math.round(cellWidth * 1.25) + 34
                                 model: window.swapMode ? window.layoutOptions.layouts : []
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: Item {
                                     id: swapCard
                                     required property var modelData
@@ -3794,7 +3794,7 @@ ApplicationWindow {
                                 cellHeight: Math.round(cellWidth * 1.25) + 34
                                 model: window.filteredLayouts(layoutGroupChoice.currentIndex > 0 ? layoutGroupChoice.currentText : "",
                                                               layoutCountChoice.currentIndex)
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: Item {
                                     required property var modelData
                                     width: layoutLibraryGrid.cellWidth
@@ -3895,7 +3895,7 @@ ApplicationWindow {
                                 model: (window.libraryCatalog.slots || []).filter(function(item) {
                                     return slotGroupChoice.currentIndex <= 0 || item.group === slotGroupChoice.currentText
                                 })
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: Item {
                                     id: slotCard
                                     required property var modelData
@@ -4009,7 +4009,7 @@ ApplicationWindow {
                                 clip: true
                                 cellWidth: Math.floor(width / 3); cellHeight: 92
                                 model: window.shapeLibrary
-                                ScrollBar.vertical: ScrollBar {}
+                                ScrollBar.vertical: SlimBar {}
                                 delegate: Item {
                                     id: shapeCell
                                     required property var modelData
@@ -5393,7 +5393,7 @@ ApplicationWindow {
                             clip: true
                             spacing: 6
                             model: window.checkRows
-                            ScrollBar.vertical: ScrollBar {}
+                            ScrollBar.vertical: SlimBar {}
                             delegate: Rectangle {
                                 id: checkRow
                                 required property var modelData

@@ -376,7 +376,7 @@ Rectangle {
                     clip: true
                     contentHeight: sideColumn.implicitHeight + 10
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: SlimBar {}
                     ColumnLayout {
                         id: sideColumn
                         width: side.width - 10

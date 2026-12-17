@@ -123,7 +123,7 @@ Rectangle {
             clip: true
             contentHeight: body.implicitHeight + 8
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: SlimBar {}
             ColumnLayout {
                 id: body
                 width: flick.width - 10

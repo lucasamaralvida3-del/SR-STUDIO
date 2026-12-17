@@ -87,7 +87,7 @@ jobs:
           if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/StyleCopyDialog.qml")) { throw "Janela de copiar estilo ausente no pacote" }
           if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/TvStudio.qml")) { throw "Aba TV ausente no pacote" }
           if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/PhotoStudio.qml")) { throw "Janela Editar foto ausente no pacote" }
-          foreach ($screen in @("EffectsPanel", "EffectImage", "PenLayer")) {
+          foreach ($screen in @("EffectsPanel", "EffectImage", "PenLayer", "SlimBar")) {
             if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/$screen.qml")) { throw "Tela ausente no pacote: $screen" }
           }
           foreach ($part in @("sr_foto.dll", "LICENCAS.txt", "COMPONENTES.txt")) {
