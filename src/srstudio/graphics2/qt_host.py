@@ -11,7 +11,7 @@ import os
 import sys
 import threading
 
-from .autosave import AutosaveManager
+from .autosave import AutosaveManager, source_autosave_root
 from .command_router import GraphicsCommandRouter
 from .fonts import register_qt_document_fonts
 from .model import GraphicsDocument
@@ -187,14 +187,7 @@ def _document_digest(document: GraphicsDocument) -> str:
 
 
 def _autosave_root(source: str | Path | None) -> Path:
-    configured = str(os.environ.get("SR_STUDIO_G2_AUTOSAVE_ROOT") or "").strip()
-    base = Path(configured).expanduser() if configured else Path.home() / ".srstudio5" / "autosave-g2"
-    if source is None:
-        identity = "untitled"
-    else:
-        identity = str(Path(source).expanduser().resolve()).casefold()
-    digest = sha256(identity.encode("utf-8")).hexdigest()[:20]
-    root = base / digest
+    root = source_autosave_root(source)
     root.mkdir(parents=True, exist_ok=True)
     return root
 
@@ -697,7 +690,8 @@ def launch_qt_quick_editor(
             """Layouts que servem na página aberta; consulta pura, sem mexer na cena."""
             from .layout_swap import layout_options
             try:
-                return json.dumps(layout_options(session.page), ensure_ascii=False)
+                from .page_lead import lead_options
+                return json.dumps({**layout_options(session.page), "lead": lead_options(session.page)}, ensure_ascii=False)
             except Exception as exc:
                 return json.dumps({"count": 0, "layouts": [], "error": f"{type(exc).__name__}: {exc}"})
 
@@ -1027,6 +1021,26 @@ def launch_qt_quick_editor(
                 count = len(reports)
                 pages = "1 página exportada" if count == 1 else f"{count} páginas exportadas"
                 return f"{pages} em {label} · pasta {folder.name}\n{folder}"
+
+            self._start_file_job("images", parent, task)
+
+        @Slot(str)
+        def exportTv(self, raw_folder: str) -> None:
+            """Telas deitadas e o apresentador, em uma pasta nova dentro da escolhida."""
+            parent = _qml_file_path(raw_folder, "", QUrl)
+            if parent is None or not parent.is_dir():
+                self._status = "Escolha uma pasta que exista para salvar as telas."
+                self.statusChanged.emit()
+                return
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .tv_export import PLAYER, export_tv
+
+                _require_reference_prices(snapshot.pages)
+                folder, count = export_tv(snapshot, output, progress=lambda done, total, name: self.fileJobProgress.emit(
+                    f"Preparando tela {done} de {total} para a TV"))
+                screens = "1 tela pronta" if count == 1 else f"{count} telas prontas"
+                return f"{screens} para a TV. Abra o arquivo {PLAYER} da pasta.\n{folder}"
 
             self._start_file_job("images", parent, task)
 

@@ -660,7 +660,7 @@ ApplicationWindow {
     function openExport() {
         try {
             var saved = JSON.parse(sceneBridge.exportChoiceJson || "{}")
-            if (["png", "jpg", "pdf"].indexOf(saved.format) >= 0) exportFormat = saved.format
+            if (["png", "jpg", "pdf", "tv"].indexOf(saved.format) >= 0) exportFormat = saved.format
             if (saved.all !== undefined) exportAll = !!saved.all
             if (["social", "alta", "maxima"].indexOf(saved.quality) >= 0) exportQuality = saved.quality
         } catch (error) { }
@@ -691,6 +691,10 @@ ApplicationWindow {
             exportPdfDialog.open()
             return
         }
+        if (kind === "tv") {
+            exportTvDialog.open()
+            return
+        }
         if (typeof sceneBridge.setExportQuality === "function")
             sceneBridge.setExportQuality(exportQuality)
         if (exportAll) exportFolderDialog.open()
@@ -714,17 +718,21 @@ ApplicationWindow {
         refreshCheck()
     }
 
-    // ---- Planilha corrigida em cima do encarte pronto ----------------------
+    // ---- Planilha nova em cima do encarte pronto ---------------------------
     property var priceUpdate: null
     property string priceUpdateError: ""
+    property bool updateAddNew: true
+    property bool updateRemoveGone: true
     function previewPriceUpdate(path) {
-        var result = run({"name": "preview_price_update", "path": path})
+        var result = run({"name": "preview_sheet_update", "path": path || ""})
         priceUpdateError = result.ok ? "" : (result.message || "Não foi possível ler a planilha.")
         priceUpdate = result.ok ? result.payload : null
+        updateAddNew = true
+        updateRemoveGone = !priceUpdate || priceUpdate.suggest_removal
         priceUpdateDialog.open()
     }
     function confirmPriceUpdate() {
-        var result = run({"name": "apply_price_update", "path": priceUpdate.source})
+        var result = run({"name": "apply_sheet_update", "path": priceUpdate.source, "add_new": updateAddNew, "remove_gone": updateRemoveGone})
         if (result.ok) {
             priceUpdateDialog.close()
             refreshImageBank()
@@ -732,6 +740,46 @@ ApplicationWindow {
         } else {
             priceUpdateError = result.message || "Não foi possível atualizar."
         }
+    }
+    function keepFlyerAsIs() {
+        run({"name": "keep_flyer_as_is"})
+        priceUpdateDialog.close()
+        refreshImageBank()
+        refreshCheck()
+    }
+    // Excel importado com o encarte já montado: se for a mesma promoção, mostra o que mudou.
+    function importSheetOrCompare(path) {
+        if (/\.xls[xm]$/i.test(path) && hasPlacedProducts()) {
+            var found = run({"name": "preview_sheet_update", "path": path})
+            if (found.ok && found.payload.placed && found.payload.matched / found.payload.placed >= .5) {
+                previewPriceUpdate(path)
+                return
+            }
+        }
+        sceneBridge.importSource(path)
+        refreshImageBank()
+    }
+    readonly property var updateRows: {
+        var found = priceUpdate
+        if (!found) return []
+        var gray = "#64748B", rows = []
+        found.changes.forEach(function(c) {
+            rows.push({"kind": "Preço", "tone": "#0F9D63", "name": c.name, "old": c.old === c.new ? "" : c.old, "value": c.old === c.new ? "" : c.new, "warn": c.missing || c.locked,
+                       "detail": "Página " + c.page + (c.missing ? ". Sem preço na planilha: fica como está" : c.locked ? ". Bloqueado no encarte: fica como está" : c.note ? ". " + c.note : "")})
+        })
+        found.names.forEach(function(c) {
+            rows.push({"kind": "Nome", "tone": "#2C4BFA", "name": c.new, "old": "", "value": "", "warn": c.locked, "detail": "Página " + c.page + ". Antes: " + c.old})
+        })
+        found.new.forEach(function(c) {
+            var swap = c.replaces !== "" && updateRemoveGone
+            rows.push({"kind": "Novo", "tone": "#7C3AED", "name": c.name, "old": "", "value": c.price, "warn": !c.page, "off": !updateAddNew,
+                       "detail": !updateAddNew ? "Fica só na lista de produtos" : !c.page ? c.why : swap ? "Página " + c.page + ", no lugar de " + c.replaces : "Página " + c.page + ". A página se ajusta para caber"})
+        })
+        found.gone.forEach(function(c) {
+            rows.push({"kind": "Saiu", "tone": "#C2410C", "name": c.name, "old": "", "value": "", "warn": c.locked, "off": !updateRemoveGone,
+                       "detail": "Página " + c.page + (c.locked ? ". Bloqueado: fica no encarte" : !updateRemoveGone ? ". Continua no encarte" : c.replaced_by && updateAddNew ? ". Entra " + c.replaced_by : ". Sai do encarte")})
+        })
+        return rows
     }
     function hasPlacedProducts() {
         return Object.keys(placedProducts).length > 0
@@ -848,6 +896,13 @@ ApplicationWindow {
         keepPageArt = true
         studioSection = 2
         refreshLayoutOptions()
+    }
+    function setPageLead(slotId) {
+        finishPhotoScale()
+        var result = run({"name": "set_page_lead", "slot_id": String(slotId)})
+        if (studioSection === 2)
+            refreshLayoutOptions()
+        return result
     }
     function swapPageLayout(id) {
         finishPhotoScale()
@@ -987,24 +1042,28 @@ ApplicationWindow {
         title: "Excel mantém o encarte · PPTX substitui o layout"
         nameFilters: ["Excel/Canva (*.xlsx *.xlsm *.pptx)", "Produtos Excel (*.xlsx *.xlsm)", "Modelos PPTX (*.pptx)"]
         onAccepted: {
-            sceneBridge.importSource(selectedFile.toString())
-            refreshImageBank()
+            window.importSheetOrCompare(selectedFile.toString())
         }
     }
     FileDialog {
         id: priceUpdateFile
-        title: "Planilha com os preços novos"
+        title: "Planilha nova desta promoção"
         nameFilters: ["Planilha Excel (*.xlsx *.xlsm)"]
         onAccepted: window.previewPriceUpdate(selectedFile.toString())
     }
     Dialog {
         id: priceUpdateDialog
         objectName: "priceUpdateDialog"
-        title: "Atualizar preços do encarte"
+        title: "O que mudou na planilha"
         modal: true
+        closePolicy: waiting ? Popup.NoAutoClose : Popup.CloseOnEscape
         anchors.centerIn: parent
-        width: 560
-        readonly property var found: window.priceUpdate || ({"changes": [], "gone": [], "added": [], "matched": 0, "same": 0, "file": ""})
+        width: 620
+        // A lista veio do SR Studio: a pessoa escolhe entre atualizar e deixar como está.
+        readonly property bool waiting: !!window.priceUpdate && !window.priceUpdate.source
+        readonly property var found: window.priceUpdate || ({"changes": [], "names": [], "new": [], "gone": [], "added": [], "matched": 0, "same": 0, "file": ""})
+        readonly property bool other: !!window.priceUpdate && !found.matched
+        function some(number, one, many) { return number ? number + " " + (number === 1 ? one : many) : "" }
         ColumnLayout {
             width: parent.width
             spacing: 9
@@ -1015,23 +1074,33 @@ ApplicationWindow {
                 color: window.uiColor("#B91C1C", "auto"); font.bold: true; wrapMode: Text.WordWrap
             }
             Label {
+                objectName: "updateSummary"
                 Layout.fillWidth: true
                 visible: !!window.priceUpdate
                 wrapMode: Text.WordWrap
-                font.bold: true; font.pixelSize: 14
+                font.bold: true; font.pixelSize: 15
                 color: window.uiColor("#152033", "auto")
-                text: !priceUpdateDialog.found.matched ? "Nenhum produto do encarte está nesta planilha."
-                      : priceUpdateDialog.found.changes.length === 0 ? "Os preços do encarte já estão iguais aos desta planilha."
-                      : priceUpdateDialog.found.changes.length + (priceUpdateDialog.found.changes.length === 1 ? " oferta muda" : " ofertas mudam")
-                        + " no encarte. Layout, fotos e ajustes ficam como estão."
+                text: priceUpdateDialog.other ? "Nenhum produto do encarte está nesta planilha."
+                      : !window.updateRows.length ? "O encarte já está igual a esta planilha."
+                      : [priceUpdateDialog.some(priceUpdateDialog.found.changes.length, "preço ou limite", "preços ou limites"),
+                         priceUpdateDialog.some(priceUpdateDialog.found.names.length, "nome", "nomes"),
+                         priceUpdateDialog.some(priceUpdateDialog.found.new.length, "produto novo", "produtos novos"),
+                         priceUpdateDialog.some(priceUpdateDialog.found.gone.length, "saiu", "saíram")].filter(function(t) { return t !== "" }).join(", ")
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !!window.priceUpdate && !priceUpdateDialog.other && window.updateRows.length > 0
+                wrapMode: Text.WordWrap; font.pixelSize: 12
+                color: window.uiColor("#64748B", "auto")
+                text: priceUpdateDialog.found.file + ". Fundo, fotos e ajustes feitos à mão continuam. Só se rearruma a página que ganhar ou perder produto."
             }
             ListView {
                 id: priceChanges
                 objectName: "priceChanges"
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(300, count * 46)
+                Layout.preferredHeight: Math.min(340, count * 46)
                 clip: true
-                model: priceUpdateDialog.found.changes
+                model: window.updateRows
                 ScrollBar.vertical: ScrollBar {}
                 delegate: Rectangle {
                     required property var modelData
@@ -1040,50 +1109,58 @@ ApplicationWindow {
                     height: 46
                     color: index % 2 ? "transparent" : window.uiColor("#F3F7FD", "auto")
                     radius: 7
+                    opacity: modelData.off ? .55 : 1
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                        spacing: 8
+                        spacing: 10
+                        Rectangle {
+                            Layout.preferredWidth: 48; Layout.preferredHeight: 20
+                            radius: 10
+                            color: modelData.tone
+                            Label { anchors.centerIn: parent; text: modelData.kind; font.pixelSize: 10; font.bold: true; color: "#FFFFFF" }
+                        }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 1
                             Label { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.bold: true; font.pixelSize: 12; color: window.uiColor("#152033", "auto") }
                             Label {
                                 Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 10
-                                color: modelData.missing || modelData.locked ? window.uiColor("#B91C1C", "auto") : window.uiColor("#64748B", "auto")
-                                text: "Página " + modelData.page + (modelData.missing ? ". Sem preço na planilha: fica como está"
-                                      : modelData.locked ? ". Bloqueado no encarte: fica como está" : modelData.note ? ". " + modelData.note : "")
+                                color: modelData.warn ? window.uiColor("#B91C1C", "auto") : window.uiColor("#64748B", "auto")
+                                text: modelData.detail
                             }
                         }
-                        Label { text: modelData.old; font.pixelSize: 12; font.strikeout: !modelData.missing && modelData.old !== modelData.new; color: window.uiColor("#64748B", "auto") }
-                        Label { text: modelData.new; font.pixelSize: 13; font.bold: true; color: window.uiColor("#0F7A4D", "auto") }
+                        Label { visible: text !== ""; text: modelData.old; font.pixelSize: 12; font.strikeout: !modelData.warn; color: window.uiColor("#64748B", "auto") }
+                        Label { visible: text !== ""; text: modelData.value; font.pixelSize: 13; font.bold: true; color: window.uiColor("#0F7A4D", "auto") }
                     }
                 }
             }
-            Label {
-                Layout.fillWidth: true
-                visible: priceUpdateDialog.found.matched > 0 && priceUpdateDialog.found.gone.length > 0
-                wrapMode: Text.WordWrap; font.pixelSize: 12; font.bold: true
-                color: window.uiColor("#A52C19", "auto")
-                text: visible ? ("Não estão mais na planilha: " + priceUpdateDialog.found.gone.slice(0, 4).map(function(g) { return g.name + " (página " + g.page + ")" }).join(", ")
-                                 + (priceUpdateDialog.found.gone.length > 4 ? " e mais " + (priceUpdateDialog.found.gone.length - 4) : "") + ". Continuam no encarte até você tirar.") : ""
+            CheckBox {
+                objectName: "updateAddNew"
+                visible: !priceUpdateDialog.other && priceUpdateDialog.found.new.length > 0
+                text: "Colocar os produtos novos no encarte"
+                checked: window.updateAddNew
+                onToggled: window.updateAddNew = checked
             }
-            Label {
-                Layout.fillWidth: true
-                visible: priceUpdateDialog.found.matched > 0 && priceUpdateDialog.found.added.length > 0
-                wrapMode: Text.WordWrap; font.pixelSize: 12
-                color: window.uiColor("#425072", "auto")
-                text: visible ? ("Fora do encarte: " + priceUpdateDialog.found.added.slice(0, 4).join(", ")
-                                 + (priceUpdateDialog.found.added.length > 4 ? " e mais " + (priceUpdateDialog.found.added.length - 4) : "") + ".") : ""
+            CheckBox {
+                objectName: "updateRemoveGone"
+                visible: !priceUpdateDialog.other && priceUpdateDialog.found.gone.length > 0
+                text: "Tirar do encarte os que saíram da planilha"
+                checked: window.updateRemoveGone
+                onToggled: window.updateRemoveGone = checked
             }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
-                Button { text: "Cancelar"; onClicked: priceUpdateDialog.close() }
+                Button {
+                    objectName: "keepFlyer"
+                    text: priceUpdateDialog.waiting ? "Deixar como está" : "Cancelar"
+                    onClicked: priceUpdateDialog.waiting ? window.keepFlyerAsIs() : priceUpdateDialog.close()
+                }
                 LifeButton {
                     objectName: "confirmPriceUpdate"
                     visible: priceUpdateDialog.found.matched > 0
                     icon: "precos"; tone: "#0F9D63"
-                    label: priceUpdateDialog.found.changes.length ? "Atualizar preços" : "Usar esta planilha"
+                    label: window.updateRows.length ? "Atualizar encarte" : "Usar esta planilha"
                     onClicked: window.confirmPriceUpdate()
                 }
             }
@@ -1122,6 +1199,11 @@ ApplicationWindow {
         id: exportFolderDialog
         title: "Escolha onde criar a pasta do encarte"
         onAccepted: sceneBridge.exportAllImages(selectedFolder.toString(), window.exportFormat, window.exportQuality)
+    }
+    FolderDialog {
+        id: exportTvDialog
+        title: "Escolha onde criar a pasta da TV"
+        onAccepted: sceneBridge.exportTv(selectedFolder.toString())
     }
     component ChoiceCard: Rectangle {
         // Uma opção de uma escolha: a marcada fica com a cor cheia na borda.
@@ -1163,6 +1245,7 @@ ApplicationWindow {
         padding: 20
         background: Rectangle { radius: 14; color: window.uiColor("#FFFFFF", "auto"); border.color: window.uiColor("#CFD9EA", "border") }
         readonly property int pageCount: (window.scene.pages || []).length
+        readonly property bool imagePages: window.exportFormat === "jpg" || window.exportFormat === "png"
         contentItem: ColumnLayout {
             spacing: 12
             RowLayout {
@@ -1177,19 +1260,20 @@ ApplicationWindow {
                 ChoiceCard { objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp"; chosen: window.exportFormat === "jpg"; onClicked: window.exportFormat = "jpg" }
                 ChoiceCard { objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: window.exportFormat === "png"; onClicked: window.exportFormat = "png" }
                 ChoiceCard { objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: window.exportFormat === "pdf"; onClicked: window.exportFormat = "pdf" }
+                ChoiceCard { objectName: "exportTvChoice"; title: "TV"; detail: "Telas deitadas"; chosen: window.exportFormat === "tv"; onClicked: window.exportFormat = "tv" }
             }
-            Label { visible: window.exportFormat !== "pdf"; text: "Páginas"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
+            Label { visible: exportDialog.imagePages; text: "Páginas"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
             RowLayout {
                 Layout.fillWidth: true
-                visible: window.exportFormat !== "pdf"
+                visible: exportDialog.imagePages
                 spacing: 8
                 ChoiceCard { objectName: "exportAllChoice"; title: exportDialog.pageCount === 1 ? "Todas (1 página)" : "Todas (" + exportDialog.pageCount + " páginas)"; detail: "Um arquivo por página, em uma pasta nova"; chosen: window.exportAll; onClicked: window.exportAll = true }
                 ChoiceCard { objectName: "exportOneChoice"; title: "Só a página aberta"; detail: "Você escolhe o nome"; chosen: !window.exportAll; onClicked: window.exportAll = false }
             }
-            Label { visible: window.exportFormat !== "pdf"; text: "Qualidade"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
+            Label { visible: exportDialog.imagePages; text: "Qualidade"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#425072", "auto") }
             RowLayout {
                 Layout.fillWidth: true
-                visible: window.exportFormat !== "pdf"
+                visible: exportDialog.imagePages
                 spacing: 8
                 ChoiceCard { title: "Redes sociais"; detail: "Arquivo pequeno"; chosen: window.exportQuality === "social"; onClicked: window.exportQuality = "social" }
                 ChoiceCard { title: "Alta"; detail: "Recomendada"; chosen: window.exportQuality === "alta"; onClicked: window.exportQuality = "alta" }
@@ -1201,6 +1285,7 @@ ApplicationWindow {
                 font.pixelSize: 12
                 color: window.uiColor("#5B6E96", "auto")
                 text: window.exportFormat === "pdf" ? "Todas as páginas em um arquivo só, em 600 dpi."
+                      : window.exportFormat === "tv" ? "Cada tela leva até 5 produtos, com letra grande. Sai em imagens, para o pen drive, e em uma apresentação que troca sozinha."
                       : "Cada página sai com " + window.exportSize() + (window.exportQuality === "maxima" ? ". Demora mais para gerar." : ".")
             }
             LifeButton {
@@ -1209,7 +1294,7 @@ ApplicationWindow {
                 implicitHeight: 40
                 icon: "exportar"; tone: "#EA580C"; toneEnd: "#F59E0B"
                 enabled: !sceneBridge.busy
-                label: window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
+                label: window.exportFormat === "tv" ? "Escolher a pasta e gerar as telas" : window.exportFormat === "pdf" || !window.exportAll ? "Escolher onde salvar" : "Escolher a pasta e exportar"
                 onClicked: {
                     if (typeof sceneBridge.saveExportChoice === "function")
                         sceneBridge.saveExportChoice(JSON.stringify({"format": window.exportFormat, "all": window.exportAll, "quality": window.exportQuality}))
@@ -1224,10 +1309,10 @@ ApplicationWindow {
                 implicitHeight: 40
                 icon: "celular"; tone: "#2C4BFA"; toneEnd: "#7C3AED"
                 enabled: !sceneBridge.busy
-                label: (window.exportAll || window.exportFormat === "pdf") && exportDialog.pageCount > 1
+                label: (window.exportAll || !exportDialog.imagePages) && exportDialog.pageCount > 1
                        ? "Compartilhar com o app (" + exportDialog.pageCount + " páginas)" : "Compartilhar com o app"
                 onClicked: {
-                    if (window.exportFormat === "pdf")
+                    if (!exportDialog.imagePages)
                         window.exportAll = true
                     exportDialog.close()
                     window.startExport("app")
@@ -2429,6 +2514,9 @@ ApplicationWindow {
         autoByCategory = saved === undefined ? sceneBridge.autoByCategory : !!saved
         syncInspector()
         Qt.callLater(refreshImageBank)
+        // O SR Studio trouxe uma planilha diferente da usada neste encarte.
+        if (scene.editor && scene.editor.sheet_waiting)
+            Qt.callLater(function() { window.previewPriceUpdate("") })
     }
 
     Shortcut { sequence: StandardKey.Undo; onActivated: sceneBridge.undo() }
@@ -3210,6 +3298,56 @@ ApplicationWindow {
                                 color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
                                 wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
+                            Rectangle {
+                                // A pessoa escolhe o destaque; o maior desconto é só a sugestão.
+                                objectName: "pageLeadBox"
+                                readonly property var lead: window.layoutOptions.lead || ({"products": [], "suggestion": null})
+                                id: leadBox
+                                visible: window.swapMode && lead.products.length > 1
+                                Layout.fillWidth: true
+                                implicitHeight: leadColumn.implicitHeight + 18
+                                radius: 10
+                                color: window.uiColor("#FFF8E6", "auto")
+                                border.color: window.uiColor("#F2D38A", "border")
+                                ColumnLayout {
+                                    id: leadColumn
+                                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                                    anchors.margins: 9
+                                    spacing: 6
+                                    Label { text: "Destaque da página"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#152033", "auto") }
+                                    ComboBox {
+                                        id: leadChoice
+                                        objectName: "leadChoice"
+                                        Layout.fillWidth: true
+                                        model: leadBox.lead.products.map(function(p) { return p.name + (p.off >= 5 ? "  (" + p.off + "% off)" : "") })
+                                        currentIndex: leadBox.lead.products.findIndex(function(p) { return p.lead })
+                                        displayText: currentIndex >= 0 ? currentText : "Escolha o produto"
+                                        onActivated: function(index) { window.setPageLead(leadBox.lead.products[index].slot_id) }
+                                    }
+                                    Label {
+                                        visible: !!leadBox.lead.suggestion
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap; font.pixelSize: 11
+                                        color: window.uiColor("#7A5A10", "auto")
+                                        text: visible ? "Maior desconto: " + leadBox.lead.suggestion.name + ", " + leadBox.lead.suggestion.off + "% abaixo da venda." : ""
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Button {
+                                            objectName: "useLeadSuggestion"
+                                            visible: !!leadBox.lead.suggestion
+                                            text: "Usar este"
+                                            onClicked: window.setPageLead(leadBox.lead.suggestion.slot_id)
+                                        }
+                                        Button {
+                                            visible: (scene.pages || []).length > 1
+                                            text: "Sugerir em todas"
+                                            ToolTip.visible: hovered; ToolTip.text: "Não mexe nas páginas em que você já escolheu"
+                                            onClicked: { window.run({"name": "suggest_page_leads"}); window.refreshLayoutOptions() }
+                                        }
+                                    }
+                                }
+                            }
                             GridView {
                                 id: swapGrid
                                 objectName: "swapGrid"
@@ -3777,7 +3915,7 @@ ApplicationWindow {
                         LifeButton {
                             objectName: "updatePricesButton"
                             icon: "precos"; tone: "#0F9D63"
-                            label: workspace.width > 760 ? "Atualizar preços" : "Preços"
+                            label: workspace.width > 760 ? "Planilha mudou" : "Planilha"
                             hint: "Escolha a planilha corrigida: só os preços mudam no encarte pronto"
                             enabled: window.hasPlacedProducts()
                             onClicked: priceUpdateFile.open()
@@ -5050,6 +5188,13 @@ ApplicationWindow {
                         QuickButton { label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
                         QuickButton { label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }
                         QuickButton { label: "Excluir"; hint: "Delete"; onClicked: window.run({"name": "delete"}) }
+                        QuickButton {
+                            objectName: "leadButton"
+                            visible: !!window.productOfNode(anchorNode) && window.offerCount(String(scene.active_page_id || "")) > 1
+                            label: "Destacar"
+                            hint: "Este produto vai para o lugar grande da página; quem estava lá troca com ele"
+                            onClicked: window.setPageLead(window.slotOfNode(String(anchorNode.id)).id)
+                        }
                         QuickButton {
                             objectName: "movePageButton"
                             visible: !!window.productOfNode(anchorNode)

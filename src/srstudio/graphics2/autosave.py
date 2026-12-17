@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import RLock
@@ -18,6 +19,23 @@ class RecoveryPoint:
     document_name: str
     saved_at: datetime
     size: int
+
+
+def source_autosave_root(source: str | Path | None) -> Path:
+    """Pasta de autosave de um arquivo. O SR Studio e o estúdio precisam chegar na mesma."""
+    identity = "untitled" if source is None else str(Path(source).expanduser().resolve()).casefold()
+    return default_autosave_root() / sha256(identity.encode("utf-8")).hexdigest()[:20]
+
+
+def newer_autosave(source: str | Path, document_id: str) -> Path | None:
+    """Última gravação automática, se for mais nova que o arquivo. Só olha os nomes: não abre nada."""
+    folder = source_autosave_root(source) / _safe_id(document_id)
+    try:
+        saved = Path(source).stat().st_mtime
+        found = [path for path in folder.glob("*.srscene") if path.stat().st_mtime > saved + 1]
+    except OSError:
+        return None
+    return max(found, key=lambda path: path.name, default=None)
 
 
 def default_autosave_root() -> Path:

@@ -65,6 +65,8 @@ class GraphicsCommandRouter:
     def payload(self) -> dict[str, Any]:
         from .auto_promotion import HighlightStore
         scene = self.session.document.to_dict()
+        # A lista que espera decisão não é desenhada: a tela só precisa saber que ela existe.
+        scene["metadata"] = {key: value for key, value in scene["metadata"].items() if key != "pending_products"}
         page = self.session.page
         selected = set(self.session.selection)
         page_index = [item["id"] for item in scene["pages"]].index(page.id)
@@ -73,6 +75,7 @@ class GraphicsCommandRouter:
         scene["editor"] = {
             "selection": sorted(selected),
             "anchor_id": self.session.anchor_id or "",
+            "sheet_waiting": bool(self.session.document.metadata.get("pending_products")),
             "can_undo": self.session.history.can_undo,
             "can_redo": self.session.history.can_redo,
             "undo_label": self.session.history.undo_label,
@@ -787,6 +790,19 @@ class GraphicsCommandRouter:
                                          x=_optional_float(command, "x"), y=_optional_float(command, "y"))
                 return CommandResult(True, True, "Slot adicionado. Arraste um produto para dentro dele.",
                                      {"slot_ids": [slot.id for slot in slots]})
+            if name in {"preview_sheet_update", "apply_sheet_update", "keep_flyer_as_is"}:
+                from . import sheet_update
+                from .product_data_runtime import _source_path
+                raw = str(command.get("path") or "")
+                source = _source_path(raw) if raw else ""
+                if name == "preview_sheet_update":
+                    return CommandResult(True, False, "", sheet_update.preview(self.session.document, source))
+                if name == "keep_flyer_as_is":
+                    sheet_update.keep_flyer(self.session)
+                    return CommandResult(True, True, "Encarte mantido. Use Conferir para ver o que está diferente da planilha.")
+                found = sheet_update.apply(self.session, source, add_new=bool(command.get("add_new", True)),
+                                           remove_gone=bool(command.get("remove_gone", True)))
+                return CommandResult(True, True, sheet_update.message(found), found)
             if name in {"preview_price_update", "apply_price_update"}:
                 from .flyer_check import apply_price_update, preview_price_update
                 from .product_data_runtime import _source_path
@@ -820,6 +836,16 @@ class GraphicsCommandRouter:
                 if found["removed_page"]:
                     message += f" A página \"{found['removed_page']}\" ficou vazia e saiu do encarte."
                 return CommandResult(True, True, message, found)
+            if name == "set_page_lead":
+                from .page_lead import make_lead
+                found = make_lead(self.session, str(command.get("slot_id") or ""), instead_of=str(command.get("instead_of") or ""))
+                return CommandResult(True, found["changed"], f"{found['name']} é o destaque da página." if found["changed"]
+                                     else f"{found['name']} já é o destaque.", found)
+            if name == "suggest_page_leads":
+                from .page_lead import lead_every_page
+                found = lead_every_page(self.session)
+                return CommandResult(True, bool(found["pages"]), f"Destaque trocado em {found['pages']} página(s), pelo maior desconto."
+                                     if found["pages"] else "Os maiores descontos já estão em destaque.", found)
             if name == "layout_options":
                 from .layout_swap import layout_options
                 return CommandResult(True, False, "", layout_options(self.session.page))

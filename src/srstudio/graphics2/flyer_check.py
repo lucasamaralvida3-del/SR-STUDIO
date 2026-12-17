@@ -316,7 +316,7 @@ def _relayout_keeping_edits(page: GraphicsPage, slot: SmartSlot, change) -> None
             node.visible = False
 
 
-def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, Any]) -> bool:
+def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, Any], *, rename: bool = False) -> bool:
     """Só preço, unidade e limite; nome, foto e posição continuam como o usuário deixou."""
     if slot.locked or not ref.is_reference_slot(slot):
         return False
@@ -324,6 +324,10 @@ def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, An
     written = _node_text(page, slot, "name")
     kept = " ".join(_name(before).split())
     name = written if written and written.casefold() != kept.casefold() else ""
+    fresh = ""
+    if rename:
+        from .sheet_update import renamed
+        fresh = renamed(written, before, product)
 
     def change() -> None:
         for key in ("product_snapshot", "original_product_snapshot"):
@@ -337,6 +341,8 @@ def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, An
             snapshot["metadata"] = copy.deepcopy(product.get("metadata") or snapshot.get("metadata") or {})
             if product.get("validity"):
                 snapshot["validity"] = product["validity"]
+            if fresh:
+                snapshot.update({"original_name": product.get("original_name"), "name": fresh, "display_name": fresh})
             slot.metadata[key] = snapshot
 
     if name:
@@ -430,10 +436,14 @@ def _read_sheet(source: str | Path) -> list[dict[str, Any]]:
 
 
 def preview_price_update(document, source: str | Path) -> dict[str, Any]:
-    """O que muda no encarte com a planilha nova; não altera nada."""
+    """O que muda nos preços com a planilha nova; não altera nada."""
     from .catalog_identity import stabilize_product_ids
     products = _read_sheet(source)
     stabilize_product_ids(products)
+    return {"source": str(source), "file": Path(source).name, **compare_sheet(document, products)}
+
+
+def compare_sheet(document, products: list[dict[str, Any]]) -> dict[str, Any]:
     catalog = _Catalog(products)
     changes, same, gone, placed_ids = [], 0, [], set()
     placed = 0
@@ -456,16 +466,24 @@ def preview_price_update(document, source: str | Path) -> dict[str, Any]:
                                 "note": "" if limits[0] == limits[1] else
                                 f"Limite por CPF: {limits[0] or 'sem limite'} → {limits[1] or 'sem limite'}"})
     new_items = [p for p in products if _id(p) not in placed_ids]
-    return {"source": str(source), "file": Path(source).name, "placed": placed, "matched": placed - len(gone),
+    return {"placed": placed, "matched": placed - len(gone),
             "changes": changes, "same": same, "gone": gone, "added": [_name(p) for p in new_items],
             "products": len(products)}
 
 
-def apply_price_update(session, source: str | Path) -> dict[str, Any]:
-    """Importa a planilha e troca só os preços das páginas prontas, num único desfazer."""
+def apply_price_update(session, source: str | Path, *, install=None, rename: bool = False) -> dict[str, Any]:
+    """Importa a planilha e troca só os preços das páginas prontas, num único desfazer.
+
+    ``install`` coloca a lista que não veio de arquivo; ``rename`` acompanha também
+    o nome que mudou na planilha.
+    """
     from .auto_promotion import HighlightStore
     document = session.document
-    report = preview_price_update(document, source)
+    if install is None:
+        report = preview_price_update(document, source)
+    else:
+        from .sheet_update import new_sheet
+        report = compare_sheet(document, new_sheet(document))
     if not report["matched"]:
         raise ValueError("Nenhum produto do encarte está nesta planilha. Use Importar para começar outro encarte.")
     sections = {key: item for item in split_sections(document) for key in item["ids"]}
@@ -477,7 +495,10 @@ def apply_price_update(session, source: str | Path) -> dict[str, Any]:
     inactive = list(document.metadata.get("inactive_product_codes") or [])
     updated = 0
     with session.transaction("Atualizar preços do encarte"):
-        session.import_product_catalog(str(source))
+        if install is None:
+            session.import_product_catalog(str(source))
+        else:
+            install(session)
         document = session.document
         if inactive:
             document.metadata["inactive_product_codes"] = inactive
@@ -498,7 +519,7 @@ def apply_price_update(session, source: str | Path) -> dict[str, Any]:
                     continue
                 products.append(product)
                 if _wanted(product, str(slot.metadata.get("price_mode") or "auto"))[0]:
-                    updated += _reprice(session, page, slot, product)
+                    updated += _reprice(session, page, slot, product, rename=rename)
             if products and page.metadata.get("reference_flyer"):
                 # Data e cidade acompanham a planilha, menos quando o usuário escolheu outras na montagem.
                 date, city = _expected(document, products, new_sections)

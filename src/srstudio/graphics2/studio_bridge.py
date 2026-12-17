@@ -93,6 +93,7 @@ def prepare_studio_project(
         except Exception:
             existing = None
         if existing is not None:
+            existing = _with_latest_work(existing, package_path, runtime_dir / "cache" / _safe_name(project.id or project.name))
             existing_project_id = str(existing.metadata.get("legacy_project_id") or "")
             existing_fingerprint = str(existing.metadata.get("legacy_source_fingerprint") or "")
             if existing_project_id == str(project.id) and existing_fingerprint == source_fingerprint:
@@ -102,6 +103,20 @@ def prepare_studio_project(
                     gate=gate,
                     graphics_api=graphics_api,
                     reused_session=True,
+                )
+            if existing_project_id == str(project.id) and _keep_flyer_for_new_sheet(existing, project):
+                # A planilha foi importada de novo: o encarte continua e o estúdio mostra o que mudou.
+                existing.metadata["legacy_source_fingerprint"] = source_fingerprint
+                existing.metadata[LEGACY_SOURCE_SNAPSHOT_KEY] = copy.deepcopy(project.to_dict())
+                previous_path = package_path.with_name(package_path.stem + ".previous.srscene")
+                shutil.copy2(package_path, previous_path)
+                save_package(existing, package_path, embed_local_assets=True)
+                return StudioBridgePreparation(
+                    package_path=package_path,
+                    gate=inspect_production_gate(existing, require_visual_fidelity=False),
+                    graphics_api=graphics_api,
+                    reused_session=True,
+                    previous_package_path=previous_path,
                 )
 
         previous_path = package_path.with_name(package_path.stem + ".previous.srscene")
@@ -127,6 +142,36 @@ def prepare_studio_project(
         reused_session=False,
         previous_package_path=previous_path,
     )
+
+
+def _with_latest_work(document, package_path: Path, cache: Path):
+    """O estúdio grava sozinho enquanto a pessoa trabalha: reabrir continua de onde ela parou."""
+    from .autosave import newer_autosave
+    latest = newer_autosave(package_path, document.id)
+    if latest is None:
+        return document
+    try:
+        recovered = load_package(latest, extract_assets_to=cache / "autosave")
+        if recovered.id != document.id:
+            return document
+        kept = package_path.with_name(package_path.stem + ".saved.srscene")
+        shutil.copy2(package_path, kept)
+        save_package(recovered, package_path, embed_local_assets=True)
+    except Exception:  # gravação incompleta: fica o arquivo salvo, e o botão Recuperar continua lá
+        return document
+    return recovered
+
+
+def _keep_flyer_for_new_sheet(document, project: StudioProject) -> bool:
+    """Deixa os produtos novos esperando a decisão, se forem da mesma promoção do encarte."""
+    from .sheet_update import PENDING, same_promotion
+    if any(page.cards for page in project.pages):
+        return False  # projeto antigo com cartões próprios: segue a conversão e a sincronização de sempre
+    products = [product.to_dict() for product in project.products]
+    if not products or not same_promotion(document, products):
+        return False
+    document.metadata[PENDING] = products
+    return True
 
 
 def sync_saved_session_to_project(

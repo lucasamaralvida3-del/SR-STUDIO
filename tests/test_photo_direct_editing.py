@@ -586,6 +586,59 @@ def test_price_update_dialog_lists_changes_before_applying(editor, tmp_path) -> 
     assert not _errors(problems)
 
 
+def test_sheet_update_dialog_explains_and_respects_each_choice(editor, tmp_path) -> None:
+    from openpyxl import Workbook
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QUrl
+    app, window, bridge, problems, _engine = editor
+    session = bridge.router.session
+    placed = {p["code"]: p for page in session.document.pages for s in page.slots.values() if s.product_id
+              for p in [s.metadata["product_snapshot"]]}
+    gone = next(iter(placed))
+    book = Workbook()
+    book.active.append(["CODIGO", "PRODUTO", "PROMOÇÃO"])
+    for code, product in placed.items():
+        if code != gone:
+            book.active.append([code, product["name"], 4.44])
+    book.active.append(["987654", "PRODUTO BEM NOVO 1KG", 7.77])
+    book.save(tmp_path / "nova.xlsx")
+    url = QUrl.fromLocalFile(str(tmp_path / "nova.xlsx")).toString()
+    QMetaObject.invokeMethod(window, "previewPriceUpdate", Qt.DirectConnection, Q_ARG("QVariant", url))
+    _wait(app, 300)
+    rows = window.property("updateRows")
+    rows = rows.toVariant() if hasattr(rows, "toVariant") else rows
+    assert {"Preço", "Novo", "Saiu"} <= {row["kind"] for row in rows}
+    assert "produto novo" in window.findChild(QObject, "updateSummary").property("text")
+    window.setProperty("updateRemoveGone", False)
+    _wait(app, 60)
+    QMetaObject.invokeMethod(window, "confirmPriceUpdate")
+    _wait(app, 400)
+    codes = [(s.metadata.get("product_snapshot") or {}).get("code") for p in session.document.pages for s in p.slots.values() if s.product_id]
+    assert gone in codes, window.property("priceUpdateError")
+    bridge._run({"name": "undo"})
+    assert not _errors(problems)
+
+
+def test_the_person_chooses_the_page_lead(editor) -> None:
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
+    app, window, bridge, problems, _engine = editor
+    bridge._run({"name": "apply_reference_promotion", "by_section": True, "model": "original"})
+    session = bridge.router.session
+    from srstudio.graphics2.page_lead import lead_slots
+    page = next(p for p in session.document.pages if lead_slots(p) and sum(bool(s.product_id) for s in p.slots.values()) > 3)
+    bridge._run({"name": "select_page", "page_id": page.id})
+    QMetaObject.invokeMethod(window, "openPageLayouts", Qt.DirectConnection, Q_ARG("QVariant", page.id))
+    _wait(app, 400)
+    assert window.findChild(QObject, "leadChoice").property("count") > 3
+    leads = {s.id for s in lead_slots(page)}
+    other = next(s for s in page.slots.values() if s.product_id and s.id not in leads)
+    wanted = other.product_id
+    QMetaObject.invokeMethod(window, "setPageLead", Qt.DirectConnection, Q_ARG("QVariant", other.id))
+    _wait(app, 300)
+    assert wanted in {s.product_id for s in lead_slots(session.document.page(page.id))}
+    window.setProperty("studioSection", 0)
+    assert not _errors(problems)
+
+
 def test_product_dragged_to_a_thumbnail_or_the_background_adapts_the_pages(editor) -> None:
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
