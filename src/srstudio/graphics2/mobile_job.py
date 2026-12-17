@@ -1,0 +1,160 @@
+"""Pedidos do celular feitos por este PC, sem abrir o editor: ``SRGraphicsEngine2Host.exe --mobile-job pedido.json resposta.json``.
+
+O SR Studio baixa a planilha ou a foto, chama isto em outro processo e devolve a resposta para a loja.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from .command_router import GraphicsCommandRouter
+from .model import GraphicsDocument
+from .operations import GraphicsSession
+
+
+def projects_folder() -> Path:
+    """Onde ficam os projetos feitos pelo celular, para abrir e acertar no PC."""
+    return Path.home() / "Documents" / "SR Studio" / "Feitos pelo celular"
+
+
+def options() -> dict[str, Any]:
+    """O que este PC sabe montar, para o celular mostrar na escolha."""
+    from .grid_flyers import MODELS
+    from .layout_memory import learned_campaigns
+    from .reference_flyers import CAMPAIGN_STYLE, CITIES
+    return {"campaigns": [{"id": key, "name": value["label"]} for key, value in [*CAMPAIGN_STYLE.items(), *learned_campaigns().items()]][:60],
+            "cities": [{"id": key, "name": value.title()} for key, value in CITIES.items()], "models": [{"id": key, "name": value} for key, value in MODELS.items()]}
+
+
+def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, str]:
+    """Monta o encarte inteiro da planilha. Devolve o documento e o que conferir."""
+    from .flyer_check import check_flyer
+    from .legacy_image_bank_bridge import hydrate_legacy_bank
+    from .product_image_library import apply_stored_product_links
+    from .qt_host import import_into_open_editor
+    from .reference_flyers import missing_price_products
+    session = GraphicsSession(GraphicsDocument())
+    router = GraphicsCommandRouter(session)
+    result = import_into_open_editor(session, router, sheet)
+    if not result.ok:
+        raise ValueError(result.message or "Não consegui ler a planilha.")
+    if not session.document.metadata.get("products"):
+        raise ValueError("Não achei produtos nesta planilha.")
+    apply_stored_product_links(session.document)
+    hydrate_legacy_bank(session.document)
+    campaign = str(params.get("campaign_id") or "")
+    command = {"name": "apply_reference_promotion", "campaign_id": "" if campaign == "auto" else campaign, "city": str(params.get("city") or ""),
+               "date": str(params.get("date") or ""), "model": str(params.get("model") or "original"), "auto_highlight": True,
+               "by_section": campaign == "auto" or bool(params.get("sections"))}
+    result = router.dispatch(command)
+    if not result.ok:
+        raise ValueError(result.message or "Não consegui montar o encarte com esta planilha.")
+    document = session.document
+    made = [page for page in document.pages if any(slot.product_id for slot in page.slots.values())]
+    if not made:
+        raise ValueError("Nenhum produto da planilha entrou no encarte.")
+    document.pages = made  # a página em branco que todo projeto novo tem não vai junto
+    document.active_page_id = made[0].id
+    apply_stored_product_links(document)
+    hydrate_legacy_bank(document)
+    missing = missing_price_products(document)
+    if missing:
+        raise ValueError("Sem preço na planilha: " + ", ".join(missing[:5]) + (f" e mais {len(missing) - 5}" if len(missing) > 5 else "") + ". Corrija e mande de novo.")
+    no_photo = [str(row.get("title") or "") for row in check_flyer(document)["rows"] if row.get("kind") == "no_photo"]
+    count = len(no_photo)
+    note = f"{count} produto{'s' if count != 1 else ''} sem foto: " + ", ".join(name[:40] for name in no_photo[:3]) + (f" e mais {count - 3}" if count > 3 else "") if count else ""
+    return document, note
+
+
+def make_flyer(job: dict[str, Any], sheet: Path) -> dict[str, Any]:
+    from srstudio.mobile.flyer_share import share_document
+
+    from .package import save_package
+    document, note = build_flyer(sheet, dict(job.get("params") or {}))
+    title = " ".join(str(job.get("title") or "Encarte").split())[:100]
+    folder = projects_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    safe = re.sub(r"[^\w\- ]+", " ", title).strip() or "Encarte"
+    project = save_package(document, folder / f"{safe} {datetime.now():%d-%m %Hh%M}.srscene")
+    _title, pages, flyer_id = share_document(document, title=title, author=str(job.get("username") or ""), author_name=str(job.get("display_name") or ""),
+                                             approved=bool(job.get("approved")), with_id=True)
+    words = f"{pages} página{'s' if pages != 1 else ''}." + (f" {note}." if note else "")
+    return {"ok": True, "flyer_id": flyer_id, "message": words[:300], "project": str(project)}
+
+
+def cut_out(photo: Path, folder: Path) -> tuple[Path, str]:
+    """Tira o fundo da foto do celular e acerta a luz. Se não der para separar o produto, a foto entra inteira."""
+    from . import photo_engine
+    from .photo_desk import PhotoDesk
+    desk = PhotoDesk(photo)
+    said = "Foto pronta, sem o fundo."
+    try:
+        desk.select_subject()
+        mask = desk.state.selection
+        share = sum(mask.resize((64, 64)).tobytes()) / 255 / 4096
+        if not .03 < share < .93:
+            raise ValueError
+        desk.keep()
+        box = desk.state.pixels.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox()
+        room = round(max(desk.size) * .01)
+        desk.crop(max(0, box[0] - room), max(0, box[1] - room), min(desk.size[0], box[2] + room), min(desk.size[1], box[3] + room))
+    except (ValueError, photo_engine.EngineMissing):
+        desk = PhotoDesk(photo)
+        said = "Não consegui separar o fundo: a foto entrou inteira. Dá para recortar em Editar foto."
+    desk.preset("auto")
+    return desk.save(folder), said
+
+
+def keep_photo(job: dict[str, Any], photo: Path) -> dict[str, Any]:
+    from .photo_desk import edited_folder
+    from .studio_gallery import choose_photo
+    params = dict(job.get("params") or {})
+    name, code = " ".join(str(params.get("name") or "").split()), str(params.get("code") or "").strip()
+    if not name:
+        raise ValueError("A foto veio sem o nome do produto.")
+    if params.get("white", True):
+        made, said = cut_out(photo, edited_folder())
+    else:
+        from .photo_desk import PhotoDesk
+        made, said = PhotoDesk(photo).save(edited_folder()), "Foto guardada."
+    choose_photo(name, made, product_id=code)
+    return {"ok": True, "message": f"{said} Vale para {name} nos próximos encartes.", "photo": str(made)}
+
+
+def run(request: dict[str, Any]) -> dict[str, Any]:
+    job, file = dict(request.get("job") or {}), Path(str(request.get("file") or ""))
+    if not file.is_file():
+        raise ValueError("O arquivo do pedido não chegou.")
+    if job.get("kind") == "flyer":
+        return make_flyer(job, file)
+    if job.get("kind") == "photo":
+        return keep_photo(job, file)
+    raise ValueError("Este PC não conhece este tipo de pedido. Atualize o SR Studio.")
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        return 2
+    source, target = Path(argv[0]), Path(argv[1])
+    try:
+        request = json.loads(source.read_text(encoding="utf-8"))
+        if request.get("job", {}).get("kind") == "flyer":
+            from PySide6.QtGui import QGuiApplication
+            _app = QGuiApplication.instance() or QGuiApplication(["sr-mobile-job"])
+        answer = run(request)
+    except ValueError as exc:
+        answer = {"ok": False, "message": str(exc)[:300]}
+    except Exception as exc:  # noqa: BLE001 - quem pediu precisa saber que não deu; o detalhe fica no diagnóstico do PC
+        import traceback
+        answer = {"ok": False, "message": f"O PC não conseguiu terminar ({type(exc).__name__}).", "detail": traceback.format_exc()[-4000:]}
+    partial = target.with_suffix(".parte")
+    partial.write_text(json.dumps(answer, ensure_ascii=False), encoding="utf-8")
+    os.replace(partial, target)
+    return 0 if answer["ok"] else 1
+
+
+__all__ = ["build_flyer", "cut_out", "keep_photo", "main", "make_flyer", "options", "projects_folder", "run"]

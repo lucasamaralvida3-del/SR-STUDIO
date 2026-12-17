@@ -1440,11 +1440,17 @@ def launch_qt_quick_editor(
             indices = None if all_pages else [next((i for i, page in enumerate(session.document.pages) if page.id == active_id), 0)]
 
             def task(snapshot: GraphicsDocument, _output: Path) -> str:
+                from srstudio import access
                 from srstudio.mobile.flyer_share import share_document
 
                 _require_reference_prices(snapshot.pages if indices is None else [snapshot.pages[i] for i in indices])
-                title, count = share_document(snapshot, indices=indices, progress=self.fileJobProgress.emit)
+                person = access.current()
+                approved = access.can("approve")
+                title, count = share_document(snapshot, indices=indices, progress=self.fileJobProgress.emit, author=person.username if person else "",
+                                              author_name=person.display_name if person else "", approved=approved)
                 pages = "1 página" if count == 1 else f"{count} páginas"
+                if not approved:
+                    return f"Enviado para aprovação: {title}, {pages}. Aparece para compartilhar quando um Gestor aprovar no app."
                 return f"Pronto no celular: {title}, {pages}. No app, abra Encartes para compartilhar."
 
             self._start_file_job("app", Path("celular"), task)

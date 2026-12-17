@@ -32,6 +32,7 @@ from srstudio.graphics2.studio_bridge import fingerprint_studio_project, sync_sa
 from srstudio.images.cloud_sync import ImageBankCloudSync
 from srstudio.mobile.catalog import retain_other_campaigns
 from srstudio.mobile.cloud import CloudSync
+from srstudio.mobile.jobs import JobWorker
 from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
@@ -198,8 +199,21 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def _init_mobile(self, directory: Path) -> None:
         receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
         self._mobile_cloud = CloudSync(directory / "cloud.json", receiver.store, receiver.catalog)
+        from srstudio.graphics2.mobile_job import options
+        self._mobile_cloud.jobs = JobWorker(options=options)
+        self.after(3000, self._watch_mobile_jobs)
         self._mobile_receiver = receiver
         self._refresh_mobile_catalog()
+
+    def _watch_mobile_jobs(self) -> None:
+        """Mostra o que o celular pediu e este PC fez."""
+        worker = self._mobile_cloud.jobs
+        while worker.finished:
+            job, answer = worker.finished.popleft()
+            what = "Encarte" if job.get("kind") == "flyer" else "Foto"
+            who = job.get("display_name") or "Celular"
+            self.toast.show(f"{what} pedido por {who}: {job.get('title')}. {answer.get('message') or ''}", "success" if answer.get("ok") else "warning", 8000)
+        self.after(3000, self._watch_mobile_jobs)
 
     def _attach_project(self, project) -> None:
         if self._import_active:

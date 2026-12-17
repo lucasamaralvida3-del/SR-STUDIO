@@ -96,6 +96,7 @@ class CloudSync:
             self.settings = {}
             self.state = "Configuração da fila indisponível. Configure novamente o PC."
         self._confirmed = ""
+        self.jobs = None  # quem faz os pedidos de encarte e foto do celular (mobile.jobs.JobWorker)
         self._failures: dict[str, str] = {}
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -255,6 +256,8 @@ class CloudSync:
                 if received:
                     connection.call("POST", "ack", {"ids": received}, instance)
                 self._send_notes(connection, instance)
+                if self.jobs is not None:
+                    self.jobs.poll(connection, instance)
                 self.state = (f"Conectado. {len(failures)} pedido(s) exigem revisão na fila HTTPS."
                               if failures else "Conectado à fila HTTPS.")
             except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:

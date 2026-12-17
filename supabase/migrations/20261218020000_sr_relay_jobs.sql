@@ -161,16 +161,20 @@ begin
             return jsonb_build_object('status', 409, 'data', jsonb_build_object('error', 'Esta conexão já está associada a outro PC.'));
         end if;
         perform public.sr_relay_seen(p_store);
+        if p_op = 'desktop_job_alive' then  -- ocupado com um pedido longo, mas ligado
+            update public.sr_relay_jobs set updated_at = now() where store_id = p_store and status = 'working';
+            return jsonb_build_object('status', 200, 'data', jsonb_build_object('status', 'ok'));
+        end if;
         if p_op = 'desktop_jobs' then
             if p_body ? 'options' then
                 update public.sr_relay_stores set options = p_body->'options' where id = p_store;
             end if;
-            -- O PC fechou no meio: depois de 20 minutos o pedido volta para a fila; na terceira vez, desiste e avisa.
+            -- O PC fechou no meio: ao abrir de novo, ou depois de 20 minutos, o pedido volta para a fila; na terceira vez, desiste e avisa.
             update public.sr_relay_jobs set
                 status = case when attempts >= 3 then 'failed' else 'queued' end,
                 message = case when attempts >= 3 then 'O PC parou três vezes neste pedido. Mande de novo.' else '' end,
                 updated_at = now()
-            where store_id = p_store and status = 'working' and updated_at < now() - interval '20 minutes';
+            where store_id = p_store and status = 'working' and (updated_at < now() - interval '20 minutes' or p_body->>'fresh' = 'true');
             select * into job from public.sr_relay_jobs where store_id = p_store and status = 'queued' order by created_at, id limit 1;
             if not found then
                 return jsonb_build_object('status', 200, 'data', jsonb_build_object('job', null));

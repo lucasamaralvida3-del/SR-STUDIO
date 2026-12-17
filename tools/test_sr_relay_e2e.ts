@@ -118,6 +118,7 @@ check((await call("POST", "jobs", ask(1), tokens.arte)).data.status === "queued"
 r = await call("POST", "desktop/jobs", {});
 check(r.data.job.id === uuid(1) && r.data.job.username === "arte" && r.data.job.approved === false && r.data.job.url.includes("token=y") && !("path" in r.data.job), "PC pega o pedido", r);
 check((await call("POST", "desktop/jobs", {})).data.job === null, "e não pega duas vezes");
+check((await call("POST", "desktop/jobs/alive", {})).status === 200, "PC avisa que continua ligado");
 const flyerPage = { name: "01", type: "image/jpeg", size: 3, width: 10, height: 10 };
 r = await call("POST", "desktop/flyers", { id: uuid(5), title: "Quinta Filé", pages: [flyerPage], status: "pending", author: "arte", author_name: "Arte" });
 files.set(`encartes/${STORE}/${uuid(5)}/01.jpg`, new Uint8Array(3));
@@ -149,8 +150,8 @@ await call("POST", "jobs", { ...photo, id: uuid(3) }, tokens.gestor);
 files.set(`pedidos/${STORE}/${uuid(3)}/arquivo.jpg`, new Uint8Array(4));
 await call("POST", "jobs/ready", { id: uuid(3) }, tokens.gestor);
 for (let turn = 1; turn <= 3; turn++) {
-  check((await call("POST", "desktop/jobs", {})).data.job?.approved === true, `tentativa ${turn}`);
-  sql(`update public.sr_relay_jobs set updated_at = now() - interval '21 minutes' where id = '${uuid(3)}'`);
+  check((await call("POST", "desktop/jobs", { fresh: turn === 2 })).data.job?.approved === true, `tentativa ${turn}`);
+  if (turn !== 1) sql(`update public.sr_relay_jobs set updated_at = now() - interval '21 minutes' where id = '${uuid(3)}'`);
 }
 check((await call("POST", "desktop/jobs", {})).data.job === null && (await call("GET", "jobs", undefined, tokens.gestor)).data.jobs.find((j: { id: string }) => j.id === uuid(3)).status === "failed", "três paradas viram aviso");
 

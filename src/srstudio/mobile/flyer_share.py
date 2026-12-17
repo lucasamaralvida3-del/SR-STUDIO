@@ -77,7 +77,7 @@ def _upload(relay: RelayConnection, url: str, file: Path, kind: str) -> None:
 
 
 def send_files(title: str, files: list[tuple[Path, int, int]], *, settings: Path | None = None,
-               progress: Callable[[int, int], None] | None = None) -> str:
+               progress: Callable[[int, int], None] | None = None, author: str = "", author_name: str = "", approved: bool = True) -> str:
     """Envia arquivos já exportados. O celular só vê o encarte quando a última página chega inteira."""
     relay, instance = connection(settings)
     if not 0 < len(files) <= MAX_PAGES:
@@ -90,7 +90,9 @@ def send_files(title: str, files: list[tuple[Path, int, int]], *, settings: Path
         pages.append({"name": file.name[:90], "type": "image/png" if file.suffix.lower() == ".png" else "image/jpeg",
                       "size": size, "width": width, "height": height})
     flyer = str(uuid4())
-    answer = _call(relay, instance, "flyers", {"id": flyer, "title": title[:120], "pages": pages})
+    # Sem aprovação, só quem fez e quem aprova veem até alguém decidir.
+    who = {"author": author[:40], "author_name": author_name[:80], "status": "approved" if approved else "pending"} if author or not approved else {}
+    answer = _call(relay, instance, "flyers", {"id": flyer, "title": title[:120], "pages": pages, **who})
     uploads = answer.get("uploads")
     if not isinstance(uploads, list) or len(uploads) != len(files):
         raise ValueError("O servidor da loja respondeu de forma inesperada.")
@@ -102,15 +104,15 @@ def send_files(title: str, files: list[tuple[Path, int, int]], *, settings: Path
     return flyer
 
 
-def share_document(document, *, indices: Iterable[int] | None = None, settings: Path | None = None,
-                   progress: Callable[[str], None] | None = None) -> tuple[str, int]:
-    """Exporta em JPG de alta qualidade e manda para o app. Devolve o título e quantas páginas foram."""
+def share_document(document, *, indices: Iterable[int] | None = None, settings: Path | None = None, progress: Callable[[str], None] | None = None,
+                   title: str = "", author: str = "", author_name: str = "", approved: bool = True, with_id: bool = False) -> tuple:
+    """Exporta em JPG de alta qualidade e manda para o app. Devolve o título, quantas páginas foram e, se pedido, o número do encarte."""
     from srstudio.graphics2.export_center import export_images
     connection(settings)  # avisa antes de gerar as imagens, que demoram
     say = progress or (lambda _text: None)
     with tempfile.TemporaryDirectory(prefix="sr-encartes-") as folder:
         out, reports = export_images(document, Path(folder), image_format="jpg", quality_name="alta", indices=indices,
                                      progress=lambda done, total, _name: say(f"Preparando {done} de {total} para o celular"))
-        send_files(out.name, [(Path(r.output), r.width, r.height) for r in reports], settings=settings,
-                   progress=lambda done, total: say(f"Enviando {done} de {total} para o celular"))
-        return out.name, len(reports)
+        flyer = send_files(title or out.name, [(Path(r.output), r.width, r.height) for r in reports], settings=settings,
+                           progress=lambda done, total: say(f"Enviando {done} de {total} para o celular"), author=author, author_name=author_name, approved=approved)
+        return (title or out.name, len(reports), flyer) if with_id else (title or out.name, len(reports))

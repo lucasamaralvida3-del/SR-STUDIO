@@ -34,6 +34,7 @@ const operations: Record<string, string> = {
   "POST jobs/cancel": "job_cancel",
   "POST desktop/jobs": "desktop_jobs",
   "POST desktop/jobs/update": "desktop_job_update",
+  "POST desktop/jobs/alive": "desktop_job_alive",
 };
 const ROLES = ["operator", "publisher", "designer", "manager", "owner"];
 const GRANTS = ["posters", "flyers_view", "flyers_make", "prices", "approve", "log", "users"];
@@ -449,10 +450,13 @@ Deno.serve(async (req) => {
           data = { id, status: text(body.status, 10, "situação", true), message: text(body.message ?? "", 300, "recado"), ...(made ? { flyer_id: made } : {}) };
         }
       }
-      if (op === "desktop_jobs" && body.options !== undefined) {
-        const options = record(body.options);
-        if (JSON.stringify(options).length > 64 * 1024) throw new Error("Opções grandes demais.");
-        data = { options };
+      if (op === "desktop_jobs") {
+        data = { fresh: body.fresh === true };
+        if (body.options !== undefined) {
+          const options = record(body.options);
+          if (JSON.stringify(options).length > 64 * 1024) throw new Error("Opções grandes demais.");
+          data = { ...data, options };
+        }
       }
       if (op === "desktop_flyer_ready" || op === "desktop_flyer_delete") {
         const id = text(body.id, 36, "encarte", true).toLowerCase();
@@ -525,7 +529,7 @@ Deno.serve(async (req) => {
       if (op === "submit") data = { ...data, username: session.data.username,
         requester: session.data.display_name };
     }
-    if (op === "desktop_jobs" || op === "desktop_job_update") {
+    if (op === "desktop_jobs" || op === "desktop_job_update" || op === "desktop_job_alive") {
       const result = await jobs(op, secret, (name, body) => rpc(name, body, "sr_relay_job_call"), data);
       return reply(result.status, result.data);
     }
