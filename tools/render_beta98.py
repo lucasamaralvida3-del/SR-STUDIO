@@ -81,7 +81,15 @@ def main() -> int:
             QMetaObject.invokeMethod(dialog, "change", Qt.DirectConnection, Q_ARG("QVariant", "name"), Q_ARG("QVariant", "Sexta do Açougue"))
             QMetaObject.invokeMethod(dialog, "refresh", Qt.DirectConnection)
         elif step == "usado":
+            def seen() -> list:
+                return [p["metadata"].get("campaign_id") for p in window.property("scene").toVariant()["pages"]]
             QMetaObject.invokeMethod(dialog, "save", Qt.DirectConnection, Q_ARG("QVariant", True))
+            print("logo depois de salvar", seen())
+            for turn in range(6):
+                app.processEvents()
+                print("volta", turn, seen())
+            QMetaObject.invokeMethod(window, "refreshScene", Qt.DirectConnection)
+            print("pedindo de novo", seen())
         for _ in range(80):
             app.processEvents()
         window.grabWindow().save(str(root / f"tela-estilo-{step}.png"))

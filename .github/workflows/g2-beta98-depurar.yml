@@ -1,0 +1,40 @@
+name: G2 Beta98 depurar
+on:
+  push:
+    branches: [dev/g2beta98-depurar]
+permissions:
+  contents: read
+jobs:
+  janela:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
+      - run: python -m pip install -e ".[dev,graphics2,video]"
+      - if: runner.os == 'Linux'
+        run: python -u tools/render_beta98.py --output-dir review
+      - if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import sys, pathlib, PIL; sys.path[:0] = ['src', 'tests']
+          print('pillow', PIL.__version__)
+          import test_style_copy_beta98 as t
+          from srstudio.graphics2 import style_reader as r
+          p = t.flyer_photo(pathlib.Path('x.jpg'), 3, 2, background='#1B1464', card='', fill='#F7931E', ink='#1B1464')
+          image = r._open(p); image = image.resize((r.FINE, round(r.FINE * image.height / image.width)))
+          light, dark = r._glyphs(image)
+          for x in r._prices(light, image) + r._prices(dark, image):
+              r._find_plate(x, image); print('preco', x.text.x, x.text.y, x.text.w, x.text.h, x.size, x.score, x.solid, (x.plate.x, x.plate.y, x.plate.w, x.plate.h))
+          print('letras', [(b.x, b.y, b.w, b.h) for b in dark if b.y > 350 and b.h > 8])
