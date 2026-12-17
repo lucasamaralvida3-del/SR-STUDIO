@@ -13,6 +13,11 @@ const operations: Record<string, string> = {
   "GET desktop/users": "desktop_users",
   "POST desktop/users": "desktop_user_upsert",
   "POST desktop/users/disable": "desktop_user_disable",
+  "POST desktop/login": "desktop_login",
+  "POST desktop/settings": "desktop_settings",
+  "POST desktop/log": "desktop_log",
+  "POST desktop/log/list": "desktop_log_list",
+  "GET log": "log",
   "POST auth/login": "login",
   "POST auth/logout": "logout",
   "GET auth/session": "session_check",
@@ -20,6 +25,12 @@ const operations: Record<string, string> = {
   "POST desktop/flyers": "desktop_flyer_create",
   "POST desktop/flyers/ready": "desktop_flyer_ready",
   "POST desktop/flyers/delete": "desktop_flyer_delete",
+};
+const ROLES = ["operator", "publisher", "designer", "manager", "owner"];
+const GRANTS = ["posters", "flyers_view", "flyers_make", "prices", "approve", "log", "users"];
+// O que cada pedido do aplicativo exige. Quem decide é o servidor; esconder o botão no celular é só conforto.
+const NEEDS: Record<string, string> = {
+  submit: "posters", catalog_promotions: "posters", catalog_wholesale: "posters", flyers: "flyers_view",
 };
 const FLYER_BUCKET = "encartes";
 const FLYER_PAGE_BYTES = 15 * 1024 * 1024;
@@ -45,6 +56,40 @@ function text(value: unknown, length: number, label: string, required = false) {
     throw new Error(`Confira o campo ${label}.`);
   }
   return clean;
+}
+
+function account(body: Record<string, unknown>) {
+  const data: Record<string, unknown> = {
+    username: text(body.username, 40, "usuário", true).toLowerCase(),
+    display_name: text(body.display_name, 80, "nome", true),
+    role: text(body.role, 10, "perfil", true),
+    actor: text(body.actor ?? "", 40, "autor"),
+  };
+  // Sem PIN, a conta que já existe continua com o dela.
+  if (body.password !== undefined && body.password !== "") data.password = text(body.password, 128, "senha", true);
+  if (!/^[a-z0-9._-]{3,40}$/.test(data.username as string) || !ROLES.includes(data.role as string) ||
+      ("password" in data && !/^[0-9]{4,72}$/.test(data.password as string))) {
+    throw new Error("Confira usuário, perfil e PIN numérico de 4 a 72 dígitos.");
+  }
+  const grants = record(body.grants ?? {});
+  for (const [key, value] of Object.entries(grants)) {
+    if (!GRANTS.includes(key) || typeof value !== "boolean") throw new Error("Permissão inválida.");
+  }
+  data.grants = grants;
+  return data;
+}
+
+function events(value: unknown) {
+  if (!Array.isArray(value) || !value.length || value.length > 100) throw new Error("Registro inválido.");
+  return value.map((raw) => {
+    const item = record(raw);
+    const action = text(item.action, 30, "ação", true);
+    if (!/^[a-z_]{2,30}$/.test(action)) throw new Error("Registro inválido.");
+    return {
+      action, username: text(item.username ?? "", 40, "autor"), display_name: text(item.display_name ?? "", 80, "autor"),
+      detail: text(item.detail ?? "", 300, "detalhe"),
+    };
+  });
 }
 
 function price(value: unknown, label: string, required = true) {
@@ -271,21 +316,21 @@ Deno.serve(async (req) => {
         if (typeof body.android !== "string" || !TOKEN.test(body.android)) throw new Error("Código Android inválido.");
         data = { android_hash: await hash(body.android) };
       }
-      if (op === "desktop_user_upsert") {
-        data = {
-          username: text(body.username, 40, "usuário", true).toLowerCase(),
-          display_name: text(body.display_name, 80, "nome", true),
-          role: text(body.role, 8, "perfil", true),
-          password: text(body.password, 128, "senha", true),
-        };
-        if (!/^[a-z0-9._-]{3,40}$/.test(data.username as string) ||
-            !["manager", "operator"].includes(data.role as string) ||
-            !/^[0-9]{4,72}$/.test(data.password as string)) {
-          throw new Error("Confira usuário, perfil e PIN numérico de 4 a 72 dígitos.");
-        }
-      }
+      if (op === "desktop_user_upsert") data = account(body);
       if (op === "desktop_user_disable") {
-        data = { username: text(body.username, 40, "usuário", true).toLowerCase() };
+        data = { username: text(body.username, 40, "usuário", true).toLowerCase(), actor: text(body.actor ?? "", 40, "autor") };
+      }
+      if (op === "desktop_login") {
+        data = { username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true) };
+      }
+      if (op === "desktop_settings") {
+        if (typeof body.require_account !== "boolean") throw new Error("Ajuste inválido.");
+        data = { require_account: body.require_account, actor: text(body.actor ?? "", 40, "autor") };
+      }
+      if (op === "desktop_log") data = { events: events(body.events) };
+      if (op === "desktop_log_list" && body.before !== undefined) {
+        if (!Number.isSafeInteger(body.before)) throw new Error("Registro inválido.");
+        data = { before: body.before };
       }
       if (op === "login") {
         const username = text(body.username, 40, "usuário", true).toLowerCase();
@@ -328,18 +373,35 @@ Deno.serve(async (req) => {
       const result = await rpc(op, { token_hash: await hash(sessionToken) });
       return reply(result.status, result.data);
     }
-    if (op === "login" || op === "desktop_users" || op === "desktop_user_upsert" || op === "desktop_user_disable") {
+    if (["login", "desktop_login", "desktop_users", "desktop_user_upsert", "desktop_user_disable", "desktop_settings",
+      "desktop_log", "desktop_log_list"].includes(op)) {
       const result = await rpc(op, data);
       return reply(result.status, op === "login" && result.status === 200
         ? { ...result.data, token: loginToken } : result.data);
     }
     const sessionToken = req.headers.get("x-sr-session");
+    const outside = !op.startsWith("desktop_");
     // Os encartes só aparecem para quem entrou com a conta da loja.
-    if (op === "flyers" && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
-    if (sessionToken && !op.startsWith("desktop_")) {
+    if ((op === "flyers" || op === "log") && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
+    if (outside && !sessionToken) {
+      // Aplicativo antigo, sem conta: só passa enquanto a loja deixar.
+      const door = await rpc("door", {});
+      if (door.status !== 200) return reply(door.status, door.data);
+      if (door.data.require_account) return reply(401, { error: "Atualize o aplicativo e entre com a sua conta." });
+    }
+    if (sessionToken && outside) {
       if (!TOKEN.test(sessionToken)) return reply(401, { error: "Sessão inválida." });
+      if (op === "log") {
+        const before = Number(new URL(req.url).searchParams.get("before") ?? NaN);
+        const result = await rpc("log", { token_hash: await hash(sessionToken), ...(Number.isSafeInteger(before) ? { before } : {}) });
+        return reply(result.status, result.data);
+      }
       const session = await rpc("session_check", { token_hash: await hash(sessionToken) });
       if (session.status !== 200) return reply(session.status, session.data);
+      // "permissions" falta só se a função subir antes do banco; aí vale a regra antiga.
+      if (NEEDS[op] && session.data.permissions && !session.data.permissions[NEEDS[op]]) {
+        return reply(403, { error: "Seu acesso não inclui esta parte. Fale com quem cuida das contas da loja." });
+      }
       if (op === "submit") data = { ...data, username: session.data.username,
         requester: session.data.display_name };
     }
