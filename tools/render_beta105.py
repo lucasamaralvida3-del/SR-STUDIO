@@ -85,6 +85,9 @@ def main() -> int:
         """O encarte que o editor tem agora (o Ctrl+Z troca o documento inteiro por outro)."""
         raw = json.loads(seen["bridge"].property("sceneJson"))
         seen["anchor"] = raw["editor"]["anchor_id"]
+        for page in raw["pages"]:
+            for item in page["nodes"].values():
+                item.pop("selected", None)  # só a tela usa
         return GraphicsDocument.from_dict(raw)
 
     def anchor() -> str:
@@ -123,8 +126,12 @@ def main() -> int:
 
     def panel(window) -> None:
         seen["bridge"] = bridge_of(window)
-        click(window, "sceneNode-" + price_id)
-        settle()
+        settle(1.5)
+        for _ in range(4):  # a primeira montagem da tela pode engolir o clique
+            click(window, "sceneNode-" + price_id)
+            settle()
+            if find(window, "effectsButton") is not None:
+                break
         click(window, "effectsButton")
         settle(1.2)
         check("o painel de efeitos abriu", find(window, "effectsPanel") is not None)
