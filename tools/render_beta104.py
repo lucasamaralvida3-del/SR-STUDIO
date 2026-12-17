@@ -46,8 +46,16 @@ def main() -> int:
     failures: list[str] = []
     seen: dict[str, object] = {}
 
-    def source() -> str:
-        return str(session.page.node(photo_id).metadata["bound_image_source"])
+    def live(window):
+        """O encarte que o editor tem agora (o Ctrl+Z troca o documento inteiro por outro)."""
+        from PySide6.QtQml import qmlContext
+        return GraphicsDocument.from_dict(json.loads(qmlContext(window).contextProperty("sceneBridge").property("sceneJson")))
+
+    def source(window) -> str:
+        return str(photo(window).metadata["graphics2_preview_original_source"])
+
+    def photo(window):
+        return live(window).active_page.node(photo_id)
 
     def find(window, name: str):
         waiting = [window.contentItem()]
@@ -118,7 +126,7 @@ def main() -> int:
 
     def open_photo(window) -> None:
         check("o motor de foto está instalado", photo_engine.available())
-        seen["source"] = source()
+        seen["source"] = source(window)
         click(window, "sceneNode-" + photo_id)
         app.processEvents()
         shot(window, "encarte-antes")
@@ -148,10 +156,10 @@ def main() -> int:
     def keys(window) -> None:
         QTest.keyClick(window, Qt.Key_Delete)  # apaga a seleção, e não o produto do encarte
         ready(window)
-        check("Delete valeu para a foto", info(window).get("undo") == "Apagar a seleção" and session.page.node(photo_id) is not None)
+        check("Delete valeu para a foto", info(window).get("undo") == "Apagar a seleção" and photo(window) is not None)
         QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
         ready(window)
-        check("Ctrl+Z valeu para a foto", bool(info(window).get("selected")) and session.page.node(photo_id) is not None)
+        check("Ctrl+Z valeu para a foto", bool(info(window).get("selected")) and photo(window) is not None)
         QTest.keyClick(window, Qt.Key_Escape)
         ready(window)
         check("Esc limpou a seleção", not info(window).get("selected") and bool(desk(window)))
@@ -239,18 +247,16 @@ def main() -> int:
             app.processEvents()
             time.sleep(.02)
         check("a janela fechou", desk(window) is None)
-        check("a foto editada entrou no encarte", source() != seen["source"] and Path(source()).is_file() and original_photo(session.page.node(photo_id), source()) == seen["source"])
-        check("o nome do produto continua lá", session.page.node(name_id) is not None)
+        check("a foto editada entrou no encarte", source(window) != seen["source"] and Path(source(window)).is_file() and original_photo(photo(window), source(window)) == seen["source"])
+        check("o nome do produto continua lá", live(window).active_page.node(name_id) is not None)
         shot(window, "encarte-com-foto")
 
     def undo(window) -> None:
-        print("antes do Ctrl+Z:", session.history.undo_label, window.property("photoOpen"), window.property("typing"))
         QTest.keyClick(window, Qt.Key_Z, Qt.ControlModifier)
         for _ in range(20):
             app.processEvents()
             time.sleep(.02)
-        print("depois:", session.history.undo_label, "|", session.history.redo_label, "|", source(), "|", seen["source"])
-        check("Ctrl+Z no encarte volta a foto", source() == seen["source"])
+        check("Ctrl+Z no encarte volta a foto", source(window) == seen["source"])
 
     steps = iter((open_photo, opened, box, keys, brush, heal, tone, crop, night, use, used, undo))
 
