@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from srstudio import __release_label__, __version__
+from srstudio import __release_label__, __version__, __version_name__
 from srstudio.app.ai_view import SRIAView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
@@ -50,7 +50,7 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_style_original: dict = {}
         self._ui_theme_refresh_queued = False
         self._polish_queued = False
-        self.title(f"SR Studio {__version__} Professional")
+        self.title(f"SR Studio {__version_name__ or __version__} Professional")
         self.geometry("1580x960")
         self.minsize(1280, 800)
         self.configure(bg=COLORS.bg)
@@ -296,7 +296,7 @@ class SRStudioWorkspace(tk.Tk):
         tk.Label(top, text="Studio protegido", bg=COLORS.sidebar_dark, fg=COLORS.text, font=(FONT["family"], 8, "bold")).pack(side="left", padx=(5, 0))
         self.sidebar_status = tk.Label(footer, text="Autosave ativo", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_text, font=(FONT["family"], 8))
         self.sidebar_status.pack(anchor="w", padx=12)
-        tk.Label(footer, text=f"v{__version__}", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_muted, font=(FONT["family"], 7)).pack(anchor="w", padx=12, pady=(2, 9))
+        tk.Label(footer, text=__version_name__ or f"v{__version__}", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_muted, font=(FONT["family"], 7)).pack(anchor="w", padx=12, pady=(2, 9))
 
     def _build_topbar(self) -> None:
         topbar = tk.Frame(

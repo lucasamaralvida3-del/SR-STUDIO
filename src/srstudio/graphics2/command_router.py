@@ -104,6 +104,7 @@ class GraphicsCommandRouter:
             "tv_set": lambda: plan.set_options(session, dict(command.get("values") or {})),
             "tv_lead": lambda: plan.make_lead(session, key),
             "tv_giant": lambda: plan.set_giant(session, key, bool(command.get("on", True))),
+            "tv_duel": lambda: plan.set_duel(session, key, bool(command.get("on", True))),
             "tv_hide": lambda: plan.hide(session, key),
             "tv_show": lambda: plan.show(session, key),
             "tv_swap": lambda: plan.swap(session, key, str(command.get("other") or "")),

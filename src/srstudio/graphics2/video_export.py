@@ -7,8 +7,11 @@ cada uma está em cada instante. O último quadro de cada página é o encarte e
 from __future__ import annotations
 
 import math
+import os
 import tempfile
+from collections import deque
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from queue import Queue
@@ -250,13 +253,21 @@ def _backdrop(art, size: tuple[int, int]):
 class Mp4Writer:
     """MP4 em H.264, o formato que WhatsApp, Instagram e TV abrem sem converter."""
 
-    def __init__(self, path: Path, size: tuple[int, int]) -> None:
+    def __init__(self, path: Path, size: tuple[int, int], codec: str = "") -> None:
+        """``codec``: gravador da placa de vídeo já aprovado por ``video_gpu``; vazio usa o processador."""
         try:
             import av
         except ImportError as exc:
             raise VideoUnavailable("Esta instalação não tem o gerador de vídeo. Atualize o SR Studio.") from exc
-        self._av = av
+        self._av, self._count, self.pixels = av, 0, "nv12" if codec else "yuv420p"
         self._container = av.open(str(path), "w", format="mp4", options={"movflags": "+faststart"})
+        if codec:
+            from .video_gpu import CODECS
+            self._stream = self._container.add_stream(codec, rate=FPS)
+            self._stream.options = dict(CODECS[codec])
+            self._stream.width, self._stream.height = size
+            self._stream.pix_fmt = self.pixels
+            return
         try:
             self._stream = self._container.add_stream("libx264", rate=FPS)
             self._stream.options = {"preset": "veryfast", "crf": "20", "profile": "high"}
@@ -267,8 +278,14 @@ class Mp4Writer:
         self._stream.pix_fmt = "yuv420p"
         self._stream.thread_type = "FRAME"  # vários quadros ao mesmo tempo: usa todos os núcleos
 
+    def prepare(self, image):
+        """Converte as cores do quadro. Pode ser feito em várias linhas ao mesmo tempo, antes de ``write``."""
+        return self._av.VideoFrame.from_image(image).reformat(format=self.pixels)
+
     def write(self, image) -> None:
-        for packet in self._stream.encode(self._av.VideoFrame.from_image(image)):
+        frame = image if isinstance(image, self._av.VideoFrame) else self.prepare(image)
+        frame.pts, self._count = self._count, self._count + 1
+        for packet in self._stream.encode(frame):
             self._container.mux(packet)
 
     def close(self) -> None:
@@ -281,6 +298,32 @@ class Mp4Writer:
             self._container.close()
         except Exception:  # noqa: BLE001 - já falhou; o arquivo incompleto será apagado
             pass
+
+
+def drawn_together(total: int, draw: Callable[[int], Any], same: Callable[[int], Any] | None = None, workers: int | None = None) -> Iterator[Any]:
+    """Os quadros de 0 a ``total``, na ordem, desenhados por várias linhas ao mesmo tempo.
+
+    ``same``: quadros seguidos com o mesmo valor são iguais e são desenhados uma vez só.
+    Poucos quadros ficam prontos à espera: em 4K cada um ocupa dezenas de MB.
+    """
+    workers = workers or max(2, min(4, os.cpu_count() or 2))
+    waiting: deque[tuple[Any, Any]] = deque()
+    with ThreadPoolExecutor(workers, thread_name_prefix="sr-quadro") as pool:
+        try:
+            last_key, last = None, None
+            for number in range(total):
+                key = same(number) if same else None
+                if key is None or key != last_key:
+                    last = pool.submit(draw, number)
+                last_key = key
+                waiting.append((number, last))
+                while len(waiting) > workers + 1:
+                    yield waiting.popleft()[1].result()
+            while waiting:
+                yield waiting.popleft()[1].result()
+        finally:
+            for _number, job in waiting:
+                job.cancel()
 
 
 class Queued:

@@ -1226,7 +1226,17 @@ def launch_qt_quick_editor(
 
         @Slot(str)
         def saveTvOptions(self, raw: str) -> None:
-            QSettings("SRStudio", "GraphicsEditor").setValue("tvOptions", str(raw)[:600])
+            QSettings("SRStudio", "GraphicsEditor").setValue("tvOptions", str(raw)[:1500])
+
+        @Property(bool, notify=statusChanged)
+        def tvGpu(self) -> bool:
+            return str(QSettings("SRStudio", "GraphicsEditor").value("tvGpu", "true")).lower() != "false"
+
+        @Slot(bool)
+        def setTvGpu(self, on: bool) -> None:
+            """Gravar pela placa de vídeo, quando ela passa no teste."""
+            QSettings("SRStudio", "GraphicsEditor").setValue("tvGpu", "true" if on else "false")
+            self.statusChanged.emit()
 
         @Slot(str, result=str)
         def wallVideoName(self, style: str) -> str:
@@ -1245,12 +1255,20 @@ def launch_qt_quick_editor(
                 self.statusChanged.emit()
                 return
 
+            use_card = self.tvGpu
+
             def task(snapshot: GraphicsDocument, output: Path) -> str:
-                from .wall_video import export_wall_video
+                from .video_gpu import NAMES, best_codec
+                from .wall_video import SIZE, export_wall_video
 
                 _require_reference_prices(snapshot.pages)
-                path, seconds = export_wall_video(snapshot, output, style=style or None, progress=self._report)
-                return f"Painel animado pronto: {path.name}, {round(seconds)} segundos.\n{path.parent}"
+                codec = ""
+                if use_card:
+                    self._report(0, "Conferindo a placa de vídeo")
+                    codec = best_codec(SIZE)
+                path, seconds = export_wall_video(snapshot, output, style=style or None, progress=self._report, codec=codec)
+                how = f", gravado pela placa de vídeo {NAMES[codec]}" if codec else ""
+                return f"Painel animado pronto: {path.name}, {round(seconds)} segundos{how}.\n{path.parent}"
 
             self._start_file_job("video", target, task)
 

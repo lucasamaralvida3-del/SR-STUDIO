@@ -13,6 +13,7 @@ import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 from random import Random
+from threading import local
 from typing import Any
 
 from .reference_flyers import _assets_root
@@ -159,11 +160,20 @@ class Effect:
     KINDS = ("brasas", "neve", "confete", "bolhas", "estrelas")
 
     def __init__(self, stage: Stage, kind: str, accent: str, *, amount: int = 80, seed: int = 7) -> None:
-        self.stage, self.kind, self.clock = stage, kind, 0.0
+        self.stage, self.kind, self._hour = stage, kind, local()
         chance = Random(seed)
         self.dots = [(chance.uniform(0, WIDTH), chance.uniform(0, HEIGHT), chance.uniform(.6, 1.5), chance.uniform(0, 6.28), chance.randrange(6))
                      for _ in range(amount if kind != "confete" else round(amount * 1.6))]
         self.images = [stage.fit(image) for image in self._shapes(accent)]
+
+    @property
+    def clock(self) -> float:
+        """Hora do vídeo em que o trecho começa. Cada linha tem a sua: a gravação desenha vários quadros ao mesmo tempo."""
+        return getattr(self._hour, "at", 0.0)
+
+    @clock.setter
+    def clock(self, value: float) -> None:
+        self._hour.at = value
 
     def _shapes(self, accent: str) -> list[Any]:
         from PIL import Image, ImageDraw, ImageFilter
@@ -975,6 +985,7 @@ class Giant:
     back: Any  # fundo escuro da campanha
     label: str = ""
     mode: str = "quadro"  # solta, tela ou quadro: como a foto aparece
+    living: str = ""  # foto viva: brilho, gotas ou vapor
 
 
 PLATE = (2 * TV + 130, 190, TV - 260, 700)
@@ -1041,10 +1052,24 @@ def _panel(look: Look, frame, giant: Giant, *, scale: float = 1.0, dy: float = 0
 def _photo(look: Look, frame, giant: Giant, t: float, *, base: float = 1.0, dx: float = 0.0, dy: float = 0.0) -> None:
     if giant.mode == "tela":
         if t > 0:  # enche a TV do meio e vai se aproximando; nada passa para as outras TVs
-            look.stage.draw(frame, giant.photo, 1.14 - .13 * ease_out(t / .5) + .008 * t, ease_out(t / .22), clip=(TV, 0, 2 * TV, HEIGHT))
+            _alive(look, frame, giant, 1.14 - .13 * ease_out(t / .5) + .008 * t, ease_out(t / .22), t, clip=(TV, 0, 2 * TV, HEIGHT))
         return
     if t > 0:
-        look.stage.draw(frame, giant.photo, base * (.78 + .22 * spring(t / .5)) * (1 + .010 * t), ease_out(t / .25), dx, dy)
+        _alive(look, frame, giant, base * (.78 + .22 * spring(t / .5)) * (1 + .010 * t), ease_out(t / .25), t, dx=dx, dy=dy)
+
+
+def _alive(look: Look, frame, giant: Giant, scale: float, opacity: float, t: float, *, dx: float = 0.0, dy: float = 0.0,
+           clip: tuple[float, float, float, float] | None = None) -> None:
+    """A foto do destaque; viva, balança de leve e ganha brilho, gotas ou vapor."""
+    photo = giant.photo
+    if photo is None or not giant.living:
+        look.stage.draw(frame, photo, scale, opacity, dx, dy, clip=clip)
+        return
+    from .tv_scenery import enliven, sway
+    if giant.mode == "solta":
+        photo = sway(photo, t)
+    look.stage.draw(frame, photo, scale, opacity, dx, dy, clip=clip)
+    enliven(look, frame, photo, giant.living, t - .7, scale=scale, dx=dx, dy=dy, opacity=opacity, clip=clip)
 
 
 def _dark(look: Look, giant: Giant, t: float):
@@ -1190,11 +1215,11 @@ def g_close(look: Look, giant: Giant, t: float):
     pen = ImageDraw.Draw(frame)
     pen.rectangle(stage.box(0, 0, TV, HEIGHT), fill="#FFFFFF" if giant.mode == "quadro" else look.bright)
     if giant.photo is not None and giant.mode == "tela":
-        stage.draw(frame, giant.photo, 1.04 + .012 * t, ease_out(t / .3), dx=-TV, clip=(0, 0, TV, HEIGHT))
+        _alive(look, frame, giant, 1.04 + .012 * t, ease_out(t / .3), t, dx=-TV, clip=(0, 0, TV, HEIGHT))
     elif giant.photo is not None:
         tall = giant.photo.image.height / stage.ky
         close = 1480 / max(tall, 1) * (1.06 + .035 * t)
-        stage.draw(frame, giant.photo, close, ease_out(t / .3), dx=-TV + 110 * math.sin(t * .22), dy=-70 * math.sin(t * .3 + .5), clip=(0, 0, TV, HEIGHT))
+        _alive(look, frame, giant, close, ease_out(t / .3), t, dx=-TV + 110 * math.sin(t * .22), dy=-70 * math.sin(t * .3 + .5), clip=(0, 0, TV, HEIGHT))
     come = spring((t - .30) / .5)
     if come > 0:
         _rounded(look, frame, (TV + 90, 90, TV - 180, HEIGHT - 180), 80, look.color, scale=come)

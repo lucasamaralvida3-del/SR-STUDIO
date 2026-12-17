@@ -4,7 +4,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from srstudio import __version__
+from srstudio import __version__, __version_name__
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.design import COLORS, FONT, NAVIGATION
 from srstudio.app.encartes_view import EncartesStudioView
@@ -20,7 +20,7 @@ from srstudio.workflows.professional import ProfessionalWorkflow
 class SRStudioApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title(f"SR Studio {__version__} Professional")
+        self.title(f"SR Studio {__version_name__ or __version__} Professional")
         self.geometry("1540x920")
         self.minsize(1220, 760)
         self.configure(bg=COLORS.bg)

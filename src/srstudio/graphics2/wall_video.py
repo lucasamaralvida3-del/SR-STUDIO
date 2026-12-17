@@ -27,9 +27,11 @@ from .tv_layouts import LAYOUTS, Kit, Offer, Plan, Spot, layout_base, lowered, p
 from .tv_motion import PLATE, Act, Card, Giant, Sprite, Stage, light_of, mix, turns_of
 from .tv_plan import options as plan_options
 from .tv_plan import plan_walls
+from .tv_scenery import living
+from .tv_shows import Brand, Cart, Duel, cart_places, make_brand, make_cart, make_duel, make_pick
 from .tv_styles import FPS, STYLES, Program
 from .tv_type import clear, line_of, price_block, slot_texts, text_block
-from .video_export import Mp4Writer, Queued, _clamp, ease_out, spring
+from .video_export import Mp4Writer, Queued, _clamp, drawn_together, ease_out, spring
 from .wall_export import (
     ART_W,
     GAP,
@@ -98,12 +100,12 @@ class Bank:
 def export_bank() -> Bank:
     """Em 4K cada peça pesa dezenas de MB: guarda só o que o trecho de agora e o seguinte usam."""
     return Bank({"made": 2, "ground": 1, "base": 1, "texts": 200, "piece": 1, "card": 12, "scene": 1, "act": 2, "view": 2, "backs": 12,
-                 "giant": 2, "back": 2, "solo": 12, "face": 2, "belt": 1, "opening": 1, "cut": 12})
+                 "giant": 2, "back": 2, "solo": 12, "face": 2, "belt": 1, "opening": 1, "cut": 12, "cover": 2, "duel": 1, "cart": 1, "brand": 1})
 
 
 def preview_bank() -> Bank:
     return Bank({"made": 12, "ground": 12, "base": 12, "texts": 400, "piece": 4, "card": 90, "scene": 2, "act": 6, "view": 8, "backs": 36,
-                 "giant": 24, "back": 8, "solo": 36, "face": 24, "belt": 1, "opening": 2, "cut": 70})
+                 "giant": 24, "back": 8, "solo": 36, "face": 24, "belt": 1, "opening": 2, "cut": 70, "cover": 4, "duel": 1, "cart": 1, "brand": 1})
 
 
 # --------------------------------------------------------------------------
@@ -409,6 +411,40 @@ class Cast:
             return Giant(name, self._photo(screen, place, mode), digits, line, self._back_of(screen, mode == "solta"), texts["name"], mode)
         return self.bank.get("giant", (*self._item_key(screen, place), note, mode, self._page(screen)[1]), make)
 
+    # ---- Efeitos especiais -----------------------------------------------------
+    def cover(self, screen: int) -> Sprite:
+        """Todas as ofertas da tela numa figura só, sem o fundo: o cenário se mexe atrás dela."""
+        def make() -> Sprite:
+            from PIL import Image
+            image = Image.new("RGBA", self.stage.size)
+            for card in self.bank.get("act", self.key(screen), lambda: self._act(screen)).cards:
+                whole = card.whole.image
+                left, top = round(card.whole.x - whole.width / 2), round(card.whole.y - whole.height / 2)
+                image.alpha_composite(whole, (max(0, left), max(0, top)), (max(0, -left), max(0, -top)))
+            return Sprite(image, image.width / 2, image.height / 2)
+        return self.bank.get("cover", self.key(screen), make)
+
+    def living(self, screen: int) -> list[str]:
+        """O que a foto de cada lugar da tela faz quando a foto viva está ligada."""
+        return [living(self.name(screen, spot.item)) for spot in self.plan(screen).spots]
+
+    def duel(self, pair: list[tuple[int, int]], accent: str) -> Duel:
+        key = (*(self._item_key(*at) for at in pair), accent)
+        return self.bank.get("duel", key, lambda: make_duel(self.stage, self.solo(*pair[0]), self.solo(*pair[1]), accent))
+
+    def cart(self, picks: list[tuple[int, int]], accent: str) -> Cart:
+        def make() -> Cart:
+            k, rows = self.stage.ky, [at for at in picks if self.cutout(*at) is not None]
+            places = cart_places(len(rows))
+            wide = [TV / max(1, sum(int(x // TV) == int(place // TV) for x in places)) for place in places]
+            ready = [make_pick(self.stage, self.cutout(*at), self.texts(*at)["name"], price_block(self.texts(*at), 560 * k, 138 * k, "#FFD23F"), place, width, accent)
+                     for at, place, width in zip(rows, places, wide, strict=True)]
+            return make_cart(self.stage, [pick for pick in ready if pick is not None], self._back_of(picks[0][0], False), accent)
+        return self.bank.get("cart", (*(self._item_key(*at) for at in picks), self._page(picks[0][0])[1], accent), make)
+
+    def brand(self, words: str) -> Brand:
+        return self.bank.get("brand", (self.stage.size, words), lambda: make_brand(self.stage, store_logo(), words))
+
     # ---- Abertura ------------------------------------------------------------
     def opening(self, screen: int, chosen: dict[str, Any]) -> tuple[Sprite | None, tuple[Sprite, Sprite]]:
         """Selo e frases, desenhados uma vez só: valem para todos os quadros da abertura."""
@@ -440,6 +476,19 @@ class Cast:
 
     def belt(self, pace: float) -> Belt:
         return self.bank.get("belt", (*(self.key(n) for n in range(len(self.walls))), pace), lambda: Belt(self, pace))
+
+
+def store_logo():
+    """O logo do supermercado que já está nos encartes; sem ele, o do SR Studio."""
+    from PIL import Image
+
+    from .style_copy import _STORE_LOGO, _art
+    found = _art(_STORE_LOGO)
+    if found is None:
+        with Image.open(Path(__file__).resolve().parents[1] / "assets" / "brand" / "SR_logo.png") as image:
+            found = image.convert("RGBA")
+    box = found.getchannel("A").getbbox()
+    return found.crop(box) if box else found
 
 
 def _centered(stage: Stage, image, k: float, x: float, y: float) -> Sprite:
@@ -661,8 +710,17 @@ def make_program(document: GraphicsDocument, stage: Stage, folder: Path, *, opti
 
 
 def export_wall_video(document: GraphicsDocument, target: Path, *, style: str | None = None, progress: Callable[[int, str], None] | None = None,
-                      writer=Mp4Writer, size: tuple[int, int] = SIZE) -> tuple[Path, float]:
-    """Grava o vídeo do painel. Falhou no meio: não deixa arquivo pela metade."""
+                      writer=Mp4Writer, size: tuple[int, int] = SIZE, codec: str = "") -> tuple[Path, float]:
+    """Grava o vídeo do painel. Falhou no meio: não deixa arquivo pela metade.
+
+    ``codec``: gravador da placa de vídeo. Se ele falhar no meio, o vídeo recomeça pelo processador.
+    """
+    if codec:
+        try:
+            return export_wall_video(document, target, style=style, progress=progress, size=size, writer=lambda path, at: writer(path, at, codec))
+        except Exception as exc:
+            if not type(exc).__module__.startswith("av"):
+                raise
     report = progress or (lambda _percent, _text: None)
     target = Path(target)
     if target.suffix.lower() != ".mp4":
@@ -677,9 +735,15 @@ def export_wall_video(document: GraphicsDocument, target: Path, *, style: str | 
         program = make_program(document, Stage(size), Path(temporary), options=panel_options(document, style), walls=walls,
                                say=lambda screen: report(percent(), f"Preparando a tela {screen + 1} de {len(walls)}"))
         partial = target.with_name(f".{target.stem}.parte.mp4")
-        output = Queued(writer(partial, size))
+        disk = writer(partial, size)
+        output, prepare = Queued(disk), getattr(disk, "prepare", None)
+        film = program
+
+        def draw(number: int) -> Any:
+            image = film.frame(number)
+            return prepare(image) if prepare is not None else image
         try:
-            for frame in program.frames():
+            for frame in drawn_together(program.total, draw, program.still):
                 output.write(frame)
                 done += 1
                 if done % 15 == 0:

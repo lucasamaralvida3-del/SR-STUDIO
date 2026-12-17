@@ -63,7 +63,15 @@ RELEASES = {
     100: ("G2 Beta 100 - Aba TV com 21 animações", "Aba TV no estúdio de encartes: escolha o destaque de cada tela, quais ofertas tomam as 3 TVs, troque os lugares arrastando e veja a animação tocando antes de gerar o vídeo. São 21 estilos, com ritmo, abertura, frases, efeitos e cores para mudar."),
     101: ("G2 Beta 101 - Layouts para o painel da TV", "Na aba TV agora dá para escolher também o layout da tela: são 12, com os produtos soltos no fundo, uma oferta por TV, prateleira, faixas, tabela de preços e outros, sem o quadro branco. No destaque das 3 TVs a foto ocupa a TV inteira."),
     102: ("G2 Beta 102 - Aba TV mais leve", "A aba TV ficou muito mais leve: a tela responde na hora a cada escolha e a prévia toca sem engasgar, mesmo com muitos produtos. A gravação do vídeo agora pode ser cancelada. As teclas Delete e Ctrl+V não mexem mais no encarte escondido atrás da aba, e uma foto com problema não derruba mais a prévia."),
+    103: ("Beta 1.03 - TV viva", "Seis efeitos novos na aba TV, cada um com seu botão de ligar e desligar: cenário vivo que combina com a campanha, produto que sai da tela em 3D, foto viva, duelo de ofertas, carrinho que atravessa as três TVs e assinatura com o logo da loja. O vídeo grava mais rápido e pode usar a placa de vídeo do computador."),
 }
+
+
+def version_name(beta: int) -> str:
+    """Como a versão aparece para as pessoas: 103 é a Beta 1.03."""
+    return f"Beta {beta // 100}.{beta % 100:02d}" if beta > 102 else f"G2 Beta {beta}"
+
+
 REQUIRED = {
     "SR Studio 5.exe",
     "Graphics2Host/SRGraphicsEngine2Host.exe",
@@ -133,7 +141,7 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
                 raise ValueError(f"Archive symlink not supported: {name}")
             with previous.open(member) as file_in, out.open("files/SRStudio5/" + name, "w", force_zip64=True) as file_out:
                 shutil.copyfileobj(file_in, file_out, length=4 * 1024 * 1024)
-        out.writestr("files/VERSAO.txt", f"G2 BETA {beta}\n")
+        out.writestr("files/VERSAO.txt", f"{version_name(beta).upper()}\n")
         out.writestr("files/version.json", json.dumps({
             "version": version,
             "release": tag,

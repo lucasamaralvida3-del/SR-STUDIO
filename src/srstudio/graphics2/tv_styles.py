@@ -7,11 +7,14 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from threading import RLock
 from typing import Any
 
-from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect, Look, Stage, light_of, mix
-from .tv_plan import PACES
+from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect, Giant, Look, Stage, light_of, mix
+from .tv_plan import OPTIONS, PACES, cart_picks, duel_pair
+from .tv_scenery import Air, LiveAct, Scenery, enliven_cards, living, scene_for
+from .tv_shows import BRAND, CART, DUEL, brand, cart, duel, g_leap
 from .video_export import FPS
 
 STAGE, READ, TURN, GIANT, SOLO, OPENING = 2.5, 1.5, 1.6, 4.6, 3.4, 3.6
@@ -59,7 +62,6 @@ STYLES: dict[str, Style] = {
 
 def resolved(options: dict[str, Any]) -> Style:
     """O estilo com as peças que a pessoa trocou."""
-    from dataclasses import replace
     style = STYLES[options["style"]]
     changes = {key: options[key] for key in ("transition", "entrance", "turns", "giant", "effect", "accent") if options.get(key)}
     return replace(style, **changes, pace=style.pace * PACES[options["pace"]])
@@ -81,12 +83,17 @@ class Program:
     """Linha do tempo do vídeo. ``cast`` entrega as peças desenhadas de cada tela."""
 
     def __init__(self, cast, options: dict[str, Any], stage: Stage) -> None:
-        self.cast, self.options, self.stage = cast, options, stage
+        self.cast, self.options, self.stage = cast, {**OPTIONS, **options}, stage
         self.style = resolved(options)
         self.effect = Effect(stage, self.style.effect, self.style.accent) if self.style.effect in Effect.KINDS else None
         self.segments: list[Segment] = []
         self._last: OrderedDict[int, Any] = OrderedDict()
+        self._lock, self._sceneries = RLock(), {}
+        self._brand("Assinatura")
         getattr(self, f"_plan_{self.style.kind}")()
+        self._duel()
+        self._cart()
+        self._brand("Fechamento", closing=True)
         at = 0
         for segment in self.segments:
             segment.frames, segment.start = max(1, round(segment.seconds * FPS)), at
@@ -98,7 +105,26 @@ class Program:
         return self.total / FPS
 
     def look(self, screen: int) -> Look:
-        return Look(self.stage, self.cast.color(screen), self.style.accent, self.effect)
+        scenery = self.scenery(screen)
+        return Look(self.stage, self.cast.color(screen), self.style.accent, self.effect if scenery is None else Air(scenery, self.effect))
+
+    def scenery(self, screen: int) -> Scenery | None:
+        """O cenário vivo desta tela; telas com o mesmo cenário usam o mesmo desenho."""
+        kind = self.options["scene"]
+        if not kind:
+            return None
+        if kind == "auto":
+            kind = scene_for(self.cast.walls[screen].page, self.cast.walls[screen].items)
+        with self._lock:
+            if kind not in self._sceneries:
+                self._sceneries[kind] = Scenery(self.stage, kind, self.style.accent)
+            return self._sceneries[kind]
+
+    def star(self, screen: int, place: int) -> Giant:
+        """As peças do destaque, com a foto viva e solta quando a pessoa ligou."""
+        options = self.options
+        giant = self.cast.giant(screen, place, options["note"], "solta" if options["leap"] else options["photo"])
+        return replace(giant, living=living(self.cast.name(screen, place))) if options["alive"] else giant
 
     # ---- Roteiro ----------------------------------------------------------
     def _add(self, label: str, kind: str, screen: int, seconds: float, draw, transition: str = "") -> None:
@@ -111,35 +137,69 @@ class Program:
 
     def _giant(self, screen: int, place: int, seconds: float, transition: str) -> None:
         lead = TRANSITIONS[transition][3]
-        draw = GIANTS[self.style.giant][1]
-        self._add(self.cast.name(screen, place), "gigante", screen, seconds + lead,
-                  lambda t: draw(self.look(screen), self.cast.giant(screen, place, self.options["note"], self.options["photo"]), t - lead), transition)
+        draw = g_leap if self.options["leap"] else GIANTS[self.style.giant][1]
+        if self.options["leap"]:
+            seconds = max(seconds, 4.2)
+        self._add(self.cast.name(screen, place), "gigante", screen, seconds + lead, lambda t: draw(self.look(screen), self.star(screen, place), t - lead), transition)
+
+    # ---- Números especiais ------------------------------------------------
+    def _brand(self, label: str, *, closing: bool = False) -> None:
+        if not self.options["brand"]:
+            return
+        lead = TRANSITIONS[self.style.transition][3]
+        self._add(label, "assinatura", 0 if not closing else len(self.cast.walls) - 1, BRAND + lead,
+                  lambda t: brand(self.look(0), self.cast.brand(self.options["brand_text"]), t - lead, closing), self.style.transition)
+
+    def _duel(self) -> None:
+        pair = duel_pair(self.cast.document, self.cast.walls) if self.options["duel"] else []
+        if len(pair) < 2:
+            return
+        lead = TRANSITIONS[self.style.transition][3]
+        self._pair = pair
+        self._add("Duelo", "duelo", pair[0][0], DUEL + lead,
+                  lambda t: duel(self.look(pair[0][0]), self.cast.duel(pair, self.style.accent), self.cast.color(pair[1][0]), t - lead), self.style.transition)
+
+    def _cart(self) -> None:
+        picks = cart_picks(self.cast.walls) if self.options["cart"] else []
+        if not picks:
+            return
+        lead = TRANSITIONS[self.style.transition][3]
+        self._picks = picks
+        self._add("Carrinho", "carrinho", picks[0][0], CART + lead,
+                  lambda t: cart(self.look(picks[0][0]), self.cast.cart(picks, self.style.accent), t - lead), self.style.transition)
 
     def _plan_cartoes(self) -> None:
         style, pace = self.style, self.style.pace
         lead = TRANSITIONS[style.transition][3]
         enter, turn = ENTRANCES[style.entrance][1], TURNS[style.turns][1]
         many = len(self.cast.walls) > 1
+
+        def whole(_look: Look, act, _t: float):
+            return act.full.copy()
         self._opening()
         for number, wall in enumerate(self.cast.walls):
             title = f"Tela {number + 1}" if many else "Ofertas"
 
             def cards(t: float, draw, number: int = number, airy: bool = True):
-                look, act = self.look(number), self.cast.act(number, style.turns, self.options["who"])
+                look, act, scenery = self.look(number), self.cast.act(number, style.turns, self.options["who"]), self.scenery(number)
+                if scenery is not None:
+                    act = LiveAct(act, self.cast.cover(number), scenery, t, tuple(self.cast.plan(number).arts))
                 frame = draw(look, act, t)
+                if self.options["alive"] and draw is whole:
+                    enliven_cards(look, frame, act.cards, self.cast.living(number), t)
                 if self.effect is not None and airy:
                     for left, right, bottom in act.air:
                         self.effect.draw(frame, t, left=left, right=right, bottom=bottom)
                 return frame
             self._add(f"{title} · entrada", "entrada", number, STAGE + lead, lambda t, cards=cards: cards(t - lead, enter), style.transition)
-            self._add(f"{title} · todas as ofertas", "leitura", number, READ * pace, lambda t, cards=cards: cards(t, lambda _l, act, _t: act.full.copy()))
+            self._add(f"{title} · todas as ofertas", "leitura", number, READ * pace, lambda t, cards=cards: cards(t, whole))
             rounds = self.cast.rounds(number, self.options["who"])
             if rounds:
                 each = TURN * (.78 + .22 * pace if pace < 1 else pace) * (1.75 if style.turns == "trio" else 1.0)
                 self._add(f"{title} · vez das ofertas", "vez", number, each * rounds,
                           lambda t, cards=cards, each=each: cards(t, lambda look, act, at: turn(look, act, min(at, each * len(act.rounds) - .001), each),
                                                                  airy=style.turns != "trio"))
-                self._add(f"{title} · todas as ofertas", "leitura", number, READ / 2 * pace, lambda t, cards=cards: cards(t, lambda _l, act, _t: act.full.copy()))
+                self._add(f"{title} · todas as ofertas", "leitura", number, READ / 2 * pace, lambda t, cards=cards: cards(t, whole))
             for place in wall.giants:
                 self._giant(number, place, GIANT * (.55 + .45 * pace), style.transition)
 
@@ -154,7 +214,7 @@ class Program:
         self._opening()
         pace = self.style.pace  # a esteira só é montada quando aparece: montar aqui seguraria a troca de estilo
         self._add("Esteira", "esteira", 0, self.cast.belt_seconds(pace), lambda t: self.cast.belt(pace).draw(self.look, t),
-                  self.style.transition if self.options["opening"] else "")
+                  self.style.transition if self.segments or any(self.options[key] for key in ("duel", "cart", "brand")) else "")
 
     # ---- Quadros ----------------------------------------------------------
     def at(self, number: int) -> tuple[int, float]:
@@ -167,17 +227,22 @@ class Program:
 
     def _draw(self, index: int, t: float):
         segment = self.segments[index]
+        hour = segment.start / FPS
         if self.effect is not None:
-            self.effect.clock = segment.start / FPS
+            self.effect.clock = hour
+        scenery = self.scenery(segment.screen)
+        if scenery is not None:
+            scenery.clock = hour
         return segment.draw(t)
 
     def _end_of(self, index: int):
         index %= len(self.segments)
-        if index not in self._last:
-            self._last[index] = self._draw(index, self.segments[index].seconds)
-            while len(self._last) > 2:
-                self._last.popitem(last=False)
-        return self._last[index]
+        with self._lock:  # vários quadros da mesma passagem pedem este ao mesmo tempo: um desenha, os outros esperam
+            if index not in self._last:
+                self._last[index] = self._draw(index, self.segments[index].seconds)
+                while len(self._last) > 2:
+                    self._last.popitem(last=False)
+            return self._last[index]
 
     def frame(self, number: int):
         index, t = self.at(number)
@@ -192,7 +257,8 @@ class Program:
     def still(self, number: int) -> tuple[int, ...] | None:
         """Trecho em que nada se mexe: quadros com o mesmo valor são iguais."""
         index, _t = self.at(number)
-        return (index,) if self.segments[index].kind == "leitura" and self.effect is None else None
+        calm = self.effect is None and not self.options["scene"] and not self.options["alive"]
+        return (index,) if calm and self.segments[index].kind == "leitura" else None
 
     def jobs(self, screen: int, reach: int = 3) -> Iterator[Callable[[], Any]]:
         """Pedaços pequenos de preparo para a tela de agora e as próximas, na ordem em que vão aparecer."""
@@ -206,6 +272,11 @@ class Program:
                 yield lambda place=place: cast.cutout(number, place)
         if options["opening"] and screen == 0:
             yield lambda: cast.opening(0, options)
+        if options["brand"]:
+            yield lambda: cast.brand(options["brand_text"])
+        if options["scene"]:
+            for number in range(count):
+                yield lambda number=number: self.scenery(number)
         if style.kind == "esteira":
             for number in range(count):
                 yield from offers(number)
@@ -227,7 +298,18 @@ class Program:
                         yield lambda number=number, place=place: cast.solo(number, place)
                 yield lambda number=number: cast.act(number, style.turns, who)
             for place in places:
-                yield lambda number=number, place=place: cast.giant(number, place, note, photo)
+                yield lambda number=number, place=place: cast.giant(number, place, note, "solta" if options["leap"] else photo)
+            if options["scene"] and style.kind == "cartoes":
+                yield lambda number=number: cast.cover(number)
+        for segment in self.segments:
+            if segment.kind == "duelo":
+                for number, place in self._pair:
+                    yield lambda number=number, place=place: cast.solo(number, place)
+                yield lambda: cast.duel(self._pair, style.accent)
+            elif segment.kind == "carrinho":
+                for number, place in self._picks:
+                    yield lambda number=number, place=place: cast.cutout(number, place)
+                yield lambda: cast.cart(self._picks, style.accent)
 
     def frames(self) -> Iterator[Any]:
         for number in range(self.total):

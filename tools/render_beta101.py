@@ -109,6 +109,24 @@ def main() -> int:
         failures.append(f"vídeo: {shape}")
     target.unlink()
 
+    # Efeitos especiais, no desenho de verdade.
+    specials = {"scene": "auto", "alive": True, "leap": True, "duel": True, "cart": True, "brand": True, "brand_text": "Sempre perto de você"}
+    session = flyer("terca-verde", 24)
+    program = wall_video.make_program(session.document, wall_video.Stage((1920, 360)), root, bank=wall_video.preview_bank(), sharp=1 / 3,
+                                      options={**tv_plan.OPTIONS, **specials})
+    board, places = Image.new("RGB", (1924, 183 * 4), "white"), (("assinatura", 2.4), ("leitura", .9), ("gigante", 1.5), ("gigante", 3.2), ("duelo", 2.2), ("duelo", 4.0), ("carrinho", 3.4), ("carrinho", 6.4))
+    for place, (kind, moment) in enumerate(places):
+        segment = next(s for s in program.segments if s.kind == kind)
+        board.paste(program.frame(segment.start + int(moment * 30)).resize((960, 180), Image.Resampling.LANCZOS), ((place % 2) * 964, (place // 2) * 183))
+    board.save(root / "quadros-especiais.png")
+    GraphicsCommandRouter(session).dispatch({"name": "tv_set", "values": specials})
+    started = time.time()
+    target, seconds = wall_video.export_wall_video(session.document, root / "video-especiais.mp4")
+    print("video especial", round(seconds, 1), "s de vídeo em", round(time.time() - started), "s;", round(target.stat().st_size / 1e6, 1), "MB")
+    target.unlink()
+    from srstudio.graphics2 import video_gpu
+    print("placa de vídeo:", video_gpu.best_codec(wall_video.SIZE) or "nenhuma")
+
     # A aba, com cliques de verdade.
     session = flyer("quinta-file", 26)
     seen: dict[str, object] = {}
@@ -223,7 +241,58 @@ def main() -> int:
         shot(window, "sorteio")
         click(window, "tvOpening")
 
+    def effects(window) -> None:
+        click(window, "tvShelfEffects")
+        app.processEvents()
+        click(window, "tvSpecial_scene_switch")
+
+    def scene_on(window) -> None:
+        check("cenário ligado pelo clique", options()["scene"] == "auto")
+        shot(window, "cenario")
+        click(window, "tvScene_natal")
+
+    def leap_on(window) -> None:
+        check("cenário trocado", options()["scene"] == "natal")
+        click(window, "tvScene_auto")
+        click(window, "tvSpecial_leap_switch")
+
+    def leap_seen(window) -> None:
+        check("3D ligado", options()["leap"])
+        shot(window, "salto")
+        click(window, "tvSpecial_alive_switch")
+        find(window, "tvEffects").setProperty("contentY", 420)
+
+    def duel_on(window) -> None:
+        check("foto viva ligada", options()["alive"])
+        click(window, "tvSpecial_duel_switch")
+
+    def duel_seen(window) -> None:
+        check("duelo ligado", options()["duel"])
+        check("a prévia foi para o duelo", "Duelo" in str(studio(window).property("chapterName")))
+        shot(window, "duelo")
+        view = find(window, "tvEffects")
+        view.setProperty("contentY", view.property("contentHeight") - view.property("height"))
+        app.processEvents()
+        click(window, "tvSpecial_cart_switch")
+
+    def brand_on(window) -> None:
+        check("carrinho ligado", options()["cart"])
+        shot(window, "carrinho")
+        view = find(window, "tvEffects")
+        view.setProperty("contentY", view.property("contentHeight") - view.property("height"))
+        app.processEvents()
+        click(window, "tvSpecial_brand_switch")
+
+    def effects_off(window) -> None:
+        check("assinatura ligada", options()["brand"])
+        view = find(window, "tvEffects")
+        view.setProperty("contentY", view.property("contentHeight") - view.property("height"))
+        app.processEvents()
+        shot(window, "efeitos")
+        click(window, "tvEffectsOff")
+
     def still(window) -> None:
+        check("tudo desligado de uma vez", not any(options()[key] for key in ("scene", *tv_plan.SPECIALS)))
         check("abertura ligada", options()["opening"])
         shot(window, "abertura")
         click(window, "tvModeStill")
@@ -273,7 +342,7 @@ def main() -> int:
     def finish(window) -> None:
         shot(window, "exportar")
 
-    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, layouts, layout_seen, styles, pick_style, surprise, opening, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
+    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, layouts, layout_seen, styles, pick_style, surprise, opening, effects, scene_on, leap_on, leap_seen, duel_on, duel_seen, brand_on, effects_off, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]

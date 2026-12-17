@@ -23,7 +23,10 @@ OPTIONS: dict[str, Any] = {
     "layout": "solto", "photo": "solta", "style": "risco", "pace": "normal", "who": "todas", "per_wall": PER_WALL, "opening": False, "open_left": "", "open_right": "", "note": "",
     # Vazio: o que o estilo já traz.
     "transition": "", "entrance": "", "turns": "", "giant": "", "effect": "", "accent": "",
+    # Efeitos especiais: todos começam desligados, e desligar volta ao painel de sempre.
+    "scene": "", "alive": False, "leap": False, "duel": False, "cart": False, "brand": False, "brand_text": "",
 }
+SPECIALS = ("alive", "leap", "duel", "cart", "brand")
 PACES = {"calma": 1.35, "normal": 1.0, "rapida": .72}
 WHO = ("todas", "destaques", "nenhuma")
 PHOTOS = {"solta": "Solta", "tela": "Enche a TV", "quadro": "No quadro"}
@@ -57,22 +60,25 @@ def options(document: GraphicsDocument) -> dict[str, Any]:
     """Opções válidas; valor estranho volta para o padrão."""
     from .tv_layouts import LAYOUTS
     from .tv_motion import ENTRANCES, GIANTS, TRANSITIONS, TURNS, Effect
+    from .tv_scenery import SCENES
     from .tv_styles import STYLES
     chosen = {**OPTIONS, **{key: value for key, value in (saved(document).get("options") or {}).items() if key in OPTIONS}}
     valid = {"layout": LAYOUTS, "photo": PHOTOS, "style": STYLES, "pace": PACES, "who": WHO}
     for key, allowed in valid.items():
         if not isinstance(chosen[key], str) or chosen[key] not in allowed:
             chosen[key] = OPTIONS[key]
-    for key, allowed in (("transition", TRANSITIONS), ("entrance", ENTRANCES), ("turns", TURNS), ("giant", GIANTS), ("effect", (*Effect.KINDS, "nenhum"))):
+    for key, allowed in (("transition", TRANSITIONS), ("entrance", ENTRANCES), ("turns", TURNS), ("giant", GIANTS), ("effect", (*Effect.KINDS, "nenhum")),
+                         ("scene", SCENES)):
         if chosen[key] and chosen[key] not in allowed:
             chosen[key] = ""
     accent = str(chosen["accent"])
     if accent and not (len(accent) == 7 and accent[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in accent[1:])):
         chosen["accent"] = ""
     chosen["per_wall"] = min(PER_WALL, max(FEWEST, int(chosen["per_wall"] or PER_WALL)))
-    for key in ("open_left", "open_right", "note"):
+    for key in ("open_left", "open_right", "note", "brand_text"):
         chosen[key] = " ".join(str(chosen[key] or "").split())[:40]
-    chosen["opening"] = bool(chosen["opening"])
+    for key in ("opening", *SPECIALS):
+        chosen[key] = bool(chosen[key])
     return chosen
 
 
@@ -171,6 +177,37 @@ def plan_walls(document: GraphicsDocument) -> list[Wall]:
     return walls
 
 
+def duel_pair(document: GraphicsDocument, walls: list[Wall]) -> list[tuple[int, int]]:
+    """Quem se enfrenta: as duas que a pessoa marcou ou, sem escolha, o destaque mais forte e o rival mais parecido."""
+    from .product_categories import category_of
+    marked = [(number, wall.keys.index(key)) for key in saved(document).get("duel") or [] for number, wall in enumerate(walls) if key in wall.keys]
+    everyone = [(number, place) for number, wall in enumerate(walls) for place in range(len(wall.items))]
+
+    def product(at: tuple[int, int]) -> dict[str, Any]:
+        return walls[at[0]].items[at[1]]["product"]
+    if not marked:
+        stars = [(number, place) for number, wall in enumerate(walls) for place in (wall.giants or [0])]
+        marked = sorted(stars, key=lambda at: -discount(product(at)))[:1]
+    if len(marked) == 1:
+        rivals = [at for at in everyone if at not in marked]
+        if not rivals:
+            return []
+        kind = category_of(product(marked[0]))
+        marked.append(min(rivals, key=lambda at: (category_of(product(at)) != kind, at[1] not in (walls[at[0]].giants or [0]), -discount(product(at)), at)))
+    return marked[:2]
+
+
+def cart_picks(walls: list[Wall], most: int = 9) -> list[tuple[int, int]]:
+    """As ofertas do carrinho: os destaques primeiro, depois as outras, uma tela de cada vez."""
+    found: list[tuple[int, int]] = []
+    for depth in range(max((len(wall.items) for wall in walls), default=0)):
+        for number, wall in enumerate(walls):
+            order = [*(wall.giants or [0]), *(place for place in range(len(wall.items)) if place not in (wall.giants or [0]))]
+            if depth < len(order):
+                found.append((number, order[depth]))
+    return found[:most]
+
+
 # --------------------------------------------------------------------------
 # Escolhas da pessoa
 # --------------------------------------------------------------------------
@@ -255,6 +292,20 @@ def set_giant(session, key: str, on: bool) -> str:
     return f"{name} toma as 3 TVs." if on else f"{name} não toma mais as 3 TVs."
 
 
+def set_duel(session, key: str, on: bool) -> str:
+    """Marca quem entra no duelo. São sempre duas: a terceira tira a mais antiga."""
+    name = _name(session, key)
+    with _edit(session, "Duelo de ofertas") as plan:
+        _find(screens_of(session.document), key)
+        pair = [k for k in plan.get("duel") or [] if k != key]
+        plan["duel"] = [*pair, key][-2:] if on else pair
+        if not plan["duel"]:
+            plan.pop("duel")
+        if on:
+            plan["options"] = {**(plan.get("options") or {}), "duel": True}
+    return f"{name} está no duelo." if on else f"{name} saiu do duelo."
+
+
 def hide(session, key: str) -> str:
     name = _name(session, key)
     with _edit(session, "Tirar da TV") as plan:
@@ -264,6 +315,8 @@ def hide(session, key: str) -> str:
             plan["screens"] = [[k for k in screen if k != key] for screen in plan["screens"]]
         if isinstance(plan.get("giants"), list):
             plan["giants"] = [k for k in plan["giants"] if k != key]
+        if key in (plan.get("duel") or []):
+            plan["duel"] = [k for k in plan["duel"] if k != key]
         plan["hidden"] = [*(k for k in plan.get("hidden") or [] if k != key), key]
     return f"{name} saiu do painel. No encarte continua igual."
 
@@ -313,6 +366,6 @@ def move(session, key: str, screen: int) -> str:
 def reset(session, *, everything: bool = False) -> str:
     """Telas e destaques voltam ao automático; as escolhas da animação só se pedirem."""
     with _edit(session, "Painel automático") as plan:
-        for key in ("screens", "giants", "hidden", *(("options",) if everything else ())):
+        for key in ("screens", "giants", "hidden", "duel", *(("options",) if everything else ())):
             plan.pop(key, None)
     return "As telas voltaram para a montagem automática."

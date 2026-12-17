@@ -73,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
     if raw in (["--version"], ["-V"]):
         print(version_string())
         return 0
+    if raw[:1] == ["--video-probe"]:
+        from .video_gpu import probe_main
+
+        return probe_main(raw[1:])
     if "--release-smoke" in raw:
         raw.remove("--release-smoke")
         from .release_smoke import main as smoke_main

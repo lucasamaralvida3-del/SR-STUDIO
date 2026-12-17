@@ -23,9 +23,19 @@ Rectangle {
     property var choices: ({})
     property var accents: []
     property var photos: []
+    property var specials: []
+    property var scenes: []
+    property string wanted: ""  // trecho para onde a prévia vai quando um efeito é ligado
+    readonly property int lit: specials.filter(function(s) { return !!studio.options[s.id] }).length + (studio.options.scene ? 1 : 0)
+    function special(key, value, chapter) {
+        wanted = value ? chapter : ""
+        setOne(key, value)
+        if (mode !== "animado") showMode("animado")
+    }
     property string shownDesk: ""  // o último retrato recebido: igual não redesenha nada
     property bool waiting: false  // mudou no meio de um arrasto: atualiza quando soltar
     property int chapterNow: -1
+    readonly property string chapterName: chapterNow >= 0 && chapterNow < (info.chapters || []).length ? info.chapters[chapterNow].label : ""
     readonly property bool minimized: host.visibility === Window.Minimized
     property string problem: ""
     property string picked: ""
@@ -63,7 +73,7 @@ Rectangle {
             var next = null
             try { next = JSON.parse(raw) } catch (error) { return }
             shownDesk = raw
-            if (!styles.length) { styles = next.styles; layouts = next.layouts; choices = next.choices; accents = next.accents; photos = next.photos }
+            if (!styles.length) { styles = next.styles; layouts = next.layouts; choices = next.choices; accents = next.accents; photos = next.photos; specials = next.specials; scenes = next.scenes }
             var place = wallView.contentY, same = next.screens.length === desk.screens.length
             desk = next
             if (!same) {
@@ -174,7 +184,7 @@ Rectangle {
         interval: 400
         onTriggered: {
             var keep = {}
-            ;["layout", "photo", "style", "pace", "who", "transition", "entrance", "turns", "giant", "effect", "accent"].forEach(function(k) { keep[k] = studio.options[k] })
+            ;["layout", "photo", "style", "pace", "who", "transition", "entrance", "turns", "giant", "effect", "accent", "scene", "leap", "alive", "duel", "cart", "brand", "brand_text"].forEach(function(k) { keep[k] = studio.options[k] })
             sceneBridge.saveTvOptions(JSON.stringify(keep))
         }
     }
@@ -189,6 +199,13 @@ Rectangle {
             studio.chapterNow = -1
             studio.moveTo(studio.now)
             studio.problem = (studio.info.missing || []).length ? "Sem a foto na prévia: " + studio.info.missing.join(", ") + ". O arquivo não foi encontrado; troque a foto no encarte antes de gerar." : ""
+            if (studio.wanted !== "") {
+                var chapter = studio.info.chapters.find(function(c) { return c.kind === studio.wanted })
+                studio.wanted = ""
+                studio.showAll = false
+                if (chapter) { studio.seek(chapter.start); studio.play(true) }
+                return
+            }
             if (!studio.showAll) return
             studio.showAll = false
             var found = studio.info.chapters.find(function(c) { return c.kind === "leitura" && c.screen === Math.min(studio.screen, studio.info.screens - 1) })
@@ -256,6 +273,37 @@ Rectangle {
             model: ["Do estilo: " + part.own].concat(part.list.map(function(c) { return c.label }))
             currentIndex: studio.options[part.key] ? 1 + part.list.findIndex(function(c) { return c.id === studio.options[part.key] }) : 0
             onActivated: function(index) { studio.setOne(part.key, index ? part.list[index - 1].id : "") }
+        }
+    }
+    component EffectCard: Rectangle {
+        // Um efeito que liga e desliga; o que ele pede a mais aparece dentro do cartão.
+        id: effectCard
+        property string label: ""
+        property string detail: ""
+        property bool on: false
+        signal switched(bool value)
+        default property alias extras: effectBody.data
+        Layout.fillWidth: true
+        implicitHeight: effectBody.implicitHeight + 18
+        radius: 10
+        color: on ? studio.ink("#FDECEC") : studio.ink("#FFFFFF")
+        border.width: on ? 2 : 1
+        border.color: on ? studio.tone : studio.host.uiColor("#DCE4F2", "border")
+        ColumnLayout {
+            id: effectBody
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+            anchors.margins: 9
+            spacing: 5
+            RowLayout {
+                Layout.fillWidth: true
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    Label { Layout.fillWidth: true; text: effectCard.label; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; color: studio.ink("#152033") }
+                    Note { text: effectCard.detail }
+                }
+                Switch { objectName: effectCard.objectName + "_switch"; checked: effectCard.on; onToggled: { var value = checked; checked = Qt.binding(function() { return effectCard.on }); effectCard.switched(value) } }
+            }
         }
     }
     component Phrase: TextField {
@@ -483,8 +531,10 @@ Rectangle {
                     Tap { objectName: "tvShelfLayouts"; text: "Layout"; hint: "Como as ofertas ficam arrumadas na tela"; chosen: studio.shelf === "layouts"; tone: studio.tone; onClicked: studio.shelf = "layouts" }
                     Tap { objectName: "tvShelfStyles"; text: "Animação"; hint: "Como as ofertas entram, se destacam e saem"; chosen: studio.shelf === "estilos"; tone: studio.tone
                           enabled: studio.mode === "animado"; onClicked: studio.shelf = "estilos" }
+                    Tap { objectName: "tvShelfEffects"; text: "Efeitos" + (studio.lit ? " · " + studio.lit : ""); hint: "Cenário vivo, 3D, duelo e outros. Ligue e desligue quando quiser."; chosen: studio.shelf === "efeitos"; tone: studio.tone
+                          enabled: studio.mode === "animado"; onClicked: studio.shelf = "efeitos" }
                     Item { Layout.fillWidth: true }
-                    Label { text: studio.shelf === "layouts" ? studio.layouts.length + " layouts" : studio.styles.length + " estilos"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
+                    Label { visible: studio.shelf !== "efeitos"; text: studio.shelf === "layouts" ? studio.layouts.length + " layouts" : studio.styles.length + " estilos"; font.pixelSize: 11; color: studio.ink("#5B6E96") }
                 }
                 ListView {
                     id: layoutList
@@ -534,6 +584,70 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: if (!layoutCard.chosen) { studio.showAll = true; studio.set({"layout": layoutCard.modelData.id}) }
+                        }
+                    }
+                }
+                Flickable {
+                    id: effectView
+                    objectName: "tvEffects"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: studio.shelf === "efeitos"
+                    clip: true
+                    contentHeight: effectColumn.implicitHeight + 12
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {}
+                    ColumnLayout {
+                        id: effectColumn
+                        width: effectView.width - 18
+                        spacing: 8
+                        EffectCard {
+                            objectName: "tvSpecial_scene"
+                            label: "Cenário vivo"
+                            detail: "O fundo se mexe atrás das ofertas, sem cobrir nome, foto ou preço"
+                            on: !!studio.options.scene
+                            onSwitched: function(value) { studio.special("scene", value ? "auto" : "", "leitura") }
+                            GridLayout {
+                                Layout.fillWidth: true
+                                visible: !!studio.options.scene
+                                columns: 2
+                                rowSpacing: 4; columnSpacing: 4
+                                Repeater {
+                                    model: studio.scenes
+                                    delegate: Tap {
+                                        required property var modelData
+                                        objectName: "tvScene_" + modelData.id
+                                        Layout.fillWidth: true
+                                        Layout.columnSpan: modelData.id === "auto" ? 2 : 1
+                                        text: modelData.label
+                                        hint: modelData.detail
+                                        chosen: studio.options.scene === modelData.id
+                                        tone: studio.tone
+                                        onClicked: studio.special("scene", modelData.id, "leitura")
+                                    }
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: studio.specials
+                            delegate: EffectCard {
+                                id: specialCard
+                                required property var modelData
+                                objectName: "tvSpecial_" + modelData.id
+                                label: modelData.label
+                                detail: modelData.detail
+                                on: !!studio.options[modelData.id]
+                                onSwitched: function(value) { studio.special(modelData.id, value, ({"leap": "gigante", "alive": "leitura", "duel": "duelo", "cart": "carrinho", "brand": "assinatura"})[modelData.id]) }
+                                Note { visible: specialCard.on && specialCard.modelData.id === "duel"; text: (studio.desk.duel || []).length === 2 ? studio.desk.duel.join("  x  ") + (studio.desk.duel_chosen ? "" : "\nEscolhidas sozinhas. Para trocar, clique em uma oferta e use \"Pôr no duelo\".") : "O duelo precisa de duas ofertas no painel." }
+                                Phrase { visible: specialCard.on && specialCard.modelData.id === "brand"; key: "brand_text"; placeholderText: "Frase embaixo do logo (opcional)" }
+                            }
+                        }
+                        Tap {
+                            objectName: "tvEffectsOff"
+                            Layout.fillWidth: true
+                            text: "Desligar todos"
+                            enabled: studio.lit > 0
+                            onClicked: { studio.wanted = ""; studio.set({"scene": "", "leap": false, "alive": false, "duel": false, "cart": false, "brand": false}) }
                         }
                     }
                 }
@@ -768,6 +882,15 @@ Rectangle {
                             onClicked: studio.act({"name": "tv_giant", "key": studio.picked, "on": !studio.pickedItem.giant})
                         }
                         Tap {
+                            objectName: "tvDuel"
+                            visible: !!studio.options.duel
+                            text: studio.pickedItem && studio.pickedItem.duel ? "No duelo ✓" : "Pôr no duelo"
+                            hint: "São sempre duas ofertas: a nova entra no lugar da mais antiga"
+                            chosen: !!studio.pickedItem && !!studio.pickedItem.duel
+                            tone: studio.tone
+                            onClicked: { studio.wanted = "duelo"; studio.act({"name": "tv_duel", "key": studio.picked, "on": !studio.pickedItem.duel || !studio.desk.duel_chosen}) }
+                        }
+                        Tap {
                             objectName: "tvMove"
                             text: "Mudar de tela"
                             id: moveTap
@@ -943,6 +1066,14 @@ Rectangle {
                             Tap { Layout.fillWidth: true; text: "Voltar ao estilo original"; onClicked: studio.set({"transition": "", "entrance": "", "turns": "", "giant": "", "effect": "", "accent": ""}) }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                        visible: studio.mode === "animado"
+                        Heading { Layout.fillWidth: true; text: "Gravar com a placa de vídeo" }
+                        Switch { objectName: "tvGpu"; checked: sceneBridge.tvGpu; onToggled: sceneBridge.setTvGpu(checked) }
+                    }
+                    Note { visible: studio.mode === "animado"; text: "Mais rápido em placa compatível. O programa testa antes; se ela não servir, grava pelo processador." }
                     Item { Layout.preferredHeight: 8 }
                 }
             }

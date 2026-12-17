@@ -6,7 +6,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from srstudio import __version__
+from srstudio import __version__, __version_name__
 from srstudio.app.brand import icon_path, load_logo_photo
 from srstudio.app.commands import StudioCommand
 from srstudio.app.components import action_tile, card, metric_card, page_header, pill
@@ -420,7 +420,7 @@ def _show_splash(app: SRStudioProfessional) -> None:
     progress.pack(side="left", fill="y")
     status = tk.Label(shell, text="Carregando núcleo...", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], FONT["small"]))
     status.pack(pady=(10, 2))
-    tk.Label(shell, text=f"v{__version__}", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], FONT["micro"])).pack()
+    tk.Label(shell, text=__version_name__ or f"v{__version__}", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], FONT["micro"])).pack()
     stages = (
         (160, 110, "Preparando projetos..."),
         (360, 185, "Carregando editor visual..."),
