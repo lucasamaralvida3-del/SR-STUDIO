@@ -157,13 +157,12 @@ jobs:
             echo "Beta104 already exists; refusing overwrite"; exit 1
           fi
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-104" >/dev/null 2>&1; then
-            # Criada antes pela sessão de publicação (o token da CI não pode criar etiqueta aqui); só vale se for este commit.
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-104" --jq .object.sha)" = "$GITHUB_SHA" || { echo "Beta104 tag points elsewhere; refusing overwrite"; exit 1; }
+            echo "Beta104 tag already exists; refusing overwrite"; exit 1
           fi
       - name: Publish prerelease and verify both assets
         run: |
           set -euo pipefail
-          gh release create g2-beta-104 promotion/SR_STUDIO_G2_BETA_104_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_104_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_104_DELTA.zip promotion/SR_STUDIO_G2_BETA_104_SHA256.txt promotion/beta104-provenance.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "SR Studio Beta 1.04 - Editar foto" --notes "Um editor de foto dentro do encarte: seleção inteligente com o pincel ou com a caixa, apagar sujeira e objetos completando o fundo, carimbo, borracha, restaurar, cortar, girar e ajustes de cor prontos para carne, verdura, bebida e pão. A foto original nunca é alterada e dá para guardar a editada para os próximos encartes." --prerelease --latest=false
+          gh release create g2-beta-104 promotion/SR_STUDIO_G2_BETA_104_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_104_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_104_DELTA.zip promotion/SR_STUDIO_G2_BETA_104_SHA256.txt promotion/beta104-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SR Studio Beta 1.04 - Editar foto" --notes "Um editor de foto dentro do encarte: seleção inteligente com o pincel ou com a caixa, apagar sujeira e objetos completando o fundo, carimbo, borracha, restaurar, cortar, girar e ajustes de cor prontos para carne, verdura, bebida e pão. A foto original nunca é alterada e dá para guardar a editada para os próximos encartes." --prerelease --latest=false
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-104" --jq .object.sha)" = "$GITHUB_SHA"
           for asset in SR_STUDIO_G2_BETA_104_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_104_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_104_DELTA.zip; do
             expected="$(stat -c%s "promotion/$asset")"
