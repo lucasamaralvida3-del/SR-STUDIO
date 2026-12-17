@@ -274,13 +274,8 @@ class Cast:
         return session
 
     def _shot(self, session: GraphicsSession, width: int):
-        from PIL import Image
-
-        from .export_output import export_png
-        path = self.folder / "oferta.png"
-        export_png(session.document, path, page_index=1, target_width=width, transparent=True, overwrite=True)
-        with Image.open(path) as opened:
-            return opened.convert("RGBA")
+        from .export_output import draw_page
+        return draw_page(session.document, 1, width, transparent=True)
 
     def _item_key(self, screen: int, place: int) -> tuple[Any, ...]:
         wall = self.walls[screen]

@@ -186,7 +186,7 @@ def build_scene(document: GraphicsDocument, wall: Wall, folder: Path, *, size: f
     """Desenha a tela em camadas. Juntas, dão a imagem parada; separadas, servem para animar."""
     from PIL import Image
 
-    from .export_output import export_png
+    from .export_output import draw_page
     made = made or wall_document(document, wall)
     width, height, art_w = round(WIDTH * size), round(HEIGHT * size), round(ART_W * size)
     large = _render(made, 0, round(TV * min(1.0, size * 1.2)), folder)
@@ -204,10 +204,7 @@ def build_scene(document: GraphicsDocument, wall: Wall, folder: Path, *, size: f
     layers = []
     for keep in layers_of(board):
         _layer(board, shown, keep)
-        path = folder / "camada.png"
-        export_png(made, path, page_index=1, target_width=width, transparent=True, overwrite=True)
-        with Image.open(path) as opened:
-            layers.append(opened.convert("RGBA"))
+        layers.append(draw_page(made, 1, width, transparent=True))
     _layer(board, shown, set(shown))
     for slot in board.slots.values():
         rect = board.node(str(slot.metadata["root_node_id"])).rect

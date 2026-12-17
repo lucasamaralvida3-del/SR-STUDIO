@@ -94,6 +94,24 @@ def export_png(
     )
 
 
+def draw_page(document: GraphicsDocument, page_index: int, width: int, *, transparent: bool = False):
+    """The same pixels as ``export_png``, straight to a PIL image (RGBA or RGB).
+
+    The wall video draws dozens of large layers it only keeps in memory; compressing
+    each one into a PNG and reading it back took most of the export time.
+    """
+
+    from PIL import Image
+
+    image, warnings = _draw_raster(document, page_index=page_index, dpi=300, target_width=width, target_height=None,
+                                   transparent=transparent, background=None)
+    _raise_for_fatal_warnings(warnings, strict_assets=True)
+    qt_format = _renderer._qt()[1].QImage.Format
+    mode, layout = ("RGBA", qt_format.Format_RGBA8888) if transparent else ("RGB", qt_format.Format_RGB888)
+    image = image.convertToFormat(layout)
+    return Image.frombytes(mode, (image.width(), image.height()), bytes(image.constBits()), "raw", mode, image.bytesPerLine(), 1)
+
+
 def export_jpeg(
     document: GraphicsDocument,
     output: str | Path,
@@ -245,6 +263,48 @@ def _export_raster(
     strict_assets: bool,
     overwrite: bool,
 ) -> _renderer.RenderReport:
+    image, warnings = _draw_raster(
+        document,
+        page_index=page_index,
+        dpi=dpi,
+        target_width=target_width,
+        target_height=target_height,
+        transparent=raster_format == "png" and transparent,
+        background=background,
+    )
+    QtGui, width, height = _renderer._qt()[1], image.width(), image.height()
+    _raise_for_fatal_warnings(warnings, strict_assets=strict_assets)
+    extension = ".png" if raster_format == "png" else ".jpg"
+    target = _prepare_target(output, extension, jpeg_alias=raster_format == "jpeg", overwrite=overwrite)
+    temp = _temporary_sibling(target, extension)
+    try:
+        qt_format = "PNG" if raster_format == "png" else "JPEG"
+        # No Qt, qualidade 100 grava o PNG sem compressão (57 MB por página). O padrão
+        # tem os mesmos pixels; sem transparência, o canal alpha também não vai.
+        qt_quality = -1 if raster_format == "png" else quality
+        if raster_format == "png" and not transparent:
+            image = image.convertToFormat(QtGui.QImage.Format_RGB32)
+        if not image.save(str(temp), qt_format, qt_quality):
+            raise RuntimeError(f"Falha ao salvar {qt_format}: {target}")
+        _validate_raster_file(temp, QtGui, width=width, height=height, expect_alpha=transparent)
+        _publish(temp, target, overwrite=overwrite)
+        return _renderer.RenderReport(target, raster_format, 1, width, height, warnings)
+    finally:
+        _remove_if_exists(temp)
+
+
+def _draw_raster(
+    document: GraphicsDocument,
+    *,
+    page_index: int,
+    dpi: int,
+    target_width: int | None,
+    target_height: int | None,
+    transparent: bool,
+    background: str | None,
+):
+    """Draw one page into a ``QImage``; returns it with the renderer warnings."""
+
     ensure_qt_gui_application()
     QtCore, QtGui = _renderer._qt()
     index = _validate_page_index(document, page_index)
@@ -261,7 +321,7 @@ def _export_raster(
     _validate_raster_allocation(width, height)
 
     image = QtGui.QImage(width, height, QtGui.QImage.Format_ARGB32_Premultiplied)
-    if raster_format == "png" and transparent:
+    if transparent:
         image.fill(QtCore.Qt.transparent)
     else:
         color = QtGui.QColor(str(background or page.background or "#FFFFFF"))
@@ -297,24 +357,7 @@ def _export_raster(
     finally:
         painter.end()
 
-    _raise_for_fatal_warnings(warnings, strict_assets=strict_assets)
-    extension = ".png" if raster_format == "png" else ".jpg"
-    target = _prepare_target(output, extension, jpeg_alias=raster_format == "jpeg", overwrite=overwrite)
-    temp = _temporary_sibling(target, extension)
-    try:
-        qt_format = "PNG" if raster_format == "png" else "JPEG"
-        # No Qt, qualidade 100 grava o PNG sem compressão (57 MB por página). O padrão
-        # tem os mesmos pixels; sem transparência, o canal alpha também não vai.
-        qt_quality = -1 if raster_format == "png" else quality
-        if raster_format == "png" and not transparent:
-            image = image.convertToFormat(QtGui.QImage.Format_RGB32)
-        if not image.save(str(temp), qt_format, qt_quality):
-            raise RuntimeError(f"Falha ao salvar {qt_format}: {target}")
-        _validate_raster_file(temp, QtGui, width=width, height=height, expect_alpha=transparent)
-        _publish(temp, target, overwrite=overwrite)
-        return _renderer.RenderReport(target, raster_format, 1, width, height, warnings)
-    finally:
-        _remove_if_exists(temp)
+    return image, warnings
 
 
 def _normalize_page_indices(document: GraphicsDocument, page_indices: Iterable[int] | None) -> list[int]:

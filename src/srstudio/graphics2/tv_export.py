@@ -123,11 +123,8 @@ def _render(document: GraphicsDocument, index: int, width: int, folder: Path):
     """Desenha com o dobro do tamanho e reduz: letra e preço ficam nítidos na TV."""
     from PIL import Image
 
-    from .export_output import export_png
-    path = folder / f"parte-{index}.png"
-    export_png(document, path, page_index=index, target_width=width * 2, overwrite=True)
-    with Image.open(path) as opened:
-        image = opened.convert("RGB")
+    from .export_output import draw_page
+    image = draw_page(document, index, width * 2)
     return image.resize((width, round(image.height * width / image.width)), Image.Resampling.LANCZOS)
 
 

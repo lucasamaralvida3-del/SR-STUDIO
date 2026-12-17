@@ -302,6 +302,17 @@ def test_tab_is_on_the_rail_and_talks_only_to_slots_that_exist() -> None:
         assert f'"{name}": lambda' in Path(tv_plan.__file__).with_name("command_router.py").read_text(encoding="utf-8"), name
 
 
+def test_page_drawn_in_memory_has_the_same_pixels_as_the_png(router, tmp_path) -> None:
+    pytest.importorskip("PySide6")
+    from srstudio.graphics2.export_output import draw_page, export_png
+    document = router.session.document
+    for transparent in (False, True):
+        export_png(document, tmp_path / "pagina.png", target_width=540, transparent=transparent)
+        with Image.open(tmp_path / "pagina.png") as opened:
+            expected = opened.convert("RGBA" if transparent else "RGB")
+        assert ImageChops.difference(draw_page(document, 0, 540, transparent=transparent), expected).getbbox() is None
+
+
 def test_frames_are_recorded_in_order_and_a_write_error_reaches_the_person() -> None:
     from srstudio.graphics2.video_export import Queued
 

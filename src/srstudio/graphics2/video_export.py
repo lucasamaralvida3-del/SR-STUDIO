@@ -187,9 +187,7 @@ def _tree(page: GraphicsPage, slot: SmartSlot) -> set[str]:
 
 def build_scene(document: GraphicsDocument, page: GraphicsPage, width: int, folder: Path) -> Scene:
     """Desenha cada peça separada, na resolução do vídeo."""
-    from PIL import Image
-
-    from .export_output import export_png
+    from .export_output import draw_page
     raw = {**document.to_dict(), "active_page_id": page.id, "metadata": {}}
     raw["pages"] = [item for item in raw["pages"] if item["id"] == page.id]
     copy = GraphicsDocument.from_dict(raw)
@@ -201,15 +199,12 @@ def build_scene(document: GraphicsDocument, page: GraphicsPage, width: int, fold
     seals = {node_id for node_id, node in page.nodes.items() if node.metadata.get("campaign_art") == "seal" and shown[node_id]}
     all_prices = set().union(*prices.values()) if prices else set()
     all_slots = set().union(*trees.values()) if trees else set()
-    path = folder / "peca.png"
 
     def draw(keep: Callable[[str], bool], *, transparent: bool):
         for node_id, node in page.nodes.items():
             # Grupo não desenha nada, mas esconde os filhos: fica sempre como estava.
             node.visible = shown[node_id] and (node.kind is NodeKind.GROUP or keep(node_id))
-        export_png(copy, path, page_index=0, target_width=width, transparent=transparent, overwrite=True)
-        with Image.open(path) as opened:
-            return opened.convert("RGBA" if transparent else "RGB")
+        return draw_page(copy, 0, width, transparent=transparent)
 
     def sprite(keep: set[str], kind: str) -> Sprite | None:
         image = draw(lambda node_id: node_id in keep, transparent=True)
