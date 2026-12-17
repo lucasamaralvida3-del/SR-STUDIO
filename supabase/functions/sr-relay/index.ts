@@ -25,6 +25,15 @@ const operations: Record<string, string> = {
   "POST desktop/flyers": "desktop_flyer_create",
   "POST desktop/flyers/ready": "desktop_flyer_ready",
   "POST desktop/flyers/delete": "desktop_flyer_delete",
+  "GET flyers/all": "flyers_all",
+  "POST flyers/decide": "flyer_decide",
+  "GET jobs": "jobs",
+  "GET jobs/options": "job_options",
+  "POST jobs": "job_create",
+  "POST jobs/ready": "job_ready",
+  "POST jobs/cancel": "job_cancel",
+  "POST desktop/jobs": "desktop_jobs",
+  "POST desktop/jobs/update": "desktop_job_update",
 };
 const ROLES = ["operator", "publisher", "designer", "manager", "owner"];
 const GRANTS = ["posters", "flyers_view", "flyers_make", "prices", "approve", "log", "users"];
@@ -34,6 +43,16 @@ const NEEDS: Record<string, string> = {
 };
 const FLYER_BUCKET = "encartes";
 const FLYER_PAGE_BYTES = 15 * 1024 * 1024;
+const JOB_BUCKET = "pedidos";
+const JOB_FILES: Record<string, Record<string, string>> = {
+  flyer: {
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+    "application/vnd.ms-excel.sheet.macroenabled.12": "xlsm",
+  },
+  photo: { "image/jpeg": "jpg", "image/png": "png" },
+};
+// Estes exigem a conta; a permissão de cada um é conferida no banco.
+const JOB_OPS = ["flyers_all", "flyer_decide", "jobs", "job_options", "job_create", "job_ready", "job_cancel"];
 
 function reply(status: number, data: unknown) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -178,7 +197,35 @@ function flyer(body: Record<string, unknown>) {
       file: `${String(index + 1).padStart(2, "0")}.${type === "image/png" ? "png" : "jpg"}`,
     };
   });
-  return { id, title, pages };
+  const status = body.status === undefined ? "approved" : text(body.status, 10, "situação", true);
+  if (!["approved", "pending"].includes(status)) throw new Error("Situação do encarte inválida.");
+  return { id, title, pages, status, author: text(body.author ?? "", 40, "autor"), author_name: text(body.author_name ?? "", 80, "autor") };
+}
+
+function job(body: Record<string, unknown>) {
+  const id = text(body.id, 36, "pedido", true).toLowerCase();
+  if (!UUID.test(id)) throw new Error("Identificador do pedido inválido.");
+  const kind = text(body.kind, 10, "tipo", true);
+  const kinds = JOB_FILES[kind];
+  if (!kinds) throw new Error("Tipo de pedido desconhecido.");
+  const given = record(body.params ?? {});
+  const params: Record<string, unknown> = kind === "photo"
+    ? { name: text(given.name, 120, "produto", true), code: text(given.code ?? "", 30, "código"), white: given.white !== false }
+    : {
+      campaign_id: text(given.campaign_id, 80, "campanha", true), city: text(given.city ?? "", 60, "cidade"),
+      date: text(given.date ?? "", 60, "validade"), model: text(given.model ?? "original", 20, "modelo", true),
+      sections: given.sections === true, note: text(given.note ?? "", 200, "recado"),
+    };
+  const sent = record(body.file);
+  const type = text(sent.type, 80, "arquivo", true).toLowerCase();
+  if (!kinds[type]) throw new Error(kind === "photo" ? "Mande a foto em JPG ou PNG." : "Mande a planilha em Excel (.xlsx).");
+  if (typeof sent.size !== "number" || !Number.isInteger(sent.size) || sent.size < 1 || sent.size > FLYER_PAGE_BYTES) {
+    throw new Error("O arquivo passa de 15 MB.");
+  }
+  return {
+    id, kind, title: text(body.title, 120, "título", true), params,
+    file: { name: text(sent.name, 120, "arquivo", true), type, size: sent.size, file: `arquivo.${kinds[type]}` },
+  };
 }
 
 async function storage(path: string, method: string, secret: string, body: unknown) {
@@ -187,6 +234,59 @@ async function storage(path: string, method: string, secret: string, body: unkno
     headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },
     body: JSON.stringify(body),
   });
+}
+
+/** Endereço para mandar um arquivo direto para a área privada. */
+async function uploadLink(bucket: string, path: string, secret: string) {
+  const base = `${Deno.env.get("SUPABASE_URL")}/storage/v1`;
+  const response = await fetch(`${base}/object/upload/sign/${bucket}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}`, "x-upsert": "true" },
+    body: "{}",
+  });
+  if (!response.ok) throw new Error("Área de arquivos indisponível.");
+  return base + (await response.json()).url;
+}
+
+// deno-lint-ignore no-explicit-any
+async function jobs(op: string, secret: string, call: (op: string, body: any) => Promise<any>, data: any) {
+  const remove = async (paths: string[]) => {
+    if (paths.length) await storage(`object/${JOB_BUCKET}`, "DELETE", secret, { prefixes: paths });
+  };
+  if (op === "job_ready") {
+    // O pedido só entra na fila quando o arquivo chegou inteiro.
+    const found = await call("job_path", data);
+    if (found.status !== 200) return found;
+    const cut = found.data.path.lastIndexOf("/");
+    const response = await storage(`object/list/${JOB_BUCKET}`, "POST", secret, { prefix: found.data.path.slice(0, cut), limit: 10 });
+    if (!response.ok) throw new Error("Área de arquivos indisponível.");
+    const sizes = new Map<string, number>();
+    for (const item of await response.json()) sizes.set(item.name, item.metadata?.size ?? 0);
+    if (found.data.status === "sending" && sizes.get(found.data.path.slice(cut + 1)) !== found.data.file.size) {
+      return { status: 409, data: { error: "O arquivo chegou incompleto. Mande de novo." } };
+    }
+    return await call(op, data);
+  }
+  const result = await call(op, data);
+  if (result.status !== 200) return result;
+  if (op === "job_create") {
+    await remove(result.data.removed);
+    const upload = result.data.status === "sending" ? await uploadLink(JOB_BUCKET, result.data.path, secret) : "";
+    return { status: 200, data: { id: result.data.id, status: result.data.status, upload } };
+  }
+  if (op === "desktop_jobs" && result.data.job) {
+    const { path, ...rest } = result.data.job;
+    const response = await storage(`object/sign/${JOB_BUCKET}`, "POST", secret, { expiresIn: 3600, paths: [path] });
+    if (!response.ok) throw new Error("Área de arquivos indisponível.");
+    const signed = (await response.json())[0]?.signedURL;
+    if (!signed) throw new Error("Área de arquivos indisponível.");
+    return { status: 200, data: { job: { ...rest, url: `${Deno.env.get("SUPABASE_URL")}/storage/v1${signed}` } } };
+  }
+  if (op === "desktop_job_update") {
+    if (result.data.path) await remove([result.data.path]);
+    return { status: 200, data: { status: result.data.status } };
+  }
+  return result;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -214,15 +314,7 @@ async function flyers(op: string, secret: string, call: (op: string, body: any) 
   if (op === "desktop_flyer_create") {
     await remove(result.data.removed);
     const uploads = [];
-    for (const path of result.data.paths) {
-      const response = await fetch(`${base}/object/upload/sign/${FLYER_BUCKET}/${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}`, "x-upsert": "true" },
-        body: "{}",
-      });
-      if (!response.ok) throw new Error("Área de encartes indisponível.");
-      uploads.push(base + (await response.json()).url);
-    }
+    for (const path of result.data.paths) uploads.push(await uploadLink(FLYER_BUCKET, path, secret));
     return { status: 200, data: { id: result.data.id, uploads } };
   }
   if (op === "desktop_flyer_delete") {
@@ -239,6 +331,8 @@ async function flyers(op: string, secret: string, call: (op: string, body: any) 
   // deno-lint-ignore no-explicit-any
   const listed = result.data.flyers.map((item: any) => ({
     id: item.id, title: item.title, created_at: item.created_at,
+    ...(op === "flyers_all" ? { status: item.status, author: item.author, mine: item.mine, note: item.note, decided_by: item.decided_by,
+      can_decide: item.can_decide } : {}),
     // deno-lint-ignore no-explicit-any
     pages: item.pages.map((page: any, index: number) => ({
       name: page.name, type: page.type, size: page.size, width: page.width, height: page.height,
@@ -340,6 +434,26 @@ Deno.serve(async (req) => {
         data = { username, password, token_hash: await hash(loginToken), persistent: body.persistent === true };
       }
       if (op === "desktop_flyer_create") data = flyer(body);
+      if (op === "job_create") data = job(body);
+      if (op === "job_ready" || op === "job_cancel" || op === "flyer_decide" || op === "desktop_job_update") {
+        const id = text(body.id, 36, "pedido", true).toLowerCase();
+        if (!UUID.test(id)) throw new Error("Identificador do pedido inválido.");
+        data = { id };
+        if (op === "flyer_decide") {
+          data = { id, decision: text(body.decision, 10, "decisão", true), note: text(body.note ?? "", 300, "recado") };
+          if (data.decision === "returned" && !data.note) throw new Error("Diga o que precisa mudar.");
+        }
+        if (op === "desktop_job_update") {
+          const made = text(body.flyer_id ?? "", 36, "encarte");
+          if (made && !UUID.test(made)) throw new Error("Identificador do encarte inválido.");
+          data = { id, status: text(body.status, 10, "situação", true), message: text(body.message ?? "", 300, "recado"), ...(made ? { flyer_id: made } : {}) };
+        }
+      }
+      if (op === "desktop_jobs" && body.options !== undefined) {
+        const options = record(body.options);
+        if (JSON.stringify(options).length > 64 * 1024) throw new Error("Opções grandes demais.");
+        data = { options };
+      }
       if (op === "desktop_flyer_ready" || op === "desktop_flyer_delete") {
         const id = text(body.id, 36, "encarte", true).toLowerCase();
         if (!UUID.test(id)) throw new Error("Identificador do encarte inválido.");
@@ -382,7 +496,7 @@ Deno.serve(async (req) => {
     const sessionToken = req.headers.get("x-sr-session");
     const outside = !op.startsWith("desktop_");
     // Os encartes só aparecem para quem entrou com a conta da loja.
-    if ((op === "flyers" || op === "log") && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
+    if ((op === "flyers" || op === "log" || JOB_OPS.includes(op)) && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
     if (outside && !sessionToken) {
       // Aplicativo antigo, sem conta: só passa enquanto a loja deixar.
       const door = await rpc("door", {});
@@ -396,6 +510,12 @@ Deno.serve(async (req) => {
         const result = await rpc("log", { token_hash: await hash(sessionToken), ...(Number.isSafeInteger(before) ? { before } : {}) });
         return reply(result.status, result.data);
       }
+      if (JOB_OPS.includes(op)) {
+        const token_hash = await hash(sessionToken);
+        const ask = (name: string, body: Record<string, unknown>) => rpc(name, { ...body, token_hash }, "sr_relay_job_call");
+        const result = op === "flyers_all" ? await flyers(op, secret, ask, data) : await jobs(op, secret, ask, data);
+        return reply(result.status, result.data);
+      }
       const session = await rpc("session_check", { token_hash: await hash(sessionToken) });
       if (session.status !== 200) return reply(session.status, session.data);
       // "permissions" falta só se a função subir antes do banco; aí vale a regra antiga.
@@ -404,6 +524,10 @@ Deno.serve(async (req) => {
       }
       if (op === "submit") data = { ...data, username: session.data.username,
         requester: session.data.display_name };
+    }
+    if (op === "desktop_jobs" || op === "desktop_job_update") {
+      const result = await jobs(op, secret, (name, body) => rpc(name, body, "sr_relay_job_call"), data);
+      return reply(result.status, result.data);
     }
     if (op === "flyers" || op.startsWith("desktop_flyer_")) {
       const result = await flyers(op, secret, (name, body) => rpc(name, body, "sr_relay_flyer_call"), data);

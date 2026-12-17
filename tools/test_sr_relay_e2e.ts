@@ -94,6 +94,66 @@ check(r.status === 200 && r.data.permissions.approve && !r.data.permissions.user
 check((await call("POST", "desktop/login", { username: "gestor", password: "9999" })).status === 401, "PIN errado não entra");
 check((await call("POST", "desktop/users/disable", { username: "dono" })).status === 409, "a loja não fica sem Dono");
 
+// ---- Encarte pelo celular ------------------------------------------------------------------------
+const sheet = { name: "Quinta.xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", size: 5 };
+const uuid = (n: number) => `80000000-0000-0000-0000-00000000000${n}`;
+const ask = (n: number, extra = {}) => ({ id: uuid(n), kind: "flyer", title: "Quinta Filé 17/12", params: { campaign_id: "quinta-file", city: "santa-juliana", date: "17/12/2026" }, file: sheet, ...extra });
+check((await call("POST", "jobs", ask(1))).status === 401 && (await call("POST", "jobs", ask(1), tokens.social)).status === 403, "só quem cria encarte pede encarte");
+for (const bad of [{ kind: "foguete" }, { file: { ...sheet, type: "text/html" } }, { file: { ...sheet, size: 99_000_000 } }, { params: {} }, { title: "" }, { id: "x" }]) {
+  check((await call("POST", "jobs", ask(1, bad), tokens.arte)).status === 400, `recusa ${JSON.stringify(bad).slice(0, 40)}`);
+}
+r = await call("GET", "jobs/options", undefined, tokens.arte);
+check(r.status === 200 && r.data.online === false, "PC ainda não apareceu", r);
+r = await call("POST", "desktop/jobs", { options: { campaigns: [{ id: "quinta-file", name: "Quinta Filé" }] } });
+check(r.status === 200 && r.data.job === null, "PC sem nada para fazer", r);
+r = await call("GET", "jobs/options", undefined, tokens.arte);
+check(r.data.online && r.data.campaigns[0].id === "quinta-file", "celular sabe que o PC está ligado e o que ele monta", r);
+r = await call("POST", "jobs", ask(1), tokens.arte);
+check(r.status === 200 && r.data.upload.includes(`/pedidos/${STORE}/${uuid(1)}/arquivo.xlsx`), "recebe o endereço da planilha", r);
+check((await call("POST", "jobs/ready", { id: uuid(1) }, tokens.arte)).status === 409, "sem a planilha não entra na fila");
+files.set(`pedidos/${STORE}/${uuid(1)}/arquivo.xlsx`, new Uint8Array(5));
+check((await call("POST", "jobs/ready", { id: uuid(1) }, tokens.gestor)).status === 404, "ninguém mexe no pedido do outro");
+check((await call("POST", "jobs/ready", { id: uuid(1) }, tokens.arte)).data.status === "queued", "entra na fila");
+check((await call("POST", "jobs", ask(1), tokens.arte)).data.status === "queued" && (await call("POST", "jobs", ask(1, { title: "x", params: { campaign_id: "outra" } }), tokens.arte)).status === 409, "repetir o envio não duplica");
+r = await call("POST", "desktop/jobs", {});
+check(r.data.job.id === uuid(1) && r.data.job.username === "arte" && r.data.job.approved === false && r.data.job.url.includes("token=y") && !("path" in r.data.job), "PC pega o pedido", r);
+check((await call("POST", "desktop/jobs", {})).data.job === null, "e não pega duas vezes");
+const flyerPage = { name: "01", type: "image/jpeg", size: 3, width: 10, height: 10 };
+r = await call("POST", "desktop/flyers", { id: uuid(5), title: "Quinta Filé", pages: [flyerPage], status: "pending", author: "arte", author_name: "Arte" });
+files.set(`encartes/${STORE}/${uuid(5)}/01.jpg`, new Uint8Array(3));
+check(r.status === 200 && (await call("POST", "desktop/flyers/ready", { id: uuid(5) })).status === 200, "PC manda o encarte para aprovar", r);
+check((await call("POST", "desktop/jobs/update", { id: uuid(1), status: "done", flyer_id: uuid(5) })).data.status === "done" && ![...files.keys()].some((name) => name.startsWith("pedidos/")), "termina e apaga a planilha");
+r = await call("GET", "jobs", undefined, tokens.arte);
+check(r.data.jobs.length === 1 && r.data.jobs[0].flyer_id === uuid(5) && r.data.jobs[0].mine, "quem pediu acompanha", r);
+
+// ---- Aprovação --------------------------------------------------------------------------------------
+const seen = async (who: string, path = "flyers/all") => (await call("GET", path, undefined, tokens[who])).data.flyers.map((f: { id: string }) => f.id);
+check(!(await seen("social")).includes(uuid(5)) && !(await seen("social", "flyers")).includes(uuid(5)) && !(await seen("gestor", "flyers")).includes(uuid(5)), "sem aprovar, não aparece para compartilhar");
+check((await seen("arte")).includes(uuid(5)) && (await seen("gestor")).includes(uuid(5)), "quem fez e quem aprova veem");
+check((await call("POST", "flyers/decide", { id: uuid(5), decision: "approved" }, tokens.arte)).status === 403, "quem fez não aprova o próprio");
+check((await call("POST", "flyers/decide", { id: uuid(5), decision: "returned" }, tokens.gestor)).status === 400, "devolver pede o motivo");
+r = await call("POST", "flyers/decide", { id: uuid(5), decision: "approved", note: "Ficou ótimo" }, tokens.gestor);
+check(r.status === 200 && (await seen("social")).includes(uuid(5)) && (await seen("social", "flyers")).includes(uuid(5)), "aprovado aparece para todos", r);
+r = await call("POST", "flyers/decide", { id: uuid(5), decision: "returned", note: "x" }, tokens.dono);
+check(r.status === 409 && r.data.error.includes("gestor"), "a decisão é uma só", r);
+check((await call("GET", "log", undefined, tokens.gestor)).data.log.slice(0, 3).some((row: { action: string }) => row.action === "flyer_approved"), "a aprovação fica no registro");
+
+// ---- Foto, cancelar e PC que fechou no meio --------------------------------------------------------------
+const photo = { id: uuid(2), kind: "photo", title: "Café 500 g", params: { name: "Café 500 g", code: "789" }, file: { name: "foto.jpg", type: "image/jpeg", size: 4 } };
+check((await call("POST", "jobs", photo, tokens.arte)).status === 200, "manda foto");
+files.set(`pedidos/${STORE}/${uuid(2)}/arquivo.jpg`, new Uint8Array(4));
+await call("POST", "jobs/ready", { id: uuid(2) }, tokens.arte);
+check((await call("POST", "desktop/jobs", {})).data.job.params.white === true, "PC recebe a foto");
+check((await call("POST", "jobs/cancel", { id: uuid(2) }, tokens.arte)).data.status === "canceled" && (await call("POST", "desktop/jobs/update", { id: uuid(2), status: "done" })).data.status === "canceled", "cancelado continua cancelado");
+await call("POST", "jobs", { ...photo, id: uuid(3) }, tokens.gestor);
+files.set(`pedidos/${STORE}/${uuid(3)}/arquivo.jpg`, new Uint8Array(4));
+await call("POST", "jobs/ready", { id: uuid(3) }, tokens.gestor);
+for (let turn = 1; turn <= 3; turn++) {
+  check((await call("POST", "desktop/jobs", {})).data.job?.approved === true, `tentativa ${turn}`);
+  sql(`update public.sr_relay_jobs set updated_at = now() - interval '21 minutes' where id = '${uuid(3)}'`);
+}
+check((await call("POST", "desktop/jobs", {})).data.job === null && (await call("GET", "jobs", undefined, tokens.gestor)).data.jobs.find((j: { id: string }) => j.id === uuid(3)).status === "failed", "três paradas viram aviso");
+
 // ---- Aplicativo antigo, sem conta -----------------------------------------------------------------
 check((await call("POST", "poster-requests", order(3))).status === 201, "sem conta passa enquanto a loja deixa");
 check((await call("POST", "desktop/settings", { require_account: true })).status === 200, "PC exige conta");
