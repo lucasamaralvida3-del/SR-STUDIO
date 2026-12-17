@@ -92,7 +92,7 @@ def _screen_document(document: GraphicsDocument, page_id: str, items: list[dict[
     return session.document
 
 
-def _compose(art, cards, color: str, target: Path) -> None:
+def _compose(art, cards, color: str, target: Path, *, footer: bool = True) -> None:
     """Junta a arte e o painel sobre o fundo da própria campanha, desfocado."""
     from PIL import Image, ImageDraw, ImageFilter
     from PIL.ImageColor import getrgb
@@ -101,7 +101,8 @@ def _compose(art, cards, color: str, target: Path) -> None:
     small = wide.crop((0, start, WIDTH, start + HEIGHT)).resize((WIDTH // 4, HEIGHT // 4), Image.Resampling.BILINEAR)
     screen = small.filter(ImageFilter.GaussianBlur(14)).resize((WIDTH, HEIGHT), Image.Resampling.BICUBIC)
     draw = ImageDraw.Draw(screen)
-    draw.rectangle((0, HEIGHT - 48, WIDTH, HEIGHT), fill=getrgb(color))
+    if footer:  # continua a faixa de baixo da arte
+        draw.rectangle((0, HEIGHT - 48, WIDTH, HEIGHT), fill=getrgb(color))
     if cards is None:
         screen.paste(art, ((WIDTH - ART_W) // 2, 0))
     else:
@@ -187,7 +188,8 @@ def export_tv(document: GraphicsDocument, parent: Path, *, progress: Callable[[i
                     board = Image.new("RGB", (ART_W, HEIGHT), str(page.background or "#FFFFFF"))
                     board.paste(art, ((ART_W - art.width) // 2, (HEIGHT - art.height) // 2))
                     art = board
-                _compose(art, cards, _colors(page)[0], folder / name)
+                _compose(art, cards, _colors(page)[0], folder / name,
+                         footer=str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE)
                 files.append(name)
         (folder / PLAYER).write_text(_player(folder.name, files), encoding="utf-8")
     except BaseException:

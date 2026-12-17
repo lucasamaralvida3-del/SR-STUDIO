@@ -186,6 +186,15 @@ def _document_digest(document: GraphicsDocument) -> str:
     return sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _remember_flyer(document: GraphicsDocument, kind: str, folder: str) -> None:
+    """Anota para a agenda; uma falha aqui não estraga a exportação que já deu certo."""
+    from .flyer_log import record
+    try:
+        record(document, kind, folder)
+    except OSError:
+        pass
+
+
 def _autosave_root(source: str | Path | None) -> Path:
     root = source_autosave_root(source)
     root.mkdir(parents=True, exist_ok=True)
@@ -562,6 +571,8 @@ def launch_qt_quick_editor(
             def worker() -> None:
                 try:
                     message = task(snapshot, target)
+                    if kind in ("pdf", "images", "app"):
+                        _remember_flyer(snapshot, kind, message.partition("\n")[2] or ("" if kind == "app" else str(target.parent)))
                     self.fileJobDone.emit(True, kind, str(target), message)
                 except Exception as exc:
                     self.fileJobDone.emit(False, kind, str(target), f"{type(exc).__name__}: {exc}")

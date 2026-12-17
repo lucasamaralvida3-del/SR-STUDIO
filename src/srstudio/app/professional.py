@@ -15,6 +15,7 @@ from srstudio.app.editor_experience import StudioEditorExperience
 from srstudio.app.image_bank_view import ImageBankView
 from srstudio.app.look import AREAS, tile_photo
 from srstudio.app.ui_kit import ToastManager, Tooltip
+from srstudio.app.week_agenda import WeekAgenda
 from srstudio.app.workspace import SRStudioWorkspace
 from srstudio.images.library import ImageLibrary
 from srstudio.templates.corpus import LayoutCorpus
@@ -184,6 +185,8 @@ class SRStudioProfessional(SRStudioWorkspace):
             for widget in (panel, icon, text, *text.winfo_children(), action):
                 widget.bind("<Button-1>", lambda _e, name=label: self.navigate(name))
         tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
+        WeekAgenda(launch, self.data_dir, lambda: self.project.products, on_import=lambda: self.navigate("Promoções"),
+                   on_open_studio=lambda: self.navigate("Encartes Studio")).pack(fill="x", pady=(14, 0))
         super()._home()
 
     def _imports_view(self) -> None:

@@ -1058,7 +1058,8 @@ ApplicationWindow {
         modal: true
         closePolicy: waiting ? Popup.NoAutoClose : Popup.CloseOnEscape
         anchors.centerIn: parent
-        width: 620
+        width: 640
+        padding: 18
         // A lista veio do SR Studio: a pessoa escolhe entre atualizar e deixar como está.
         readonly property bool waiting: !!window.priceUpdate && !window.priceUpdate.source
         readonly property var found: window.priceUpdate || ({"changes": [], "names": [], "new": [], "gone": [], "added": [], "matched": 0, "same": 0, "file": ""})

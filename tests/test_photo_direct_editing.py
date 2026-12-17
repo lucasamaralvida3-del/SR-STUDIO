@@ -123,7 +123,8 @@ def editor(tmp_path_factory):
         @Slot(result=str)
         def layoutOptionsJson(self) -> str:
             from srstudio.graphics2.layout_swap import layout_options
-            return json.dumps(layout_options(self.router.session.page))
+            from srstudio.graphics2.page_lead import lead_options
+            return json.dumps({**layout_options(self.router.session.page), 'lead': lead_options(self.router.session.page)})
 
         @Slot(int)
         def saveProductSidebarWidth(self, _width: int) -> None:
@@ -598,7 +599,7 @@ def test_sheet_update_dialog_explains_and_respects_each_choice(editor, tmp_path)
     book.active.append(["CODIGO", "PRODUTO", "PROMOÇÃO"])
     for code, product in placed.items():
         if code != gone:
-            book.active.append([code, product["name"], 4.44])
+            book.active.append([code, product["name"], 5.55])
     book.active.append(["987654", "PRODUTO BEM NOVO 1KG", 7.77])
     book.save(tmp_path / "nova.xlsx")
     url = QUrl.fromLocalFile(str(tmp_path / "nova.xlsx")).toString()
