@@ -23,6 +23,15 @@ def double_np():
 def scale(): fr.reformat(width=3840, height=2160, format="yuv420p", interpolation="POINT")
 def scale_b(): fr.reformat(width=3840, height=2160, format="yuv420p", interpolation="FAST_BILINEAR")
 def pil_double(): Image.frombuffer("L", (light.line_size, 1080), bytes(light)[: light.line_size * 1080], "raw", "L", 0, 1).resize((light.line_size, 2160), Image.Resampling.NEAREST).tobytes()
+import ctypes
+def address(obj):
+    return ctypes.addressof((ctypes.c_char * len(obj)).from_buffer(obj)) if not isinstance(obj, bytes) else obj
+def double_c():
+    m = av.VideoFrame(3840, 2160, "yuv420p"); line = light.line_size
+    src = m0 = memoryview(light); dst = memoryview(m.planes[0])
+    a = ctypes.addressof(ctypes.c_char.from_buffer(src)); b = ctypes.addressof(ctypes.c_char.from_buffer(dst))
+    for y in range(1080):
+        ctypes.memmove(b + 2 * y * line, a + y * line, line); ctypes.memmove(b + (2 * y + 1) * line, a + y * line, line)
 full = im.resize((3840, 2160), Image.Resampling.NEAREST)
 for w in (1, 4):
     t("copy rgb", lambda: im.copy(), w=w)
@@ -37,6 +46,8 @@ for w in (1, 4):
     t("update", lambda: made.planes[0].update(bytes(made.planes[0])), w=w)
     try: t("numpy dobra", double_np, w=w)
     except Exception as e: print("numpy dobra", e)
+    try: t("ctypes dobra", double_c, w=w)
+    except Exception as e: print("ctypes dobra", e)
     t("inteiro from_image+420", lambda: av.VideoFrame.from_image(full).reformat(format="yuv420p"), n=15, w=w)
     t("pil resize rgb", lambda: im.resize((1900, 900), Image.Resampling.BILINEAR), w=w)
     t("pil point", lambda: im.point([v // 2 for v in range(256)] * 3), w=w)
