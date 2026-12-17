@@ -185,6 +185,16 @@ def notes_folder() -> Path:
     return home() / "registro"
 
 
+_last_moment = 0
+
+
+def _moment() -> int:
+    """Sempre maior que o anterior: o relógio do Windows repete o mesmo valor em anotações seguidas."""
+    global _last_moment
+    _last_moment = max(time.time_ns(), _last_moment + 1)
+    return _last_moment
+
+
 def note(action: str, detail: str = "", *, folder: Path | None = None) -> None:
     """Anota o que foi feito neste PC. Um arquivo por anotação: o SR Studio e o estúdio gravam ao mesmo tempo sem se atrapalhar."""
     if action not in ACTIONS:
@@ -195,7 +205,7 @@ def note(action: str, detail: str = "", *, folder: Path | None = None) -> None:
            "display_name": person.display_name if person else "Este PC", "at": datetime.now().isoformat(timespec="seconds")}
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        target = folder / f"{time.time_ns():020d}-{uuid4().hex[:6]}.json"
+        target = folder / f"{_moment():020d}-{uuid4().hex[:6]}.json"
         temporary = target.with_suffix(".tmp")
         temporary.write_text(json.dumps(row, ensure_ascii=False), encoding="utf-8")
         temporary.replace(target)
