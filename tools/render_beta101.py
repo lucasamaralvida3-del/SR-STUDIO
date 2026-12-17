@@ -208,7 +208,8 @@ def main() -> int:
         click(window, "tvHideOffer")
         app.processEvents()
         click(window, "tvShelfStyles")
-        app.processEvents()
+
+    def pick_style(window) -> None:
         listing = find(window, "tvStyles")
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, listing.mapToScene(QPointF(100, 200)).toPoint())
 
@@ -272,7 +273,7 @@ def main() -> int:
     def finish(window) -> None:
         shot(window, "exportar")
 
-    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, layouts, layout_seen, styles, surprise, opening, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
+    steps = iter((open_tab, wait, first_look, pick_offer, make_giant, make_lead, drag, layouts, layout_seen, styles, pick_style, surprise, opening, still, big, undo, back_to_video, menu, night, leave, export_choice, finish))
 
     def tick() -> None:
         windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
