@@ -460,8 +460,14 @@ class MobileRequestsWindow(tk.Toplevel):
             self._refresh_now()
 
     def _note(self, action: str, request_id: str) -> None:
-        values = self.tree.item(request_id, "values") if self.tree.exists(request_id) else ()
-        note(action, str(values[1]) if len(values) > 1 else request_id)
+        # O nome do produto vem do pedido guardado, não da lista na tela.
+        try:
+            form = json.loads((self.rows.get(request_id) or {}).get("form") or "{}")
+        except ValueError:
+            form = {}
+        items = form.get("items") or []
+        detail = str(form.get("name") or "") or (f"{len(items)} cartaz{'es' if len(items) != 1 else ''} do catálogo" if items else request_id)
+        note(action, detail)
 
     def _refresh_now(self) -> None:
         if self.refresh_timer:
