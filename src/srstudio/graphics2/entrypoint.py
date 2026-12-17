@@ -77,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
         from .video_gpu import probe_main
 
         return probe_main(raw[1:])
+    if raw == ["--photo-probe"]:  # o instalador confere se o motor de foto abre
+        from .photo_engine import available
+
+        return 0 if available() else 3
     if "--release-smoke" in raw:
         raw.remove("--release-smoke")
         from .release_smoke import main as smoke_main
