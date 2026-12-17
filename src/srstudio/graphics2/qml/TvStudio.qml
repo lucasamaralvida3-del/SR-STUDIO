@@ -1074,6 +1074,13 @@ Rectangle {
                         Switch { objectName: "tvGpu"; checked: sceneBridge.tvGpu; onToggled: sceneBridge.setTvGpu(checked) }
                     }
                     Note { visible: studio.mode === "animado"; text: "Mais rápido em placa compatível. O programa testa antes; se ela não servir, grava pelo processador." }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: studio.mode === "animado"
+                        Heading { Layout.fillWidth: true; text: "Detalhe para TV 4K" }
+                        Switch { objectName: "tvDetail"; checked: sceneBridge.tvDetail; onToggled: sceneBridge.setTvDetail(checked) }
+                    }
+                    Note { visible: studio.mode === "animado"; text: "Só para TVs 4K: leva o dobro do tempo. Nas TVs comuns a imagem é a mesma." }
                     Item { Layout.preferredHeight: 8 }
                 }
             }

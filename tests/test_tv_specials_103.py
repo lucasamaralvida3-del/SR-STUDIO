@@ -263,3 +263,19 @@ def test_the_tab_shows_every_effect() -> None:
     assert set(SPECIAL_NAMES) == set(tv_plan.SPECIALS)
     for word in ('"tvShelfEffects"', '"tvEffectsOff"', '"tvSpecial_"', '"tvDuel"', '"tvGpu"', '"tvScene_"'):
         assert word in tab, word
+
+
+@pytest.mark.parametrize("pixels", ("yuv420p", "nv12"))
+def test_half_the_rows_make_the_same_picture(tmp_path, pixels: str) -> None:
+    """Desenhar 1080 linhas e repetir cada uma dá, na TV de 1080 linhas, a mesma imagem."""
+    pytest.importorskip("av")
+    disk = video_export.Mp4Writer(tmp_path / "linhas.mp4", (640, 320))
+    disk.pixels = pixels
+    half = Image.linear_gradient("L").resize((640, 160)).convert("RGB")
+    half.paste("#E3262E", (100, 40, 300, 90))
+    half.paste("#0B3BD6", (320, 70, 600, 130))
+    got = disk.prepare(half).to_image()
+    assert got.size == (640, 320)
+    back = got.resize((640, 160), Image.Resampling.BOX)
+    assert max(ImageStat.Stat(ImageChops.difference(back, half)).mean) < 2.5
+    disk.abort()

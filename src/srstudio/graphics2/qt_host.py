@@ -1232,6 +1232,16 @@ def launch_qt_quick_editor(
         def tvGpu(self) -> bool:
             return str(QSettings("SRStudio", "GraphicsEditor").value("tvGpu", "true")).lower() != "false"
 
+        @Property(bool, notify=statusChanged)
+        def tvDetail(self) -> bool:
+            return str(QSettings("SRStudio", "GraphicsEditor").value("tvDetail", "false")).lower() == "true"
+
+        @Slot(bool)
+        def setTvDetail(self, on: bool) -> None:
+            """Desenhar as 2160 linhas do vídeo, para quem passa em TV 4K."""
+            QSettings("SRStudio", "GraphicsEditor").setValue("tvDetail", "true" if on else "false")
+            self.statusChanged.emit()
+
         @Slot(bool)
         def setTvGpu(self, on: bool) -> None:
             """Gravar pela placa de vídeo, quando ela passa no teste."""
@@ -1255,7 +1265,7 @@ def launch_qt_quick_editor(
                 self.statusChanged.emit()
                 return
 
-            use_card = self.tvGpu
+            use_card, detail = self.tvGpu, self.tvDetail
 
             def task(snapshot: GraphicsDocument, output: Path) -> str:
                 from .video_gpu import NAMES, best_codec
@@ -1266,7 +1276,7 @@ def launch_qt_quick_editor(
                 if use_card:
                     self._report(0, "Conferindo a placa de vídeo")
                     codec = best_codec(SIZE)
-                path, seconds = export_wall_video(snapshot, output, style=style or None, progress=self._report, codec=codec)
+                path, seconds = export_wall_video(snapshot, output, style=style or None, progress=self._report, codec=codec, detail=detail)
                 how = f", gravado pela placa de vídeo {NAMES[codec]}" if codec else ""
                 return f"Painel animado pronto: {path.name}, {round(seconds)} segundos{how}.\n{path.parent}"
 

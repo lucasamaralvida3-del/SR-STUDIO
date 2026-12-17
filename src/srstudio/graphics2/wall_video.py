@@ -710,14 +710,17 @@ def make_program(document: GraphicsDocument, stage: Stage, folder: Path, *, opti
 
 
 def export_wall_video(document: GraphicsDocument, target: Path, *, style: str | None = None, progress: Callable[[int, str], None] | None = None,
-                      writer=Mp4Writer, size: tuple[int, int] = SIZE, codec: str = "") -> tuple[Path, float]:
+                      writer=Mp4Writer, size: tuple[int, int] = SIZE, codec: str = "", detail: bool = False, _rows: bool | None = None) -> tuple[Path, float]:
     """Grava o vídeo do painel. Falhou no meio: não deixa arquivo pela metade.
 
     ``codec``: gravador da placa de vídeo. Se ele falhar no meio, o vídeo recomeça pelo processador.
+    ``detail``: desenha as 2160 linhas. As TVs do painel têm 1080; por isso o normal é desenhar 1080 e repetir cada
+    uma, que na tela dá na mesma e leva metade do tempo.
     """
     if codec:
         try:
-            return export_wall_video(document, target, style=style, progress=progress, size=size, writer=lambda path, at: writer(path, at, codec))
+            return export_wall_video(document, target, style=style, progress=progress, size=size, detail=detail,
+                                     writer=lambda path, at: writer(path, at, codec), _rows=getattr(writer, "doubles_rows", False))
         except Exception as exc:
             if not type(exc).__module__.startswith("av"):
                 raise
@@ -732,7 +735,8 @@ def export_wall_video(document: GraphicsDocument, target: Path, *, style: str | 
         def percent() -> int:
             return min(99, 100 * done // program.total) if program is not None else 0
         program: Program | None = None
-        program = make_program(document, Stage(size), Path(temporary), options=panel_options(document, style), walls=walls,
+        half = not detail and (getattr(writer, "doubles_rows", False) if _rows is None else _rows)
+        program = make_program(document, Stage((size[0], size[1] // 2) if half else size), Path(temporary), options=panel_options(document, style), walls=walls,
                                say=lambda screen: report(percent(), f"Preparando a tela {screen + 1} de {len(walls)}"))
         partial = target.with_name(f".{target.stem}.parte.mp4")
         disk = writer(partial, size)
