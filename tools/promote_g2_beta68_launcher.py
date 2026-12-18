@@ -69,6 +69,7 @@ RELEASES = {
     106: ("Beta 1.06 - Níveis de acesso", "Cada pessoa entra com o seu nível: Operador, Divulgação, Encartes, Gestor ou Dono, com permissões que você ajusta por pessoa. Registro mostra quem fez o quê no PC e no celular. Pedir usuário ao abrir o PC é opcional."),
     107: ("Beta 1.07 - Encarte pelo celular", "Mande a planilha pelo celular e o PC da loja monta o encarte. Gestor aprova ou devolve com recado antes de aparecer para compartilhar. Foto do produto tirada no celular entra no banco sem o fundo."),
     108: ("Beta 1.08 - Preços na TV", "Na aba TV, todos os layouts mostram o preço do Clube, o preço da promoção e o limite por CPF, como o layout Cartões."),
+    109: ("Beta 1.09 - Preços na TV mais bonitos", "Na TV, NO CLUBE SR e o limite por CPF ficam dentro da etiqueta do preço, e o preço da promoção numa fitinha fina na cor da campanha."),
 }
 
 

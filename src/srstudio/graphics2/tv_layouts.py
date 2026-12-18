@@ -17,7 +17,7 @@ from typing import Any
 
 from .model import Rect
 from .tv_motion import _round_mask, light_of, mix, rgb
-from .tv_type import deal_block, price_block, text_block
+from .tv_type import caption_rows, price_block, promo_ribbon, text_block
 from .wall_export import ART_W, HEIGHT, HERO, SHARE, TV, Piece, Scene, art_places, cells
 
 BADGE = 430.0  # largura do selo quando a página da arte não aparece
@@ -117,8 +117,9 @@ class Kit:
         return self.lift(image, 6, .6) if shadow else image
 
     def deal(self, texts: dict[str, str], w: float, row: float, *, below: bool = False):
-        """Etiqueta do Clube, da promoção e do limite por CPF, ou ``None``."""
-        image = deal_block(texts, w * self.k, row * self.k, self.deep, "#FFFFFF", self.accent, below=below)
+        """Fitinha com o outro preço (da promoção), ou ``None``. "NO CLUBE SR" e o limite já estão escritos no preço."""
+        del below
+        image = promo_ribbon(texts, row * self.k, self.color, self.accent, "#FFFFFF", self.accent, width=w * self.k)
         return None if image is None else self.lift(image, 5, .5)
 
     def lift(self, image, reach: float, strength: float, *, down: float = .6):
@@ -302,11 +303,12 @@ def _hero(sheet: Sheet, spot: Spot, offer: Offer) -> None:
 def _pill(sheet: Sheet, offer: Offer, right: float, bottom: float, w: float, h: float, *, fill: str = "", ink: str = "") -> None:
     """Etiqueta de preço cheia, presa pelo canto de baixo à direita."""
     kit = sheet.kit
-    digits = kit.price(offer.texts, w - h * .30, h * .70, ink or kit.digits)
+    tall = h * (1 + .30 * caption_rows(offer.texts))  # "NO CLUBE SR" e o limite cabem dentro, sem diminuir o número
+    digits = kit.price(offer.texts, w - h * .30, tall * .74, ink or kit.digits)
     wide = digits.width / kit.k + h * .30
-    sheet.put(sheet.price, kit.lift(kit.round(wide, h, h * .20, fill or kit.accent), 9, .55), right - wide / 2, bottom - h / 2)
-    sheet.put(sheet.price, digits, right - wide / 2, bottom - h / 2 + h * .02)
-    sheet.deal(offer, right, bottom - h + 4, max(wide, w) * 1.12, h * .29, ax=1.0)
+    sheet.put(sheet.price, kit.lift(kit.round(wide, tall, h * .20, fill or kit.accent), 9, .55), right - wide / 2, bottom - tall / 2)
+    sheet.put(sheet.price, digits, right - wide / 2, bottom - tall / 2 + h * .02)
+    sheet.deal(offer, right - h * .10, bottom - tall + h * .07, max(wide * 1.9, w * 1.1), h * .40, ax=1.0)
 
 
 def _big(sheet: Sheet, spot: Spot, offer: Offer, *, start: float = 24) -> None:
@@ -343,10 +345,12 @@ def draw_shelf(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sheet.product(offer, Rect(r.x + 16, r.y - 12, r.width - 32, floor - r.y + 14), ay=1.0, shadow=.65)
     wide = min(400.0, r.width * .44)
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - wide - 56, SHELF * .72, "#FFFFFF", lines=2, align="left", biggest=78), r.x + 18, floor + SHELF / 2 + 3, ax=0)
-    tag = kit.round(wide, SHELF + 24, 12, "#FFFFFF", edge=kit.accent, line=7)
-    sheet.put(sheet.price, kit.lift(tag, 8, .55), r.right - wide / 2 - 8, floor + SHELF / 2 + 4)
-    sheet.put(sheet.price, kit.price(offer.texts, wide - 40, SHELF * .86, kit.digits), r.right - wide / 2 - 8, floor + SHELF / 2 + 5)
-    sheet.deal(offer, r.right - 8, floor - 6, wide + 110, SHELF * .36, ax=1.0)
+    grow = SHELF * .30 * caption_rows(offer.texts)  # a etiqueta cresce para cima com o Clube e o limite
+    tag = kit.round(wide, SHELF + 24 + grow, 12, "#FFFFFF", edge=kit.accent, line=7)
+    middle = floor + SHELF / 2 + 4 - grow / 2
+    sheet.put(sheet.price, kit.lift(tag, 8, .55), r.right - wide / 2 - 8, middle)
+    sheet.put(sheet.price, kit.price(offer.texts, wide - 40, SHELF * .86 + grow, kit.digits), r.right - wide / 2 - 8, middle + 1)
+    sheet.deal(offer, r.right - 20, middle - (SHELF + 24 + grow) / 2 + 9, wide + 160, SHELF * .40, ax=1.0)
     return None
 
 
@@ -388,11 +392,11 @@ def draw_stripe(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     kit, r = sheet.kit, spot.rect
     middle = r.x + r.width / 2
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 150, 190, "#FFFFFF", lines=3, biggest=112), middle, 138)
-    digits = kit.price(offer.texts, min(r.width - 110, 760), 190, kit.accent, shadow=True)
-    top = 916 - digits.height / kit.k / 2
-    _wide, tall = sheet.deal(offer, middle, top + 14, min(r.width - 40, 820), 54)
-    sheet.product(offer, Rect(r.x + 14, 246, r.width - 28, 540 - (tall - 8 if tall else 0)))
-    sheet.put(sheet.price, digits, middle, 916)
+    digits = kit.price(offer.texts, min(r.width - 110, 760), 190 * (1 + .22 * caption_rows(offer.texts)), kit.accent, shadow=True)
+    top = 1046 - digits.height / kit.k
+    _wide, tall = sheet.deal(offer, middle, top + 16, min(r.width - 30, 780), 64)
+    sheet.product(offer, Rect(r.x + 14, 246, r.width - 28, min(540.0, top + 20 - tall - 252)))
+    sheet.put(sheet.price, digits, middle, 1046, ay=1.0)
     return None
 
 
@@ -421,7 +425,7 @@ def draw_disc(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     tall = r.height > 700
     d = min(r.width * .86, 640) if tall else min(r.height * .90, r.width * .50)
     cx, cy = (r.x + r.width / 2, r.y + 340) if tall else (r.x + d / 2 + 18, r.y + r.height / 2)
-    note = sheet.deal_size(offer, r.width - 30, 52)[1] if tall else 0.0
+    note = sheet.deal_size(offer, r.width - 30, 64)[1] if tall else 0.0
     if note:  # a etiqueta fica entre o disco e o nome: o disco diminui
         d = min(d, r.y + 750 - 65 - 10 - note - (r.y + 20))
         cy = r.y + 20 + d / 2
@@ -431,14 +435,14 @@ def draw_disc(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     if tall:
         sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 40, 130, lines=2, biggest=104), cx, r.y + 750)
         sheet.put(sheet.price, kit.price(offer.texts, r.width - 120, 170, kit.accent, shadow=True), cx, r.y + 910)
-        sheet.deal(offer, cx, r.y + 750 - 70, r.width - 30, 52)
+        sheet.deal(offer, cx, r.y + 750 - 70, r.width - 30, 64)
         return None
     left = cx + d * .60
     width = r.right - left
     sheet.put(sheet.card, kit.name(offer.texts["name"], width - 34, 190, lines=3, align="left", biggest=84), left, r.y + 132, ax=0)
     sheet.put(sheet.price, kit.price(offer.texts, width - 6, 158, kit.accent, shadow=True), left - 4, r.y + 340, ax=0)
     # A etiqueta fica na base do disco: nome e preço continuam do mesmo tamanho.
-    sheet.deal(offer, cx, r.bottom - 2, d * 1.08, 44, below=True)
+    sheet.deal(offer, cx + 10, r.bottom - 4, d * 1.5, 58, below=True)
     return None
 
 
@@ -458,10 +462,10 @@ def draw_table(sheet: Sheet, spot: Spot, offer: Offer) -> None:
         sheet.put(sheet.card, kit.name(offer.texts["name"], space, r.height * .34, "#FFFFFF", lines=2, align="left", biggest=88, shadow=False), left, r.y + r.height * .28, ax=0)
         sheet.put(sheet.price, kit.price(offer.texts, space, r.height * .36, kit.accent), left, r.y + r.height * .68, ax=0)
         # Ao lado da arte não cabe mais nada na linha: a etiqueta fica em cima da foto, embaixo.
-        sheet.deal(offer, r.x + 14 + photo / 2, r.bottom - 8, photo + 20, r.height * .17, ay=1.0, below=True)
+        sheet.deal(offer, r.x + 14 + photo / 2, r.bottom - 8, photo, r.height * .22, ay=1.0, below=True)
         return None
     digits = kit.price(offer.texts, r.width * .31, r.height * .56, kit.accent)
-    note, _tall = sheet.deal(offer, r.right - 30 - digits.width / kit.k - 22, middle, r.width * .25, r.height * .21, ax=1.0, ay=.5, below=True)
+    note, _tall = sheet.deal(offer, r.right - 30 - digits.width / kit.k - 22, middle, r.width * .30, r.height * .26, ax=1.0, ay=.5, below=True)
     space = r.width - photo - digits.width / kit.k - 100 - (note + 22 if note else 0)
     sheet.put(sheet.card, kit.name(offer.texts["name"], space, r.height * .58, "#FFFFFF", lines=2, align="left", biggest=104, shadow=False), r.x + photo + 34, middle, ax=0)
     sheet.put(sheet.price, digits, r.right - 30, middle, ax=1)
@@ -500,7 +504,7 @@ def draw_pair(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     x = r.right - d / 2 - 14
     y = max(d / 2 + 12, min(260.0, (place.y if place else 300) + 10))
     _star(sheet, offer, x, y, d)
-    sheet.deal(offer, x, y + d / 2 - 14, d * 1.30, 50, ay=0.0, below=True)
+    sheet.deal(offer, x, y + d / 2 - 10, d * 1.6, 62, ay=0.0, below=True)
     return None
 
 
@@ -508,7 +512,8 @@ def _star(sheet: Sheet, offer: Offer, x: float, y: float, d: float, *, angle: fl
     kit = sheet.kit
     star = kit.star(d, fill or kit.accent)
     sheet.put(sheet.price, kit.lift(star, 10, .5), x, y)
-    sheet.put(sheet.price, kit.price(offer.texts, d * .80, d * .40, ink or kit.digits), x, y + 2, angle=angle)
+    rows = caption_rows(offer.texts)  # as linhas pequenas ficam mais estreitas: a estrela afina em cima e embaixo
+    sheet.put(sheet.price, kit.price(offer.texts, d * (.66 if rows else .80), d * (.40 + .10 * rows), ink or kit.digits), x, y + 2, angle=angle)
 
 
 def draw_full(sheet: Sheet, spot: Spot, offer: Offer) -> None:
@@ -531,7 +536,7 @@ def draw_burst(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sheet.put(sheet.card, name, r.x + wide / 2 + 10, r.y + head / 2 + 10, angle=tilt)
     d = 460.0 if tall else 336.0
     _star(sheet, offer, r.right - d / 2 + 6, r.bottom - d / 2 + 10, d, angle=-tilt * 2, fill="#FFFFFF" if light_of(kit.color) < 110 else kit.color, ink=kit.digits if light_of(kit.color) < 110 else "#FFFFFF")
-    sheet.deal(offer, r.right - d / 2 + 6, r.bottom - d + 26, d * 1.30, d * .135)
+    sheet.deal(offer, r.right - d / 2 + 6, r.bottom - d + 30, d * 1.6, d * .17)
     return None
 
 
@@ -565,14 +570,15 @@ def draw_zigzag(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sheet.put(sheet.card, kit.round(r.width, half, 1, kit.color if up else kit.bright), middle, text_y + half / 2)
     sheet.put(sheet.card, kit.round(r.width, half, 1, kit.accent if up else mix(kit.accent, kit.color, .14)), middle, photo_y + half / 2)
     sheet.product(offer, Rect(r.x + 16, photo_y + 14, r.width - 32, half - 28))
-    if not sheet.deal_size(offer, r.width - 40, 46)[1]:
+    if not sheet.deal_size(offer, r.width - 40, 46)[1] and not caption_rows(offer.texts):
         sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, 170, "#FFFFFF", lines=2, biggest=104, shadow=False), middle, text_y + 140)
         sheet.put(sheet.price, kit.price(offer.texts, r.width - 90, 210, kit.accent), middle, text_y + 385)
         return None
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, 150, "#FFFFFF", lines=2, biggest=96, shadow=False), middle, text_y + 110)
-    digits = kit.price(offer.texts, r.width - 90, 140, kit.accent)
-    sheet.put(sheet.price, digits, middle, text_y + 290)
-    sheet.deal(offer, middle, text_y + 290 + digits.height / kit.k / 2 + 2, r.width - 40, 46, ay=0.0, below=True)
+    # A fitinha da promoção fica na base da foto: o preço fica com a metade colorida inteira.
+    sheet.deal(offer, middle, photo_y + half - 12, r.width - 40, 62)
+    digits = kit.price(offer.texts, r.width - 90, (520 - 196) / 1.32, kit.accent)
+    sheet.put(sheet.price, digits, middle, text_y + 196 + (520 - 196) / 2)
     return None
 
 

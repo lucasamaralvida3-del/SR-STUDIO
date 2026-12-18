@@ -38,31 +38,58 @@ def text_block(text: str, width: float, height: float, color: str, *, biggest: f
     return image
 
 
-def price_block(texts: dict[str, str], width: float, height: float, color: str):
-    """Preço junto e do maior tamanho que cabe: R$ pequeno, reais enormes, centavos em cima da unidade."""
+def captions(texts: dict[str, str]) -> tuple[str, str]:
+    """O que vai escrito pequeno dentro do preço: "NO CLUBE SR" em cima, o limite por CPF embaixo."""
+    return ("NO CLUBE SR" if texts.get("promo") else "", str(texts.get("limit") or ""))
+
+
+def caption_rows(texts: dict[str, str]) -> int:
+    return sum(1 for line in captions(texts) if line)
+
+
+def price_block(texts: dict[str, str], width: float, height: float, color: str, *, notes: bool = True):
+    """Preço junto e do maior tamanho que cabe: R$ pequeno, reais enormes, centavos em cima da unidade.
+
+    Com Clube ou limite por CPF, eles vão escritos pequenos na mesma cor, em cima e embaixo do número: fazem parte do preço.
+    """
     from PIL import Image, ImageDraw
 
     from .layout_memory import _width
     from .reference_flyers import CAP, FONT
+    top, bottom = captions(texts) if notes else ("", "")
     share = {"currency": .34, "integer": 1.0, "cents": .50, "unit": .32}
     wide = {key: _width(texts[key], FONT, 0.0) * part for key, part in share.items()}
     side = max(wide["cents"], wide["unit"])
     total = wide["currency"] + .06 + wide["integer"] + .04 + side
-    size = min(width / total, height / CAP)
+    line = .27  # altura de cada linha pequena, em relação à altura do número
+    extra = sum(line + .10 for text in (top, bottom) if text)
+    size = min(width / total, height / (CAP * (1 + extra / 1.30) * 1.0))
     cap = CAP * size
-    image = Image.new("RGBA", (max(1, math.ceil(total * size + size * .06)), max(1, math.ceil(cap * 1.30))), clear(color))
-    pen, left, top = ImageDraw.Draw(image), size * .03, cap * .08
-    middle, base = top + cap / 2, top + cap
+    above = cap * (line + .10) if top else 0.0
+    below = cap * (line + .10) if bottom else 0.0
+    image = Image.new("RGBA", (max(1, math.ceil(total * size + size * .06)), max(1, math.ceil(cap * 1.30 + above + below))), clear(color))
+    pen, left, start = ImageDraw.Draw(image), size * .03, cap * .08 + above
+    middle, base = start + cap / 2, start + cap
     side_x = left + (total - side / 2) * size
     places = {
         "currency": (left + wide["currency"] * size / 2, middle + cap * share["currency"] / 2),
         "integer": (left + (wide["currency"] + .06 + wide["integer"] / 2) * size, base),
-        "cents": (side_x, top + cap * share["cents"]), "unit": (side_x, base),
+        "cents": (side_x, start + cap * share["cents"]), "unit": (side_x, base),
     }
     for key, (x, y) in places.items():
         if texts[key]:
             pen.text((x, y), texts[key], font=font("SRAnton-Regular.ttf", round(size * share[key])), fill=color, anchor="ms")
+    for text, y in ((top, cap * .08 + above - cap * .10), (bottom, base + cap * .14 + below - cap * .02)):
+        if text:
+            face = _fitted(text, cap * line / CAP, image.width * .96)
+            pen.text((image.width / 2, y), text, font=face, fill=color, anchor="ms")
     return image
+
+
+def _fitted(text: str, size: float, width: float):
+    face = font("SRAnton-Regular.ttf", max(1, round(size)))
+    room = face.getlength(text)
+    return face if room <= width else font("SRAnton-Regular.ttf", max(1, round(size * width / room)))
 
 
 def slot_texts(page: GraphicsPage, slot) -> dict[str, str]:
@@ -91,34 +118,26 @@ def stacked(top, bottom, gap: float):
     return image
 
 
-def deal_lines(texts: dict[str, str], *, below: bool = False) -> list[tuple[str, bool]]:
-    """As linhas da etiqueta (texto, destaque). Em cima do preço, "NO CLUBE SR" fica por último, encostado nele."""
-    lines: list[tuple[str, bool]] = []
-    if texts.get("promo"):
-        lines.append((f"NA PROMOÇÃO R$ {texts['promo']} {texts.get('promo_unit') or 'CADA'}", False))
-    if texts.get("limit"):
-        lines.append((texts["limit"], False))
-    if texts.get("promo"):
-        lines.append(("NO CLUBE SR", True))
-    return lines[::-1] if below else lines
-
-
-def deal_block(texts: dict[str, str], width: float, row: float, fill: str, ink: str, accent: str, *, below: bool = False):
-    """Etiqueta com o preço da promoção, o limite por CPF e "NO CLUBE SR". ``None`` quando não há nada disso."""
+def promo_ribbon(texts: dict[str, str], height: float, fill: str, edge: str, ink: str, accent: str, *, width: float = 0.0):
+    """Fitinha do outro preço: "NA PROMOÇÃO  R$ 31,77  CADA", com o valor maior. ``None`` sem segundo preço."""
     from PIL import Image, ImageDraw
-    lines = deal_lines(texts, below=below)
-    if not lines or width < 8 or row < 4:
+    if not texts.get("promo") or height < 4:
         return None
-    pad = row * .45
-    sizes = []
-    for text, strong in lines:
-        size = row * (.78 if strong else .70)
-        size = min(size, size * (width - 2 * pad) / max(1.0, font("SRAnton-Regular.ttf", max(1, round(size))).getlength(text)))
-        sizes.append(max(1, round(size)))
-    wide = max(font("SRAnton-Regular.ttf", size).getlength(text) for (text, _), size in zip(lines, sizes, strict=True)) + 2 * pad
-    image = Image.new("RGBA", (max(1, math.ceil(wide)), max(1, math.ceil(row * len(lines) + pad))), clear(fill))
+    parts = [("NA PROMOÇÃO", .40, ink), (f"R$ {texts['promo']}", .62, accent), (texts.get("promo_unit") or "CADA", .40, ink)]
+    gap, pad = height * .22, height * .55
+    if width:  # não passa da largura que o desenho tem
+        room = sum(font("SRAnton-Regular.ttf", max(1, round(height * part))).getlength(text) for text, part, _ in parts) + 2 * gap + 2 * pad
+        height = min(height, height * width / room)
+        gap, pad = height * .22, height * .55
+    faces = [font("SRAnton-Regular.ttf", max(1, round(height * part))) for _, part, _ in parts]
+    sizes = [face.getlength(text) for face, (text, _, _) in zip(faces, parts, strict=True)]
+    image = Image.new("RGBA", (max(1, math.ceil(sum(sizes) + 2 * gap + 2 * pad)), max(1, math.ceil(height))), clear(fill))
     pen = ImageDraw.Draw(image)
-    pen.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=row * .38, fill=fill)
-    for number, ((text, strong), size) in enumerate(zip(lines, sizes, strict=True)):
-        pen.text((image.width / 2, pad / 2 + row * (number + .5)), text, font=font("SRAnton-Regular.ttf", size), fill=accent if strong else ink, anchor="mm")
+    line = max(1, round(height * .07))
+    pen.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=height * .5, fill=edge)
+    pen.rounded_rectangle((line, line, image.width - 1 - line, image.height - 1 - line), radius=height * .5 - line, fill=fill)
+    x, base = pad, height * .5 + height * .62 * .86 / 2
+    for face, size, (text, _, color) in zip(faces, sizes, parts, strict=True):
+        pen.text((x, base), text, font=face, fill=color, anchor="ls")
+        x += size + gap
     return image

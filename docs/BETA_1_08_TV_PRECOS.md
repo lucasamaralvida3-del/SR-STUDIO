@@ -1,4 +1,4 @@
-# Beta 1.08: Clube, promoção e limite por CPF em todos os layouts da TV
+# Beta 1.08 e 1.09: Clube, promoção e limite por CPF em todos os layouts da TV
 
 Antes só o layout "Cartões" (que usa o motor do encarte) mostrava os dois preços e o limite. Os outros recebiam só nome e
 um preço; com Clube, o preço grande era o do Clube sem dizer que era do Clube.
@@ -13,3 +13,11 @@ um preço; com Clube, o preço grande era o do Clube sem dizer que era do Clube.
 * Destaque gigante e verso do cartão (virar): etiqueta embaixo do preço.
 
 Conferir: `tools/render_beta108.py` desenha todos os layouts com uma planilha que tem CLUBE e LIMITE.
+
+## 1.09: mais bonito
+
+A caixa escura da 1.08 parecia um bloco colado no encarte. Agora:
+
+* "NO CLUBE SR" e o limite por CPF vão escritos pequenos **dentro da própria etiqueta do preço**, em cima e embaixo do
+  número, na mesma cor (`price_block`). A etiqueta cresce para caber; o número não diminui.
+* O outro preço vira uma fitinha fina na cor da campanha, com borda amarela: "NA PROMOÇÃO **R$ 31,77** CADA" (`promo_ribbon`).
