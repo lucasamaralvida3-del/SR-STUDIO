@@ -160,9 +160,13 @@ jobs:
             echo "Beta104 tag already exists; refusing overwrite"; exit 1
           fi
       - name: Publish prerelease and verify both assets
+        env:
+          # Chave do próprio usuário, só para criar a versão: o token da CI recebe 403 ao criar a versão.
+          GH_TOKEN: ${{ secrets.SR_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-          # A versão sai do próprio ramo (referência que já existe), que tem de estar neste commit validado.
+          test -n "$GH_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
+          # A versão sai do próprio ramo, que tem de estar neste commit validado.
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           gh release create g2-beta-104 promotion/SR_STUDIO_G2_BETA_104_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_104_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_104_DELTA.zip promotion/SR_STUDIO_G2_BETA_104_SHA256.txt promotion/beta104-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.04 - Editar foto" --notes "Um editor de foto dentro do encarte: seleção inteligente com o pincel ou com a caixa, apagar sujeira e objetos completando o fundo, carimbo, borracha, restaurar, cortar, girar e ajustes de cor prontos para carne, verdura, bebida e pão. A foto original nunca é alterada e dá para guardar a editada para os próximos encartes." --prerelease --latest=false
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-104" --jq .object.sha)" = "$GITHUB_SHA"
