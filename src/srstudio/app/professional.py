@@ -7,7 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from srstudio import __version__, __version_name__
-from srstudio.app.brand import icon_path, load_logo_photo
+from srstudio.app.brand import icon_path
 from srstudio.app.commands import StudioCommand
 from srstudio.app.components import action_tile, card, metric_card, page_header, pill
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
@@ -81,9 +81,9 @@ class SRStudioProfessional(SRStudioWorkspace):
         self._sidebar_brand()
         self.nav_buttons: dict[str, tk.Button] = {}
         self.nav_indicators: dict[str, tk.Frame] = {}
-        self._nav_section("CRIAR CARTAZ")
-        for label, spec in PRIMARY_WORKFLOWS.items():
-            self._nav_item(label, f"{spec['title']}\n   {spec['subtitle']}", size=40)
+        self._nav_section("CRIAR")
+        for label in PRIMARY_WORKFLOWS:
+            self._nav_item(label)
         for section, labels in NAV_SECTIONS:
             self._nav_section(section)
             for label in labels:
@@ -391,54 +391,27 @@ class SRStudioProfessional(SRStudioWorkspace):
 
 
 def _show_splash(app: SRStudioProfessional) -> None:
+    """Abertura animada: os ícones das áreas se juntam na logo SR e o programa abre."""
+    from srstudio.app.shell_look import Opening
+
     app.withdraw()
-    splash = tk.Toplevel(app)
-    splash.overrideredirect(True)
-    splash.configure(bg=COLORS.sidebar)
-    splash.attributes("-topmost", True)
-    width, height = 520, 300
-    app.update_idletasks()
-    screen_w = app.winfo_screenwidth()
-    screen_h = app.winfo_screenheight()
-    x = (screen_w - width) // 2
-    y = (screen_h - height) // 2
-    splash.geometry(f"{width}x{height}+{x}+{y}")
-    shell = tk.Frame(splash, bg=COLORS.sidebar, highlightbackground=COLORS.border, highlightthickness=1)
-    shell.pack(fill="both", expand=True)
-    splash._brand_photo = load_logo_photo(app, 84)
-    if splash._brand_photo is not None:
-        logo = tk.Label(shell, image=splash._brand_photo, bg=COLORS.sidebar, bd=0)
-    else:
-        logo = tk.Label(shell, text="SR", bg=COLORS.primary, fg="white", font=(FONT["family"], 27, "bold"), padx=15, pady=11)
-    logo.pack(pady=(42, 12))
-    tk.Label(shell, text="SR Studio", bg=COLORS.sidebar, fg=COLORS.text, font=(FONT["family"], 21, "bold")).pack()
-    tk.Label(shell, text="PROFESSIONAL", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], 8, "bold")).pack(pady=(3, 16))
-    progress_shell = tk.Frame(shell, bg=COLORS.surface_pressed, width=280, height=4)
-    progress_shell.pack()
-    progress_shell.pack_propagate(False)
-    progress = tk.Frame(progress_shell, bg=COLORS.primary, width=60, height=4)
-    progress.pack(side="left", fill="y")
-    status = tk.Label(shell, text="Carregando núcleo...", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], FONT["small"]))
-    status.pack(pady=(10, 2))
-    tk.Label(shell, text=__version_name__ or f"v{__version__}", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], FONT["micro"])).pack()
-    stages = (
-        (160, 110, "Preparando projetos..."),
-        (360, 185, "Carregando editor visual..."),
-        (590, 245, "Inicializando SR IA..."),
-        (780, 280, "Workspace pronto"),
-    )
-    for delay, width_value, text in stages:
-        app.after(delay, lambda w=width_value, label=text: (progress.configure(width=w), status.configure(text=label)))
 
     def finish() -> None:
-        if splash.winfo_exists():
-            splash.destroy()
-        app.deiconify()
-        app.lift()
-        app.focus_force()
-        app.after(300, lambda: app.toast.show("SR Studio pronto para trabalhar.", "success", 2200))
+        try:
+            app.deiconify()
+            app.lift()
+            app.focus_force()
+            app.after(300, lambda: app.toast.show("SR Studio pronto para trabalhar.", "success", 2200))
+        except tk.TclError:
+            pass
 
-    app.after(980, finish)
+    try:
+        opening = Opening(app, __version_name__ or f"v{__version__}", finish)
+    except (tk.TclError, OSError, ValueError):
+        finish()  # sem a abertura o programa abre do mesmo jeito
+        return
+    app._sr_opening = opening
+    opening.start()
 
 
 def run() -> None:

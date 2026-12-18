@@ -10,10 +10,10 @@ from srstudio import __release_label__, __version__, __version_name__
 from srstudio.app.ai_view import SRIAView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
-from srstudio.app.brand import load_logo_photo
-from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
+from srstudio.app import shell_look as shell
+from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
 from srstudio.app.background import run_background
-from srstudio.app.look import AREAS, GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets, tile_photo
+from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, normalized_theme
 from srstudio.app.encartes_view import EncartesStudioView
 from srstudio.app.export_view import ExportView
@@ -37,6 +37,10 @@ from srstudio.settings.store import SettingsStore
 from srstudio.templates.learning import LayoutLearningEngine
 from srstudio.templates.registry import TemplateRegistry
 from srstudio.workflows.professional import ProfessionalWorkflow
+
+
+NAV_ICONS_FALLBACK = NAV_ICONS
+NAV_BG = {True: shell.NAVY_ACTIVE, False: shell.NAVY}
 
 
 class SRStudioWorkspace(tk.Tk):
@@ -210,7 +214,7 @@ class SRStudioWorkspace(tk.Tk):
         self.columnconfigure(1, weight=1)
         self.rowconfigure(0, weight=1)
 
-        self.sidebar = tk.Frame(self, bg=COLORS.sidebar, width=LAYOUT["sidebar_width"])
+        self.sidebar = tk.Frame(self, bg=shell.NAVY, width=LAYOUT["sidebar_width"])
         self.sidebar.grid(row=0, column=0, sticky="ns")
         self.sidebar.grid_propagate(False)
         self._build_sidebar()
@@ -236,67 +240,94 @@ class SRStudioWorkspace(tk.Tk):
         self._sidebar_footer()
 
     def _sidebar_brand(self) -> None:
-        brand = tk.Frame(self.sidebar, bg=COLORS.sidebar)
-        brand.pack(fill="x", padx=16, pady=(16, 8))
-        self._brand_sidebar_photo = load_logo_photo(self, 50)
-        if self._brand_sidebar_photo is not None:
-            logo = tk.Label(brand, image=self._brand_sidebar_photo, bg=COLORS.sidebar, bd=0)
-        else:
-            logo = tk.Label(brand, text="SR", width=3, bg=COLORS.primary, fg="white", font=(FONT["family"], 18, "bold"), padx=2, pady=7)
+        brand = tk.Frame(self.sidebar, bg=shell.NAVY)
+        brand.pack(fill="x", padx=18, pady=(20, 6))
+        square = shell.keep_photo(self, ("logo", 46), lambda: shell.logo_square(46))
+        logo = tk.Label(brand, image=square, text="SR", compound="center", bg=shell.NAVY, fg=shell.TEXT, bd=0,
+                        font=(FONT["family"], -22, "bold"))
         logo.pack(side="left")
-        text = tk.Frame(brand, bg=COLORS.sidebar)
-        text.pack(side="left", padx=11)
-        tk.Label(text, text="SR Studio", bg=COLORS.sidebar, fg=COLORS.text, font=(FONT["family"], 14, "bold")).pack(anchor="w")
-        tk.Label(text, text="PROFESSIONAL", bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], 7, "bold")).pack(anchor="w", pady=(1, 0))
+        text = tk.Frame(brand, bg=shell.NAVY)
+        text.pack(side="left", padx=(12, 0))
+        name = shell.keep_photo(self, ("name", 22), lambda: shell.title_image("SR STUDIO", 22))
+        if name is not None:
+            tk.Label(text, image=name, bg=shell.NAVY, bd=0).pack(anchor="w")
+        else:
+            tk.Label(text, text="SR STUDIO", bg=shell.NAVY, fg=shell.TEXT, font=(FONT["family"], 13, "bold")).pack(anchor="w")
+        tk.Label(text, text="Supermercado Rodrigues", bg=shell.NAVY, fg=shell.BRAND,
+                 font=(FONT["family"], 8, "bold")).pack(anchor="w", pady=(3, 0))
 
     def _nav_section(self, title: str) -> None:
-        tk.Label(self.sidebar, text=title, bg=COLORS.sidebar, fg=COLORS.sidebar_muted, font=(FONT["family"], 7, "bold"),
-                 anchor="w").pack(fill="x", padx=20, pady=(11, 3))
+        tk.Label(self.sidebar, text=title, bg=shell.NAVY, fg=shell.TEXT_SECTION, font=(FONT["family"], 7, "bold"),
+                 anchor="w").pack(fill="x", padx=24, pady=(14, 4))
 
     def _nav_item(self, label: str, text: str = "", *, size: int = 32) -> None:
-        row = tk.Frame(self.sidebar, bg=COLORS.sidebar)
-        row.pack(fill="x", padx=(0, 10), pady=1)
-        indicator = tk.Frame(row, bg=COLORS.sidebar, width=4)
-        indicator.pack(side="left", fill="y", pady=6)
-        button = tk.Button(
-            row, text=f"   {text or label}", justify="left", anchor="w", command=lambda name=label: self.navigate(name),
-            bg=COLORS.sidebar, fg=COLORS.sidebar_text, activebackground=COLORS.sidebar_hover, activeforeground=COLORS.text,
-            bd=0, relief="flat", padx=12, pady=3, font=(FONT["family"], FONT["small"], "bold"), cursor="hand2",
-        )
-        button._sr_tile_size = size
-        button.pack(side="left", fill="x", expand=True)
-        button.bind("<Enter>", lambda _e, b=button, name=label: self._nav_hover(b, name, True))
-        button.bind("<Leave>", lambda _e, b=button, name=label: self._nav_hover(b, name, False))
-        self.nav_buttons[label] = button
-        self.nav_indicators[label] = indicator
-        self._nav_tile(label, .10)
+        """Um item do menu: quadradinho colorido com ícone branco e o nome ao lado.
+
+        O fundo de 1 px de moldura deixa o item com cantos redondos (``polish``)."""
+        row = tk.Frame(self.sidebar, bg=shell.NAVY)
+        row.pack(fill="x", padx=10, pady=1)
+        item = tk.Frame(row, bg=shell.NAVY, highlightthickness=1, highlightbackground=shell.NAVY,
+                        highlightcolor=shell.BRAND, takefocus=1, cursor="hand2")
+        item.pack(fill="x")
+        subtitle = shell.SUBTITLES.get(label, "")
+        tile_size = 36 if subtitle else 32
+        tile = shell.keep_photo(self, ("tile", label, tile_size), lambda: shell.solid_tile(label, shell.tone_of(label), tile_size))
+        icon = tk.Label(item, image=tile, bg=shell.NAVY, bd=0, cursor="hand2") if tile is not None else \
+            tk.Label(item, text=NAV_ICONS_FALLBACK.get(label, "•"), width=3, bg=shell.tone_of(label), fg=shell.TEXT,
+                     font=(FONT["family"], 11, "bold"), cursor="hand2")
+        icon.pack(side="left", padx=(10, 0), pady=6 if subtitle else 5)
+        words = tk.Frame(item, bg=shell.NAVY, cursor="hand2")
+        words.pack(side="left", fill="x", expand=True, padx=(11, 8))
+        title = tk.Label(words, text=shell.shown_name(label), bg=shell.NAVY, fg=shell.TEXT, anchor="w",
+                         font=(FONT["family"], 10 if subtitle else 9, "bold"), cursor="hand2")
+        title.pack(fill="x")
+        parts = [item, icon, words, title]
+        if subtitle:
+            small = tk.Label(words, text=subtitle, bg=shell.NAVY, fg=shell.TEXT_SOFT, anchor="w",
+                             font=(FONT["family"], 8), cursor="hand2")
+            small.pack(fill="x")
+            parts.append(small)
+        item._sr_nav_parts = parts
+        item._sr_nav_label = label
+        for part in parts:
+            part.bind("<Button-1>", lambda _e, name=label: self.navigate(name), add="+")
+            part.bind("<Enter>", lambda _e, b=item, name=label: self._nav_hover(b, name, True), add="+")
+            part.bind("<Leave>", lambda _e, b=item, name=label: self._nav_hover(b, name, False), add="+")
+        for key in ("<Return>", "<space>"):
+            item.bind(key, lambda _e, name=label: self.navigate(name))
+        self.nav_buttons[label] = item
+        self.nav_indicators[label] = row
 
     def _nav_tile(self, label: str, strength: float) -> None:
-        button = self.nav_buttons[label]
-        icon, tone = AREAS.get(label, ("projeto", COLORS.primary))
-        photo = tile_photo(self, icon, tone, button._sr_tile_size, strength)
-        if photo is not None:
-            button.configure(image=photo, compound="left")
+        """O quadradinho já é cheio o tempo todo; quem muda é o fundo do item."""
+        self._nav_paint_item(label, NAV_BG.get(strength >= 1, shell.NAVY))
+
+    def _nav_paint_item(self, label: str, color: str) -> None:
+        item = self.nav_buttons.get(label)
+        if item is None or not item.winfo_exists():
+            return
+        item.configure(highlightbackground=color)
+        for part in getattr(item, "_sr_nav_parts", (item,)):
+            part.configure(bg=color)
+        self._queue_polish()
 
     def _paint_nav(self, name: str) -> None:
-        """Só a área aberta fica com a cor cheia, como no estúdio de encartes."""
-        for label, button in self.nav_buttons.items():
-            active = label == name
-            tone = AREAS.get(label, ("", COLORS.primary))[1]
-            button.configure(bg=COLORS.sidebar, fg=tone if active else COLORS.sidebar_text)
-            self._nav_tile(label, 1 if active else .10)
-            self.nav_indicators[label].configure(bg=tone if active else COLORS.sidebar)
+        """A área aberta fica com o fundo mais claro; as cores dos ícones ficam sempre cheias."""
+        for label in self.nav_buttons:
+            self._nav_paint_item(label, shell.NAVY_ACTIVE if label == name else shell.NAVY)
 
     def _sidebar_footer(self) -> None:
-        footer = tk.Frame(self.sidebar, bg=COLORS.sidebar_dark, highlightbackground=COLORS.border, highlightthickness=1)
-        footer.pack(side="bottom", fill="x", padx=12, pady=12)
-        top = tk.Frame(footer, bg=COLORS.sidebar_dark)
-        top.pack(fill="x", padx=12, pady=(9, 3))
-        tk.Label(top, text="●", bg=COLORS.sidebar_dark, fg=COLORS.success, font=(FONT["family"], 8)).pack(side="left")
-        tk.Label(top, text="Studio protegido", bg=COLORS.sidebar_dark, fg=COLORS.text, font=(FONT["family"], 8, "bold")).pack(side="left", padx=(5, 0))
-        self.sidebar_status = tk.Label(footer, text="Autosave ativo", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_text, font=(FONT["family"], 8))
-        self.sidebar_status.pack(anchor="w", padx=12)
-        tk.Label(footer, text=__version_name__ or f"v{__version__}", bg=COLORS.sidebar_dark, fg=COLORS.sidebar_muted, font=(FONT["family"], 7)).pack(anchor="w", padx=12, pady=(2, 9))
+        footer = tk.Frame(self.sidebar, bg=shell.NAVY_CARD, highlightbackground=shell.NAVY_CARD, highlightthickness=1)
+        footer.pack(side="bottom", fill="x", padx=14, pady=14)
+        top = tk.Frame(footer, bg=shell.NAVY_CARD)
+        top.pack(fill="x", padx=14, pady=(11, 3))
+        tk.Label(top, text="●", bg=shell.NAVY_CARD, fg="#22C55E", font=(FONT["family"], 8)).pack(side="left")
+        tk.Label(top, text="Studio protegido", bg=shell.NAVY_CARD, fg=shell.TEXT, font=(FONT["family"], 8, "bold")).pack(side="left", padx=(5, 0))
+        self.sidebar_status = tk.Label(footer, text="Autosave ativo", bg=shell.NAVY_CARD, fg=shell.TEXT_CARD,
+                                       font=(FONT["family"], 8), anchor="w", justify="left", wraplength=196)
+        self.sidebar_status.pack(fill="x", padx=14)
+        tk.Label(footer, text=__version_name__ or f"v{__version__}", bg=shell.NAVY_CARD, fg=shell.TEXT_SOFT,
+                 font=(FONT["family"], 7), anchor="w").pack(fill="x", padx=14, pady=(3, 11))
 
     def _build_topbar(self) -> None:
         topbar = tk.Frame(
@@ -381,10 +412,20 @@ class SRStudioWorkspace(tk.Tk):
             font=(FONT["family"], 9, "bold"),
         ).pack(side="left", padx=(8, 0))
 
-    def _nav_hover(self, button: tk.Button, name: str, entering: bool) -> None:
+    def _nav_hover(self, button: tk.Widget, name: str, entering: bool) -> None:
         if name == self._active_nav:
             return
-        self._nav_tile(name, .22 if entering else .10)
+        if not entering:
+            try:  # passar de uma parte do item para outra não é sair dele
+                x, y = button.winfo_pointerxy()
+                inside = button.winfo_containing(x, y)
+            except (tk.TclError, KeyError):
+                inside = None
+            while inside is not None and inside is not button:
+                inside = getattr(inside, "master", None)
+            if inside is button:
+                return
+        self._nav_paint_item(name, shell.NAVY_HOVER if entering else shell.NAVY)
 
     def _register_commands(self) -> None:
         commands = (

@@ -105,9 +105,9 @@ NAVIGATION = (
     ("Atacado", "▦"),
 )
 
+# Menu lateral: "CRIAR" (Promoções e Atacado) vem antes, montado pelo Professional.
 NAV_SECTIONS = (
-    ("WORKSPACE", ("Início", "Encartes Studio", "Central 5.0", "Biblioteca", "SR IA")),
-    ("SISTEMA", ("Configurações",)),
+    ("ESTÚDIO", ("Início", "Encartes Studio", "Biblioteca", "Central 5.0", "SR IA", "Configurações")),
 )
 
 NAV_ICONS = dict(NAVIGATION)

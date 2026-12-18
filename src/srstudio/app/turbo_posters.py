@@ -73,6 +73,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     # ---- Quem está usando ------------------------------------------------------
     def _ask_who(self) -> None:
         """Se este PC pede usuário, nada é usado antes de alguém entrar."""
+        opening = getattr(self, "_sr_opening", None)
+        if opening is not None and not opening.closed:  # a pergunta vem depois da abertura
+            self.after(250, self._ask_who)
+            return
         self._paint_person()
         if not self._door.asks or access.current() is not None or self._sign_in is not None:
             return

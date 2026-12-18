@@ -1,0 +1,36 @@
+# Beta 1.10 - Visual novo do SR Studio
+
+Só o SR Studio mudou de aparência; o Estúdio de Encartes continua igual.
+
+## Menu lateral
+
+- Fundo azul-marinho (`#0B1C3F`), logo SR azul com os cantos levemente arredondados,
+  "SR STUDIO" na letra Anton e "Supermercado Rodrigues" na cor do tema (`#6B86FF`).
+- Seções **CRIAR** (Promoções, Atacado) e **ESTÚDIO** (Início, Estúdio de Encartes,
+  Biblioteca, Central 5.0, SR IA, Configurações).
+- Cada área tem a sua cor cheia com o ícone branco; a área aberta ganha o fundo `#16295A`.
+- As áreas, os atalhos (Alt+1, Alt+2...) e o que cada item abre não mudaram.
+- No tema escuro o menu continua igual.
+
+## Abertura
+
+`srstudio.app.shell_look.Opening`: os sete quadradinhos das áreas caem, se juntam no meio,
+a logo SR aparece e vai para a esquerda enquanto o nome se revela e a barra das sete cores
+enche. Dura 2,3 s; um clique pula. A pergunta "Quem está usando?" só aparece depois dela.
+
+## Tela de atualização
+
+`installer/beta/SRStudioBetaResilient.cs` (o `SR_Studio_Beta.exe`):
+
+- **Baixando**: "Atualizando para Beta 1.xx", etapas (versão nova encontrada, baixando, instalando
+  e abrindo), MB baixados, barra das sete cores, tempo que falta e "O que tem de novo" (as frases
+  das notas do manifesto Beta).
+- O andamento é o tamanho do arquivo que o Launcher está baixando em `Staging` comparado com o
+  tamanho do manifesto (delta ou pacote completo). O download continua sendo do Launcher oficial.
+- **Versão em dia**: mesma tela, "Abrindo o SR Studio".
+- **Quando não termina**: explica o que houve, "Tentar de novo", "Abrir a Beta anterior",
+  "Copiar o registro" e "Abrir a pasta" — sem caixinha do Windows.
+- `SR_Studio_Beta.exe --render baixando|abrindo|erro arquivo.png` desenha cada tela para conferência.
+
+O novo `SR_Studio_Beta.exe` vai junto na versão `g2-beta-110` (o Launcher não muda e o canal
+Stable não é tocado).
