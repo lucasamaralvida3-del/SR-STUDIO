@@ -14,10 +14,14 @@ um preço; com Clube, o preço grande era o do Clube sem dizer que era do Clube.
 
 Conferir: `tools/render_beta108.py` desenha todos os layouts com uma planilha que tem CLUBE e LIMITE.
 
-## 1.09: mais bonito
+## 1.09: as peças do encarte, no estilo de cada layout
 
-A caixa escura da 1.08 parecia um bloco colado no encarte. Agora:
+A caixa escura da 1.08 parecia um bloco colado; a etiqueta amarela com fitinha (prévia) ficou genérica. Agora a TV usa as
+mesmas peças do encarte, com a forma e as cores do preço de cada layout:
 
-* "NO CLUBE SR" e o limite por CPF vão escritos pequenos **dentro da própria etiqueta do preço**, em cima e embaixo do
-  número, na mesma cor (`price_block`). A etiqueta cresce para caber; o número não diminui.
-* O outro preço vira uma fitinha fina na cor da campanha, com borda amarela: "NA PROMOÇÃO **R$ 31,77** CADA" (`promo_ribbon`).
+* Plaquinha "NA PROMOÇÃO" (`promo_plate`, medidas do PPTX 79 x 48): rótulo em cima e o preço em miniatura, colada ao lado do
+  preço principal. Amarela no Solto e nos Blocos, branca com borda na Prateleira (em pé na prateleira), amarela nas Faixas
+  e na Tabela, na cor da campanha no Xadrez (base da foto) e no destaque gigante.
+* Discos e estrelas (Duplas, Feirão) ganham um disco ou uma estrela menor com o segundo preço.
+* Selo "NO CLUBE SR" / limite por CPF (`info_pill`), na mesma cor, logo acima ou embaixo do preço.
+* O preço principal continua igual ao de antes da 1.08.

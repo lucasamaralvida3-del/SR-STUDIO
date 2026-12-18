@@ -11,7 +11,7 @@ from test_wall_beta99 import fake_drawing
 from srstudio.graphics2 import tv_plan, wall_export
 from srstudio.graphics2 import wall_video as video
 from srstudio.graphics2.tv_layouts import LAYOUTS, Kit, Offer, Sheet, Spot, plan_of, spot_piece
-from srstudio.graphics2.tv_type import caption_rows, captions, price_block, promo_ribbon
+from srstudio.graphics2.tv_type import caption_rows, captions, info_pill, price_block, promo_plate
 
 HEADER = ["CODIGO", "ENTRADA", "PRODUTO", "VENDA", "PROMOÇÃO", "CLUBE", "LIMITE"]
 ROWS = [(300, "KG", "PICANHA BOVINA", 89.9, 69.9, 64.9, 2), (301, "UN", "ARROZ TIO JOAO 5KG", 30.0, 24.9, None, 3),
@@ -46,19 +46,23 @@ def test_texts_carry_club_promotion_and_limit_like_the_flyer(cast_of) -> None:
     oleo = next(value for name, value in texts.items() if "OLEO" in name)
     assert oleo["promo"] == "7,49" and oleo["promo_unit"] == "CADA" and oleo["limit"] == ""
     cafe = next(value for name, value in texts.items() if "CAFE" in name)
-    assert caption_rows(cafe) == 0 and promo_ribbon(cafe, 50, "#401010", "#FFD23F", "#FFFFFF", "#FFD23F") is None
+    assert caption_rows(cafe) == 0 and promo_plate(cafe, 50, "#401010", "#FFFFFF") is None and info_pill(cafe, 30, "#401010", "#FFFFFF") is None
     assert captions(picanha) == ("NO CLUBE SR", "LIMITE 2 KG POR CPF") and captions(oleo) == ("NO CLUBE SR", "")
     assert captions(arroz) == ("", "LIMITE 3 UN POR CPF")
 
 
-def test_club_and_limit_are_written_inside_the_price_and_the_other_price_is_a_slim_ribbon() -> None:
-    base = {"currency": "R$", "integer": "29", "cents": ",86", "unit": "CADA", "promo_unit": "CADA"}
-    plain = price_block({**base, "promo": "", "limit": ""}, 400, 200, "#000000")
-    full = price_block({**base, "promo": "31,77", "limit": "LIMITE 2 UN POR CPF"}, 400, 200, "#000000")
-    assert full.height <= 200 * 1.3 + 3 and plain.height <= 200 * 1.3 + 3  # cabe na mesma altura: o desenho em volta não muda
-    assert full.width <= 412 and full.height > plain.height
-    ribbon = promo_ribbon({**base, "promo": "31,77"}, 50, "#105594", "#FFD23F", "#FFFFFF", "#FFD23F", width=300)
-    assert ribbon.width <= 301 and ribbon.height <= 50
+def test_encarte_pieces_promotion_plate_and_club_seal() -> None:
+    """Como no encarte: plaquinha "NA PROMOÇÃO" (79 x 48) com o preço em miniatura e o selo do Clube e do limite."""
+    texts = {"promo": "31,77", "promo_unit": "CADA", "limit": "LIMITE 2 UN POR CPF"}
+    plate = promo_plate(texts, 96, "#FFD23F", "#105594")
+    assert plate.height == 96 and plate.width >= 96 * 79 / 48 - 1
+    seal = info_pill(texts, 30, "#FFD23F", "#105594")
+    line = info_pill(texts, 30, "#FFD23F", "#105594", one_line=True)
+    assert seal.height > line.height and line.width > seal.width
+    assert info_pill(texts, 30, "#FFD23F", "#105594", width=120).width <= 121
+    plain = price_block({"currency": "R$", "integer": "29", "cents": ",86", "unit": "CADA", **texts}, 400, 200, "#000000")
+    noted = price_block({"currency": "R$", "integer": "29", "cents": ",86", "unit": "CADA", **texts}, 400, 200, "#000000", notes=True)
+    assert noted.height > plain.height  # o preço do layout fica limpo; as linhas pequenas só quando pedidas
 
 
 @pytest.mark.parametrize("layout", [key for key in LAYOUTS if key != "cartoes"])
@@ -79,12 +83,18 @@ def test_giant_and_card_back_show_the_tag_too(cast_of) -> None:
     names = [cast.texts(0, place)["name"] for place in range(len(cast.walls[0].items))]
     picanha, cafe = (next(i for i, name in enumerate(names) if word in name) for word in ("PICANHA", "CAFE"))
     tall, short = cast.giant(0, picanha).digits.image, cast.giant(0, cafe).digits.image
-    assert tall.height > short.height * 1.1
+    def colored(image) -> int:  # o preço é branco; a plaquinha e o selo têm a cor da campanha
+        return sum(1 for r, g, b, a in image.getdata() if a > 200 and min(r, g, b) < 200)
+    assert colored(tall) > 50 and colored(short) == 0
 
 
-def test_sheet_helper_reports_nothing_without_tag() -> None:
+def test_sheet_adds_pieces_and_tells_where() -> None:
     sheet = Sheet(Kit(1 / 6, "#7A1F1F"), plan_of("solto", 3).spots[1].rect)
-    assert sheet.deal_size(Offer({"promo": "", "limit": ""}, None), 400, 40) == (0.0, 0.0)
-    assert sheet.deal(Offer({"promo": "", "limit": "LIMITE 1 UN POR CPF"}, None), 3000, 500, 400, 40) == (0.0, 0.0)  # o limite vai no preço
-    assert sheet.deal(Offer({"promo": "7,49", "promo_unit": "CADA", "limit": ""}, None), 3000, 500, 400, 40)[1] > 0
+    kit = sheet.kit
+    assert sheet.add(None, 0, 0) is None
+    assert kit.plate({"promo": "", "limit": "LIMITE 1 UN POR CPF"}, 100, "#FFD23F", "#000000") is None
+    assert kit.info({"promo": "", "limit": "LIMITE 1 UN POR CPF"}, 30, "#FFD23F", "#000000") is not None
+    assert kit.mini_star({"promo": "7,49", "promo_unit": "CADA"}, 200, "#FFD23F", "#000000") is not None
+    at = sheet.add(kit.plate({"promo": "7,49", "promo_unit": "CADA"}, 100, "#FFD23F", "#000000"), 3000, 500, ax=1.0, ay=1.0)
+    assert at is not None and abs(at.right - 3000) < 1 and abs(at.bottom - 500) < 1
     assert isinstance(Spot(0, plan_of("solto", 3).spots[1].rect), Spot)

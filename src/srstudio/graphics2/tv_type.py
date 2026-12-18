@@ -47,10 +47,10 @@ def caption_rows(texts: dict[str, str]) -> int:
     return sum(1 for line in captions(texts) if line)
 
 
-def price_block(texts: dict[str, str], width: float, height: float, color: str, *, notes: bool = True):
+def price_block(texts: dict[str, str], width: float, height: float, color: str, *, notes: bool = False):
     """Preço junto e do maior tamanho que cabe: R$ pequeno, reais enormes, centavos em cima da unidade.
 
-    Com Clube ou limite por CPF, eles vão escritos pequenos na mesma cor, em cima e embaixo do número: fazem parte do preço.
+    ``notes``: escreve "NO CLUBE SR" e o limite por CPF pequenos, em cima e embaixo do número.
     """
     from PIL import Image, ImageDraw
 
@@ -118,27 +118,52 @@ def stacked(top, bottom, gap: float):
     return image
 
 
-def promo_ribbon(texts: dict[str, str], height: float, fill: str, edge: str, ink: str, accent: str, *, width: float = 0.0):
-    """Fitinha do outro preço: "NA PROMOÇÃO  R$ 31,77  CADA", com o valor maior. ``None`` sem segundo preço."""
+def promo_plate(texts: dict[str, str], height: float, fill: str, ink: str, *, edge: str = "", radius: float = .22, label: str = ""):
+    """A plaquinha "NA PROMOÇÃO" do encarte: um preço em miniatura com o rótulo em cima, na forma e nas cores de quem chama.
+
+    Medidas do PPTX original (79 x 48): rótulo na faixa de cima, preço em baixo. ``None`` sem segundo preço.
+    """
     from PIL import Image, ImageDraw
-    if not texts.get("promo") or height < 4:
+    if not texts.get("promo") or height < 6:
         return None
-    parts = [("NA PROMOÇÃO", .40, ink), (f"R$ {texts['promo']}", .62, accent), (texts.get("promo_unit") or "CADA", .40, ink)]
-    for _ in range(6):  # não passa da largura que o desenho tem (a letra arredonda: confere de novo)
-        gap, pad = height * .22, height * .55
-        faces = [font("SRAnton-Regular.ttf", max(1, round(height * part))) for _, part, _ in parts]
-        sizes = [face.getlength(text) for face, (text, _, _) in zip(faces, parts, strict=True)]
-        room = math.ceil(sum(sizes) + 2 * gap + 2 * pad)
-        if not width or room <= width:
-            break
-        height *= min(.98, width / room)
-    image = Image.new("RGBA", (max(1, math.ceil(sum(sizes) + 2 * gap + 2 * pad)), max(1, math.ceil(height))), clear(fill))
+    whole, _comma, cents = texts["promo"].partition(",")
+    mini = {"currency": "R$", "integer": whole, "cents": f",{cents}" if cents else "", "unit": texts.get("promo_unit") or "CADA"}
+    digits = price_block(mini, height * 1.70, height * .50, ink)
+    width = max(height * 79 / 48, digits.width + height * .34)
+    image = Image.new("RGBA", (math.ceil(width), math.ceil(height)), clear(fill))
     pen = ImageDraw.Draw(image)
-    line = max(1, round(height * .07))
-    pen.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=height * .5, fill=edge)
-    pen.rounded_rectangle((line, line, image.width - 1 - line, image.height - 1 - line), radius=height * .5 - line, fill=fill)
-    x, base = pad, height * .5 + height * .62 * .86 / 2
-    for face, size, (text, _, color) in zip(faces, sizes, parts, strict=True):
-        pen.text((x, base), text, font=face, fill=color, anchor="ls")
-        x += size + gap
+    line = max(1, round(height * .055)) if edge else 0
+    pen.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=height * radius, fill=edge or fill)
+    if line:
+        pen.rounded_rectangle((line, line, image.width - 1 - line, image.height - 1 - line), radius=max(1.0, height * radius - line), fill=fill)
+    face = _fitted(label or "NA PROMOÇÃO", height * .25, image.width * .84)
+    pen.text((image.width / 2, height * .31), label or "NA PROMOÇÃO", font=face, fill=ink, anchor="ms")
+    image.alpha_composite(digits, (round((image.width - digits.width) / 2), round(height * .40)))
+    return image
+
+
+def info_pill(texts: dict[str, str], row: float, fill: str, ink: str, *, edge: str = "", width: float = 0.0, one_line: bool = False):
+    """O selo do encarte com "NO CLUBE SR" e o limite por CPF, uma linha cada. ``None`` sem nenhum dos dois."""
+    from PIL import Image, ImageDraw
+    rows = [line for line in captions(texts) if line]
+    if not rows or row < 4:
+        return None
+    if one_line:
+        rows = [" · ".join(rows)]
+    pad = row * .55
+    size = row * .62
+    if width:
+        longest = max(font("SRAnton-Regular.ttf", max(1, round(size))).getlength(text) for text in rows)
+        size = min(size, size * (width - 2 * pad) / max(1.0, longest))
+    face = font("SRAnton-Regular.ttf", max(1, round(size)))
+    wide = max(face.getlength(text) for text in rows) + 2 * pad
+    step = size * 1.18
+    image = Image.new("RGBA", (math.ceil(wide), math.ceil(step * len(rows) + size * .55)), clear(fill))
+    pen = ImageDraw.Draw(image)
+    line = max(1, round(size * .10)) if edge else 0
+    pen.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=min(image.height / 2, size * .55), fill=edge or fill)
+    if line:
+        pen.rounded_rectangle((line, line, image.width - 1 - line, image.height - 1 - line), radius=max(1.0, min(image.height / 2, size * .55) - line), fill=fill)
+    for number, text in enumerate(rows):
+        pen.text((image.width / 2, size * .28 + step * (number + .5) + size * .30), text, font=face, fill=ink, anchor="ms")
     return image

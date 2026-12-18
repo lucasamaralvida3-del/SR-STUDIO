@@ -30,7 +30,7 @@ from .tv_plan import plan_walls
 from .tv_scenery import living
 from .tv_shows import Brand, Cart, Duel, cart_places, make_brand, make_cart, make_duel, make_pick
 from .tv_styles import FPS, STYLES, Program
-from .tv_type import caption_rows, clear, line_of, price_block, promo_ribbon, slot_texts, stacked, text_block
+from .tv_type import clear, info_pill, line_of, price_block, promo_plate, slot_texts, text_block
 from .video_export import Mp4Writer, Queued, _clamp, drawn_together, ease_out, spring
 from .wall_export import (
     ART_W,
@@ -314,10 +314,16 @@ class Cast:
         head = height * .20
         name = text_block(texts["name"], width * .90, head * .72, "#FFFFFF", biggest=head * .80, lines=2)
         image.alpha_composite(name, (round((image.width - name.width) / 2), max(0, round(height * .05 + (head - name.height) / 2))))
-        tag = promo_ribbon(texts, height * .085, self.color(screen), "#FFD23F", "#FFFFFF", "#FFD23F", width=width * .90)
-        tall = height * (.56 if not tag else .44) * (1 + .18 * caption_rows(texts))
-        price = stacked(price_block(texts, width * .86, tall, "#FFFFFF" if card.framed else "#FFD23F"), tag, height * .03)
-        image.alpha_composite(price, (round((image.width - price.width) / 2), round(height * .26 + (height * .66 - price.height) / 2)))
+        ink = "#FFFFFF" if card.framed else "#FFD23F"
+        plate = promo_plate(texts, height * .20, self.color(screen), ink, edge=ink, radius=.25)
+        info = info_pill(texts, height * .065, self.color(screen), ink, edge=ink, width=width * .86, one_line=True)
+        price = price_block(texts, width * .86, height * (.56 if plate is None and info is None else .40), ink)
+        image.alpha_composite(price, (round((image.width - price.width) / 2), round(height * .26 + (height * .48 - price.height) / 2)))
+        below = height * .26 + height * .48
+        for extra in (plate, info):
+            if extra is not None and below + extra.height <= image.height:
+                image.alpha_composite(extra, (round((image.width - extra.width) / 2), round(below)))
+                below += extra.height + height * .02
         flat = image.resize((max(1, round(card.box[2] * stage.kx)), image.height), Image.Resampling.LANCZOS)
         return Sprite(flat, card.cx * stage.kx, card.cy * stage.ky)
 
@@ -406,10 +412,11 @@ class Cast:
             k = stage.ky
             middle = HEIGHT / 2
             name = _centered(stage, text_block(texts["name"], (TV - 240) * k, 760 * k, "#FFFFFF", biggest=330 * k), k, TV / 2, 490)
-            # Clube, promoção e limite por CPF numa etiqueta embaixo do preço, como no encarte.
-            tag = promo_ribbon(texts, 84 * k, self.color(screen), "#FFD23F", "#FFFFFF", "#FFD23F", width=(PLATE[2] - 120) * k)
-            digits = _centered(stage, stacked(price_block(texts, (PLATE[2] - 150) * k, (420 if tag else 500) * k * (1 + .2 * caption_rows(texts)), "#FFFFFF"), tag, 26 * k), k,
-                               PLATE[0] + PLATE[2] / 2, middle + 20)
+            # Como no encarte: plaquinha "NA PROMOÇÃO" e o selo do Clube e do limite embaixo do preço, nas cores do destaque.
+            plate = promo_plate(texts, 170 * k, mix(self.color(screen), "#FFFFFF", .12), "#FFFFFF", edge="#FFFFFF", radius=.22)
+            info = info_pill(texts, 58 * k, mix(self.color(screen), "#FFFFFF", .12), "#FFFFFF", edge="#FFFFFF", width=(PLATE[2] - 160) * k, one_line=True)
+            price = price_block(texts, (PLATE[2] - 150) * k, (360 if plate or info else 500) * k, "#FFFFFF")
+            digits = _centered(stage, _beside(price, plate, info, 22 * k), k, PLATE[0] + PLATE[2] / 2, middle + 20)
             until = date_of(self.walls[screen].page)
             words = note or (f"OFERTA VÁLIDA {until}" if until else "")
             line = _centered(stage, line_of(words.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf"), k, TV / 2, 990) if words else None
@@ -507,6 +514,23 @@ def _photo_spec() -> dict[str, Any]:
         return {"cx": 60.0, "cy": 20.0, "px": 10.0, "w": 60.0, "lines": 1, "adv": 1.08, "ls": 0.0, "color": "#FFFFFF", "text": value, "font": FONT, "z": 5}
     area = [0.0, 0.0, TV / SCALE, HEIGHT / SCALE]
     return {"image": area, "image_z": 20, "plates": [], "name": text("NOME"), "currency": text("R$"), "integer": text("8"), "cents": text(",88"), "unit": text("KG")}
+
+
+def _beside(price, plate, info, gap: float):
+    """O preço com a plaquinha da promoção e o selo embaixo, lado a lado, tudo centrado."""
+    from PIL import Image
+    under = [image for image in (plate, info) if image is not None]
+    if not under:
+        return price
+    row_w = sum(image.width for image in under) + gap * (len(under) - 1)
+    row_h = max(image.height for image in under)
+    board = Image.new("RGBA", (max(price.width, round(row_w)), price.height + round(gap) + row_h), (0, 0, 0, 0))
+    board.alpha_composite(price, ((board.width - price.width) // 2, 0))
+    x = (board.width - row_w) / 2
+    for image in under:
+        board.alpha_composite(image, (round(x), price.height + round(gap) + (row_h - image.height) // 2))
+        x += image.width + gap
+    return board
 
 
 def _cut(image) -> Any:
