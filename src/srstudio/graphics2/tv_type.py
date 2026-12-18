@@ -124,13 +124,14 @@ def promo_ribbon(texts: dict[str, str], height: float, fill: str, edge: str, ink
     if not texts.get("promo") or height < 4:
         return None
     parts = [("NA PROMOÇÃO", .40, ink), (f"R$ {texts['promo']}", .62, accent), (texts.get("promo_unit") or "CADA", .40, ink)]
-    gap, pad = height * .22, height * .55
-    if width:  # não passa da largura que o desenho tem
-        room = sum(font("SRAnton-Regular.ttf", max(1, round(height * part))).getlength(text) for text, part, _ in parts) + 2 * gap + 2 * pad
-        height = min(height, height * width / room)
+    for _ in range(6):  # não passa da largura que o desenho tem (a letra arredonda: confere de novo)
         gap, pad = height * .22, height * .55
-    faces = [font("SRAnton-Regular.ttf", max(1, round(height * part))) for _, part, _ in parts]
-    sizes = [face.getlength(text) for face, (text, _, _) in zip(faces, parts, strict=True)]
+        faces = [font("SRAnton-Regular.ttf", max(1, round(height * part))) for _, part, _ in parts]
+        sizes = [face.getlength(text) for face, (text, _, _) in zip(faces, parts, strict=True)]
+        room = math.ceil(sum(sizes) + 2 * gap + 2 * pad)
+        if not width or room <= width:
+            break
+        height *= min(.98, width / room)
     image = Image.new("RGBA", (max(1, math.ceil(sum(sizes) + 2 * gap + 2 * pad)), max(1, math.ceil(height))), clear(fill))
     pen = ImageDraw.Draw(image)
     line = max(1, round(height * .07))
