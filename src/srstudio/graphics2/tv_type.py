@@ -66,9 +66,59 @@ def price_block(texts: dict[str, str], width: float, height: float, color: str):
 
 
 def slot_texts(page: GraphicsPage, slot) -> dict[str, str]:
+    """Nome e preço como o motor do encarte escreveu, com o preço da promoção e o limite por CPF quando houver."""
     found = {}
     for key, role in (("name", "name"), ("currency", "currency"), ("integer", "price_reais"), ("cents", "price_cents"), ("unit", "unit")):
         node = page.node(str(slot.node_by_role.get(role) or ""))
         found[key] = " ".join(str(node.text or "").split()).lstrip("/") if node is not None else ""
     found["name"] = found["name"].upper()
+    # Com dois preços, o grande é o do Clube e o outro vai numa etiqueta, como no encarte.
+    found["promo"] = str(slot.metadata.get("reference_promo") or "")
+    found["limit"] = " ".join(str(slot.metadata.get("reference_info") or "").split()).upper()
+    unit = str((slot.metadata.get("product_snapshot") or {}).get("unit") or "UN").strip().upper().lstrip("/")
+    found["promo_unit"] = "CADA" if unit in {"", "UN", "UND", "UNID", "UNIDADE"} else unit
     return found
+
+
+def stacked(top, bottom, gap: float):
+    """Duas figuras, uma embaixo da outra e centradas; ``bottom`` pode faltar."""
+    from PIL import Image
+    if bottom is None:
+        return top
+    image = Image.new("RGBA", (max(top.width, bottom.width), top.height + round(gap) + bottom.height), (0, 0, 0, 0))
+    image.alpha_composite(top, ((image.width - top.width) // 2, 0))
+    image.alpha_composite(bottom, ((image.width - bottom.width) // 2, top.height + round(gap)))
+    return image
+
+
+def deal_lines(texts: dict[str, str], *, below: bool = False) -> list[tuple[str, bool]]:
+    """As linhas da etiqueta (texto, destaque). Em cima do preço, "NO CLUBE SR" fica por último, encostado nele."""
+    lines: list[tuple[str, bool]] = []
+    if texts.get("promo"):
+        lines.append((f"NA PROMOÇÃO R$ {texts['promo']} {texts.get('promo_unit') or 'CADA'}", False))
+    if texts.get("limit"):
+        lines.append((texts["limit"], False))
+    if texts.get("promo"):
+        lines.append(("NO CLUBE SR", True))
+    return lines[::-1] if below else lines
+
+
+def deal_block(texts: dict[str, str], width: float, row: float, fill: str, ink: str, accent: str, *, below: bool = False):
+    """Etiqueta com o preço da promoção, o limite por CPF e "NO CLUBE SR". ``None`` quando não há nada disso."""
+    from PIL import Image, ImageDraw
+    lines = deal_lines(texts, below=below)
+    if not lines or width < 8 or row < 4:
+        return None
+    pad = row * .45
+    sizes = []
+    for text, strong in lines:
+        size = row * (.78 if strong else .70)
+        size = min(size, size * (width - 2 * pad) / max(1.0, font("SRAnton-Regular.ttf", max(1, round(size))).getlength(text)))
+        sizes.append(max(1, round(size)))
+    wide = max(font("SRAnton-Regular.ttf", size).getlength(text) for (text, _), size in zip(lines, sizes, strict=True)) + 2 * pad
+    image = Image.new("RGBA", (max(1, math.ceil(wide)), max(1, math.ceil(row * len(lines) + pad))), clear(fill))
+    pen = ImageDraw.Draw(image)
+    pen.rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius=row * .38, fill=fill)
+    for number, ((text, strong), size) in enumerate(zip(lines, sizes, strict=True)):
+        pen.text((image.width / 2, pad / 2 + row * (number + .5)), text, font=font("SRAnton-Regular.ttf", size), fill=accent if strong else ink, anchor="mm")
+    return image

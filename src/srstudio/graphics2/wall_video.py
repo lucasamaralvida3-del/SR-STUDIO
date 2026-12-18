@@ -30,7 +30,7 @@ from .tv_plan import plan_walls
 from .tv_scenery import living
 from .tv_shows import Brand, Cart, Duel, cart_places, make_brand, make_cart, make_duel, make_pick
 from .tv_styles import FPS, STYLES, Program
-from .tv_type import clear, line_of, price_block, slot_texts, text_block
+from .tv_type import clear, deal_block, line_of, price_block, slot_texts, stacked, text_block
 from .video_export import Mp4Writer, Queued, _clamp, drawn_together, ease_out, spring
 from .wall_export import (
     ART_W,
@@ -314,7 +314,8 @@ class Cast:
         head = height * .20
         name = text_block(texts["name"], width * .90, head * .72, "#FFFFFF", biggest=head * .80, lines=2)
         image.alpha_composite(name, (round((image.width - name.width) / 2), max(0, round(height * .05 + (head - name.height) / 2))))
-        price = price_block(texts, width * .86, height * .56, "#FFFFFF" if card.framed else "#FFD23F")
+        tag = deal_block(texts, width * .84, height * .075, mix(self.color(screen), "#000000", .45), "#FFFFFF", "#FFD23F", below=True)
+        price = stacked(price_block(texts, width * .86, height * (.40 if tag else .56), "#FFFFFF" if card.framed else "#FFD23F"), tag, height * .02)
         image.alpha_composite(price, (round((image.width - price.width) / 2), round(height * .26 + (height * .66 - price.height) / 2)))
         flat = image.resize((max(1, round(card.box[2] * stage.kx)), image.height), Image.Resampling.LANCZOS)
         return Sprite(flat, card.cx * stage.kx, card.cy * stage.ky)
@@ -404,7 +405,10 @@ class Cast:
             k = stage.ky
             middle = HEIGHT / 2
             name = _centered(stage, text_block(texts["name"], (TV - 240) * k, 760 * k, "#FFFFFF", biggest=330 * k), k, TV / 2, 490)
-            digits = _centered(stage, price_block(texts, (PLATE[2] - 150) * k, 500 * k, "#FFFFFF"), k, PLATE[0] + PLATE[2] / 2, middle + 20)
+            # Clube, promoção e limite por CPF numa etiqueta embaixo do preço, como no encarte.
+            tag = deal_block(texts, (PLATE[2] - 160) * k, 80 * k, mix(self.color(screen), "#000000", .45), "#FFFFFF", "#FFD23F", below=True)
+            digits = _centered(stage, stacked(price_block(texts, (PLATE[2] - 150) * k, (330 if tag else 500) * k, "#FFFFFF"), tag, 16 * k), k,
+                               PLATE[0] + PLATE[2] / 2, middle + 20)
             until = date_of(self.walls[screen].page)
             words = note or (f"OFERTA VÁLIDA {until}" if until else "")
             line = _centered(stage, line_of(words.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf"), k, TV / 2, 990) if words else None
