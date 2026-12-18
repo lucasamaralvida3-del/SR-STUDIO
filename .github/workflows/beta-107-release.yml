@@ -163,9 +163,15 @@ jobs:
             echo "Beta107 tag already exists; refusing overwrite"; exit 1
           fi
       - name: Publish prerelease and verify both assets
+        env:
+          # Chave do próprio usuário, só para criar a versão: o token da CI recebe 403 ao criar a versão.
+          GH_TOKEN: ${{ secrets.SR_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-          gh release create g2-beta-107 promotion/SR_STUDIO_G2_BETA_107_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_107_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_107_DELTA.zip promotion/SR_STUDIO_G2_BETA_107_SHA256.txt promotion/beta107-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SR Studio Beta 1.07 - Encarte pelo celular" --notes "Mande a planilha pelo celular e o PC da loja monta o encarte. Gestor aprova ou devolve com recado antes de aparecer para compartilhar. Foto do produto tirada no celular entra no banco sem o fundo." --prerelease --latest=false
+          test -n "$GH_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
+          # A versão sai do próprio ramo, que tem de estar neste commit validado.
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release create g2-beta-107 promotion/SR_STUDIO_G2_BETA_107_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_107_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_107_DELTA.zip promotion/SR_STUDIO_G2_BETA_107_SHA256.txt promotion/beta107-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.07 - Encarte pelo celular" --notes "Mande a planilha pelo celular e o PC da loja monta o encarte. Gestor aprova ou devolve com recado antes de aparecer para compartilhar. Foto do produto tirada no celular entra no banco sem o fundo." --prerelease --latest=false
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-107" --jq .object.sha)" = "$GITHUB_SHA"
           for asset in SR_STUDIO_G2_BETA_107_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_107_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_107_DELTA.zip; do
             expected="$(stat -c%s "promotion/$asset")"
