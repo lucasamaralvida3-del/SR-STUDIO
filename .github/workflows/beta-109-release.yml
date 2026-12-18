@@ -171,7 +171,7 @@ jobs:
           test -n "$GH_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
           # A versão sai do próprio ramo, que tem de estar neste commit validado.
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
-          gh release create g2-beta-109 promotion/SR_STUDIO_G2_BETA_109_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_109_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_109_DELTA.zip promotion/SR_STUDIO_G2_BETA_109_SHA256.txt promotion/beta109-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.09 - Preços na TV mais bonitos" --notes "Na TV, NO CLUBE SR e o limite por CPF ficam dentro da etiqueta do preço, e o preço da promoção numa fitinha fina na cor da campanha." --prerelease --latest=false
+          gh release create g2-beta-109 promotion/SR_STUDIO_G2_BETA_109_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_109_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_109_DELTA.zip promotion/SR_STUDIO_G2_BETA_109_SHA256.txt promotion/beta109-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.09 - Preços na TV mais bonitos" --notes "Na TV, cada layout mostra o preço da promoção na plaquinha do encarte e o selo NO CLUBE SR e limite por CPF, na forma e nas cores do layout." --prerelease --latest=false
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-109" --jq .object.sha)" = "$GITHUB_SHA"
           for asset in SR_STUDIO_G2_BETA_109_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_109_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_109_DELTA.zip; do
             expected="$(stat -c%s "promotion/$asset")"
