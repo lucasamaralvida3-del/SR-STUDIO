@@ -136,6 +136,8 @@ def test_sidebar_is_navy_and_opens_the_same_areas(tmp_path, monkeypatch):
         studio.set_ui_theme("dark")
         studio.navigate("Início")
         assert studio.sidebar.cget("bg").upper() == shell.NAVY, "no tema escuro o menu continua azul-marinho"
+        assert studio.nav_buttons["Biblioteca"].cget("highlightbackground").upper() == shell.NAVY, "sem bordas claras no tema escuro"
+        assert studio.nav_buttons["Início"].cget("bg").upper() == shell.NAVY_ACTIVE
         studio.set_ui_theme("light")
     finally:
         studio.destroy()

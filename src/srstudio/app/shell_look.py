@@ -144,7 +144,7 @@ def _span(ms: float, start: float, length: float) -> float:
     return min(1.0, max(0.0, (ms - start) / length))
 
 
-def opening_frame(ms: float) -> dict:
+def opening_frame(ms: float, shift: float = 178) -> dict:
     """Onde está cada parte da abertura no instante ``ms``, no tamanho do conceito (880x500).
 
     Os quadradinhos caem um a um, se juntam no meio, a logo aparece, anda para a
@@ -164,7 +164,7 @@ def opening_frame(ms: float) -> dict:
     pop = _span(ms, 980, 260)
     logo_scale = 0.0 if pop <= 0 else (_ease_back(pop) if pop < 1 else 1.0)
     slide = _ease_out(_span(ms, 1260, 420))
-    logo_x = cx - 178 * slide  # termina 178 px à esquerda do meio
+    logo_x = cx - shift * slide  # termina à esquerda, deixando logo e nome no centro
     reveal = _ease_out(_span(ms, 1400, 450))
     subtitle = _span(ms, 1650, 250)
     bar = _ease_out(_span(ms, 1350, 900))
@@ -226,6 +226,25 @@ class Opening:
 
     def _build(self) -> None:
         k, c = self.k, self.canvas
+        # Nome e loja, revelados por uma cortina da cor do fundo. Logo e nome terminam no centro.
+        self.logo_size = round(120 * k)
+        name = self._photo(("name", round(72 * k)), lambda: title_image("SR STUDIO", round(72 * k)))
+        name_width = name.width() if name is not None else round(330 * k)
+        group = self.logo_size + 24 * k + name_width
+        shift_px = group / 2 - self.logo_size / 2
+        self.shift = shift_px / k
+        left = self.width / 2 - shift_px + self.logo_size / 2 + 24 * k
+        top = 205 * k
+        if name is not None:
+            self.name_item = c.create_image(left, top - 8 * k, image=name, anchor="sw")
+        else:
+            self.name_item = c.create_text(left, top - 8 * k, text="SR STUDIO", anchor="sw", fill=TEXT,
+                                           font=("Segoe UI", -round(54 * k), "bold"))
+        self.store_item = c.create_text(left + 2, top + 8 * k, text="Supermercado Rodrigues", anchor="nw",
+                                        fill=NAVY, font=("Segoe UI", -round(20 * k), "bold"))
+        self.curtain = c.create_rectangle(left - 2, top - 90 * k, left + name_width + 4, top + 1, fill=NAVY, outline=NAVY)
+        self.curtain_left = left - 2
+        self.curtain_right = left + name_width + 4
         tile = round(64 * k)
         self.tile_items = []
         for icon, color in OPENING_TILES:
@@ -235,29 +254,12 @@ class Opening:
                 sizes[step] = self._photo(("tile", icon, color, size), lambda i=icon, col=color, s=size: solid_tile(i, col, s))
             item = c.create_image(-100, -100, image=sizes[0], state="hidden")
             self.tile_items.append((item, sizes))
-        self.logo_size = round(120 * k)
         self.logo_steps = {}
         for step in range(1, 13):
             size = max(4, round(self.logo_size * step / 10))
             self.logo_steps[step] = (self._photo(("logo", size), lambda s=size: logo_square(s)), size)
         self.logo_item = c.create_image(-200, -200, image=self.logo_steps[10][0], state="hidden")
         self.logo_text = c.create_text(-200, -200, text="SR", fill=TEXT, font=("Segoe UI", -round(58 * k), "bold"), state="hidden")
-        # Nome e loja, revelados por uma cortina da cor do fundo.
-        name = self._photo(("name", round(72 * k)), lambda: title_image("SR STUDIO", round(72 * k)))
-        left = self.width / 2 - 178 * k + self.logo_size / 2 + 24 * k
-        top = 205 * k
-        if name is not None:
-            self.name_item = c.create_image(left, top - 8 * k, image=name, anchor="sw")
-            name_width = name.width()
-        else:
-            self.name_item = c.create_text(left, top - 8 * k, text="SR STUDIO", anchor="sw", fill=TEXT,
-                                           font=("Segoe UI", -round(54 * k), "bold"))
-            name_width = round(330 * k)
-        self.store_item = c.create_text(left + 2, top + 8 * k, text="Supermercado Rodrigues", anchor="nw",
-                                        fill=NAVY, font=("Segoe UI", -round(20 * k), "bold"))
-        self.curtain = c.create_rectangle(left - 2, top - 90 * k, left + name_width + 4, top + 1, fill=NAVY, outline=NAVY)
-        self.curtain_left = left - 2
-        self.curtain_right = left + name_width + 4
         # Barra das sete cores e o recado.
         self.bar_left = self.width / 2 - 180 * k
         self.bar_width = 360 * k
@@ -296,7 +298,7 @@ class Opening:
 
     def draw(self, ms: float) -> None:
         k, c = self.k, self.canvas
-        frame = opening_frame(ms)
+        frame = opening_frame(ms, self.shift)
         for (item, sizes), spot in zip(self.tile_items, frame["tiles"]):
             if not spot["visible"]:
                 c.itemconfigure(item, state="hidden")

@@ -113,6 +113,8 @@ def apply_widget_theme(root, theme: str) -> None:
     }
 
     def visit(widget) -> None:
+        if getattr(widget, "_sr_theme_keep", False):
+            return  # já tem cor própria nos dois temas (o menu lateral azul-marinho)
         try:
             options = widget.configure()
             original = getattr(widget, "_sr_theme_original", None)

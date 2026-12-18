@@ -217,6 +217,7 @@ class SRStudioWorkspace(tk.Tk):
         self.sidebar = tk.Frame(self, bg=shell.NAVY, width=LAYOUT["sidebar_width"])
         self.sidebar.grid(row=0, column=0, sticky="ns")
         self.sidebar.grid_propagate(False)
+        self.sidebar._sr_theme_keep = True  # o menu é azul-marinho no tema claro e no escuro
         self._build_sidebar()
 
         self.main = tk.Frame(self, bg=COLORS.bg)
