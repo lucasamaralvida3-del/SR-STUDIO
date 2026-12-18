@@ -163,9 +163,15 @@ jobs:
             echo "Beta106 tag already exists; refusing overwrite"; exit 1
           fi
       - name: Publish prerelease and verify both assets
+        env:
+          # Chave do próprio usuário, só para criar a versão: o token da CI recebe 403 ao criar a versão.
+          GH_TOKEN: ${{ secrets.SR_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-          gh release create g2-beta-106 promotion/SR_STUDIO_G2_BETA_106_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_106_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_106_DELTA.zip promotion/SR_STUDIO_G2_BETA_106_SHA256.txt promotion/beta106-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SR Studio Beta 1.06 - Níveis de acesso" --notes "Cada pessoa entra com o seu nível: Operador, Divulgação, Encartes, Gestor ou Dono, com permissões que você ajusta por pessoa. Registro mostra quem fez o quê no PC e no celular. Pedir usuário ao abrir o PC é opcional." --prerelease --latest=false
+          test -n "$GH_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
+          # A versão sai do próprio ramo, que tem de estar neste commit validado.
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release create g2-beta-106 promotion/SR_STUDIO_G2_BETA_106_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_106_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_106_DELTA.zip promotion/SR_STUDIO_G2_BETA_106_SHA256.txt promotion/beta106-provenance.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.06 - Níveis de acesso" --notes "Cada pessoa entra com o seu nível: Operador, Divulgação, Encartes, Gestor ou Dono, com permissões que você ajusta por pessoa. Registro mostra quem fez o quê no PC e no celular. Pedir usuário ao abrir o PC é opcional." --prerelease --latest=false
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-106" --jq .object.sha)" = "$GITHUB_SHA"
           for asset in SR_STUDIO_G2_BETA_106_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_106_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_106_DELTA.zip; do
             expected="$(stat -c%s "promotion/$asset")"
