@@ -413,12 +413,15 @@ def draw_stripe(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 150, 190, "#FFFFFF", lines=3, biggest=112), middle, 138)
     digits = kit.price(offer.texts, min(r.width - 110, 760), 190, kit.accent, shadow=True)
     top = 916 - digits.height / kit.k / 2
-    plate, info = kit.plate(offer.texts, 150, kit.accent, kit.color), kit.info(offer.texts, 52, kit.accent, kit.color, w=r.width - 60)
-    extra = sum(image.height / kit.k + 8 for image in (plate, info) if image is not None)
-    sheet.product(offer, Rect(r.x + 14, 246, r.width - 28, 540 - extra))
+    info = kit.info(offer.texts, 46, kit.accent, kit.color, w=r.width - 60, one_line=True)
+    lift = info.height / kit.k + 6 if info is not None else 0.0
+    # A foto continua grande: o selo fica logo acima do preço e a plaquinha da promoção no canto de baixo da foto.
+    place = sheet.product(offer, Rect(r.x + 14, 246, r.width - 28, 540 - lift))
     sheet.put(sheet.price, digits, middle, 916)
-    at = sheet.add(info, middle, top + 10, ay=1.0)
-    sheet.add(plate, middle, (at.y if at else top + 10) - 4, ay=1.0)
+    sheet.add(info, middle, top + 10, ay=1.0)
+    bottom = top + 10 - lift - 4
+    right = min(r.right - 18, (place.right + 70) if place else r.right - 18)
+    sheet.add(kit.plate(offer.texts, 140, kit.accent, kit.color), right, bottom, ax=1.0, ay=1.0)
     return None
 
 
