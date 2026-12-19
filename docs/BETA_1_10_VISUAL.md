@@ -46,3 +46,12 @@ Stable não é tocado).
 - PC ainda não ligado à loja: a tela mostra "Ligar este PC à loja" (código HTTPS do PC).
 - A chave "Pedir usuário e PIN neste PC" saiu de Contas e acesso.
 - `SR_STUDIO_SKIP_LOGIN` pula a tela só rodando do código-fonte (testes e ferramentas); o programa instalado ignora.
+
+## Abertura do Estúdio de Encartes (Beta 1.11)
+
+`srstudio.app.shell_look.StudioOpening`: ao abrir o Estúdio de Encartes, os sete quadradinhos giram e se
+juntam, o quadrado laranja do estúdio aparece com um pulso e o nome "ESTÚDIO DE ENCARTES" entra. Enquanto o
+estúdio carrega, o laranja "respira" e o recado diz "Abrindo o projeto…". Quando a janela do estúdio aparece
+(`host_window_visible`), a miniatura da janela se abre, aparece "Pronto para editar" e o estúdio vem para a
+frente. Se a janela não for vista em 20 s, a abertura sai sozinha; um clique também a fecha. O estúdio em si
+não mudou.

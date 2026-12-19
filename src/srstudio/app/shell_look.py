@@ -5,6 +5,7 @@ o Estúdio de Encartes não muda por causa deste módulo.
 """
 from __future__ import annotations
 
+import math
 import sys
 import tkinter as tk
 from functools import lru_cache
@@ -350,3 +351,257 @@ def _mix(a: str, b: str, amount: float) -> str:
     ra, ga, ba = _rgb(a)
     rb, gb, bb = _rgb(b)
     return "#%02X%02X%02X" % (round(ra + (rb - ra) * amount), round(ga + (gb - ga) * amount), round(ba + (bb - ba) * amount))
+
+
+# --------------------------------------------------------------------------
+# Abertura do Estúdio de Encartes (Beta 1.11)
+# --------------------------------------------------------------------------
+STUDIO_ORANGE = "#F97316"
+STUDIO_INTRO_MS = 2500   # quadradinhos giram, o laranja aparece, o nome entra
+STUDIO_OUTRO_MS = 700    # a janela do estúdio se abre e a abertura sai
+STUDIO_LONGEST_MS = 20000  # se a janela do estúdio não for vista, a abertura sai sozinha
+ORBIT_COLORS = ("#E5322D", "#7C3AED", "#1E4FD8", "#16A34A", "#0EA5A4", "#DB2777", "#2C4BFA")
+
+
+def studio_frame(ms: float, outro: float | None = None) -> dict:
+    """Onde está cada parte da abertura do estúdio (no desenho de 880x500).
+
+    ``outro`` é ``None`` enquanto o estúdio carrega; depois vai de 0 a 1 enquanto a janela aparece."""
+    cx, cy = 440, 200
+    tiles = []
+    for index in range(len(ORBIT_COLORS)):
+        start = index * 50
+        grow = _ease_out(_span(ms, start, 450))
+        spin = _ease_out(_span(ms, 500, 1000))
+        angle = math.radians(index * 360 / len(ORBIT_COLORS) + 200 * spin)
+        radius = 150 - 40 * _span(ms, 500, 600) - 110 * _ease_out(_span(ms, 1100, 400))
+        scale = grow * (1 - _span(ms, 1350, 250))
+        tiles.append({"x": cx + radius * math.cos(angle), "y": cy + radius * math.sin(angle), "scale": scale})
+    pop = _span(ms, 1500, 420)
+    hero = 0.0 if pop <= 0 else (_ease_back(pop) if pop < 1 else 1.0)
+    ring = _span(ms, 1550, 750)
+    name = _span(ms, 1900, 450)
+    waiting = ms > STUDIO_INTRO_MS and outro is None
+    if waiting:  # o estúdio ainda está carregando: o laranja respira
+        hero = 1 + .045 * math.sin((ms - STUDIO_INTRO_MS) / 260)
+    hero_y = cy
+    page = 0.0
+    if outro is not None:
+        out = _ease_out(min(1.0, max(0.0, outro)))
+        hero = (hero or 1.0) * (1 - .58 * out)
+        hero_y = cy - 118 * out
+        name = max(0.0, 1 - out * 1.6)
+        page = out
+    return {"tiles": tiles, "hero": hero, "hero_y": hero_y, "ring": ring, "name": name, "page": page, "waiting": waiting}
+
+
+def _studio_page(width: int, height: int) -> Image.Image:
+    """A janela do estúdio em miniatura: barra de cima, ferramentas, encarte vermelho e painel."""
+    scale = width / 520
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+
+    def box(x0, y0, x1, y1, fill, radius=8):
+        draw.rounded_rectangle([round(v * scale) for v in (x0, y0, x1, y1)], radius=max(1, round(radius * scale)), fill=fill)
+    box(0, 0, 520, 340, "#F4F6FB", 14)
+    box(0, 0, 520, 42, "#FFFFFF", 14)
+    draw.rectangle([0, round(28 * scale), width, round(42 * scale)], fill="#FFFFFF")
+    box(14, 10, 36, 32, STUDIO_ORANGE, 6)
+    box(436, 10, 506, 32, LOGO_BLUE, 7)
+    for row in range(4):
+        box(14, 56 + row * 48, 104, 96 + row * 48, "#FFFFFF")
+    box(118, 56, 402, 326, "#E5322D")
+    box(128, 66, 392, 88, "#FFD23F", 5)
+    box(128, 96, 300, 206, "#FFFFFF", 6)
+    box(308, 96, 392, 206, "#FFFFFF", 6)
+    draw.ellipse([round(v * scale) for v in (270, 176, 306, 212)], fill="#FFD23F", outline="#E5322D", width=max(1, round(2 * scale)))
+    for column in range(3):
+        box(128 + column * 90, 214, 210 + column * 90, 316, "#FFFFFF", 6)
+    box(416, 56, 506, 146, "#FFFFFF")
+    box(416, 154, 506, 214, "#FFFFFF")
+    try:
+        face = ImageFont.truetype(str(fonts_dir().parent / "fonts" / "SRBarlow-Regular.ttf"), max(8, round(14 * scale)))
+    except OSError:
+        face = None
+    if face is not None:
+        draw.text((round(46 * scale), round(13 * scale)), "Estúdio de Encartes", font=face, fill="#0B1C3F")
+    return image
+
+
+def _over_navy(image: Image.Image, amount: float) -> Image.Image:
+    """A imagem aparecendo sobre o azul-marinho (o Tk não faz transparência parcial em todo lugar)."""
+    back = Image.new("RGBA", image.size, (*_rgb(NAVY), 255))
+    faded = image.copy()
+    alpha = faded.getchannel("A").point(lambda value: round(value * max(0.0, min(1.0, amount))))
+    faded.putalpha(alpha)
+    return Image.alpha_composite(back, faded).convert("RGB")
+
+
+def _ring(size: int, color: str, fade: float) -> Image.Image:
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    width = max(2, round(size * .028))
+    ImageDraw.Draw(image).rounded_rectangle((width, width, size - width - 1, size - width - 1), radius=round(size * .27),
+                                            outline=(*_rgb(_mix(NAVY, color, fade)), 255), width=width)
+    return image
+
+
+class StudioOpening:
+    """Abertura do Estúdio de Encartes: fica na tela até a janela do estúdio aparecer.
+
+    ``ready()`` diz se o estúdio já apareceu; ``finish()`` é chamado quando a abertura sai."""
+
+    def __init__(self, app: tk.Tk, finish=None) -> None:
+        import time
+
+        self.app = app
+        self.finish_callback = finish
+        self.k = k = OPENING_SCALE
+        self.width, self.height = round(OPENING_SIZE[0] * k), round(OPENING_SIZE[1] * k)
+        self.window = tk.Toplevel(app)
+        self.window.overrideredirect(True)
+        self.window.configure(bg=NAVY)
+        try:
+            self.window.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        app.update_idletasks()
+        x = (app.winfo_screenwidth() - self.width) // 2
+        y = (app.winfo_screenheight() - self.height) // 2
+        self.window.geometry(f"{self.width}x{self.height}+{x}+{y}")
+        self.canvas = tk.Canvas(self.window, width=self.width, height=self.height, bg=NAVY, highlightthickness=0, bd=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Button-1>", lambda _e: self.close())
+        self._clock = time.perf_counter
+        self._start = self._clock()
+        self._ready = None
+        self._outro_start = None
+        self._closed = False
+        self._build()
+
+    def _photo(self, key, build):
+        return keep_photo(self.app, ("studio-opening", *key), build)
+
+    def _build(self) -> None:
+        k, c = self.k, self.canvas
+        tile = round(40 * k)
+        self.tile_items = []
+        for color in ORBIT_COLORS:
+            steps = {}
+            for step in range(11):
+                size = max(2, round(tile * step / 10))
+                steps[step] = self._photo(("tile", color, size), lambda s=size, col=color: rounded(s, s, max(1, round(s * .28)), (*_rgb(col), 255)))
+            self.tile_items.append((c.create_image(-50, -50, image=steps[10], state="hidden"), steps))
+        page_w, page_h = round(520 * k), round(340 * k)
+        page = _studio_page(page_w, page_h)
+        self.page_steps = {}
+        for step in range(11):
+            amount = step / 10
+            scale = .6 + .4 * amount
+            size = (max(2, round(page_w * scale)), max(2, round(page_h * scale)))
+            self.page_steps[step] = self._photo(("page", step), lambda a=amount, sz=size: _over_navy(page.resize(sz, Image.LANCZOS), a))
+        self.page_item = c.create_image(self.width / 2, 94 * k, image=self.page_steps[10], anchor="n", state="hidden")
+        hero = round(110 * k)
+        self.hero_size = hero
+        self.ring_steps = {}
+        for step in range(11):
+            size = max(4, round(hero * (1 + .9 * step / 10)))
+            self.ring_steps[step] = self._photo(("ring", size), lambda s=size, f=1 - step / 10: _ring(s, STUDIO_ORANGE, f * .8))
+        self.ring_item = c.create_image(self.width / 2, 200 * k, image=self.ring_steps[0], state="hidden")
+        self.hero_steps = {}
+        for step in range(1, 25):
+            size = max(4, round(hero * step / 20))
+            self.hero_steps[step] = self._photo(("hero", size), lambda s=size: solid_tile("encartes", STUDIO_ORANGE, s))
+        self.hero_item = c.create_image(self.width / 2, 200 * k, image=self.hero_steps[20], state="hidden")
+        title = title_image("ESTÚDIO DE ENCARTES", round(48 * k))
+        if title is not None:
+            self.name_steps = {step: self._photo(("title", step), lambda a=step / 6: _over_navy(title, a)) for step in range(7)}
+            self.name_item = c.create_image(self.width / 2, 282 * k, image=self.name_steps[6], anchor="n", state="hidden")
+            self.name_is_image = True
+        else:
+            self.name_item = c.create_text(self.width / 2, 282 * k, text="ESTÚDIO DE ENCARTES", anchor="n", fill=NAVY,
+                                           font=("Segoe UI", -round(40 * k), "bold"))
+            self.name_is_image = False
+        self.sub_item = c.create_text(self.width / 2, 344 * k, text="SR Studio · Supermercado Rodrigues", fill=NAVY,
+                                      font=("Segoe UI", -round(17 * k), "bold"))
+        self.status_item = c.create_text(self.width / 2, self.height - 26 * k, text="Abrindo o projeto…", fill=TEXT_SOFT,
+                                         font=("Segoe UI", -round(14 * k)))
+
+    def start(self, ready) -> None:
+        """Começa a abertura; ``ready()`` deve dizer quando a janela do estúdio já está na tela."""
+        self._ready = ready
+        self._tick()
+
+    def done_waiting(self) -> None:
+        """O estúdio apareceu (ou não vai aparecer): a abertura termina mostrando a janela."""
+        if self._outro_start is None:
+            self._outro_start = self._clock()
+
+    def _tick(self) -> None:
+        if self._closed:
+            return
+        try:
+            ms = (self._clock() - self._start) * 1000
+            if self._outro_start is None and ms >= STUDIO_INTRO_MS and (ms >= STUDIO_LONGEST_MS or (self._ready is not None and self._ready())):
+                self.done_waiting()
+            outro = None if self._outro_start is None else (self._clock() - self._outro_start) * 1000 / STUDIO_OUTRO_MS
+            self.draw(ms, outro)
+        except tk.TclError:
+            self._closed = True
+            return
+        if outro is not None and outro >= 1.4:
+            self.close()
+            return
+        self.window.after(16, self._tick)
+
+    def draw(self, ms: float, outro: float | None = None) -> None:
+        k, c = self.k, self.canvas
+        frame = studio_frame(ms, outro)
+        for (item, steps), spot in zip(self.tile_items, frame["tiles"]):
+            step = min(10, max(0, round(spot["scale"] * 10)))
+            if step == 0:
+                c.itemconfigure(item, state="hidden")
+                continue
+            c.itemconfigure(item, image=steps[step], state="normal")
+            c.coords(item, spot["x"] * k, spot["y"] * k)
+        if frame["page"] > 0:
+            c.itemconfigure(self.page_item, image=self.page_steps[min(10, round(frame["page"] * 10))], state="normal")
+        ring = frame["ring"]
+        if 0 < ring < 1 and outro is None:
+            c.itemconfigure(self.ring_item, image=self.ring_steps[min(10, round(ring * 10))], state="normal")
+        else:
+            c.itemconfigure(self.ring_item, state="hidden")
+        hero = frame["hero"]
+        if hero <= 0:
+            c.itemconfigure(self.hero_item, state="hidden")
+        else:
+            step = min(24, max(1, round(hero * 20)))
+            c.itemconfigure(self.hero_item, image=self.hero_steps[step], state="normal")
+            c.coords(self.hero_item, self.width / 2, frame["hero_y"] * k)
+            c.tag_raise(self.hero_item)
+        name = frame["name"]
+        if self.name_is_image:
+            step = min(6, max(0, round(name * 6)))
+            c.itemconfigure(self.name_item, image=self.name_steps[step], state="normal" if step else "hidden")
+        else:
+            c.itemconfigure(self.name_item, fill=_mix(NAVY, TEXT, name))
+        c.itemconfigure(self.sub_item, fill=_mix(NAVY, BRAND, name))
+        if outro is not None and outro >= .8:
+            c.itemconfigure(self.status_item, text="Pronto para editar")
+        elif frame["waiting"]:
+            dots = int(ms / 400) % 4
+            c.itemconfigure(self.status_item, text="Abrindo o projeto" + "." * dots)
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    def close(self) -> None:
+        self._closed = True
+        try:
+            if self.window.winfo_exists():
+                self.window.destroy()
+        except tk.TclError:
+            pass
+        callback, self.finish_callback = self.finish_callback, None
+        if callback is not None:
+            callback()

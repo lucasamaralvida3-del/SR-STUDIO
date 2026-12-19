@@ -71,7 +71,20 @@ def main() -> int:
             screen.destroy()
         except Exception:  # noqa: BLE001
             failures.append(f"{name}\n{traceback.format_exc()}")
-    print("\n".join(failures) or "Tela de login fotografada.")
+    try:
+        from srstudio.app import shell_look as shell
+
+        opening = shell.StudioOpening(root)
+        opening.window.attributes("-topmost", True)
+        opening._closed = True  # sem relógio: cada foto escolhe o instante
+        for ms, outro in ((350, None), (900, None), (1650, None), (2400, None), (4300, None), (5000, .45), (5000, 1.0)):
+            opening.draw(ms, outro)
+            wait(120)
+            grab(opening.window, f"login-111-estudio-{ms:04d}" + ("" if outro is None else f"-saindo-{round(outro * 100):03d}"))
+        opening.window.destroy()
+    except Exception:  # noqa: BLE001
+        failures.append(f"abertura do estudio\n{traceback.format_exc()}")
+    print("\n".join(failures) or "Tela de login e abertura do estudio fotografadas.")
     root.destroy()
     return 1 if failures else 0
 

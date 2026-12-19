@@ -43,6 +43,33 @@ def is_host_running(pid: int) -> bool:
     return False
 
 
+def host_window_visible(pid: int) -> bool:
+    """A janela do estúdio já apareceu na tela? (só Windows; fora dele responde ``False``)."""
+    return bool(_host_windows(pid))
+
+
+def _host_windows(pid: int) -> list[int]:
+    if os.name != "nt" or not pid:
+        return []
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        found: list[int] = []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def visit(handle, _data):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(handle, ctypes.byref(owner))
+            if owner.value == int(pid) and user32.IsWindowVisible(handle) and user32.GetWindowTextLengthW(handle):
+                found.append(handle)
+            return True
+        user32.EnumWindows(visit, 0)
+        return found
+    except (AttributeError, OSError, ValueError):
+        return []
+
+
 def focus_host_window(pid: int) -> bool:
     """Traz a janela do estúdio para a frente (só Windows)."""
     if os.name != "nt":

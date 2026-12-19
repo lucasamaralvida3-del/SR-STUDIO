@@ -27,6 +27,7 @@ from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app.professional import _show_splash
 from srstudio.graphics2.full_studio_bridge import (
     focus_host_window,
+    host_window_visible,
     is_host_running,
     launch_graphics_source,
     launch_studio_project,
@@ -413,6 +414,14 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._open_graphics2(lambda: launch_studio_project(project, self.data_dir),
                              retry=self._show_graphics2_studio_entrypoint, then=opened_now)
 
+    def _studio_opening(self):
+        """Abertura animada do Estúdio de Encartes; sem ela, o estúdio abre do mesmo jeito."""
+        from srstudio.app.shell_look import StudioOpening
+        try:
+            return StudioOpening(self)
+        except (tk.TclError, OSError, ValueError):
+            return None
+
     def _open_graphics2(self, launch, *, retry, then=None) -> None:
         """Abre o estúdio sem congelar o SR Studio. Clicar duas vezes não abre duas janelas."""
         if self._g2_opening:
@@ -420,18 +429,37 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             return
         self._g2_opening = True
         self.configure(cursor="watch")
-        self.toast.show("Abrindo o estúdio de encartes...", "info", 2600)
+        make = getattr(self, "_studio_opening", None)
+        opening = make() if make is not None else None
+        if opening is None:
+            self.toast.show("Abrindo o estúdio de encartes...", "info", 2600)
+        started: dict[str, int] = {}
+
+        def visible() -> bool:
+            pid = started.get("pid")
+            return bool(pid) and (host_window_visible(pid) or not is_host_running(pid))
+
+        if opening is not None:
+            opening.start(visible)
 
         def finish(result) -> None:
             self._g2_opening = False
             self.configure(cursor="")
             if then is not None:
                 then(result)
+            pid = getattr(result, "pid", 0) if getattr(result, "launched", False) else 0
+            if pid and opening is not None and not opening.closed:
+                started["pid"] = pid  # a abertura sai quando a janela do estúdio aparecer
+                opening.finish_callback = lambda: focus_host_window(pid)
+            elif opening is not None:
+                opening.close()
             self._show_graphics2_launch_result(result, retry=retry)
 
         def failed(error: Exception) -> None:
             self._g2_opening = False
             self.configure(cursor="")
+            if opening is not None:
+                opening.close()
             messagebox.showerror("Estúdio de encartes", f"Não foi possível abrir o estúdio.\n\n{error}", parent=self)
 
         run_background(self, launch, finish, failed, name="sr-open-graphics2")
