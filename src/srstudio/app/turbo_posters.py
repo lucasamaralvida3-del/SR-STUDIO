@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 import sqlite3
+import sys
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -11,7 +13,9 @@ import srstudio.app.advanced_posters as advanced
 import srstudio.app.cartazes_productivity as cartazes_productivity
 import srstudio.app.responsive_posters as responsive
 from srstudio import access
-from srstudio.app.access_view import LogWindow, SignIn, UsersWindow
+from srstudio import __version__, __version_name__
+from srstudio.app.access_view import LogWindow, UsersWindow, _relay
+from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
@@ -37,6 +41,12 @@ from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
 from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_report_status
+
+
+
+def _login_skipped() -> bool:
+    """Só para testes e ferramentas rodando do código-fonte: o programa instalado sempre pede login."""
+    return bool(os.environ.get("SR_STUDIO_SKIP_LOGIN")) and not getattr(sys, "frozen", False)
 
 
 class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
@@ -71,14 +81,20 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self.after(200, self._ask_who)
 
     # ---- Quem está usando ------------------------------------------------------
+    def _opening_done(self) -> bool:
+        """Fim da abertura: se ninguém entrou ainda, a tela de login vem antes do programa."""
+        if access.current() is not None or _login_skipped():
+            return False
+        self._ask_who()
+        return True
+
     def _ask_who(self) -> None:
-        """Se este PC pede usuário, nada é usado antes de alguém entrar."""
+        """O SR Studio pede usuário e PIN toda vez que abre: nada é usado antes de alguém entrar."""
         opening = getattr(self, "_sr_opening", None)
-        if opening is not None and not opening.closed:  # a pergunta vem depois da abertura
-            self.after(250, self._ask_who)
+        if opening is not None and not opening.closed:  # a tela de login vem depois da abertura
             return
         self._paint_person()
-        if not self._door.asks or access.current() is not None or self._sign_in is not None:
+        if access.current() is not None or self._sign_in is not None or _login_skipped():
             return
         if self._mobile_cloud is None:
             try:
@@ -90,15 +106,36 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self._sign_in = None
             access.use(person)
             self._paint_person()
+            try:
+                self.deiconify()
+                self.lift()
+                self.focus_force()
+            except tk.TclError:
+                pass
             self.navigate("Início")
             self.toast.show(f"Olá, {person.display_name}.", "success", 2600)
 
         def left() -> None:
             self._sign_in = None
             self._close()
-        self._sign_in = SignIn(self, self._mobile_cloud, self._door, entered, closed=left)
-        self._apply_ui_theme()
-        self._sign_in.grab_set()
+
+        def ask(data):
+            relay, instance = _relay(self._mobile_cloud)
+            return relay.call("POST", "login", data, instance, explain=True)
+
+        def connected() -> bool:
+            cloud = self._mobile_cloud
+            return cloud is not None and bool(cloud.settings.get("connection")) and bool(cloud.settings.get("instance"))
+
+        def connect(code: str) -> None:
+            if self._mobile_cloud is None:
+                self._init_mobile(self.data_dir / "android-requests")
+            self._mobile_cloud.configure(code)
+            self._mobile_cloud.start()
+
+        self.withdraw()  # só a tela de login aparece
+        self._sign_in = LoginScreen(self, self._door, ask, entered, closed=left, connected=connected, connect=connect,
+                                    version=__version_name__ or f"v{__version__}")
 
     def _paint_person(self) -> None:
         person = access.current()

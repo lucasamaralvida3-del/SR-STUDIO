@@ -71,6 +71,7 @@ RELEASES = {
     108: ("Beta 1.08 - Preços na TV", "Na aba TV, todos os layouts mostram o preço do Clube, o preço da promoção e o limite por CPF, como o layout Cartões."),
     109: ("Beta 1.09 - Preços na TV mais bonitos", "Na TV, cada layout mostra o preço da promoção na plaquinha do encarte e o selo NO CLUBE SR e limite por CPF, na forma e nas cores do layout."),
     110: ("Beta 1.10 - Visual novo do SR Studio", "Menu lateral novo, com a cor de cada área. Abertura animada ao abrir o programa. Tela de atualização que mostra o andamento e o que tem de novo."),
+    111: ("Beta 1.11 - Tela de login", "Tela de login toda vez que o SR Studio abre. O PC lembra só o último usuário e o PIN é digitado sempre. Sem internet, entra quem já entrou neste PC."),
 }
 
 

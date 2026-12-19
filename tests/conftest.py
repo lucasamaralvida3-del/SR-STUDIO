@@ -7,6 +7,7 @@ encerra o processo inteiro.
 from __future__ import annotations
 
 import gc
+import os
 
 import pytest
 
@@ -14,6 +15,9 @@ try:
     import tkinter
 except ImportError:
     tkinter = None
+
+# O programa pede login ao abrir; os testes que abrem o SR Studio inteiro pulam a tela (só funciona fora do instalado).
+os.environ.setdefault("SR_STUDIO_SKIP_LOGIN", "1")
 
 _closed: list[int] = []
 

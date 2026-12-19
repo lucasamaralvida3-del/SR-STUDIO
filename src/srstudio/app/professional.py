@@ -397,6 +397,9 @@ def _show_splash(app: SRStudioProfessional) -> None:
     app.withdraw()
 
     def finish() -> None:
+        hook = getattr(app, "_opening_done", None)
+        if hook is not None and hook():
+            return  # a tela de login aparece primeiro e mostra o programa depois
         try:
             app.deiconify()
             app.lift()

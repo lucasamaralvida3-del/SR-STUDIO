@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import os
+
+os.environ.setdefault("SR_STUDIO_SKIP_LOGIN", "1")
 import sys
 from pathlib import Path
 

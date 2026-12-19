@@ -34,3 +34,15 @@ enche. Dura 2,3 s; um clique pula. A pergunta "Quem está usando?" só aparece d
 
 O novo `SR_Studio_Beta.exe` vai junto na versão `g2-beta-110` (o Launcher não muda e o canal
 Stable não é tocado).
+
+# Beta 1.11 - Tela de login
+
+- `srstudio.app.login_view.LoginScreen` aparece **toda vez** que o SR Studio abre, depois da abertura animada
+  (`_opening_done`). O programa fica escondido até alguém entrar; fechar a tela fecha o programa.
+- Lado azul-marinho com movimento (ícones em onda, palavra que troca, formas no fundo, brilho na barra);
+  cumprimento pela hora (Bom dia, Boa tarde, Boa noite).
+- Guarda só o nome do último usuário (`acesso.json`, campo `last`). O PIN nunca fica salvo: para entrar sem
+  internet o PC guarda uma conferência embaralhada (scrypt com sal), da qual não dá para tirar o PIN.
+- PC ainda não ligado à loja: a tela mostra "Ligar este PC à loja" (código HTTPS do PC).
+- A chave "Pedir usuário e PIN neste PC" saiu de Contas e acesso.
+- `SR_STUDIO_SKIP_LOGIN` pula a tela só rodando do código-fonte (testes e ferramentas); o programa instalado ignora.

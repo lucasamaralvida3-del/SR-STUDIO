@@ -253,15 +253,25 @@ def test_accounts_window(tmp_path, monkeypatch) -> None:
         before = len(sent)
         window._save_user()
         assert len(sent) == before and "4 números" in window.status.get()
-        # Ligar a entrada no PC pede o PIN de um Dono antes.
-        window.ask_here.set(True)
-        window._change_door()
-        assert not door.asks and not window.ask_here.get()
-        dialog = next(child for child in window.winfo_children() if isinstance(child, view.SignIn))
+        # Beta 1.11: o PC sempre pede login, então a janela não tem mais a chave "pedir usuário neste PC".
+        assert not hasattr(window, "ask_here")
+        texts = []
+
+        def collect(widget):
+            try:
+                texts.append(str(widget.cget("text")))
+            except tk.TclError:
+                pass
+            for child in widget.winfo_children():
+                collect(child)
+        collect(window)
+        assert any("toda vez que abre" in text for text in texts)
+        entered = []
+        dialog = view.SignIn(window, None, door, entered.append)
         dialog.username.set("lucas")
         dialog.pin.set("4321")
         dialog._enter()
-        assert door.asks and window.ask_here.get() and access.current().username == "lucas"
+        assert entered[0].username == "lucas" and door.last == "lucas"
         log = view.LogWindow(window, None)
         assert log.tree.item("2", "values")[2] == "Mudou preço"
         log.filter.set("Entrou")

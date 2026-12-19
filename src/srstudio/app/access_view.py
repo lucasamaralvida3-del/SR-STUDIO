@@ -164,9 +164,8 @@ class UsersWindow(tk.Toplevel):
         self.require_account = tk.BooleanVar()
         self.app_switch = ttk.Checkbutton(frame, text="O aplicativo só aceita quem tem conta (bloqueia versões antigas, sem entrada)", variable=self.require_account, command=self._change_app)
         self.app_switch.pack(anchor="w")
-        self.ask_here = tk.BooleanVar(value=door.asks)
-        self.pc_switch = ttk.Checkbutton(frame, text="Pedir usuário e PIN ao abrir o SR Studio neste PC", variable=self.ask_here, command=self._change_door)
-        self.pc_switch.pack(anchor="w", pady=(4, 0))
+        ttk.Label(frame, text="O SR Studio pede usuário e PIN toda vez que abre. O PC lembra só o último usuário; o PIN é digitado sempre.",
+                  wraplength=880, justify="left").pack(anchor="w", pady=(4, 0))
         self.status = tk.StringVar(value="")
         ttk.Label(frame, textvariable=self.status, wraplength=880, justify="left").pack(anchor="w", pady=(10, 0))
         self._level_changed()
@@ -310,23 +309,6 @@ class UsersWindow(tk.Toplevel):
             self.status.set("Só entra no aplicativo quem tem conta." if wanted else "Aplicativos antigos voltam a funcionar sem conta.")
         self._call("POST", "settings", {"require_account": wanted, "actor": _actor()}, saved)
 
-    def _change_door(self) -> None:
-        wanted = bool(self.ask_here.get())
-        self.ask_here.set(not wanted)  # só muda de verdade depois de confirmar
-
-        def confirmed(person: access.Person) -> None:
-            if not person.permissions.get("users"):
-                self.status.set("Só quem cuida das contas pode mudar isso. Entre com uma conta de Dono.")
-                return
-            self.door.set_asks(wanted)
-            self.ask_here.set(wanted)
-            access.use(person if wanted else None)
-            self.status.set("Na próxima vez que abrir, o SR Studio vai pedir usuário e PIN." if wanted else "Este PC não pede mais usuário.")
-            access.note("settings", "Este PC passou a pedir usuário" if wanted else "Este PC deixou de pedir usuário")
-            if self.on_door is not None:
-                self.on_door()
-        # Confirma com o PIN de um Dono: ninguém fica trancado do lado de fora.
-        SignIn(self, self.cloud, self.door, confirmed, title="Confirme com o seu PIN", text="Use uma conta de Dono. Assim você tem certeza de que consegue entrar depois.")
 
 
 def _when(value: object) -> str:
