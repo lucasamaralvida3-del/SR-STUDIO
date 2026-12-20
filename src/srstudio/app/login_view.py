@@ -307,7 +307,7 @@ class LoginScreen(tk.Toplevel):
         self.status.set(message)
         if message:
             if not self.alert.winfo_ismapped():
-                self.alert.pack(fill="x", pady=(round(-4 * self.k), round(14 * self.k)), after=self.alert_anchor)
+                self.alert.pack(fill="x", pady=(0, round(14 * self.k)), after=self.alert_anchor)
             self._wrong = self.pin_box
             self.pin_box.configure(highlightbackground="#E5322D")
         else:

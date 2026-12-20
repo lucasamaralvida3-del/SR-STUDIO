@@ -203,7 +203,7 @@ class UsersWindow(tk.Toplevel):
 
     def _hold(self, busy: bool) -> None:
         self.busy = busy
-        for button in (self.save, self.disable, self.reload, self.app_switch, self.pc_switch):
+        for button in (self.save, self.disable, self.reload, self.app_switch):
             button.configure(state="disabled" if busy else "normal")
 
     def refresh(self, *, message: str = "") -> None:
