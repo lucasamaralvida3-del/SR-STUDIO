@@ -1,0 +1,55 @@
+name: Filme Beta 1.11
+on:
+  push:
+    branches: [film/g2beta111]
+permissions:
+  contents: read
+jobs:
+  filme:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2,video]"
+      - id: motor
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            src/srstudio/graphics2/native/*sr_foto*
+            src/srstudio/graphics2/native/COMPONENTES.txt
+          key: motor-pronto-${{ runner.os }}-${{ hashFiles('native/foto/**/*.rs', 'native/foto/Cargo.lock', 'tools/build_photo_engine.py') }}
+      - if: steps.motor.outputs.cache-hit != 'true'
+        run: python tools/build_photo_engine.py
+      - name: ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+          ffmpeg -version | Select-Object -First 1
+      - name: Filmar
+        shell: pwsh
+        run: |
+          $env:Path = "C:\ProgramData\chocolatey\bin;" + $env:Path
+          python tools/film_beta111.py --output-dir film
+      - name: Acabamento
+        if: always()
+        shell: pwsh
+        run: |
+          $env:Path = "C:\ProgramData\chocolatey\bin;" + $env:Path
+          if (Test-Path film/gravacao.mp4) {
+            ffmpeg -y -loglevel error -i film/gravacao.mp4 -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -preset veryfast -crf 20 -movflags +faststart film/SR_Studio_Beta_1_11.mp4
+            ffprobe -v error -show_entries format=duration -of csv=p=0 film/SR_Studio_Beta_1_11.mp4
+            foreach ($t in 2,6,10,16,22,30,38,46,54,62,70,80,90,100) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 -q:v 4 ("film/quadro-{0:D3}.jpg" -f $t) }
+          }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filme-beta111
+          path: |
+            film/SR_Studio_Beta_1_11.mp4
+            film/quadro-*.jpg
+            film/filme-estudio.png
+          if-no-files-found: warn
