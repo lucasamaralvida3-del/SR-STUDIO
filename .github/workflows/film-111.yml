@@ -8,6 +8,9 @@ jobs:
   filme:
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      PYTHONUNBUFFERED: '1'
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,7 +45,9 @@ jobs:
           if (Test-Path film/gravacao.mp4) {
             ffmpeg -y -loglevel error -i film/gravacao.mp4 -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -preset veryfast -crf 20 -movflags +faststart film/SR_Studio_Beta_1_11.mp4
             ffprobe -v error -show_entries format=duration -of csv=p=0 film/SR_Studio_Beta_1_11.mp4
-            foreach ($t in 2,6,10,16,22,30,38,46,54,62,70,80,90,100) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 ("film/quadro-{0:D3}.png" -f $t) }
+            $d = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 film/SR_Studio_Beta_1_11.mp4)
+            for ($t = 1; $t -lt $d; $t += 4) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 -vf scale=960:-2 ("film/quadro-{0:D3}.png" -f [int]$t) }
+            python -c "import base64,io,pathlib;from PIL import Image;[print(f'IMG:{p.stem}:'+c) for p in sorted(pathlib.Path('film').glob('quadro-*.png')) for b in [io.BytesIO()] if not Image.open(p).convert('RGB').save(b,'JPEG',quality=70) for t in [base64.b64encode(b.getvalue()).decode()] for c in [t[k:k+8000] for k in range(0,len(t),8000)]]"
           }
       - if: always()
         uses: actions/upload-artifact@v4
