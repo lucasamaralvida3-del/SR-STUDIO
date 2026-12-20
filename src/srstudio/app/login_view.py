@@ -178,7 +178,7 @@ class LoginScreen(tk.Toplevel):
         self.word = c.create_text(x0, line_y, text=WORDS[0][0], anchor="nw", fill=WORDS[0][1], font=(FONT["family"], -round(19 * k), "bold"))
         # Cortinas da cor do fundo: a palavra entra e sai sem aparecer fora da linha.
         line_h = 27 * k
-        c.create_rectangle(x0 - 2, line_y - 40 * k, width, line_y, fill=shell.NAVY, outline=shell.NAVY)
+        c.create_rectangle(x0 - 2, line_y - line_h, width, line_y, fill=shell.NAVY, outline=shell.NAVY)
         c.create_rectangle(x0 - 2, line_y + line_h, width, line_y + line_h + 40 * k, fill=shell.NAVY, outline=shell.NAVY)
         c.create_text(48 * k, line_y + line_h + 2 * k, text="do Supermercado Rodrigues.", anchor="nw", fill=shell.TEXT_SOFT, font=body)
         self.tile_items = []

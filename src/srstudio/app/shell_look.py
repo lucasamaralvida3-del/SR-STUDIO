@@ -521,7 +521,7 @@ class StudioOpening:
             self.name_item = c.create_text(self.width / 2, 282 * k, text="ESTÚDIO DE ENCARTES", anchor="n", fill=NAVY,
                                            font=("Segoe UI", -round(40 * k), "bold"))
             self.name_is_image = False
-        self.sub_item = c.create_text(self.width / 2, 344 * k, text="SR Studio · Supermercado Rodrigues", fill=NAVY,
+        self.sub_item = c.create_text(self.width / 2, 356 * k, text="SR Studio · Supermercado Rodrigues", fill=NAVY, state="hidden",
                                       font=("Segoe UI", -round(17 * k), "bold"))
         self.status_item = c.create_text(self.width / 2, self.height - 26 * k, text="Abrindo o projeto…", fill=TEXT_SOFT,
                                          font=("Segoe UI", -round(14 * k)))
@@ -583,8 +583,8 @@ class StudioOpening:
             step = min(6, max(0, round(name * 6)))
             c.itemconfigure(self.name_item, image=self.name_steps[step], state="normal" if step else "hidden")
         else:
-            c.itemconfigure(self.name_item, fill=_mix(NAVY, TEXT, name))
-        c.itemconfigure(self.sub_item, fill=_mix(NAVY, BRAND, name))
+            c.itemconfigure(self.name_item, fill=_mix(NAVY, TEXT, name), state="normal" if name > .05 else "hidden")
+        c.itemconfigure(self.sub_item, fill=_mix(NAVY, BRAND, name), state="normal" if name > .05 else "hidden")
         if outro is not None and outro >= .8:
             c.itemconfigure(self.status_item, text="Pronto para editar")
         elif frame["waiting"]:
