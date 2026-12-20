@@ -24,8 +24,8 @@ def main() -> int:
     home = out / "home"
     home.mkdir(exist_ok=True)
     os.environ.update(APPDATA=str(home), LOCALAPPDATA=str(home), HOME=str(home), USERPROFILE=str(home))
-    os.environ.pop("SR_STUDIO_SKIP_LOGIN", None)  # o filme mostra a tela de login de verdade
     from render_studio_shell import bigger_screen
+    os.environ.pop("SR_STUDIO_SKIP_LOGIN", None)  # o filme mostra a tela de login de verdade (depois do import, que liga o atalho)
     bigger_screen()
     time.sleep(2)
     import tkinter as tk

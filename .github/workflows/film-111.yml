@@ -42,7 +42,7 @@ jobs:
           if (Test-Path film/gravacao.mp4) {
             ffmpeg -y -loglevel error -i film/gravacao.mp4 -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -preset veryfast -crf 20 -movflags +faststart film/SR_Studio_Beta_1_11.mp4
             ffprobe -v error -show_entries format=duration -of csv=p=0 film/SR_Studio_Beta_1_11.mp4
-            foreach ($t in 2,6,10,16,22,30,38,46,54,62,70,80,90,100) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 -q:v 4 ("film/quadro-{0:D3}.jpg" -f $t) }
+            foreach ($t in 2,6,10,16,22,30,38,46,54,62,70,80,90,100) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 ("film/quadro-{0:D3}.png" -f $t) }
           }
       - if: always()
         uses: actions/upload-artifact@v4
@@ -50,6 +50,6 @@ jobs:
           name: filme-beta111
           path: |
             film/SR_Studio_Beta_1_11.mp4
-            film/quadro-*.jpg
+            film/quadro-*.png
             film/filme-estudio.png
           if-no-files-found: warn
