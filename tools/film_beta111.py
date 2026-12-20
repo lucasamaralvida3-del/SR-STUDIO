@@ -27,6 +27,12 @@ def main() -> int:
     from render_studio_shell import bigger_screen
     os.environ.pop("SR_STUDIO_SKIP_LOGIN", None)  # o filme mostra a tela de login de verdade (depois do import, que liga o atalho)
     bigger_screen()
+    try:  # tira da frente as janelas do próprio computador de testes
+        import ctypes
+        ctypes.windll.user32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), 6)
+        subprocess.run(["powershell", "-NoProfile", "-Command", "(New-Object -ComObject Shell.Application).MinimizeAll()"], timeout=20)
+    except Exception:  # noqa: BLE001
+        pass
     time.sleep(2)
     import tkinter as tk
 
@@ -125,7 +131,7 @@ def main() -> int:
         press(app.nav_buttons["Encartes Studio"], after=0)
         if not until(lambda: "process" in studio, 20):
             raise RuntimeError("o estúdio não foi chamado")
-        if not until(lambda: studio["process"].poll() is not None, 240):
+        if not until(lambda: studio["process"].poll() is not None, 150):
             studio["process"].kill()
         wait(1.5)
         return 0 if studio["process"].returncode == 0 else 1

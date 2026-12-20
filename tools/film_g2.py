@@ -104,16 +104,15 @@ def main() -> int:
                 hand.click()
                 settle(1.6)
             press(window, "checkButton", 2.6, "again")
-            press(window, "copyStyleButton", 2.2, "esc")
             press(window, "effectsButton", 2.6, "again")
             press(window, "exportButton", 2.8, "esc")
             press(window, "talkButton", 2.4, "esc")
-            press(window, "openTvStudio", 5.0, "esc")
             settle(1.5)
         except Exception as error:  # noqa: BLE001 - o filme segue até o fim
             log.append(f"{type(error).__name__}: {error}")
-        print("passos que faltaram:", log)
+        print("passos que faltaram:", log, flush=True)
         app.quit()
+        QTimer.singleShot(400, lambda: os._exit(0))  # o estúdio fecha de vez, sem esperar mais nada
 
     QTimer.singleShot(1200, tour)
     launch_qt_quick_editor(session.document, graphics_api="software")

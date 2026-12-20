@@ -43,10 +43,12 @@ jobs:
         run: |
           $env:Path = "C:\ProgramData\chocolatey\bin;" + $env:Path
           if (Test-Path film/gravacao.mp4) {
-            ffmpeg -y -loglevel error -i film/gravacao.mp4 -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -preset veryfast -crf 20 -movflags +faststart film/SR_Studio_Beta_1_11.mp4
+            ffmpeg -y -loglevel error -i film/gravacao.mp4 -vf "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libx264 -preset medium -crf 25 -movflags +faststart film/SR_Studio_Beta_1_11.mp4
             ffprobe -v error -show_entries format=duration -of csv=p=0 film/SR_Studio_Beta_1_11.mp4
             $d = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 film/SR_Studio_Beta_1_11.mp4)
-            for ($t = 1; $t -lt $d; $t += 4) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 -vf scale=960:-2 ("film/quadro-{0:D3}.png" -f [int]$t) }
+            for ($t = 1; $t -lt $d; $t += 6) { ffmpeg -y -loglevel error -ss $t -i film/SR_Studio_Beta_1_11.mp4 -frames:v 1 -vf scale=960:-2 ("film/quadro-{0:D3}.png" -f [int]$t) }
+            (Get-Item film/SR_Studio_Beta_1_11.mp4).Length
+            python -c "import base64,pathlib;t=base64.b64encode(pathlib.Path('film/SR_Studio_Beta_1_11.mp4').read_bytes()).decode();[print('IMG:video:'+t[k:k+8000]) for k in range(0,len(t),8000)]"
             python -c "import base64,io,pathlib;from PIL import Image;[print(f'IMG:{p.stem}:'+c) for p in sorted(pathlib.Path('film').glob('quadro-*.png')) for b in [io.BytesIO()] if not Image.open(p).convert('RGB').save(b,'JPEG',quality=70) for t in [base64.b64encode(b.getvalue()).decode()] for c in [t[k:k+8000] for k in range(0,len(t),8000)]]"
           }
       - if: always()
