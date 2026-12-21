@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.notices import ToastManager as _StudioToastManager
 
 
 class Tooltip:
@@ -78,64 +79,8 @@ TOAST_STYLES = {
 }
 
 
-class ToastManager:
-    """Notificações não bloqueantes dentro da janela principal."""
-
-    def __init__(self, master: tk.Misc) -> None:
-        self.master = master
-        self.active: list[tk.Toplevel] = []
-
-    def show(self, message: str, tone: str = "info", duration: int = 3200) -> None:
-        style = TOAST_STYLES.get(tone, TOAST_STYLES["info"])
-        toast = tk.Toplevel(self.master)
-        toast.overrideredirect(True)
-        toast.attributes("-topmost", True)
-        toast.configure(bg=COLORS.border_strong)
-
-        body = tk.Frame(toast, bg=style.background, highlightbackground=COLORS.border, highlightthickness=1)
-        body.pack(fill="both", expand=True)
-        tk.Frame(body, bg=style.accent, width=4).pack(side="left", fill="y")
-        tk.Label(
-            body,
-            text=message,
-            bg=style.background,
-            fg=style.foreground,
-            font=(FONT["family"], FONT["small"]),
-            justify="left",
-            wraplength=330,
-            padx=12,
-            pady=10,
-        ).pack(side="left", fill="both", expand=True)
-        close = tk.Button(
-            body,
-            text="×",
-            command=toast.destroy,
-            bg=style.background,
-            activebackground=style.background,
-            fg=COLORS.text_muted,
-            bd=0,
-            font=(FONT["family"], 11),
-            cursor="hand2",
-        )
-        close.pack(side="right", padx=(3, 8))
-
-        self.active.append(toast)
-        toast.bind("<Destroy>", lambda _e, item=toast: self._forget(item), add="+")
-        self._reposition()
-        toast.after(duration, lambda: toast.winfo_exists() and toast.destroy())
-
-    def _forget(self, toast: tk.Toplevel) -> None:
-        if toast in self.active:
-            self.active.remove(toast)
-        self._reposition()
-
-    def _reposition(self) -> None:
-        self.master.update_idletasks()
-        base_x = self.master.winfo_rootx() + self.master.winfo_width() - 390
-        base_y = self.master.winfo_rooty() + 92
-        for index, toast in enumerate(self.active[-4:]):
-            if toast.winfo_exists():
-                toast.geometry(f"360x58+{base_x}+{base_y + index * 66}")
+# As notificações ganharam o visual do estúdio na Beta 1.13; o nome antigo continua valendo.
+ToastManager = _StudioToastManager
 
 
 class IconButton(tk.Canvas):

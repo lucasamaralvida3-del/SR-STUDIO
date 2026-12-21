@@ -15,6 +15,7 @@ from srstudio.app.editor_experience import StudioEditorExperience
 from srstudio.app.image_bank_view import ImageBankView
 from srstudio.app.look import AREAS, tile_photo
 from srstudio.app.ui_kit import ToastManager, Tooltip
+from srstudio.app.notices import Bell, NoticeBook
 from srstudio.app.week_agenda import WeekAgenda
 from srstudio.app.workspace import SRStudioWorkspace
 from srstudio.images.library import ImageLibrary
@@ -53,7 +54,11 @@ class SRStudioProfessional(SRStudioWorkspace):
         self._canva_training_after = None
         self._canva_training_dialog: tk.Toplevel | None = None
         super().__init__()
-        self.toast = ToastManager(self)
+        self.toast = ToastManager(self, NoticeBook(self.data_dir / "notificacoes"))
+        # O sininho fica no canto de cima, à direita; as notificações aparecem logo abaixo dele.
+        self.bell = Bell(self.dirty_label.master, self.toast.book, lambda: self._ui_theme)
+        self.bell.canvas.pack(side="left", padx=(14, 0))
+        self.toast.on_open = self.bell.toggle
         try:
             if icon_path().is_file():
                 self.iconbitmap(default=str(icon_path()))

@@ -204,6 +204,7 @@ class Opening:
         self.k = k
         self.width, self.height = round(OPENING_SIZE[0] * k), round(OPENING_SIZE[1] * k)
         self.window = tk.Toplevel(app)
+        self.window._sr_theme_keep = True  # a abertura é igual nos dois temas
         self.window.overrideredirect(True)
         self.window.configure(bg=NAVY)
         try:
@@ -458,6 +459,7 @@ class StudioOpening:
         self.k = k = OPENING_SCALE
         self.width, self.height = round(OPENING_SIZE[0] * k), round(OPENING_SIZE[1] * k)
         self.window = tk.Toplevel(app)
+        self.window._sr_theme_keep = True  # a abertura é igual nos dois temas
         self.window.overrideredirect(True)
         self.window.configure(bg=NAVY)
         try:

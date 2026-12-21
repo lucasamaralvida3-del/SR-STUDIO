@@ -127,7 +127,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             except tk.TclError:
                 pass
             self.navigate("Início")
-            self.toast.show(f"Olá, {person.display_name}.", "success", 2600)
+            self.toast.book.use(person.username or person.display_name)
+            self.toast.welcome(person.display_name)
 
         def left() -> None:
             self._sign_in = None

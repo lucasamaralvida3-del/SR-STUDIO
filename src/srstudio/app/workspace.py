@@ -14,7 +14,7 @@ from srstudio.app import shell_look as shell
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
 from srstudio.app.background import run_background
 from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
-from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, normalized_theme
+from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme
 from srstudio.app.encartes_view import EncartesStudioView
 from srstudio.app.export_view import ExportView
 from srstudio.app.palette import CommandPalette
@@ -51,6 +51,8 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_store = SettingsStore()
         self._ui_theme_settings = self._ui_theme_store.load()
         self._ui_theme = normalized_theme(self._ui_theme_settings.theme)
+        install_live_theme()  # cada peça já nasce na cor do tema: sem piscada branca ao trocar de menu
+        set_live_theme(self._ui_theme)
         self._ui_theme_style_original: dict = {}
         self._ui_theme_refresh_queued = False
         self._polish_queued = False
@@ -188,6 +190,9 @@ class SRStudioWorkspace(tk.Tk):
         collect(self)
         apply_ttk_theme(ttk.Style(self), self._ui_theme, sorted(names), self._ui_theme_style_original)
         self._queue_polish()
+        bell = getattr(self, "bell", None)
+        if bell is not None:
+            bell.refresh()  # o desenho do sininho muda com o tema
 
     def _sync_ui_theme_from_disk(self, _event=None) -> None:
         settings = self._ui_theme_store.load()
@@ -195,6 +200,7 @@ class SRStudioWorkspace(tk.Tk):
         if chosen != self._ui_theme:
             self._ui_theme_settings = settings
             self._ui_theme = chosen
+            set_live_theme(chosen)
             self._apply_ui_theme()
             self.navigate(self._active_nav)
 
@@ -205,6 +211,7 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_settings.theme = chosen
         self._ui_theme_store.save(self._ui_theme_settings)
         self._ui_theme = chosen
+        set_live_theme(chosen)
         if chosen == "light":
             self._style()
         self._apply_ui_theme()

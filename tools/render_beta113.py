@@ -71,9 +71,32 @@ def main() -> int:
     app.set_ui_theme("dark")
     settle(1500)
     side = None
+    import tkinter as tk
+
+    def light_born(widget) -> list[str]:
+        """Peças que nasceram claras no modo noturno (deveria ser nenhuma)."""
+        found = []
+        if getattr(widget, "_sr_theme_keep", False):
+            return found
+        try:
+            if not isinstance(widget, tk.ttk.Widget) and "background" in widget.configure():
+                r, g, b = (v >> 8 for v in widget.winfo_rgb(widget.cget("background")))
+                if (r + g + b) / 3 > 200 and not isinstance(widget, tk.Canvas):
+                    found.append(f"{widget.winfo_class()} {widget.cget('background')}")
+            children = widget.winfo_children()
+        except (tk.TclError, AttributeError):
+            return found
+        for child in children:
+            found += light_born(child)
+        return found
+
+    import tkinter.ttk  # noqa: F401
     for number, name in enumerate(SCREENS):
         try:
             app.navigate(name)
+            born = light_born(app.content)  # antes de o programa ter qualquer chance de repintar
+            if born and name != "Encartes Studio":
+                failures.append(f"{name}: {len(born)} peça(s) nasceram claras no modo noturno: {born[:6]}")
             app.update_idletasks()  # o primeiro desenho, antes de qualquer arrumação posterior
             first = grab()
             side = side or app.sidebar.winfo_width()
@@ -85,6 +108,37 @@ def main() -> int:
             report.append(f"{name}: branco na troca {white_share(first, box):.1%}, depois {white_share(done, box):.1%}")
         except Exception:  # noqa: BLE001 - a próxima tela ainda deve ser fotografada
             failures.append(f"{name}\n{traceback.format_exc()}")
+    # Uma cor trocada depois (como faz o passar do mouse) não pode voltar a ser clara.
+    probe = tk.Label(app.content, text="teste", bg="#FFFFFF", fg="#152033")
+    probe.configure(bg="#F3F6FA")
+    if light_born(probe):
+        failures.append(f"Cor trocada depois ficou clara: {probe.cget('background')}")
+    report.append(f"Cor trocada depois no modo noturno: {probe.cget('background')}")
+    probe.destroy()
+
+    # As notificações novas, a boas-vindas e o sininho, nos dois temas.
+    for theme in ("dark", "light"):
+        app.set_ui_theme(theme)
+        settle(900)
+        app.toast.welcome("Lucas Amaral", hour=14)
+        app.toast.show("12 cartazes salvos na pasta Ofertas da semana.", "success", 9000)
+        app.toast.show("Tela de atualização nova instalada: ela aparece na próxima vez que você abrir o SR Studio.", "info", 9000)
+        app.toast.show("Sem internet agora. Os pedidos do celular chegam quando a conexão voltar.", "warning", 9000)
+        app.toast.show("Não deu para abrir a planilha. Feche ela no Excel e tente de novo.", "danger", 9000)
+        settle(1300)
+        shot = ImageGrab.grab()
+        shot.crop((0, 0, min(shot.width, 1500), min(shot.height, 900))).save(out / f"aviso-113-cartoes-{theme}.png")
+        for toast in list(app.toast.active):
+            toast.close()
+        settle(300)
+        app.bell.toggle()
+        settle(700)
+        shot = ImageGrab.grab()
+        shot.crop((0, 0, min(shot.width, 1500), min(shot.height, 900))).save(out / f"aviso-113-sininho-{theme}.png")
+        if app.bell.panel is None or app.toast.book.unseen:
+            failures.append("O sininho não abriu ou não marcou as notificações como vistas.")
+        app.bell.toggle()
+        settle(300)
     print("\n".join(report), flush=True)
     print("\n".join(failures) or "Todas as telas abriram.", flush=True)
     app.destroy()

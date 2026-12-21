@@ -90,27 +90,113 @@ def color_for_theme(color: str, role: str, theme: str) -> str:
     return color
 
 
+WIDGET_ROLES = {
+    "background": "background",
+    "activebackground": "background",
+    "disabledbackground": "background",
+    "readonlybackground": "background",
+    "selectbackground": "background",
+    "troughcolor": "background",
+    "foreground": "foreground",
+    "activeforeground": "foreground",
+    "disabledforeground": "foreground",
+    "selectforeground": "foreground",
+    "insertbackground": "foreground",
+    "highlightbackground": "border",
+    "highlightcolor": "border",
+}
+_ALIASES = {"bg": "background", "fg": "foreground"}
+_LIVE = {"theme": "light", "installed": False, "applying": False}
+
+
+def _kept(widget) -> bool:
+    while widget is not None:
+        if getattr(widget, "_sr_theme_keep", False):
+            return True
+        widget = getattr(widget, "master", None)
+    return False
+
+
+def live_colors(widget, options: dict) -> dict:
+    """Guarda a cor clara pedida e devolve a cor do tema em uso.
+
+    É o que tira a piscada branca: no modo noturno a peça já nasce escura, em vez de nascer
+    clara e ser pintada depois. Também segura as cores trocadas mais tarde (passar o mouse,
+    avisos que mudam de cor), que antes voltavam ao claro.
+    """
+    if _LIVE["applying"]:
+        return options
+    keep = None
+    result = dict(options)
+    for key, value in options.items():
+        name = _ALIASES.get(key.rstrip("_"), key.rstrip("_"))
+        role = WIDGET_ROLES.get(name)
+        if role is None or not isinstance(value, str) or not value:
+            continue
+        try:
+            original = widget.__dict__.setdefault("_sr_theme_original", {})
+            widget.__dict__["_sr_theme_tracked"] = True
+        except AttributeError:
+            return options
+        original[name] = value
+        if _LIVE["theme"] == "dark":
+            if keep is None:
+                keep = _kept(widget)
+            if not keep:
+                result[key] = color_for_theme(value, role, "dark")
+    return result
+
+
+def set_live_theme(theme: str) -> None:
+    _LIVE["theme"] = normalized_theme(theme)
+
+
+def install_live_theme() -> None:
+    """Faz toda peça do Tk passar pelo tema na hora em que nasce ou muda de cor (uma vez por programa)."""
+    if _LIVE["installed"]:
+        return
+    import tkinter
+
+    misc_options = tkinter.Misc._options
+    misc_configure = tkinter.Misc._configure
+    base_init = tkinter.BaseWidget.__init__
+
+    def _options(self, cnf, kw=None):
+        if self.__dict__.get("_sr_live"):
+            merged = tkinter._cnfmerge((cnf, kw)) if kw else tkinter._cnfmerge(cnf)
+            if isinstance(merged, dict):
+                return misc_options(self, live_colors(self, merged))
+        return misc_options(self, cnf, kw)
+
+    def _configure(self, cmd, cnf, kw):
+        if cmd != "configure" or not (cnf or kw) or isinstance(cnf, str):
+            return misc_configure(self, cmd, cnf, kw)
+        self.__dict__["_sr_live"] = True
+        try:
+            return misc_configure(self, cmd, cnf, kw)
+        finally:
+            self.__dict__.pop("_sr_live", None)
+
+    def __init__(self, master, widgetName, cnf={}, kw={}, extra=()):  # noqa: B006 - mesma assinatura do Tkinter
+        self.__dict__["_sr_live"] = True
+        try:
+            base_init(self, master, widgetName, cnf, kw, extra)
+        finally:
+            self.__dict__.pop("_sr_live", None)
+
+    tkinter.Misc._options = _options
+    tkinter.Misc._configure = _configure
+    tkinter.BaseWidget.__init__ = __init__
+    _LIVE["installed"] = True
+
+
 def apply_widget_theme(root, theme: str) -> None:
     """Recolor existing Tk widgets, including screens created after startup.
 
     Original options are recorded on each widget so switching back to light
     restores the exact pre-theme values, including custom screen colors.
     """
-    roles = {
-        "background": "background",
-        "activebackground": "background",
-        "disabledbackground": "background",
-        "readonlybackground": "background",
-        "selectbackground": "background",
-        "troughcolor": "background",
-        "foreground": "foreground",
-        "activeforeground": "foreground",
-        "disabledforeground": "foreground",
-        "selectforeground": "foreground",
-        "insertbackground": "foreground",
-        "highlightbackground": "border",
-        "highlightcolor": "border",
-    }
+    roles = WIDGET_ROLES
 
     def visit(widget) -> None:
         if getattr(widget, "_sr_theme_keep", False):
@@ -121,6 +207,11 @@ def apply_widget_theme(root, theme: str) -> None:
             if original is None:
                 original = {name: str(widget.cget(name)) for name in roles if name in options}
                 widget._sr_theme_original = original
+            elif getattr(widget, "_sr_theme_tracked", False):
+                # As cores claras pedidas pelo programa já ficam guardadas na hora (``live_colors``).
+                for name in roles:
+                    if name in options and name not in original:
+                        original[name] = str(widget.cget(name))
             else:
                 applied = getattr(widget, "_sr_theme_applied", {})
                 for name in original:
@@ -132,7 +223,11 @@ def apply_widget_theme(root, theme: str) -> None:
                 for name, value in original.items()
             }
             if updates:
-                widget.configure(**updates)
+                _LIVE["applying"] = True
+                try:
+                    widget.configure(**updates)
+                finally:
+                    _LIVE["applying"] = False
                 widget._sr_theme_applied = updates
             children = widget.winfo_children()
         except (AttributeError, RuntimeError, TclError, ValueError):
