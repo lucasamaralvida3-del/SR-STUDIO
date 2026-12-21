@@ -544,8 +544,9 @@ ApplicationWindow {
     property bool showAdvancedSlotActions: false
 
     function productImageState(p) {
-        return imageReviewStates[String(p.id || p.product_id || "")] ||
-            ((p.image_path || p.image) ? "linked" : "missing")
+        if (p.image_path || p.image)
+            return "linked"  // foto colada ou escolhida agora já conta, sem esperar a próxima conferência do banco
+        return imageReviewStates[String(p.id || p.product_id || "")] || "missing"
     }
 
     // Produtos que estão em algum slot deste projeto.
