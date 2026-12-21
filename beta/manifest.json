@@ -2,469 +2,140 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.114",
+  "version": "5.0.0-hybrid.g2beta.115",
   "product_version": "5.0.0",
-  "release_label": "Beta 1.14 - Imprimir direto e conferência de preços",
-  "published_at": "2026-12-21T20:44:44.238192+00:00",
+  "release_label": "Beta 1.15 - Impressora principal",
+  "published_at": "2026-12-21T21:39:19.710956+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-114/SR_STUDIO_G2_BETA_114_LAUNCHER_BUNDLE.zip",
-    "sha256": "5f976bd30eb944ba94bb5d1477b3b16ee46e4ffb696a2ee4ea998b0012ee093a",
-    "size": 647881118,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-115/SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip",
+    "sha256": "2bdaf88c19f3daf033405c056628262297fc584b647477c74b112427da20a775",
+    "size": 647885466,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-114/SR_STUDIO_G2_BETA_114_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-114/SR_STUDIO_G2_BETA_114_LAUNCHER_BUNDLE.zip",
-  "sha256": "5f976bd30eb944ba94bb5d1477b3b16ee46e4ffb696a2ee4ea998b0012ee093a",
-  "size": 647881118,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-115/SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-115/SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip",
+  "sha256": "2bdaf88c19f3daf033405c056628262297fc584b647477c74b112427da20a775",
+  "size": 647885466,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.113",
+  "previous_version": "5.0.0-hybrid.g2beta.114",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "ea481b3980dc34b814fc75c9eb8fd590e881f0ba",
+  "source_commit": "e8318bc773b973ea92621bb0921d9f1ac8634202",
   "public_asset_verified": true,
-  "tag": "g2-beta-114",
-  "asset": "SR_STUDIO_G2_BETA_114_LAUNCHER_BUNDLE.zip",
-  "notes": "Imprimir direto em Promoções e Atacado, com a configuração da impressora. Plaquinhas sem o .json ao lado. Conferência de preços e validade no Estúdio de Encartes. Mensagens mais simples.",
+  "tag": "g2-beta-115",
+  "asset": "SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip",
+  "notes": "Em Configurações dá para escolher a impressora principal do botão Imprimir e abrir a configuração dela.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.113",
-    "target_version": "5.0.0-hybrid.g2beta.114",
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-114/SR_STUDIO_G2_BETA_114_DELTA.zip",
-    "size": 44653182,
-    "sha256": "5513d33b42a63dfd4e281a6f9c24b2c990e0fefb1ab83161147fb13d051d24b6",
+    "from_version": "5.0.0-hybrid.g2beta.114",
+    "target_version": "5.0.0-hybrid.g2beta.115",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-115/SR_STUDIO_G2_BETA_115_DELTA.zip",
+    "size": 36168874,
+    "sha256": "b12ffb64698b390765a86f0592174e4af9b80c051d090b4c890ef1f54cfccc33",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 17717838,
-        "sha256": "025772116c8ebb2e4fc237b9cfccaa2f528d9bb0d1b00bac30e59091c0720bed"
+        "size": 17717818,
+        "sha256": "7eebd17ba0ebcdc055b726fb145478a5925da0db4be2fcc53d0e33fb436d327b"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "ac55dc8a66f6f448a176f1be6d682d178bf1f905e7ba5b338618288af81bbf24"
+        "sha256": "e6867189bd968d0d3bb9a3ff8ef944011aff846a37450618c92029fd9ddb5cdf"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "e8a201ef57321a3f3105d2bb567ac996641c49aa4109cd457f84e8e19413e35d"
+        "sha256": "2cb0bea4cc69993a2c68ef0cf2e97817de7f8c0934c2e4d06df11faf653cbe4a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "1ff4ac9a6b744baa363ed4440a5914e13584fb8ac3c1a0305c0dcac45e513ef8"
+        "sha256": "fb0ff23ce9f731a8ed4448c59ca2237470473eb8144315bd4cb5684a8cebc8d6"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "999472e979076e3f680dc672e5caf0656a7c813d65e2d061c60b750f18b44e31"
+        "sha256": "579f7050c1e31cd643f179714cfc8046716481be4e19a91eb7ea025320c8acab"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "d5973a62130289c60a02f2374e311da6d504152efa8af068e1190615a081186e"
+        "sha256": "9449cb9d68a6003fcc869583238fb6a0baa87e0710feb3c31e8e820d53f1dca5"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "4e4a5c5dd9a83477feab14c0b198c1cb8521287a83f248475da59d18b1ac9d6f"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/pypdfium2/version.json",
-        "size": 171,
-        "sha256": "4c344ace30ead1a95b3249900e1a48a3fbcc7047188af3c4faca28556e4d4f55"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/pypdfium2_raw/pdfium.dll",
-        "size": 8082944,
-        "sha256": "8ce04d95762c702e1ca4ad22dc32cb3fbc196db80d77dfc9b5682059cb127eaa"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/pypdfium2_raw/version.json",
-        "size": 199,
-        "sha256": "683e0ee98b5e817e233159162a71570e540f982f72503904a268ba75611bab05"
+        "sha256": "79c5e221d8509ce7a587174c1dac79e47a4c3d6f8fe22e291ac553119ce2f272"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "50318cb2dd9b7256b1cc10421bf468eccf04e40ecff99cf1ab4d0770ba625b9b"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GraphicsEditor.qml",
-        "size": 373419,
-        "sha256": "d0ea12e30c0b762bad320c583315495a856bb6738e7bcd7c192fbe35ae787678"
+        "sha256": "17f4727a2436e548de74fe0dc093b45da4e72a3c0029ed287c02257f0b4593f8"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "5e4141d78467ae08c07c8c3355947901c3d05834e1ac0d4a0cfe3614f3d1da26"
+        "sha256": "eca11b314239c9a825e6ba7f44630cbf7b4ef43675e465a15b02ec562893e4c1"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "42c2169844a9dab398a13fe2f4d6a3f0dc2b09245e2d488a525a76e62ae2dbc4"
+        "sha256": "75dedd00dc086f4accb97ad1c332322b93361c558f1861f2baa241aa3ca7efa5"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
         "size": 1370874,
-        "sha256": "c37ed794f86fa86c60168955df4a9cb48cd8fe9251c0e82c2ebd82de3cc79321"
+        "sha256": "e5677767e11c0ac95bada7d1c4842b94a137342a6d3daebced2bbe47a40582de"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 17144174,
-        "sha256": "115da40b63bbab08d4971499033d10c9c9803c20ba50d4a8e10e6d1683953f84"
+        "size": 17147064,
+        "sha256": "7e988967ea5ca174ff83ca480841e40b1c6411e37042e89fa97906cae64adf2e"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "a9eba95d8096288f0a90fc5b582708338c4a67ebe989d9ee867235c4675d619c"
+        "sha256": "dbf935e9c8a2df844e179f7256fb3f4300f65062f2121c451c3345e4ae84a53d"
       },
       {
         "path": "SRStudio5/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "999472e979076e3f680dc672e5caf0656a7c813d65e2d061c60b750f18b44e31"
+        "sha256": "579f7050c1e31cd643f179714cfc8046716481be4e19a91eb7ea025320c8acab"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "d5973a62130289c60a02f2374e311da6d504152efa8af068e1190615a081186e"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/INSTALLER",
-        "size": 4,
-        "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/METADATA",
-        "size": 65988,
-        "sha256": "4baefaf1bf71023a3a8eff6e722e9e73f7c00e6fe1ccd6a3f48dcb7a10355a88"
+        "sha256": "9449cb9d68a6003fcc869583238fb6a0baa87e0710feb3c31e8e820d53f1dca5"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
         "size": 11713,
-        "sha256": "4588657d69308a8b2f151596f091efd6ce53f3e7f5119418d72b46de2a6e70d2"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/WHEEL",
-        "size": 98,
-        "sha256": "efd042ceb5c124e6b6615eae80aacae7d76a5a27cc1a302481577fe8042ba9b5"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/entry_points.txt",
-        "size": 62,
-        "sha256": "39f3e2f656f1c386b806c26ecf2b9f92dd0e1927b6db2d496c8ddd014d779a27"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
-        "size": 11562,
-        "sha256": "e8de1a7393457e9c88768b78e6ba790622fbefb040ce48194c2cb0f1b6d4e9ff"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/abseil.txt",
-        "size": 34,
-        "sha256": "2b6958687fd4b5127aaa0398910ea51a33ec501e99b1043884ae2422b48f5120"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/agg23.txt",
-        "size": 739,
-        "sha256": "000aa4a787d3f3e5e02ebb02e55560bb1f04fa383a4ea262eed60c7e2bcc1d11"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
-        "size": 3872,
-        "sha256": "6016472d2a5cada75c572758af89b2d0acbb8ca50f54471ede2304e2150e9911"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
-        "size": 1510,
-        "sha256": "eb09f5a3f8ad0e302f5a9212f77b2360bce8b56ad7539294fd38ad16d6ff4101"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
-        "size": 1581,
-        "sha256": "7d14bd360e234545369b9cf0df2043642dfacf22f29913e54d3c1c53aee259d8"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
-        "size": 5471,
-        "sha256": "6f26e5314b2437de6860ef81700271ee4d58acc560ef940206f5b65bc20a216b"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
-        "size": 36563,
-        "sha256": "46a0436acebcd76e074f6a4a518ece8262ec1e23a4f986ccc97f07ebe727955b"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
-        "size": 933,
-        "sha256": "2be7ca5745e68fd3534f124b44970fbb5d506053f0a2e81fb490d6e0d360e62f"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
-        "size": 1361,
-        "sha256": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
-        "size": 1106,
-        "sha256": "bf1b57355feca8fce77ee95f48002f8d4789fb71b30ec7599c06cda4901fbb2b"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/freetype.txt",
-        "size": 6910,
-        "sha256": "93db264e083fa85b7494b3dd47a214a4043b37170d7079cd4b16eb05842f5eac"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
-        "size": 2013,
-        "sha256": "bd836c0ddca8ea0bab54a03cd32b6ff7256cbb3840fca2edc1249a4ed92c5b02"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/highway.txt",
-        "size": 32,
-        "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/icu.txt",
-        "size": 25697,
-        "sha256": "fcd7d69d457ebec8024269777c5d9cf3afc554592484d3dc7d9e619872f89c9c"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/lcms.txt",
-        "size": 1381,
-        "sha256": "295009507fa4dae3cf8e30b4487a5b16d69714a8e4176eef6c42a9143f490751"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
-        "size": 13059,
-        "sha256": "db16a04128171879c60708d171b88d97345a2dd20f9bfc173680a4497c73f704"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
-        "size": 5755,
-        "sha256": "be2b2b5ab168bce87bc3e31f2a5c5adba4b7f6e9e51d618e958d1d46972ebd95"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
-        "size": 1826,
-        "sha256": "f24f5b3d732a99ae41f2307626289ceffdf4f8a28e4d0cd4c07d58d7a8005d4a"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libpng.txt",
-        "size": 5479,
-        "sha256": "0ad3bfee8be10e5519949e7af492e36bc349376b75fbeb412229a5967e3e9434"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
-        "size": 1160,
-        "sha256": "8eeab3915f97f6f7b62a8008bf77e7ac3bfbb034b04d93cd63aafa10b2dd6614"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libyuv.txt",
-        "size": 1535,
-        "sha256": "91b2be0a4696a7f98e38ec95d53fb3c1e8a476ce7246f54390276f94d9508ec2"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
-        "size": 1103,
-        "sha256": "60ae0f13e76cc2eaaa108677eefa4ce16b647f6bbe8cf0a1ac9429d82eca7248"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
-        "size": 6389,
-        "sha256": "78b7299d4ca6d7cb8927e957b83e4bc85fd3a86f2c2c97f8b802a34ac512d775"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
-        "size": 1186,
-        "sha256": "ae10144a9b76a631144bb743737e63ef4c9521572affbad4f26cb5cb98b03ff7"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
-        "size": 1596,
-        "sha256": "d8a7290709944ec857b508f663d983cc051464e48cec11040240bcc14c566765"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
-        "size": 1077,
-        "sha256": "c172a0ba936ff31230febb5dad869e25cb7c1a07480c7a381be8cf011bb52719"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
-        "size": 3438,
-        "sha256": "e6c59961fac76abbcdfba5868e85f7fe7eb4f710de816bae63302e4315951121"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
-        "size": 256,
-        "sha256": "9117ecd79d00160524d0c923aa41c10cd3cab3753bc985e3069eaa9f1481cc17"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
-        "size": 1170,
-        "sha256": "379a933d79d62910b33cc9f17f63a3430c16a8ee216a82e824e9e0169c0e1702"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
-        "size": 1564,
-        "sha256": "947e007730399c016f392ecbfcfa9e2c1bfa227924fd2823e74ec1e10964e47d"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
-        "size": 1511,
-        "sha256": "45d1dff3ad3ed6aec8947f7ce6a4781c535f1d73450b703c594d8bc6285c7736"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
-        "size": 1553,
-        "sha256": "befd10530f302b2108022be94d74eed4943880fc0626ab762ca7b53521813eeb"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/zlib.txt",
-        "size": 1357,
-        "sha256": "254398acc7ecebe67b2cab0582f82dac00557b959f75cdff19c00885758fc141"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/Apache-2.0.txt",
-        "size": 11560,
-        "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
-        "size": 1485,
-        "sha256": "ad9a9e823df025f42389c1812eae28019f657d1ed7b3a4ebfd5010b0736a0da4"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
-        "size": 14844,
-        "sha256": "f1b1748301cd4274f46733c218d510929661b4990855de5fc645dacd69c4371c"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/top_level.txt",
-        "size": 52,
-        "sha256": "07e2cb6d8ff0e395a284a74697fa4ceab81bfb3dbe45886aca406b5d7fc90fc5"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/_helpers/bitmap.py",
-        "size": 20741,
-        "sha256": "4ab438908bcc4740ad482ede8ef8d6464b3fa9c395f9210c93a032ec25cfe04f"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/_helpers/document.py",
-        "size": 30449,
-        "sha256": "68f089f8ca4975dc2b88dd4e277288049b9fbfdfaf21cd96e65b23f85c441dea"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/_helpers/sysfontinfo.py",
-        "size": 12494,
-        "sha256": "33bbb1a420bff7a676790dd381d6d1039a97da7559471eb3417086f914a26d16"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/_library_scope.py",
-        "size": 2683,
-        "sha256": "4fb0194b92fe78498db1139ff318797e478229f93f7825f4392cf23487eeaa6a"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/internal/bases.py",
-        "size": 6880,
-        "sha256": "c6e59f9ee68fd9a7d2b459f0dda5f6e6e27a17b9d055d99b87d3217f34d3dd25"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/version.json",
-        "size": 171,
-        "sha256": "4c344ace30ead1a95b3249900e1a48a3fbcc7047188af3c4faca28556e4d4f55"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2/version.py",
-        "size": 2779,
-        "sha256": "2dfefdbb923f16b440c1b47b2913607f3309cf81b0b5f091345f8f7ea00e23d4"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2_raw/bindings.py",
-        "size": 153280,
-        "sha256": "790db83db6d6c1a048f87ec8b3ec164d1c1d2bef22e5d67802e629fe413586a4"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2_raw/pdfium.dll",
-        "size": 8082944,
-        "sha256": "8ce04d95762c702e1ca4ad22dc32cb3fbc196db80d77dfc9b5682059cb127eaa"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2_raw/version.json",
-        "size": 199,
-        "sha256": "683e0ee98b5e817e233159162a71570e540f982f72503904a268ba75611bab05"
-      },
-      {
-        "path": "SRStudio5/_internal/pypdfium2_raw/version.py",
-        "size": 2897,
-        "sha256": "775cb96b63c72c2d077640e4ff2a9173fe472e6db4c15f5b6d7f440bef780252"
+        "sha256": "7a213c92cd5dd22939af74b5c288751c988fb15d8dea37fe438c00166445b559"
       },
       {
         "path": "SRStudio5/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "5e4141d78467ae08c07c8c3355947901c3d05834e1ac0d4a0cfe3614f3d1da26"
+        "sha256": "eca11b314239c9a825e6ba7f44630cbf7b4ef43675e465a15b02ec562893e4c1"
       },
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "8084b95f539624e04e4b1c3f31c03449b06428bab69b739d6fe1f57e202a79ee"
+        "sha256": "e0a7cd0097bdbac0158df12582b47d9e7a792df96342edfc01b1824379662a45"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "35e38f5a814a11254b5e38cb20aba0ca29977dd0f4ee9e1a2144545fdeef48a8"
+        "sha256": "2883ebcb3912a9950cd2b0ea8ca4f39fb95aeb58975cf28eee56ddc9365dabeb"
       }
     ],
-    "delete": [
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/INSTALLER",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/METADATA",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/RECORD",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/WHEEL",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/entry_points.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libpng.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/LICENSES/Apache-2.0.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
-      "SRStudio5/_internal/pypdfium2-5.15.2.dist-info/top_level.txt"
-    ]
+    "delete": []
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-114/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-115/SR_Studio_Beta.exe",
     "sha256": "31a8e025175eacfdeb264589ae9061f460ca23cae4f5e3cab92d7f634b4df72d",
     "size": 210944,
     "version": "1.4.0.0"
