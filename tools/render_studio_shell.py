@@ -12,7 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-SCREENS = ("Início", "Promoções", "Atacado", "Central 5.0", "Banco de Produtos", "Banco de Imagens", "SR IA", "Configurações")
+SCREENS = ("Início", "Promoções", "Atacado", "Central 5.0", "Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos",
+           "Validação", "Exportação", "Encartes Studio", "SR IA", "Configurações")
 EXTRA = ("fotos: sem foto", "fotos: busca", "fotos: revisar")
 
 
@@ -37,6 +38,7 @@ def bigger_screen() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--themes", default="light,dark")
     args = parser.parse_args()
     root = args.output_dir.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -53,7 +55,7 @@ def main() -> int:
     app = turbo_posters.SRStudioTurboPosters()
     app.geometry("1500x900+0+0")
     app.attributes("-topmost", True)
-    jobs = [(name, theme) for theme in ("light", "dark") for name in (*SCREENS, *EXTRA)]
+    jobs = [(name, theme) for theme in args.themes.split(",") for name in (*SCREENS, *EXTRA)]
     failures: list[str] = []
 
     def settle(milliseconds: int) -> None:
