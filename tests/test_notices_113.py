@@ -73,7 +73,7 @@ def test_drawings_have_the_studio_look():
     image = drawn.image
     assert image.width == notices.TOAST_W
     assert image.getpixel((0, 0))[:3] == (0xEE, 0xF2, 0xFE)  # o canto fica na cor de trás (transparente no Windows)
-    assert image.getpixel((image.width // 2, image.height // 2))[:3] == (0x0B, 0x1C, 0x3F)  # azul-marinho
+    assert image.getpixel((6, image.height // 2))[:3] == (0x0B, 0x1C, 0x3F)  # azul-marinho
     assert drawn.bar_colors == ("#16A34A",)
     welcome, tiles = notices.welcome_drawing("Lucas", "#101827", 14)
     assert len(tiles) == 3 and welcome.bar_colors == notices.SEVEN

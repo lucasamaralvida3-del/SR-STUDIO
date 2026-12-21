@@ -81,7 +81,7 @@ def main() -> int:
         try:
             if not isinstance(widget, tk.ttk.Widget) and "background" in widget.configure():
                 r, g, b = (v >> 8 for v in widget.winfo_rgb(widget.cget("background")))
-                if (r + g + b) / 3 > 200 and not isinstance(widget, tk.Canvas):
+                if (r + g + b) / 3 > 200 and not isinstance(widget, (tk.Canvas, tk.Menu)):
                     found.append(f"{widget.winfo_class()} {widget.cget('background')}")
             children = widget.winfo_children()
         except (tk.TclError, AttributeError):

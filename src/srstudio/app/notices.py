@@ -283,7 +283,8 @@ def _tile(color: str, icon: str, size: int) -> Image.Image:
 def _card(width: int, height: int, radius: int, under: str) -> Image.Image:
     """O fundo azul-marinho com cantos redondos, sobre a cor que fica atrás (para a transparência)."""
     base = Image.new("RGBA", (width, height), (*_rgb(under), 255))
-    base.alpha_composite(shell.rounded(width, height, radius, (*_rgb(NAVY), 255)))
+    # Bordas sem suavizar: no Windows a cor de trás fica transparente e o canto sai limpo, sem pontinhos.
+    ImageDraw.Draw(base).rounded_rectangle((0, 0, width - 1, height - 1), radius=radius, fill=(*_rgb(NAVY), 255))
     return base
 
 
@@ -577,6 +578,8 @@ class ToastManager:
 
     def _add(self, toast: _Toast) -> None:
         self.active.append(toast)
+        while len(self.active) > 4:  # no máximo quatro na tela; o resto fica no sininho
+            self.active.pop(0).close()
         self._reposition()
         toast.start()
 
@@ -593,7 +596,7 @@ class ToastManager:
             y = self.master.winfo_rooty() + self.top_offset
         except tk.TclError:
             return
-        for toast in self.active[-4:]:
+        for toast in self.active:
             if toast.alive:
                 toast.place(right - toast.width, y)
                 y += toast.height + 10
