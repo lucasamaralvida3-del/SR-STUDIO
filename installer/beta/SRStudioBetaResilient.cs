@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("SR Studio")]
 [assembly: System.Reflection.AssemblyCompany("SR")]
 [assembly: System.Reflection.AssemblyDescription("Acesso universal resiliente ao canal Beta do SR Studio")]
-[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
 
 namespace SRStudioBeta
 {
@@ -41,6 +41,7 @@ namespace SRStudioBeta
             Application.SetCompatibleTextRenderingDefault(false);
             if (args != null && args.Length >= 3 && args[0] == "--render")
                 return BetaForm.RenderPreview(args[1], args[2]);
+            BetaBootstrap.RememberWhereIAm();
             Application.Run(new BetaForm());
             return 0;
         }
@@ -58,6 +59,26 @@ namespace SRStudioBeta
         internal static readonly string BetaCachePath = Path.Combine(CacheDir, "beta_access_ui_manifest.json");
         internal static readonly string AccessLogPath = Path.Combine(LogsDir, "beta_access.log");
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
+
+        internal static readonly string AccessPathFile = Path.Combine(ConfigDir, "beta_access.json");
+
+        /// <summary>Anota onde este programa está, para o SR Studio deixá-lo sempre na versão mais nova.</summary>
+        internal static void RememberWhereIAm()
+        {
+            try
+            {
+                Prepare();
+                var info = new Dictionary<string, object>();
+                info["path"] = Application.ExecutablePath;
+                info["version"] = Assembly.GetExecutingAssembly().GetName().Version.ToString();
+                info["seen_at"] = DateTime.UtcNow.ToString("o");
+                File.WriteAllText(AccessPathFile, Json.Serialize(info), new UTF8Encoding(false));
+            }
+            catch (Exception ex)
+            {
+                Log("Não foi possível anotar o caminho do SR_Studio_Beta.exe: " + ex.Message);
+            }
+        }
 
         internal static void Prepare()
         {

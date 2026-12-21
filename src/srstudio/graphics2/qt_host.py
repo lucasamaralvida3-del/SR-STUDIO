@@ -1019,6 +1019,55 @@ def launch_qt_quick_editor(
                 self._status = "Falha na importação do Banco SR: " + response
             self.statusChanged.emit()
 
+        @Slot(str)
+        def searchProductImage(self, name: str) -> None:
+            """Abre o Google Imagens no navegador com o nome do produto."""
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+
+            from srstudio.images.web_search import PASTE_HINT, image_search_url
+            try:
+                url = image_search_url(name)
+            except ValueError as error:
+                self._status = str(error)
+            else:
+                QDesktopServices.openUrl(QUrl(url))
+                self._status = "Google Imagens aberto. " + PASTE_HINT.replace("Copie uma foto primeiro: no", "No") + \
+                    " Depois use \"Colar imagem copiada\" no produto."
+            self.statusChanged.emit()
+
+        @Slot(str, str)
+        def pasteProductImage(self, product_id: str, name: str) -> None:
+            """A foto copiada no navegador (ou um arquivo copiado) vira a foto do produto."""
+            from PySide6.QtGui import QGuiApplication
+
+            from srstudio.images.web_search import PASTE_HINT
+            clipboard = QGuiApplication.clipboard()
+            data = clipboard.mimeData()
+            source = ""
+            image = clipboard.image()
+            try:
+                if not image.isNull():
+                    if image.width() < 40 or image.height() < 40:
+                        raise ValueError("A imagem copiada é pequena demais para um encarte.")
+                    folder = Path(tempfile.gettempdir()) / "sr-studio-colar"
+                    folder.mkdir(parents=True, exist_ok=True)
+                    target = folder / f"foto-colada-{sha256(str(id(image)).encode() + os.urandom(8)).hexdigest()[:12]}.png"
+                    if not image.save(str(target), "PNG"):
+                        raise ValueError("Não consegui guardar a imagem copiada.")
+                    source = str(target)
+                elif data is not None and data.hasUrls():
+                    local = [url.toLocalFile() for url in data.urls() if url.isLocalFile()]
+                    source = next((path for path in local if Path(path).suffix.lower() in
+                                   {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}), "")
+                if not source:
+                    raise ValueError(PASTE_HINT)
+            except ValueError as error:
+                self._status = str(error)
+                self.statusChanged.emit()
+                return
+            self.attachProductImage(product_id, name, source)
+
         @Slot(str, str, str)
         def attachProductImage(self, product_id: str, name: str, source: str) -> None:
             if not product_id.strip():

@@ -3154,6 +3154,40 @@ ApplicationWindow {
                                                            productImageState(modelData) === "pending" ? window.uiColor("#9A6700", "auto") : window.uiColor("#64748B", "auto")
                                                     font.pixelSize: 10
                                                 }
+                                                // Sem foto: pesquisar no Google Imagens e colar a foto copiada, sem sair do produto.
+                                                Flow {
+                                                    objectName: "productPhotoSearch"
+                                                    Layout.fillWidth: true
+                                                    visible: productImageState(modelData) !== "linked" && !productCard.inactive
+                                                    spacing: 10
+                                                    Label {
+                                                        objectName: "searchProductImage"
+                                                        text: "Pesquisar no Google"
+                                                        color: searchImageMouse.containsMouse ? "#1E3FD8" : "#2C4BFA"
+                                                        font.pixelSize: 11; font.bold: true; font.underline: searchImageMouse.containsMouse
+                                                        MouseArea {
+                                                            id: searchImageMouse
+                                                            anchors.fill: parent; anchors.margins: -4
+                                                            hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                            onClicked: sceneBridge.searchProductImage(productLabel(productCard.productData))
+                                                        }
+                                                    }
+                                                    Label {
+                                                        objectName: "pasteProductImage"
+                                                        text: "Colar imagem copiada"
+                                                        color: pasteImageMouse.containsMouse ? "#1E3FD8" : "#2C4BFA"
+                                                        font.pixelSize: 11; font.bold: true; font.underline: pasteImageMouse.containsMouse
+                                                        MouseArea {
+                                                            id: pasteImageMouse
+                                                            anchors.fill: parent; anchors.margins: -4
+                                                            hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                var p = productCard.productData
+                                                                sceneBridge.pasteProductImage(String(p.id || p.product_id || ""), productLabel(p))
+                                                            }
+                                                        }
+                                                    }
+                                                }
                                                 Label {
                                                     Layout.fillWidth: true
                                                     text: modelData.price ? ("Oferta R$ " + window.moneyText(modelData.price)) : "Sem preço"
@@ -3303,6 +3337,17 @@ ApplicationWindow {
                                             MenuItem {
                                                 text: "Buscar foto no Banco SR"
                                                 onTriggered: window.openImageReviewFor(productCard.productData)
+                                            }
+                                            MenuItem {
+                                                text: "Pesquisar no Google Imagens"
+                                                onTriggered: sceneBridge.searchProductImage(productLabel(productCard.productData))
+                                            }
+                                            MenuItem {
+                                                text: "Colar imagem copiada"
+                                                onTriggered: {
+                                                    var p = productCard.productData
+                                                    sceneBridge.pasteProductImage(String(p.id || p.product_id || ""), productLabel(p))
+                                                }
                                             }
                                             MenuItem {
                                                 text: "Adicionar ou substituir imagem"

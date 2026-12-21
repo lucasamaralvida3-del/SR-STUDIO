@@ -111,6 +111,7 @@ class LoginScreen(tk.Toplevel):
                  closed: Callable[[], None] | None = None, connected: Callable[[], bool] | None = None,
                  connect: Callable[[str], None] | None = None, version: str = "", now: datetime | None = None) -> None:
         super().__init__(parent)
+        self.withdraw()  # só aparece pronta: sem o instante em branco enquanto monta
         self._sr_theme_keep = True  # mesma cara no tema claro e no escuro
         self.door, self.ask, self.done, self.closed = door, ask, done, closed
         self.connected, self.connect = connected or (lambda: True), connect
@@ -133,6 +134,10 @@ class LoginScreen(tk.Toplevel):
         self._images: dict[Any, Any] = {}
         self._build_panel(round(PANEL * k), height, version, now or datetime.now())
         self._build_form()
+        self.draw(0)
+        polish(self)
+        self.update_idletasks()
+        self.deiconify()
         self.after(60, lambda: polish(self))
         self.after(80, self._focus_first)
         self._tick()

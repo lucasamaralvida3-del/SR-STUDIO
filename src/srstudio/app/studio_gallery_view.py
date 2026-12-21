@@ -12,6 +12,7 @@ from PIL import Image, ImageTk
 
 from srstudio.app.background import run_background
 from srstudio.app.components import card, pill
+from srstudio.images import web_search
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.look import icon_photo
 from srstudio.graphics2.studio_gallery import GROUPS, Gallery, GalleryItem, choose_photo, forget_photo, load_gallery
@@ -332,7 +333,12 @@ class StudioGalleryView(tk.Frame):
 
         if item.group == "missing":
             action("Escolher na biblioteca", lambda: self._choose_for(item), "Primary.TButton")
+            action("Pesquisar no Google Imagens", lambda: self._search_web(item))
+            action("Colar imagem copiada", lambda: self._paste(item))
             action("Usar foto do computador", lambda: self._replace(item))
+            tk.Label(box, text="No Google, clique com o botão direito na foto e escolha \"Copiar imagem\". Depois volte aqui e cole.",
+                     bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), wraplength=262,
+                     justify="left").pack(anchor="w", pady=(8, 0))
             return
         if self.target is not None and item.group != "pending":
             action("Usar esta foto no produto", self._use_for_target, "Primary.TButton")
@@ -375,6 +381,22 @@ class StudioGalleryView(tk.Frame):
         name = simpledialog.askstring("Adicionar foto", "Nome do produto, como aparece na planilha:", parent=self)
         if name and name.strip():
             self._apply(name.strip(), path)
+
+    def _search_web(self, item: GalleryItem) -> None:
+        try:
+            web_search.open_image_search(item.name)
+        except ValueError as error:
+            self._notify(str(error), "warning")
+            return
+        self._notify("Google Imagens aberto com o nome do produto. Copie a foto e use \"Colar imagem copiada\".", "info")
+
+    def _paste(self, item: GalleryItem) -> None:
+        try:
+            path = web_search.save_clipboard_image(web_search.clipboard_picture())
+        except (ValueError, OSError) as error:
+            self._notify(str(error), "warning")
+            return
+        self._apply(item.name, str(path), item.product_id)
 
     def _replace(self, item: GalleryItem) -> None:
         path = self._ask_photo()

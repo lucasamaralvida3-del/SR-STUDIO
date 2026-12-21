@@ -80,8 +80,21 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         )
         self.after(900, self._start_image_bank_cloud_sync)
         self.after(200, self._ask_who)
+        self.after(15000, self._refresh_beta_access)
 
     # ---- Quem está usando ------------------------------------------------------
+    def _refresh_beta_access(self) -> None:
+        """Deixa o SR_Studio_Beta.exe (a tela de atualização) na versão nova, sem a pessoa baixar de novo."""
+        if os.name != "nt" or not getattr(sys, "frozen", False):
+            return
+        from srstudio.updater.beta_access import keep_current
+
+        def done(replaced) -> None:
+            if replaced:
+                self.toast.show("Tela de atualização nova instalada: ela aparece na próxima vez que você abrir o SR Studio.", "success", 6000)
+
+        run_background(self, keep_current, done, lambda _error: None, name="sr-beta-access")
+
     def _opening_done(self) -> bool:
         """Fim da abertura: se ninguém entrou ainda, a tela de login vem antes do programa."""
         if access.current() is not None or _login_skipped():

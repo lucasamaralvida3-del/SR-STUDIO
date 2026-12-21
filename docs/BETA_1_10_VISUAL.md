@@ -55,3 +55,15 @@ estúdio carrega, o laranja "respira" e o recado diz "Abrindo o projeto…". Qua
 (`host_window_visible`), a miniatura da janela se abre, aparece "Pronto para editar" e o estúdio vem para a
 frente. Se a janela não for vista em 20 s, a abertura sai sozinha; um clique também a fecha. O estúdio em si
 não mudou.
+
+# Beta 1.12 - Pesquisar foto no Google
+
+- Estúdio de Encartes: cada produto sem foto mostra **Pesquisar no Google** (abre o Google Imagens com o
+  nome do produto) e **Colar imagem copiada** (a foto copiada no navegador com "Copiar imagem" vira a foto
+  do produto, pelo mesmo caminho de "Adicionar ou substituir imagem"). As duas também estão no clique com o
+  botão direito no produto. Na Biblioteca de fotos, os produtos "Sem foto" têm os mesmos botões.
+- `srstudio.updater.beta_access`: o SR Studio Beta troca sozinho o `SR_Studio_Beta.exe` antigo pela tela de
+  atualização nova. Procura onde o próprio programinha anotou (`Config/beta_access.json`), os atalhos e as
+  pastas de costume; baixa o `SR_Studio_Beta.exe` do lançamento Beta e confere tamanho e SHA-256 do campo
+  `beta_access` do manifesto Beta antes de trocar. O antigo fica como `.old` até a vez seguinte.
+- A tela de login só aparece pronta (sem o instante em branco).
