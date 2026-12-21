@@ -28,4 +28,4 @@ Levantada em 21/12/2026, analisando o projeto parte por parte. O envio para o pr
 ## Como ficou
 - Itens 1, 2, 3, 4, 5, 6, 10 e 11: feitos na Beta 1.14.
 - Os avisos de preço e validade do Estúdio aparecem junto da conferência antes de exportar, em `notes` (a comparação com a planilha em `rows` não mudou).
-- Item 7: desligar os workflows antigos foi barrado pela trava de segurança desta sessão; fica para o Lucas autorizar. São 26 que rodam e falham a cada versão Beta (lista em `gh run list --branch g2-beta-113`), entre eles publicadores antigos do Estável (Stable 2, 3 e 4).
+- Item 7: feito em 21/12/2026 com autorização do Lucas. 28 workflows antigos desligados (não apagados), lista em `docs/workflows_desligados_beta114.txt`. Para religar um: `gh workflow enable <arquivo>`. São 26 que rodam e falham a cada versão Beta (lista em `gh run list --branch g2-beta-113`), entre eles publicadores antigos do Estável (Stable 2, 3 e 4).
