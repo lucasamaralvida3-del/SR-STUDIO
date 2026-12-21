@@ -112,7 +112,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $desktopModules = pyi-archive_viewer --list --recursive "dist/SR Studio 5/SR Studio 5.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($module in @("srstudio.app.mobile_requests_view", "srstudio.access", "srstudio.app.access_view", "srstudio.mobile.jobs", "srstudio.app.studio_gallery_view", "srstudio.app.week_agenda", "srstudio.graphics2.studio_gallery", "srstudio.mobile.receiver", "srstudio.mobile.printing", "srstudio.mobile.catalog", "srstudio.mobile.cloud", "srstudio.posters.report_freshness", "srstudio.app.shell_look", "srstudio.app.pesquisa-imagem_view")) {
+          foreach ($module in @("srstudio.app.mobile_requests_view", "srstudio.access", "srstudio.app.access_view", "srstudio.mobile.jobs", "srstudio.app.studio_gallery_view", "srstudio.app.week_agenda", "srstudio.graphics2.studio_gallery", "srstudio.mobile.receiver", "srstudio.mobile.printing", "srstudio.mobile.catalog", "srstudio.mobile.cloud", "srstudio.posters.report_freshness", "srstudio.app.shell_look", "srstudio.app.login_view", "srstudio.images.web_search", "srstudio.updater.beta_access")) {
             if (-not ($desktopModules | Select-String -SimpleMatch $module)) { throw "Módulo ausente no executável: $module" }
           }
           if (!(Test-Path "dist/SR Studio 5/_internal/srstudio/assets/poster_templates/legacy/models/ATACADO.pptx")) { throw "Modelo Atacado ausente" }
