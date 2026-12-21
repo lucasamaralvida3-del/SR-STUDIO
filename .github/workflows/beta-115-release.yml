@@ -1,0 +1,223 @@
+name: Beta 1.15 - publicar
+on:
+  push:
+    branches: [release/g2beta115-impressora-principal]
+permissions:
+  contents: read
+concurrency:
+  group: g2-beta-channel-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: contains(github.event.head_commit.message, '[publish-beta115]')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2]"
+      - name: Compilar e testar o motor de foto
+        run: python tools/build_photo_engine.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motor-de-foto
+          path: |
+            src/srstudio/graphics2/native/sr_foto.dll
+            src/srstudio/graphics2/native/COMPONENTES.txt
+          if-no-files-found: error
+      - run: python -m compileall -q src tests
+      - run: python -m ruff check src tests
+      - run: python -m unittest discover -s tools -p test_promote_g2_beta68_launcher.py -v
+      - name: Full regression
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Qt smoke and export
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m srstudio.graphics2.release_smoke --output-dir review/beta115-smoke
+  package:
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2-build,background-removal,video]" pyinstaller
+      - uses: actions/download-artifact@v4
+        with:
+          name: motor-de-foto
+          path: src/srstudio/graphics2/native
+      - name: Set Beta115 build identity
+        shell: pwsh
+        run: |
+          @'
+          """SR Studio 5.0 Professional core package."""
+          __version__ = "5.0.0-beta7.post115"
+          __channel__ = "beta"
+          __version_name__ = "Beta 1.15"
+          __release_label__ = "Beta 1.15 - Impressora principal"
+          __distribution_version__ = "5.0.0-hybrid.g2beta.115"
+          '@ | Set-Content -LiteralPath src/srstudio/__init__.py -Encoding utf8
+          python -c "import srstudio; assert srstudio.__distribution_version__ == '5.0.0-hybrid.g2beta.115'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package Windows shell and Graphics2 host
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name "SR Studio 5" --paths src --collect-all pypdfium2 --collect-all pypdfium2_raw --icon "src/srstudio/assets/brand/SR_Studio.ico" --add-data "src/srstudio/assets/brand;srstudio/assets/brand" --add-data "src/srstudio/assets/poster_templates;srstudio/assets/poster_templates" --add-data "src/srstudio/assets/fonts;srstudio/assets/fonts" src/srstudio/app/turbo_posters.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python build/build_graphics2_host.py --output "dist/graphics2-host"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path "dist/SR Studio 5/Graphics2Host" | Out-Null
+          Copy-Item "dist/graphics2-host/SRGraphicsEngine2Host/*" "dist/SR Studio 5/Graphics2Host" -Recurse -Force
+          if (!(Test-Path "dist/SR Studio 5/SR Studio 5.exe")) { throw "Shell ausente" }
+          foreach ($asset in @("fonts/SRAnton-Regular.ttf", "fonts/SRData-Regular.ttf", "reference_campaigns/catalog.json", "reference_campaigns/terca-verde-background.webp", "fonts/ArchivoBlack-Regular.ttf", "fonts/RobotoCondensed-Regular.ttf", "fonts/SRBarlow-Regular.ttf", "layout_memory/memory.json", "reference_campaigns/ofertas-economia-background.webp", "layout_memory/thumbs/pescados-1.webp", "layout_memory/thumbs/limpeza-1.webp", "product_bank/index.json", "slot_library/index.json", "slot_library/thumbs/sr-card.webp", "flyer_gallery/index.json")) {
+            if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/assets/$asset")) { throw "Recurso ausente no pacote: $asset" }
+          }
+          foreach ($icon in @("produtos", "produtos-claro", "precos-claro", "conferir-claro", "exportar-claro", "aviso", "certo", "tv", "tv-claro", "tocar-claro", "pausar-claro", "xadrez")) {
+            if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/icons/$icon.png")) { throw "Icone ausente no pacote: $icon" }
+          }
+          if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/StyleCopyDialog.qml")) { throw "Janela de copiar estilo ausente no pacote" }
+          if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/TvStudio.qml")) { throw "Aba TV ausente no pacote" }
+          if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/PhotoStudio.qml")) { throw "Janela Editar foto ausente no pacote" }
+          foreach ($screen in @("EffectsPanel", "EffectImage", "PenLayer", "SlimBar")) {
+            if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/qml/$screen.qml")) { throw "Tela ausente no pacote: $screen" }
+          }
+          foreach ($part in @("sr_foto.dll", "LICENCAS.txt", "COMPONENTES.txt")) {
+            if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/graphics2/native/$part")) { throw "Motor de foto incompleto no pacote: $part" }
+          }
+          # O próprio estúdio empacotado tem de conseguir abrir o motor de foto.
+          $engine = Start-Process "dist/SR Studio 5/Graphics2Host/SRGraphicsEngine2Host.exe" -ArgumentList "--photo-probe" -PassThru
+          if (!$engine.WaitForExit(60000)) { $engine.Kill(); throw "Teste do motor de foto travou" }
+          if ($engine.ExitCode -ne 0) { throw "O estudio empacotado nao abriu o motor de foto" }
+          $hostModules = pyi-archive_viewer --list --recursive "dist/SR Studio 5/Graphics2Host/SRGraphicsEngine2Host.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($module in @("srstudio.graphics2.tv_player", "srstudio.graphics2.tv_desk", "srstudio.graphics2.tv_plan", "srstudio.graphics2.tv_motion", "srstudio.graphics2.tv_layouts", "srstudio.graphics2.tv_type", "srstudio.graphics2.tv_styles", "srstudio.graphics2.tv_scenery", "srstudio.graphics2.tv_shows", "srstudio.graphics2.video_gpu", "srstudio.graphics2.wall_video", "srstudio.graphics2.photo_engine", "srstudio.graphics2.photo_desk", "srstudio.graphics2.photo_host", "srstudio.graphics2.node_effects", "srstudio.graphics2.effects_desk", "srstudio.graphics2.vector_shapes", "srstudio.graphics2.psd_file", "srstudio.graphics2.psd_pages", "srstudio.access", "srstudio.graphics2.price_guard", "srstudio.graphics2.mobile_job")) {
+            if (-not ($hostModules | Select-String -SimpleMatch $module)) { throw "Modulo ausente no estudio: $module" }
+          }
+          if (!(Get-ChildItem "dist/SR Studio 5/Graphics2Host/_internal" -Recurse -Filter "avcodec*.dll" | Where-Object { $_.FullName -like "*av.libs*" })) { throw "Gerador de video ausente no pacote" }
+          # O teste da placa de vídeo roda o próprio estúdio: sem placa, ele tem de recusar com calma (3 ou 4), sem travar.
+          $probe = Start-Process "dist/SR Studio 5/Graphics2Host/SRGraphicsEngine2Host.exe" -ArgumentList "--video-probe", "h264_qsv", "640", "320" -PassThru
+          if (!$probe.WaitForExit(60000)) { $probe.Kill(); throw "Teste da placa de video travou" }
+          if ($probe.ExitCode -notin @(0, 3, 4)) { throw "Teste da placa de video saiu com $($probe.ExitCode)" }
+          if (!(Test-Path "dist/SR Studio 5/Graphics2Host/_internal/srstudio/assets/product_bank/index.json")) { throw "Fotos do estudio ausentes para a Biblioteca" }
+          python -c "import sys; sys.path.insert(0,'src'); from pathlib import Path; import srstudio.graphics2.studio_bridge as b, srstudio.graphics2.product_bank as p; b.discover_packaged_host=lambda: Path('dist/SR Studio 5/Graphics2Host/SRGraphicsEngine2Host.exe').resolve(); assert p._studio_bank_root(), 'A Biblioteca nao achou as fotos do estudio'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $desktopModules = pyi-archive_viewer --list --recursive "dist/SR Studio 5/SR Studio 5.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($module in @("srstudio.app.mobile_requests_view", "srstudio.access", "srstudio.app.access_view", "srstudio.mobile.jobs", "srstudio.app.studio_gallery_view", "srstudio.app.week_agenda", "srstudio.graphics2.studio_gallery", "srstudio.mobile.receiver", "srstudio.mobile.printing", "srstudio.mobile.catalog", "srstudio.mobile.cloud", "srstudio.posters.report_freshness", "srstudio.app.shell_look", "srstudio.app.login_view", "srstudio.images.web_search", "srstudio.updater.beta_access", "srstudio.app.notices", "srstudio.posters.printing", "srstudio.posters.validity")) {
+            if (-not ($desktopModules | Select-String -SimpleMatch $module)) { throw "Módulo ausente no executável: $module" }
+          }
+          if (!(Test-Path "dist/SR Studio 5/_internal/srstudio/assets/poster_templates/legacy/models/ATACADO.pptx")) { throw "Modelo Atacado ausente" }
+          if (!(Test-Path "dist/SR Studio 5/_internal/srstudio/assets/fonts/SRAnton-Regular.ttf")) { throw "Letra do menu e da abertura ausente" }
+          python -c "from pathlib import Path; from srstudio.graphics2.host_runtime import validate_runtime_host; r=validate_runtime_host(Path('dist/SR Studio 5/Graphics2Host').resolve(), full=True); assert r.ok, r"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $file = "release/SR_STUDIO_G2_BETA_115_PROFESSIONAL_WIN64.zip"
+          Compress-Archive -Path "dist/SR Studio 5/*" -DestinationPath $file -Force
+          $digest = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "commit=$env:GITHUB_SHA" | Set-Content "release/beta115-provenance.txt" -Encoding ascii
+          "$digest  SR_STUDIO_G2_BETA_115_PROFESSIONAL_WIN64.zip" | Set-Content "release/SR_STUDIO_G2_BETA_115_SHA256.txt" -Encoding ascii
+      - name: Build SR_Studio_Beta.exe with the new update screen
+        shell: pwsh
+        run: ./tools/build_beta_access.ps1 -Output release/SR_Studio_Beta.exe -Review review/atualizacao
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SR-Studio-G2-Beta115-Candidate
+          path: |
+            release/SR_STUDIO_G2_BETA_115_PROFESSIONAL_WIN64.zip
+            release/SR_STUDIO_G2_BETA_115_SHA256.txt
+            release/beta115-provenance.txt
+            release/SR_Studio_Beta.exe
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SR-Studio-G2-Beta115-Candidate
+          path: promotion
+      - name: Verify source, build checksum and prepare launcher bundle
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < promotion/beta115-provenance.txt)" = "commit=$GITHUB_SHA"
+          (cd promotion && sha256sum -c SR_STUDIO_G2_BETA_115_SHA256.txt)
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/beta-before-response.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha > promotion/stable-before.txt
+          python -c 'import base64,json;d=json.load(open("promotion/beta-before-response.json"));open("promotion/old.json","wb").write(base64.b64decode(d["content"]))'
+          gh release download g2-beta-114 --repo "$GITHUB_REPOSITORY" --pattern SR_STUDIO_G2_BETA_114_LAUNCHER_BUNDLE.zip --dir promotion
+          python tools/promote_g2_beta68_launcher.py --beta 115 --input promotion/SR_STUDIO_G2_BETA_115_PROFESSIONAL_WIN64.zip --bundle-output promotion/SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip --existing-manifest promotion/old.json --manifest-output promotion/new.json --delta-base promotion/SR_STUDIO_G2_BETA_114_LAUNCHER_BUNDLE.zip --delta-output promotion/SR_STUDIO_G2_BETA_115_DELTA.zip
+          # O SR Studio Beta usa isto para trocar sozinho o SR_Studio_Beta.exe antigo pela tela de atualização nova.
+          python - <<'PY'
+          import hashlib, json, pathlib, re
+          exe = pathlib.Path("promotion/SR_Studio_Beta.exe").read_bytes()
+          source = pathlib.Path("installer/beta/SRStudioBetaResilient.cs").read_text(encoding="utf-8-sig")
+          version = re.search(r'AssemblyFileVersion\("([0-9.]+)"\)', source).group(1)
+          manifest = json.loads(pathlib.Path("promotion/new.json").read_text(encoding="utf-8"))
+          manifest["beta_access"] = {"url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-115/SR_Studio_Beta.exe",
+                                     "sha256": hashlib.sha256(exe).hexdigest(), "size": len(exe), "version": version}
+          pathlib.Path("promotion/new.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print("beta_access", manifest["beta_access"])
+          PY
+          if gh release view g2-beta-115 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Beta115 already exists; refusing overwrite"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-115" >/dev/null 2>&1; then
+            echo "Beta115 tag already exists; refusing overwrite"; exit 1
+          fi
+      - name: Publish prerelease and verify both assets
+        env:
+          # Chave do próprio usuário, só para criar a versão: o token da CI recebe 403 ao criar a versão.
+          GH_TOKEN: ${{ secrets.SR_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
+          # A versão sai do próprio ramo, que tem de estar neste commit validado.
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release create g2-beta-115 promotion/SR_STUDIO_G2_BETA_115_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_115_DELTA.zip promotion/SR_STUDIO_G2_BETA_115_SHA256.txt promotion/beta115-provenance.txt promotion/SR_Studio_Beta.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.15 - Impressora principal" --notes "Em Configurações dá para escolher a impressora principal do botão Imprimir e abrir a configuração dela." --prerelease --latest=false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-115" --jq .object.sha)" = "$GITHUB_SHA"
+          for asset in SR_STUDIO_G2_BETA_115_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_115_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_115_DELTA.zip SR_Studio_Beta.exe; do
+            expected="$(stat -c%s "promotion/$asset")"
+            digest="$(sha256sum "promotion/$asset" | cut -d' ' -f1)"
+            remote="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-115" --jq ".assets[] | select(.name == \"$asset\") | .size")"
+            remote_digest="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/g2-beta-115" --jq ".assets[] | select(.name == \"$asset\") | .digest")"
+            test "$expected" = "$remote"
+            if [[ "$asset" == *WIN64.zip || "$asset" == *BUNDLE.zip ]]; then test "$remote" -gt 100000000; fi
+            test "$remote_digest" = "sha256:$digest"
+            curl -fsSIL --retry 5 --retry-delay 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/g2-beta-115/$asset" >/dev/null
+          done
+      - name: Activate only Beta after verified publication
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/current.json
+          before="$(python -c 'import json;print(json.load(open("promotion/beta-before-response.json"))["sha"])')"
+          current="$(python -c 'import json;print(json.load(open("promotion/current.json"))["sha"])')"
+          test "$before" = "$current"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
+          # O manifesto lista cada arquivo alterado e pode passar do limite de argumento do shell.
+          python -c 'import base64,json,sys;json.dump({"message":"Publicar Beta 1.15 Impressora principal","branch":"main","sha":sys.argv[1],"content":base64.b64encode(open("promotion/new.json","rb").read()).decode()},open("promotion/put.json","w"))' "$current"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" --input promotion/put.json >/dev/null
+          # A API pode devolver a versão anterior por alguns segundos após o PUT.
+          ok=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" --jq .content | base64 -d > promotion/activated.json
+            if cmp -s promotion/new.json promotion/activated.json; then ok=1; break; fi
+            sleep 6
+          done
+          test "$ok" = 1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
+          echo "BETA115_ACTIVATED_STABLE_UNCHANGED"

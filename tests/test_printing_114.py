@@ -104,3 +104,24 @@ def test_really_prints_every_page_on_windows(tmp_path):
         assert len(document) == 6
     finally:
         document.close()
+
+
+def test_main_printer_falls_back_to_the_windows_default(monkeypatch):
+    monkeypatch.setattr(printing, "printers", lambda: ["EPSON L3250", "Microsoft Print to PDF"])
+    monkeypatch.setattr(printing, "default_printer", lambda: "Microsoft Print to PDF")
+    chosen = printing.PrinterChoice("EPSON L3250", _devmode())
+    assert printing.resolve(chosen) is chosen  # a escolhida em Configurações
+    standard = printing.resolve(printing.PrinterChoice("", _devmode()))
+    assert standard.printer == "Microsoft Print to PDF" and standard.devmode == _devmode()  # padrão do Windows, configurada
+    gone = printing.resolve(printing.PrinterChoice("HP QUE SAIU", _devmode()))
+    assert gone.printer == "Microsoft Print to PDF" and gone.devmode == b""
+    monkeypatch.setattr(printing, "printers", lambda: [])
+    monkeypatch.setattr(printing, "default_printer", lambda: "")
+    with pytest.raises(printing.PrintingError):
+        printing.resolve(printing.PrinterChoice())
+
+
+def test_settings_page_has_the_main_printer():
+    workspace = (SRC / "app" / "workspace.py").read_text(encoding="utf-8")
+    assert '"Impressora principal"' in workspace and "self._printer_setting(body)" in workspace
+    assert "printing.printer_preferences(" in workspace and "printing.save_choice(self.data_dir" in workspace

@@ -878,6 +878,8 @@ class SRStudioWorkspace(tk.Tk):
             bg=COLORS.primary_soft, fg=COLORS.primary, relief="flat", padx=12, pady=6,
         ).pack(side="right")
         divider(body).pack(fill="x", padx=16)
+        self._printer_setting(body)
+        divider(body).pack(fill="x", padx=16)
         log = self.data_dir / "logs" / ERROR_LOG
         rows = (
             ("Dados locais", str(self.data_dir), "Pasta de projetos, cache e banco local"),
@@ -918,6 +920,60 @@ class SRStudioWorkspace(tk.Tk):
             ).pack(side="right")
             if index < len(rows) - 1:
                 divider(body).pack(fill="x", padx=16)
+
+    def _printer_setting(self, body) -> None:
+        """Impressora principal: para onde vai o "Imprimir" de Promoções e Atacado (Beta 1.14)."""
+        from srstudio.posters import printing
+
+        row = tk.Frame(body, bg=COLORS.surface)
+        row.pack(fill="x", padx=16, pady=11)
+        text = tk.Frame(row, bg=COLORS.surface)
+        text.pack(side="left", fill="x", expand=True)
+        tk.Label(text, text="Impressora principal", bg=COLORS.surface, fg=COLORS.text,
+                 font=(FONT["family"], FONT["body"], "bold")).pack(anchor="w")
+        tk.Label(text, text="Para onde vai o botão Imprimir de Promoções e Atacado", bg=COLORS.surface,
+                 fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(anchor="w", pady=(2, 0))
+        if not printing.available():
+            tk.Label(row, text="Disponível no Windows", bg=COLORS.surface_alt, fg=COLORS.text,
+                     font=(FONT["family"], FONT["small"], "bold"), padx=10, pady=6).pack(side="right")
+            return
+        installed = printing.printers()
+        fallback = printing.default_printer()
+        windows_default = f"Padrão do Windows ({fallback})" if fallback else "Padrão do Windows"
+        saved = printing.load_choice(self.data_dir)
+        choice = tk.StringVar(value=saved.printer if saved.printer in installed else windows_default)
+        tk.Button(
+            row, text="Configurar", bg=COLORS.primary_soft, fg=COLORS.primary, relief="flat", padx=12, pady=6,
+            command=lambda: self._printer_preferences(choice.get(), windows_default),
+        ).pack(side="right", padx=(8, 0))
+        box = ttk.Combobox(row, textvariable=choice, values=[windows_default, *installed], state="readonly", width=34)
+        box.pack(side="right")
+
+        def picked(_event=None) -> None:
+            name = "" if choice.get() == windows_default else choice.get()
+            current = printing.load_choice(self.data_dir)
+            keep = current.devmode if current.printer == name else b""  # a configuração é de cada impressora
+            printing.save_choice(self.data_dir, printing.PrinterChoice(printer=name, devmode=keep))
+            self.toast.show(f"Impressora principal: {name or windows_default}.", "success", 3200)
+
+        box.bind("<<ComboboxSelected>>", picked)
+
+    def _printer_preferences(self, shown: str, windows_default: str) -> None:
+        from srstudio.posters import printing
+
+        name = "" if shown == windows_default else shown
+        current = printing.load_choice(self.data_dir)
+        if current.printer != name:
+            current = printing.PrinterChoice(printer=name)
+        try:
+            owner = int(self.wm_frame(), 16)
+            changed = printing.printer_preferences(owner, current)
+        except (printing.PrintingError, ValueError, tk.TclError) as exc:
+            self.toast.show(str(exc), "danger", 6000)
+            return
+        if changed is not None:
+            printing.save_choice(self.data_dir, changed)
+            self.toast.show("Configuração da impressora guardada para o botão Imprimir.", "success", 3600)
 
     def show_proof(self) -> str:
         self._clear()

@@ -258,7 +258,8 @@ def resolve(choice: PrinterChoice | None) -> PrinterChoice:
     fallback = default_printer() or (installed[0] if installed else "")
     if not fallback:
         raise PrintingError("Nenhuma impressora instalada neste PC.")
-    return PrinterChoice(printer=fallback)
+    # "Padrão do Windows" guarda a configuração feita nela; uma impressora que sumiu leva a dela junto.
+    return PrinterChoice(printer=fallback, devmode=b"" if choice.printer else choice.devmode, copies=choice.copies)
 
 
 def choose_printer(owner: int = 0, current: PrinterChoice | None = None) -> PrinterChoice | None:
@@ -319,6 +320,30 @@ def choose_printer(owner: int = 0, current: PrinterChoice | None = None) -> Prin
         for handle in (dlg.hDevMode, dlg.hDevNames):
             if handle:
                 a["GlobalFree"](handle)
+
+
+def printer_preferences(owner: int, choice: PrinterChoice) -> PrinterChoice | None:
+    """Abre as Preferências do driver (papel, qualidade, bandeja...) da impressora escolhida. None se cancelar."""
+    if not available():
+        raise PrintingError("A configuração da impressora funciona no Windows.")
+    printer = choice.printer or default_printer()
+    if not printer:
+        raise PrintingError("Nenhuma impressora instalada neste PC.")
+    a = _api()
+    ctypes = a["ctypes"]
+    current = _printer_devmode(printer, choice.devmode if choice.printer == printer else b"")
+    handle = a["wintypes"].HANDLE()
+    if not a["OpenPrinterW"](printer, ctypes.byref(handle), None):
+        raise PrintingError(f"Não deu para falar com a impressora {printer}. Confira se ela está ligada.")
+    try:
+        out = ctypes.create_string_buffer(len(current))
+        inp = ctypes.create_string_buffer(current, len(current))
+        answer = a["DocumentPropertiesW"](owner or None, handle, printer, out, inp, 2 | 4 | 8)  # OUT | PROMPT | IN
+    finally:
+        a["ClosePrinter"](handle)
+    if answer != 1:  # IDOK
+        return None
+    return PrinterChoice(printer=choice.printer, devmode=out.raw)
 
 
 def print_pdf(pdf: Path, choice: PrinterChoice, *, title: str = "Plaquinhas SR Studio", output: str | None = None,
@@ -399,5 +424,5 @@ def print_pdf(pdf: Path, choice: PrinterChoice, *, title: str = "Plaquinhas SR S
 
 
 __all__ = ["PrinterChoice", "PrintingError", "available", "choose_printer", "default_printer", "devnames", "dib_rows",
-           "fit", "load_choice", "one_copy", "print_pdf", "printers", "resolve", "save_choice", "settings_path",
+           "fit", "load_choice", "one_copy", "print_pdf", "printer_preferences", "printers", "resolve", "save_choice", "settings_path",
            "valid_devmode"]

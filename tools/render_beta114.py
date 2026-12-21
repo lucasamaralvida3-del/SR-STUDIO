@@ -62,7 +62,33 @@ def main() -> int:
             failures.append(f"{name}: o botão antigo continua na tela")
         x, y = app.winfo_rootx(), app.winfo_rooty()
         ImageGrab.grab((x, y, x + app.winfo_width(), y + app.winfo_height())).save(out / f"imprimir-114-{slug}.png")
-    print("\n".join(failures) or "Imprimir e Impressora... nas duas abas.", flush=True)
+    from tkinter import ttk as _ttk
+
+    def boxes(widget) -> list:
+        found = [widget] if isinstance(widget, _ttk.Combobox) else []
+        for child in widget.winfo_children():
+            found += boxes(child)
+        return found
+
+    app.navigate("Configurações")
+    settle(1500)
+    printers = [box for box in boxes(app.content) if any("Padrão do Windows" in str(v) for v in box.cget("values"))]
+    print("Configurações, impressora principal:", [list(box.cget("values")) for box in printers], flush=True)
+    if not printers:
+        if printing.available():  # fora do Windows a linha diz "Disponível no Windows"
+            failures.append("Configurações: falta a Impressora principal")
+    else:  # escolher pela lista guarda para o Imprimir
+        box = printers[0]
+        box.set(box.cget("values")[-1])
+        box.event_generate("<<ComboboxSelected>>")
+        settle(400)
+        saved = printing.load_choice(app.data_dir)
+        print("Guardada:", saved.printer, flush=True)
+        if saved.printer != box.cget("values")[-1]:
+            failures.append("a impressora escolhida em Configurações não foi guardada")
+    x, y = app.winfo_rootx(), app.winfo_rooty()
+    ImageGrab.grab((x, y, x + app.winfo_width(), y + app.winfo_height())).save(out / "imprimir-114-configuracoes.png")
+    print("\n".join(failures) or "Imprimir e Impressora... nas duas abas e Impressora principal em Configurações.", flush=True)
     app.destroy()
     return 1 if failures else 0
 

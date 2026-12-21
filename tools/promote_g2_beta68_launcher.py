@@ -75,6 +75,7 @@ RELEASES = {
     112: ("Beta 1.12 - Pesquisar foto no Google", "Produto sem foto: Pesquisar no Google e Colar imagem copiada. A tela de atualização nova é instalada sozinha. A tela de login abre sem piscar em branco."),
     113: ("Beta 1.13 - Notificações e modo noturno", "Notificações novas no visual do estúdio, com boas-vindas e sininho das recentes. Modo noturno sem partes brancas e sem piscar ao trocar de menu."),
     114: ("Beta 1.14 - Imprimir direto e conferência de preços", "Imprimir direto em Promoções e Atacado, com a configuração da impressora. Plaquinhas sem o .json ao lado. Conferência de preços e validade no Estúdio de Encartes. Mensagens mais simples."),
+    115: ("Beta 1.15 - Impressora principal", "Em Configurações dá para escolher a impressora principal do botão Imprimir e abrir a configuração dela."),
 }
 
 
