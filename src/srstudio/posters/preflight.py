@@ -7,6 +7,7 @@ from typing import Iterable
 from srstudio.core.models import Product
 from srstudio.posters.auto_model import PosterAutoModelResolver
 from srstudio.posters.commercial import PosterCommercialValidator
+from srstudio.posters.validity import validity_note
 from srstudio.posters.core import PosterEngine, PosterKind
 
 
@@ -167,6 +168,8 @@ class PosterBatchPreflight:
                         "Cartaz promocional está sem período de validade.",
                         "validity",
                     )
+                elif note := validity_note(product.validity):
+                    add(self.WARNING, "VALIDADE_VENCIDA", product, note, "validity")
 
             render_state = str(product.metadata.get("render_state") or "").upper().strip()
             render_error = str(product.metadata.get("render_error") or "").strip()

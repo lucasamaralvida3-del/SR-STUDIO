@@ -198,6 +198,10 @@ class PosterCommercialValidator:
             return "Produto indica 'A GRANEL', mas a unidade do cartaz não está como KG."
         if unit == "KG" and re.search(r"\b\d+(?:[.,]\d+)?\s*(?:ML|L)\b", name):
             return "Produto está marcado como KG, mas a descrição contém medida em ML/L."
+        if unit == "KG" and (weight := re.search(r"\b\d+(?:[.,]\d+)?\s*(?:G|GR|KG)\b", name)):
+            return f"Produto tem peso fechado no nome ({weight.group(0).replace(' ', '')}), mas está como KG. Confira se não é UN."
+        if unit in {"UN", ""} and re.search(r"(?<![\d,.])(?<![\d,.] )\bKG\b", name):
+            return "O nome diz KG, mas a unidade do cartaz está como UN."
         return ""
 
     @staticmethod

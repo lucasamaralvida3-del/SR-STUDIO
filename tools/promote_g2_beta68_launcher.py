@@ -74,6 +74,7 @@ RELEASES = {
     111: ("Beta 1.11 - Tela de login", "Tela de login toda vez que o SR Studio abre. O PC lembra só o último usuário e o PIN é digitado sempre. Sem internet, entra quem já entrou neste PC."),
     112: ("Beta 1.12 - Pesquisar foto no Google", "Produto sem foto: Pesquisar no Google e Colar imagem copiada. A tela de atualização nova é instalada sozinha. A tela de login abre sem piscar em branco."),
     113: ("Beta 1.13 - Notificações e modo noturno", "Notificações novas no visual do estúdio, com boas-vindas e sininho das recentes. Modo noturno sem partes brancas e sem piscar ao trocar de menu."),
+    114: ("Beta 1.14 - Imprimir direto e conferência de preços", "Imprimir direto em Promoções e Atacado, com a configuração da impressora. Plaquinhas sem o .json ao lado. Conferência de preços e validade no Estúdio de Encartes. Mensagens mais simples."),
 }
 
 

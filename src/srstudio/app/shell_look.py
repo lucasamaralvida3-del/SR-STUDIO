@@ -360,7 +360,7 @@ def _mix(a: str, b: str, amount: float) -> str:
 STUDIO_ORANGE = "#F97316"
 STUDIO_INTRO_MS = 2500   # quadradinhos giram, o laranja aparece, o nome entra
 STUDIO_OUTRO_MS = 700    # a janela do estúdio se abre e a abertura sai
-STUDIO_LONGEST_MS = 20000  # se a janela do estúdio não for vista, a abertura sai sozinha
+STUDIO_LONGEST_MS = 12000  # se a janela do estúdio não for vista, a abertura sai sozinha (e avisa)
 ORBIT_COLORS = ("#E5322D", "#7C3AED", "#1E4FD8", "#16A34A", "#0EA5A4", "#DB2777", "#2C4BFA")
 
 
@@ -476,6 +476,7 @@ class StudioOpening:
         self._clock = time.perf_counter
         self._start = self._clock()
         self._ready = None
+        self.timed_out = False  # a janela do estúdio não apareceu a tempo
         self._outro_start = None
         self._closed = False
         self._build()
@@ -544,6 +545,7 @@ class StudioOpening:
         try:
             ms = (self._clock() - self._start) * 1000
             if self._outro_start is None and ms >= STUDIO_INTRO_MS and (ms >= STUDIO_LONGEST_MS or (self._ready is not None and self._ready())):
+                self.timed_out = ms >= STUDIO_LONGEST_MS and not (self._ready is not None and self._ready())
                 self.done_waiting()
             outro = None if self._outro_start is None else (self._clock() - self._outro_start) * 1000 / STUDIO_OUTRO_MS
             self.draw(ms, outro)

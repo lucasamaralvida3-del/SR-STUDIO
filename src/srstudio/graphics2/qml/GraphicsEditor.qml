@@ -649,7 +649,8 @@ ApplicationWindow {
     property bool exportAll: true
     property string exportQuality: "alta"
     readonly property bool exportsAll: pendingExport === "pdf" || exportAll
-    readonly property var checkRows: (flyerCheck.rows || []).filter(function(row) {
+    // Preços que não batem com a planilha primeiro; depois a conferência comercial e a validade (Beta 1.14).
+    readonly property var checkRows: (flyerCheck.rows || []).concat(flyerCheck.notes || []).filter(function(row) {
         return pendingExport === "" || exportsAll || !row.page_id || row.page_id === scene.active_page_id
     })
     readonly property int checkErrors: checkRows.filter(function(row) { return row.level === "error" }).length
@@ -4335,7 +4336,7 @@ ApplicationWindow {
                             icon: "conferir"; tone: "#2C4BFA"
                             label: "Conferir"
                             hint: "Compara o encarte com a planilha e mostra o que falta"
-                            badge: Number(window.flyerCheck.errors || 0)
+                            badge: Number(window.flyerCheck.errors || 0) + Number(window.flyerCheck.note_errors || 0)
                             enabled: Number(window.flyerCheck.placed || 0) > 0
                             onClicked: window.showCheck ? window.showCheck = false : window.openCheck()
                         }

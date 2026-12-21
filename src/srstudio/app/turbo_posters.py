@@ -464,7 +464,14 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             pid = getattr(result, "pid", 0) if getattr(result, "launched", False) else 0
             if pid and opening is not None and not opening.closed:
                 started["pid"] = pid  # a abertura sai quando a janela do estúdio aparecer
-                opening.finish_callback = lambda: focus_host_window(pid)
+
+                def opened_or_slow() -> None:
+                    focus_host_window(pid)
+                    if getattr(opening, "timed_out", False) and is_host_running(pid) and not host_window_visible(pid):
+                        self.toast.show("O Estúdio de Encartes está demorando para abrir. Ele continua carregando; "
+                                        "se não aparecer, clique em Estúdio de Encartes de novo.", "warning", 9000)
+
+                opening.finish_callback = opened_or_slow
             elif opening is not None:
                 opening.close()
             self._show_graphics2_launch_result(result, retry=retry)
@@ -536,7 +543,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _show_graphics2_launch_result(self, result, *, retry=None) -> None:
         if result.launched:
-            self.toast.show(result.message, "success", 5600)
+            # O detalhe técnico (processo, gate, log) fica no registro; aqui vai a frase de quem usa.
+            self.toast.show("Estúdio de Encartes aberto.", "success", 3600)
             return
         self.toast.show("Não foi possível iniciar o Studio de Encartes G2", "danger", 9000)
         self._show_graphics2_launch_error(result, retry=retry)

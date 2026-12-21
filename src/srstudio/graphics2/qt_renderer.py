@@ -1096,7 +1096,7 @@ def _draw_image(painter, document: GraphicsDocument, page: GraphicsPage, node: G
     if crop:
         image = _crop_image(image, crop, QtCore)
     if bool(node.style.get("flip_x")) or bool(node.style.get("flip_y")):
-        image = image.mirrored(bool(node.style.get("flip_x")), bool(node.style.get("flip_y")))
+        image = _flipped(image, bool(node.style.get("flip_x")), bool(node.style.get("flip_y")), QtCore)
     target = QtCore.QRectF(node.transform.x, node.transform.y, node.transform.width, node.transform.height)
     clip_path = _custom_path(node.metadata.get("clip_path"), target, QtGui)
     fill_rect = node.style.get("fill_rect")
@@ -1391,3 +1391,16 @@ def _page_size_mm(page: GraphicsPage) -> tuple[float, float]:
     if page.unit is CoordinateUnit.POINT:
         return page.width * 25.4 / 72.0, page.height * 25.4 / 72.0
     return page.width * 25.4 / 96.0, page.height * 25.4 / 96.0
+
+
+def _flipped(image, horizontal: bool, vertical: bool, QtCore):
+    """Espelha a imagem. ``mirrored`` sai das versões novas do Qt; ``flipped`` (Qt 6.9+) é o substituto."""
+    if hasattr(image, "flipped"):
+        Qt = QtCore.Qt
+        orientation = Qt.Orientation(0)
+        if horizontal:
+            orientation |= Qt.Orientation.Horizontal
+        if vertical:
+            orientation |= Qt.Orientation.Vertical
+        return image.flipped(orientation)
+    return image.mirrored(horizontal, vertical)

@@ -9,7 +9,7 @@ description = "SR Studio 5.0 Professional"
 requires-python = ">=3.11"
 dependencies = [
   "openpyxl>=3.1.2",
-  "Pillow>=10.0.0",
+  "Pillow>=10.0.0,<14",
   "pypdf>=4.0.0",
   "pypdfium2>=4.30.0",
   "lxml>=5.0"

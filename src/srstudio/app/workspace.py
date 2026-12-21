@@ -882,8 +882,9 @@ class SRStudioWorkspace(tk.Tk):
         rows = (
             ("Dados locais", str(self.data_dir), "Pasta de projetos, cache e banco local"),
             ("Autosave", "30 segundos", "Salvamento automático da sessão ativa"),
-            ("Versão", __release_label__, f"Instalada neste computador · {__version__}"),
-            ("Modo", "Professional / Development", "Canal atual desta instalação"),
+            ("Versão", __version_name__ or __release_label__, "Instalada neste computador"),
+            ("Canal", "Beta" if __version_name__.lower().startswith("beta") else "Estável" if __version_name__ else "Em desenvolvimento",
+             "De onde este computador recebe as atualizações"),
             ("Registro de erros", "Nenhum erro registrado" if not log.is_file() else f"Último em {datetime.fromtimestamp(log.stat().st_mtime):%d/%m/%Y %H:%M}",
              str(log)),
         )

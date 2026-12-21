@@ -17,6 +17,7 @@ from functools import lru_cache, wraps
 from pathlib import Path
 
 from PIL import Image
+from srstudio.images.pixels import pixel_list
 
 
 SUPPORTED = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
@@ -653,7 +654,7 @@ class ImageLibrary:
     @staticmethod
     def _dhash(image: Image.Image) -> str:
         gray = image.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
-        pixels = list(gray.getdata())
+        pixels = pixel_list(gray)
         value = 0
         bit = 0
         for row in range(8):

@@ -14,6 +14,7 @@ from typing import Any
 from .command_router import GraphicsCommandRouter
 from .model import GraphicsDocument
 from .operations import GraphicsSession
+from srstudio.images.pixels import pixel_list
 
 
 def projects_folder() -> Path:
@@ -94,8 +95,8 @@ def table_and_shadow(pixels, mask):
     small = pixels.convert("RGB")
     small.thumbnail((360, 360))
     width, height = small.size
-    rgb = list(small.getdata())
-    chosen = list(mask.resize(small.size).getdata())
+    rgb = pixel_list(small)
+    chosen = pixel_list(mask.resize(small.size))
     border = max(2, round(min(width, height) * .04))
     edge = [rgb[y * width + x] for y in range(height) for x in range(width) if x < border or y < border or x >= width - border or y >= height - border]
     back = [median(color[k] for color in edge) for k in range(3)]

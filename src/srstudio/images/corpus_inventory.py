@@ -17,6 +17,7 @@ from xml.etree import ElementTree as ET
 from PIL import Image
 
 from srstudio.images.association import is_product_text_candidate, normalize_product_name
+from srstudio.images.pixels import pixel_list
 from srstudio.images.visual_dedup import (
     compact_rgb_signature,
     is_conservative_visual_duplicate,
@@ -455,7 +456,7 @@ def _media_inventory(package_path: str, blob: bytes, sha256: str, warnings: list
 
 def _dhash(image: Image.Image) -> str:
     gray = image.convert("L").resize((9, 8))
-    pixels = list(gray.getdata())
+    pixels = pixel_list(gray)
     value = 0
     for row in range(8):
         for col in range(8):

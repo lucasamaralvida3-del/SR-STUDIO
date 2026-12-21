@@ -13,6 +13,7 @@ from typing import Any, Iterable
 from . import reference_flyers as ref
 from .model import GraphicsPage, NodeKind, SmartSlot
 from .sheet_sections import _section_of, section_key, split_sections
+from srstudio.posters.validity import validity_note
 
 # Campos que mandam no preço impresso; nome, foto e categoria não entram.
 PRICE_FIELDS = ("price", "app_price", "club_price", "promotion_price", "retail_price", "wholesale_price", "unit", "cpf_limit",
@@ -153,9 +154,17 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     matched = total = placed_count = 0
     places: dict[str, list[tuple[int, GraphicsPage, SmartSlot]]] = {}
+    checked: set[str] = set()
+    late: list[tuple[dict[str, Any], GraphicsPage, SmartSlot, int]] = []
 
-    def add(kind: str, level: str, title: str, detail: str, page=None, slot=None, index: int = 0, fix: bool = False) -> None:
-        rows.append({"kind": kind, "level": level, "title": title, "detail": detail, "fix": fix,
+    notes: list[dict[str, Any]] = []  # conferência comercial e validade: avisos à parte da comparação com a planilha
+
+    def note(kind: str, level: str, title: str, detail: str, page=None, slot=None, index: int = 0) -> None:
+        add(kind, level, title, detail, page, slot, index, into=notes)
+
+    def add(kind: str, level: str, title: str, detail: str, page=None, slot=None, index: int = 0, fix: bool = False,
+            into: list | None = None) -> None:
+        (rows if into is None else into).append({"kind": kind, "level": level, "title": title, "detail": detail, "fix": fix,
                      "page": index, "page_id": page.id if page else "", "slot_id": slot.id if slot else "",
                      "node_id": str(slot.node_by_role.get("image") or "") if slot else ""})
 
@@ -197,6 +206,13 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
             elif products:
                 add("not_in_sheet", "warning", _name(placed), f"Está no encarte por {_price_text(printed)}, mas não está na planilha.",
                     page, slot, index)
+            if product is not None and _id(product) not in checked:
+                checked.add(_id(product))
+                # A mesma conferência comercial dos cartazes: abaixo do custo, acima da venda, Clube maior.
+                for level, text in commercial_notes(sheet_product(product)):
+                    note("commercial", level, _name(placed), text, page, slot, index)
+                if validity_note(str(product.get("validity") or "")):
+                    late.append((product, page, slot, index))
             right_name = changed_by_corrector(placed, _node_text(page, slot, "name"))
             if right_name:
                 add("name", "error", _name(placed), f"O nome foi trocado na importação. Na planilha: {right_name}.",
@@ -214,6 +230,12 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
                     "Arraste um produto da lista ou troque o layout da página.", page, empty[0], index)
             _check_date_and_city(document, page, index, [p for p in found.values() if p], sections, add)
 
+    if late:
+        product, page, slot, index = late[0]
+        many = len(late) > 1
+        note("validity", "warning", f"{len(late)} produto{'s' if many else ''} com a validade vencida" if many
+            else _name(product), validity_note(str(product.get("validity") or "")) + (" " + _some([item[0] for item in late]) if many else ""),
+            page, slot, index)
     for rows_of in places.values():
         pages = sorted({item[0] for item in rows_of})
         if len(rows_of) > 1:
@@ -234,10 +256,34 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
             "Estão com o preço de VENDA: " + _some(blank))
     order = {"error": 0, "warning": 1}
     rows.sort(key=lambda row: (order[row["level"]], row["page"] or 999))
-    return {"rows": rows, "errors": sum(row["level"] == "error" for row in rows),
+    notes.sort(key=lambda row: (order[row["level"]], row["page"] or 999))
+    return {"notes": notes, "note_errors": sum(row["level"] == "error" for row in notes), "rows": rows, "errors": sum(row["level"] == "error" for row in rows),
             "warnings": sum(row["level"] == "warning" for row in rows),
             "fixable": sum(bool(row["fix"]) for row in rows), "prices_ok": matched, "prices_total": total,
             "has_sheet": bool(products), "placed": placed_count}
+
+
+def commercial_notes(product: dict[str, Any]) -> list[tuple[str, str]]:
+    """(nível, frase) da conferência comercial dos cartazes para um produto da planilha."""
+    from dataclasses import fields
+
+    from srstudio.core.models import Product, to_decimal
+    from srstudio.posters.commercial import PosterCommercialValidator
+    from srstudio.posters.core import PosterKind
+
+    known = {item.name for item in fields(Product)}
+    data = {key: value for key, value in product.items() if key in known}
+    for key in ("price", "app_price", "wholesale_price", "retail_price"):
+        data[key] = to_decimal(data.get(key)) if data.get(key) not in (None, "") else None
+    data["metadata"] = dict(product.get("metadata") or {})
+    try:
+        item = Product(**data)
+    except (TypeError, ValueError):
+        return []
+    kind = PosterKind.WHOLESALE if item.price is None and item.wholesale_price is not None else PosterKind.PROMOTION
+    validator = PosterCommercialValidator()
+    return [("error" if issue.severity == validator.ERROR else "warning", issue.message)
+            for issue in validator.evaluate(item, kind).issues if issue.code != "PRECO_INVALIDO"]
 
 
 def _some(products: list[dict[str, Any]], limit: int = 4) -> str:
