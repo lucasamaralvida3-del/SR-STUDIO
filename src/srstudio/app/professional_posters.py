@@ -680,9 +680,18 @@ class _PosterQueueMixin:
         except OSError as exc:
             messagebox.showerror("Impressão", str(exc), parent=self)
             return
+        self._confirm_wholesale_print(path)
+
+    def _confirm_wholesale_print(self, pdf):
+        """Depois de imprimir no Atacado: confirma e registra quais cartazes foram para o papel."""
+        if not self.is_wholesale:
+            return
+        saved = wm.state(self.project).get("last_pdf", {})
+        if Path(saved.get("path") or "") != Path(pdf):
+            return
         if messagebox.askyesno("Confirmar impressão", "Confirma que a impressão do PDF foi concluída corretamente?", parent=self):
             snapshots = [Product.from_dict(p) for p in saved.get("products", [])]
-            wm.record_print(self.project, snapshots, path)
+            wm.record_print(self.project, snapshots, Path(pdf))
             current = {wm.identity(p): p for p in self._queue_products()}
             for p in snapshots:
                 row = current.get(wm.identity(p))

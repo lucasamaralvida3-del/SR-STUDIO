@@ -12,6 +12,7 @@ from srstudio import __distribution_version__, __release_label__
 from srstudio.app.background import run_background
 from srstudio.app.design import COLORS, FONT
 from srstudio.app import responsive_posters as responsive
+from srstudio.posters import printing
 from srstudio.posters.preflight import PosterBatchPreflight, PosterPreflightReport
 
 
@@ -385,17 +386,23 @@ class _CartazesProViewMixin:
                 self._open_preflight_dialog(report)
                 return
 
-        default = "Cartazes_Atacado.pdf" if self.is_wholesale else "Cartazes_Promocao.pdf"
-        path = filedialog.asksaveasfilename(
-            parent=self,
-            initialfile=default,
-            defaultextension=".pdf",
-            filetypes=[("PDF para impressão", "*.pdf")],
-        )
+        request = getattr(self, "_pdf_request", None)
+        self._pdf_request = None
+        if request is not None:
+            path = str(request["target"])  # "Imprimir": vai direto, sem perguntar onde salvar
+        else:
+            default = "Cartazes_Atacado.pdf" if self.is_wholesale else "Cartazes_Promocao.pdf"
+            path = filedialog.asksaveasfilename(
+                parent=self,
+                initialfile=default,
+                defaultextension=".pdf",
+                filetypes=[("PDF para impressão", "*.pdf")],
+            )
         if not path:
             return
 
         target = Path(path)
+        batch_key = self._batch_key(products)
         campaign = self._campaign_override()
         template = self._current_template()
         staging_applicable = bool(self._staging_is_applicable())
@@ -444,9 +451,13 @@ class _CartazesProViewMixin:
         def done(result) -> None:
             output, generated, skipped, warnings, audit = result
             if self.is_wholesale and output.is_file() and generated == len(snapshot):
-                # "Imprimir último PDF" e o histórico de impressões dependem deste registro.
+                # "Imprimir" e o histórico de impressões dependem deste registro.
                 self._remember_wholesale_pdf(products, output)
             self._finish_final_generation(output, generated, skipped, warnings, audit, report, forced_with_errors)
+            if output.is_file():
+                self._last_pdf_key = batch_key
+                if request is not None and generated:
+                    request["then"](output)
 
         run_background(self, work, done, self._finish_final_generation_error, name="sr-cartazes-final-pdf")
 
@@ -497,6 +508,91 @@ class _CartazesProViewMixin:
         run_background(self, work, done, failed, name="sr-cartazes-png",
                        progress=lambda index: self.status_label.configure(text=f"Gerando PNG {index} de {len(products)}..."))
 
+    def _data_dir(self) -> Path:
+        return Path(getattr(self.winfo_toplevel(), "data_dir", None) or Path.home() / ".srstudio5")
+
+    def _batch_key(self, products) -> str:
+        """Identifica o lote: se nada mudou desde o último PDF, o "Imprimir" usa o mesmo arquivo."""
+        from srstudio.posters.wholesale_management import copies
+
+        template = self._current_template()
+        rows = [
+            [product.id, product.name, str(product.price), str(product.app_price), str(product.retail_price),
+             str(product.wholesale_price), product.unit, product.cpf_limit, product.validity,
+             str(product.metadata.get("promotion_type")), copies(product) if self.is_wholesale else 1]
+            for product in products
+        ]
+        return json.dumps([self.kind.value, str(getattr(template, "id", "")), self._campaign_override(), rows],
+                          ensure_ascii=False, sort_keys=True, default=str)
+
+    def _print_now(self, choose: bool = False) -> None:
+        """Manda as plaquinhas selecionadas direto para a impressora (``choose`` abre a janela do Windows antes)."""
+        if not printing.available():
+            messagebox.showinfo("Imprimir", "A impressão direta funciona no Windows.", parent=self)
+            return
+        data_dir = self._data_dir()
+        try:
+            saved = printing.load_choice(data_dir)
+            if choose:
+                owner = int(self.winfo_toplevel().wm_frame(), 16)
+                try:
+                    start = printing.resolve(saved)  # já vem marcada a da última vez (ou a padrão)
+                except printing.PrintingError:
+                    start = saved
+                chosen = printing.choose_printer(owner, start)
+                if chosen is None:
+                    return
+                printing.save_choice(data_dir, chosen)
+            else:
+                chosen = printing.resolve(saved)
+        except printing.PrintingError as exc:
+            messagebox.showerror("Imprimir", str(exc), parent=self)
+            return
+
+        products = self._batch_products_for_preflight()
+        if not products:
+            messagebox.showinfo("Imprimir", "Selecione as plaquinhas que vão para a impressora.", parent=self)
+            return
+        last = getattr(self, "_last_pdf", None)
+        if last is not None and Path(last).is_file() and getattr(self, "_last_pdf_key", None) == self._batch_key(products):
+            self._send_to_printer(Path(last), chosen)
+            return
+        name = "Plaquinhas_Atacado.pdf" if self.is_wholesale else "Plaquinhas_Promocao.pdf"
+        target = data_dir / "impressao" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        self._pdf_request = {"target": target, "then": lambda output: self._send_to_printer(output, chosen)}
+        try:
+            self._generate_pdf()  # passa pela mesma conferência do "Gerar PDF"
+        finally:
+            self._pdf_request = None
+
+    def _send_to_printer(self, pdf: Path, choice) -> None:
+        self.status_label.configure(text=f"Enviando para {choice.printer}...")
+        if hasattr(self, "set_render_progress"):
+            self.set_render_progress(5, f"enviando para {choice.printer}")
+
+        def progress(sent: int, total: int) -> None:
+            if hasattr(self, "set_render_progress"):
+                self.after(0, lambda: self.set_render_progress(max(5, round(sent * 100 / max(1, total))),
+                                                               f"{sent} de {total} folha(s) para {choice.printer}"))
+
+        def work():
+            return printing.print_pdf(pdf, choice, title=pdf.stem.replace("_", " "), on_page=progress)
+
+        def done(sent: int) -> None:
+            self.status_label.configure(text=f"{sent} folha(s) enviada(s) para {choice.printer}.")
+            self._notify(f"{sent} folha(s) enviada(s) para {choice.printer}.", "success")
+            confirm = getattr(self, "_confirm_wholesale_print", None)
+            if self.is_wholesale and confirm is not None:
+                confirm(pdf)  # o controle do Atacado continua sabendo o que foi impresso
+
+        def failed(exc: Exception) -> None:
+            self.status_label.configure(text="A impressão não foi enviada.")
+            text = str(exc) if isinstance(exc, printing.PrintingError) else f"Não deu para imprimir: {exc}"
+            self._notify(text, "danger")
+
+        run_background(self, work, done, failed, name="sr-imprimir-plaquinhas")
+
     def _write_pdf_audit(
         self,
         output: Path,
@@ -509,7 +605,10 @@ class _CartazesProViewMixin:
         warnings: list[str],
         forced_with_errors: bool,
     ) -> Path:
-        audit_path = output.with_suffix(".sr-audit.json")
+        # Só o arquivo das plaquinhas fica na pasta escolhida; a conferência vai para a pasta do SR Studio.
+        folder = self._data_dir() / "auditoria-cartazes"
+        folder.mkdir(parents=True, exist_ok=True)
+        audit_path = folder / f"{datetime.now():%Y-%m-%d_%H%M%S}_{output.stem}.json"
         payload = {
             "schema": "SR_CARTAZES_AUDIT_1",
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),

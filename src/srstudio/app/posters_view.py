@@ -244,7 +244,10 @@ class PosterGeneratorView(tk.Frame):
         ttk.Button(footer, text="Gerar PDF para impressão", style="Primary.TButton", command=self._generate_pdf).pack(
             side="right", padx=6, pady=9
         )
-        ttk.Button(footer, text="Imprimir último PDF", style="Ghost.TButton", command=self._print_last).pack(
+        ttk.Button(footer, text="Impressora...", style="Ghost.TButton", command=lambda: self._print_now(choose=True)).pack(
+            side="right", padx=6, pady=9
+        )
+        ttk.Button(footer, text="Imprimir", style="Ghost.TButton", command=self._print_now).pack(
             side="right", padx=6, pady=9
         )
 
@@ -455,6 +458,10 @@ class PosterGeneratorView(tk.Frame):
             return
         self.status_label.configure(text=f"{result.generated} PNG(s) gerados em alta resolução.")
         self._notify(f"{result.generated} cartaz(es) PNG prontos.", "success")
+
+    def _print_now(self, choose: bool = False) -> None:
+        """Telas antigas: entrega o último PDF para o Windows imprimir."""
+        self._print_last()
 
     def _print_last(self) -> None:
         if self._last_pdf is None or not self._last_pdf.is_file():
