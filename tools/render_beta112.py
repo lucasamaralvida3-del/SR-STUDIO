@@ -37,6 +37,8 @@ def main() -> int:
     from srstudio.graphics2.operations import GraphicsSession
     from srstudio.graphics2.qt_host import launch_qt_quick_editor
 
+    import faulthandler
+    faulthandler.dump_traceback_later(150, exit=True)  # se travar, mostra onde e sai
     app = QGuiApplication.instance() or QGuiApplication(["beta112"])
     session = GraphicsSession(GraphicsDocument())
     names = ("LINGUIÇA CASEIRA BIQUINHO", "PÃO ALHO BOTELHO 350G", "SALSICHA AVIVAR", "MOCOTÓ")
@@ -71,8 +73,8 @@ def main() -> int:
             window.resize(1600, 1000)
             settle(3.0)
             searches, pastes = find(window, "searchProductImage"), find(window, "pasteProductImage")
-            print(f"Pesquisar: {len(searches)} | Colar: {len(pastes)}")
-            if len(searches) < 2 or len(pastes) < 2:
+            print(f"Pesquisar: {len(searches)} | Colar: {len(pastes)}", flush=True)
+            if not searches or len(searches) != len(pastes):
                 failures.append("os produtos sem foto não mostram Pesquisar e Colar")
             image = window.grabWindow()
             image.save(str(root / "foto-112-produtos-sem-foto.png"))
@@ -85,17 +87,19 @@ def main() -> int:
             if searches:  # pesquisar: o endereço vai para o navegador
                 click(searches[0])
                 settle(.8)
-            print("Abriu:", opened[:1])
+            print("Abriu:", opened[:1], flush=True)
             if not opened or "tbm=isch" not in opened[0]:
                 failures.append("Pesquisar no Google não abriu o Google Imagens")
             if pastes:  # colar: uma foto copiada vira a foto do produto
                 picture = QImage(320, 240, QImage.Format.Format_RGB32)
                 picture.fill(0xE5322D)
                 QGuiApplication.clipboard().setImage(picture)
+                print("Colando...", flush=True)
                 click(pastes[0])
+                print("Colou.", flush=True)
                 settle(3.0)
                 still = find(window, "searchProductImage")
-                print(f"Depois de colar, ainda sem foto: {len(still)}")
+                print(f"Depois de colar, ainda sem foto: {len(still)}", flush=True)
                 if len(still) != len(searches) - 1:
                     failures.append("a foto colada não foi para o produto")
                 window.grabWindow().save(str(root / "foto-112-depois-de-colar.png"))
