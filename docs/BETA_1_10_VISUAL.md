@@ -67,3 +67,10 @@ não mudou.
   pastas de costume; baixa o `SR_Studio_Beta.exe` do lançamento Beta e confere tamanho e SHA-256 do campo
   `beta_access` do manifesto Beta antes de trocar. O antigo fica como `.old` até a vez seguinte.
 - A tela de login só aparece pronta (sem o instante em branco).
+
+## Beta 1.13 — Notificações e modo noturno
+
+- Todas as notificações do SR Studio ganharam o visual do estúdio: cartão azul-marinho, quadradinho colorido com ícone branco, título em Anton (PRONTO, AVISO, ATENÇÃO, NÃO DEU CERTO) e a barrinha que vai acabando. No máximo quatro na tela.
+- A boas-vindas depois do login virou "BOA TARDE, LUCAS!" com os três quadradinhos balançando e a barra das sete cores.
+- Sininho no canto de cima: mostra quantas não foram vistas e abre as recentes, por dia. Guarda as últimas 50 de cada usuário neste PC (`~/.srstudio5/notificacoes/<usuário>.json`).
+- Modo noturno: cada peça já nasce na cor do tema (`ui_theme.install_live_theme`), então não há mais piscada branca ao trocar de menu, e as cores trocadas depois (passar o mouse, avisos) não voltam a ficar claras.
