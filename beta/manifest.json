@@ -2,205 +2,205 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.118",
+  "version": "5.0.0-hybrid.g2beta.119",
   "product_version": "5.0.0",
-  "release_label": "Beta 1.18 - Personagem na capa",
-  "published_at": "2026-12-22T14:12:49.498664+00:00",
+  "release_label": "Beta 1.19 - Natal de Ofertas",
+  "published_at": "2026-12-22T15:05:33.119881+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-118/SR_STUDIO_G2_BETA_118_LAUNCHER_BUNDLE.zip",
-    "sha256": "aaaed47c19188b2d783e4f4d8548cec0e0b1f8c7b9a4f85d4220b3621af0ebbe",
-    "size": 648916592,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-119/SR_STUDIO_G2_BETA_119_LAUNCHER_BUNDLE.zip",
+    "sha256": "7780439574cf29346b58d7abbef4a7ce4aeef532aef6efd611eb1e78d9d1b8c5",
+    "size": 649873244,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-118/SR_STUDIO_G2_BETA_118_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-118/SR_STUDIO_G2_BETA_118_LAUNCHER_BUNDLE.zip",
-  "sha256": "aaaed47c19188b2d783e4f4d8548cec0e0b1f8c7b9a4f85d4220b3621af0ebbe",
-  "size": 648916592,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-119/SR_STUDIO_G2_BETA_119_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-119/SR_STUDIO_G2_BETA_119_LAUNCHER_BUNDLE.zip",
+  "sha256": "7780439574cf29346b58d7abbef4a7ce4aeef532aef6efd611eb1e78d9d1b8c5",
+  "size": 649873244,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.117",
+  "previous_version": "5.0.0-hybrid.g2beta.118",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "0d5694dc40b654daf8498cf0c9edc678568eb040",
+  "source_commit": "6c6b04aef224c1c52ceeee5557b69b61af1b5673",
   "public_asset_verified": true,
-  "tag": "g2-beta-118",
-  "asset": "SR_STUDIO_G2_BETA_118_LAUNCHER_BUNDLE.zip",
-  "notes": "Quarta Café com Pão de Natal. A página com personagem abre sempre o encarte, e trocar o layout não cobre mais o personagem.",
+  "tag": "g2-beta-119",
+  "asset": "SR_STUDIO_G2_BETA_119_LAUNCHER_BUNDLE.zip",
+  "notes": "Tema novo do Fim de Semana: Natal de Ofertas, com o Papai Noel na capa e outro na página de produto único.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.117",
-    "target_version": "5.0.0-hybrid.g2beta.118",
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-118/SR_STUDIO_G2_BETA_118_DELTA.zip",
-    "size": 37538085,
-    "sha256": "655ececcd5642019aa0401f907dd459db0f8ae3a6fb06d5e9131e9c421f56c0d",
+    "from_version": "5.0.0-hybrid.g2beta.118",
+    "target_version": "5.0.0-hybrid.g2beta.119",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-119/SR_STUDIO_G2_BETA_119_DELTA.zip",
+    "size": 37251026,
+    "sha256": "064f8bc9f7166886aa84340c3003b1ef155e49b913ce70289165c56acb51c421",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 17783958,
-        "sha256": "6f3bc64ec9308f60c759a7c3913cd34a7d98b8a0c7cac17a86726c9636c7e112"
+        "size": 17789290,
+        "sha256": "358476c52f37cf4912d59bd40af6bba473ba91e51c70eacbde9743edf78e3efa"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "75837aeca4d61f5b97d5b4da7cec57b91748bb864853cf767be1a2c0997a8425"
+        "sha256": "b2e191c7a47be0bc31954c5f4387c3dd5ec3b17af876828adcd9215737d19eb5"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "864292048af1e19190bb285ea802b7e954172872621dd277ae2b5fedcbff56f7"
+        "sha256": "25111938061960ca98c20c3128ff6ad5beeef0eaef6a018feefc386fdebf44dd"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "ba455bd62277fa499a5fdf5deaa40636e3801a492c61a4d0c2e8cbac1e582fad"
+        "sha256": "63649a97bfeb2122013320f170fc228f178110709de9ad32300d9eef3a2640ff"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "3ef9be115d916cfc8aaf8b7cafd17b3b998c2146d1a51b3377d09310e6b2b6ef"
+        "sha256": "7d9170c386aff014a08627a13aaa23a360131c680597e2fa8426a51ede91ec2b"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "9fd4347628e5eccab2fcfbe6d2b6789fbea57ad51d690e29c2f92233c9add645"
+        "sha256": "a88785cb16d54d86553bc617af244e70dce9763b980845e9ecfc8c671ef48780"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "dc36e2ffeb9625f88f03542fe88c0108eea95644641207c66b73ff23cbc12e7a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/583628145d0a0fb9a6fc.webp",
-        "size": 135436,
-        "sha256": "583628145d0a0fb9a6fc815c49b27abb7d53517bc0a18731a643c72abe987b76"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/figures.json",
-        "size": 4816,
-        "sha256": "80a9083bbc935d2ce2c9d55f078d8102752a683767b4d045ecdfd593c7d8ce20"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
-        "size": 1720353,
-        "sha256": "7b8dd1edad16739b5497a9fb6677a562caa54c33d1ddad8693e7b52c4fdca02f"
+        "sha256": "2f88a2463dbafce150aa696fe55cdc1c9567b0b5cb09577c15d6657822cfc7a3"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-        "size": 15554,
-        "sha256": "a97a4cf1299a63dc48f51fe9b0b9f326b1989d36c828958da10a4c2eaa5c21ac"
+        "size": 19433,
+        "sha256": "f622445da11b01e8145283ce57fb5a2c2709474616cc8f2c0eccfc9c027afc69"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-natal-background-figure.webp",
-        "size": 215638,
-        "sha256": "b4696654386cdf59b86b50f63ac076497df85564a6b83dfeadc998bb08b74604"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/fim-de-semana-natal-background-figure.webp",
+        "size": 195062,
+        "sha256": "07f2af10aa49c1c82530ac5a1c4eaac6bf7f1bfe715e3ce749395973d2f7b517"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-natal-background.webp",
-        "size": 207386,
-        "sha256": "103606105acd990935bdd4b94dc3e13e64afe13108fd6409d7d8a7dd3a001a61"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/fim-de-semana-natal-background-multi.webp",
+        "size": 192104,
+        "sha256": "af7551b53d3e923212a55cabf0f9858b6473eede3d767782aedbdc1c009ff493"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-natal-figure.webp",
-        "size": 24008,
-        "sha256": "ca07f152556c62fb6dbbdf47fe62af35ed1b16e57a0de94039f7b27536af892d"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/fim-de-semana-natal-background.webp",
+        "size": 189310,
+        "sha256": "f03a2ef3156ca993f5301368e843d1452c4989a59e34c1850790e8169d001162"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-natal-seal.webp",
-        "size": 260736,
-        "sha256": "02f4510ffe579e3066ee74080f9ef7dd152f1d53f853c02e913c870988064cb7"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/fim-de-semana-natal-figure-single.webp",
+        "size": 22716,
+        "sha256": "39291d1a2196369e728be2db2b7810e39bcea97ac8f5ef7a783089db91c3d492"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-natal-background-figure.webp",
-        "size": 18180,
-        "sha256": "0cfc6cf1b0592046740f28963822f9fc2bc23aa3ad02db61d9cbd5479d251b2f"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/fim-de-semana-natal-figure.webp",
+        "size": 70802,
+        "sha256": "8bc10e306a267f205e7f62cf3f7ffbc770d02d61b3170ebc28b5077bb8bafbdc"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-natal-background.webp",
-        "size": 17042,
-        "sha256": "e2cd04442e80053746dc7f7fe8913f0eb8ff7bf0fe3ccc6047277f5bfd2d4fe6"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/fim-de-semana-natal-seal.webp",
+        "size": 180430,
+        "sha256": "51ae998f0f0f651735fd45330716e2f6db81b01de34b7a82c6f98a837ac3ae3f"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-natal-figure.webp",
-        "size": 6828,
-        "sha256": "3ba86aa71fe0a269fbfa3cea9f21f7ccd70ee2494684eef54cd1d48d503de721"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-fim-de-semana-natal-background-figure.webp",
+        "size": 16716,
+        "sha256": "73ab2a802697d25fbfb730a67e7d2a425112c579243ad344ef0504f6a35509db"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-natal-seal.webp",
-        "size": 17946,
-        "sha256": "d478c017aa3a9470845a8371c7aa41b6861cd21e279bc6a9fddb99408d0e7213"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-fim-de-semana-natal-background-multi.webp",
+        "size": 15288,
+        "sha256": "7ce7df9caf2a4c6481d9f50c6c40c19000c17d43e60c76106a9fbc80535b6475"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-fim-de-semana-natal-background.webp",
+        "size": 15718,
+        "sha256": "af2d25642e603ce105fd8dec156257da64238e65d982ee5a04cd7a7df48f4623"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-fim-de-semana-natal-figure-single.webp",
+        "size": 6672,
+        "sha256": "672de68cb2c8a7949b3ea8fa439a29627c3d72b88c8c7e4b10997b07b9215f05"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-fim-de-semana-natal-figure.webp",
+        "size": 10988,
+        "sha256": "108fb4b9c3bacfd1f675f3b8d125d8df9eb3c93e65127c9cd73ae9d9b3be735c"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-fim-de-semana-natal-seal.webp",
+        "size": 25196,
+        "sha256": "42985dd385869793e26dd62d97f3ea470637c20fe15779a93b2a212fed09ed6e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "54991c98b4b76a62aca8a82fd69b4eebdb02861fb60832f74756cfb9ee944da1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GraphicsEditor.qml",
-        "size": 378089,
-        "sha256": "e4548100f4dfe3cd5076b6e2473a02ec8e7d029b0c105d1fed6758b95521889f"
+        "sha256": "5ebd405bfd655b1b211cf9bc926bc851777f526119846bd79bf593c8b7f695e6"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "a1d39425307c04222eb84a0bd31419ff1cd84e1d883548817978690cf8166232"
+        "sha256": "fa8cd68b4249e75bfc2094262d2656ee329beb7e93cbbb51d3d061fddbaa49ed"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "5099ec2e1edb6dc0c6aee3b43e18bd831f80046f842cc1337f46236d80a9fe09"
+        "sha256": "8c475a6d630791b3195924d3607e05946462c437672da50523e1e803225bd9b2"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1373047,
-        "sha256": "93bdb86d7172ba328ceecaadcbdeca2748c669ea1600a4c7fcc46486fb332af0"
+        "size": 1375750,
+        "sha256": "2cf0a8e34cd2a44c6a0bae0ce32ada35bab23a8b46439fe4ff9652f89810420c"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 17204099,
-        "sha256": "3a5b5439cdf7fb79c12330c8737912e0d65181b36ccc0a3caccb48e2d08a25f0"
+        "size": 17209436,
+        "sha256": "54695a0ccd226ff96283b9b69a7dea2011c756c8e2e9f163e4575f024c149c57"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "eb3a107ce27dde03518f7a9c17a16be12f9d831f24adc2b2cf4f28a872c596d1"
+        "sha256": "120633989f64c18ec839201c186b8642f7e55120c82d2e8be27d23c85ef33fa9"
       },
       {
         "path": "SRStudio5/_internal/httpx2-2.18.1.dist-info/RECORD",
         "size": 4666,
-        "sha256": "3ef9be115d916cfc8aaf8b7cafd17b3b998c2146d1a51b3377d09310e6b2b6ef"
+        "sha256": "7d9170c386aff014a08627a13aaa23a360131c680597e2fa8426a51ede91ec2b"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "9fd4347628e5eccab2fcfbe6d2b6789fbea57ad51d690e29c2f92233c9add645"
+        "sha256": "a88785cb16d54d86553bc617af244e70dce9763b980845e9ecfc8c671ef48780"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
         "size": 11713,
-        "sha256": "cfa503ddc40810be7ecb3d74e34bf4c4984df851fabf536ae40460f10cab2c82"
+        "sha256": "792f4043446e9362050b4dbf2314d5856a7c9cdb239ee4fc3a9b015ea90ce7b0"
       },
       {
         "path": "SRStudio5/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "a1d39425307c04222eb84a0bd31419ff1cd84e1d883548817978690cf8166232"
+        "sha256": "fa8cd68b4249e75bfc2094262d2656ee329beb7e93cbbb51d3d061fddbaa49ed"
       },
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "5c66669b6060aef9c9859911cb490e35a9e272bab75a818c083f489c05318440"
+        "sha256": "d31501a99791864351a08310be3e62349b153c82ba829dd8f8604e36d2b2310d"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "1f0f479e7f810e512e846c9fd61ddadefb02f1ac50263a66dfd647b0c940882b"
+        "sha256": "11025ad924ba9aaad77f4fe89d18819807a7fa869393dec1de4dae268b4849c0"
       }
     ],
     "delete": []
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-118/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-119/SR_Studio_Beta.exe",
     "sha256": "31a8e025175eacfdeb264589ae9061f460ca23cae4f5e3cab92d7f634b4df72d",
     "size": 210944,
     "version": "1.4.0.0"
