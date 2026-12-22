@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Iterable
 
-from pypdf import PdfReader, PdfWriter
+from srstudio.core.office import PdfReader, PdfWriter
 
 from srstudio.core.models import Product
 from srstudio.posters.auto_model import PosterAutoModelResolver

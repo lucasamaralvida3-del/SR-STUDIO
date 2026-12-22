@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from typing import Iterable
 
-from openpyxl import load_workbook
+from srstudio.core.office import load_workbook
 
 from srstudio.core.models import Product, to_decimal
 from srstudio.posters.core import PosterKind

@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from PIL import Image
-from pypdf import PdfReader, PdfWriter
+from srstudio.core.office import PdfReader, PdfWriter
+from srstudio.diagnostics.cache_care import mark_used
 
 from srstudio.core.models import Product
 from srstudio.posters.auto_model import PosterAutoModelResolver
@@ -441,6 +442,7 @@ class PosterStagingService:
                 width, height = image.size
             if (width, height) != (cls.PRINT_WIDTH, cls.PRINT_HEIGHT):
                 return False, width, height, "resolução temporária diferente do padrão 300 dpi"
+            mark_used(path)
             return True, width, height, ""
         except Exception as exc:
             return False, 0, 0, str(exc)
@@ -450,6 +452,9 @@ class PosterStagingService:
         if not path.is_file() or path.stat().st_size < 256:
             return False
         try:
-            return len(PdfReader(str(path)).pages) >= 1
+            if len(PdfReader(str(path)).pages) < 1:
+                return False
+            mark_used(path)
+            return True
         except Exception:
             return False

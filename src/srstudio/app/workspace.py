@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gc
+import sys
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
@@ -14,7 +15,7 @@ from srstudio.app import shell_look as shell
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
 from srstudio.app.background import run_background
 from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
-from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme
+from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
 from srstudio.app.encartes_view import EncartesStudioView
 from srstudio.app.export_view import ExportView
 from srstudio.app.palette import CommandPalette
@@ -52,8 +53,9 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_settings = self._ui_theme_store.load()
         self._ui_theme = normalized_theme(self._ui_theme_settings.theme)
         install_live_theme()  # cada peça já nasce na cor do tema: sem piscada branca ao trocar de menu
-        set_live_theme(self._ui_theme)
         self._ui_theme_style_original: dict = {}
+        set_live_theme(self._ui_theme, self._ui_theme_style_original)
+        self._ui_theme_styles: set[str] = set()
         self._ui_theme_refresh_queued = False
         self._polish_queued = False
         self.title(f"SR Studio {__version_name__ or __version__} Professional")
@@ -153,7 +155,7 @@ class SRStudioWorkspace(tk.Tk):
         if self._ui_theme != "dark" or self._ui_theme_refresh_queued:
             return
         self._ui_theme_refresh_queued = True
-        self.after_idle(self._apply_ui_theme)
+        self.after_idle(self._refresh_ui_theme)
 
     def _queue_polish(self, _event=None) -> None:
         if not self._polish_queued:
@@ -165,34 +167,58 @@ class SRStudioWorkspace(tk.Tk):
         polish(self)
 
     def _apply_ui_theme(self) -> None:
+        """Troca de tema: repinta tudo."""
         self._ui_theme_refresh_queued = False
         style_widgets(self, ttk.Style(self), self._ui_theme)
-        apply_widget_theme(self, self._ui_theme)
-        names = {
+        self._ui_theme_styles = {
             "TFrame", "TLabel", "TButton", "TEntry", "TCombobox", "TCheckbutton",
             "TRadiobutton", "Treeview", "Treeview.Heading", "TScrollbar", "TLabelframe",
             "TLabelframe.Label", "TNotebook", "TNotebook.Tab", "TSpinbox",
             "Vertical.TScrollbar", "Horizontal.TScrollbar", "Horizontal.TProgressbar", "Vertical.TProgressbar",
             "Primary.TButton", "Secondary.TButton", "Ghost.TButton", "Toolbar.TButton",
         }
+        apply_widget_theme(self, self._ui_theme)
+        everything: list = [self]
+        for widget in everything:
+            everything.extend(widget.winfo_children())
+        self._ui_theme_styles |= self._styles_of(everything)
+        touched_styles()
+        self._paint_styles(self._ui_theme_styles)
+        bell = getattr(self, "bell", None)
+        if bell is not None:
+            bell.refresh()  # o desenho do sininho muda com o tema
 
-        def collect(widget) -> None:
+    def _refresh_ui_theme(self) -> None:
+        """Tela nova no modo noturno: pinta só o que chegou agora.
+
+        Mexer num estilo faz o Tk redesenhar o programa inteiro. Refazer todos a cada troca de
+        menu deixava o modo noturno três vezes mais lento que o claro.
+        """
+        self._ui_theme_refresh_queued = False
+        names = self._styles_of(apply_widget_theme(self, self._ui_theme))
+        self._paint_styles((names - self._ui_theme_styles) | (touched_styles() & (names | self._ui_theme_styles)))
+        self._ui_theme_styles |= names
+
+    @staticmethod
+    def _styles_of(widgets) -> set[str]:
+        names: set[str] = set()
+        for widget in widgets:
             if isinstance(widget, ttk.Widget):
-                names.add(widget.winfo_class())
-                chosen = widget.cget("style")
+                try:
+                    chosen = str(widget.cget("style"))
+                    names.add(widget.winfo_class())
+                except tk.TclError:
+                    continue
                 if chosen:
                     names.add(chosen)
                     if isinstance(widget, ttk.Treeview):
                         names.add(f"{chosen}.Heading")
-            for child in widget.winfo_children():
-                collect(child)
+        return names
 
-        collect(self)
-        apply_ttk_theme(ttk.Style(self), self._ui_theme, sorted(names), self._ui_theme_style_original)
+    def _paint_styles(self, names) -> None:
+        if names:
+            apply_ttk_theme(ttk.Style(self), self._ui_theme, sorted(names), self._ui_theme_style_original)
         self._queue_polish()
-        bell = getattr(self, "bell", None)
-        if bell is not None:
-            bell.refresh()  # o desenho do sininho muda com o tema
 
     def _sync_ui_theme_from_disk(self, _event=None) -> None:
         settings = self._ui_theme_store.load()
@@ -1098,10 +1124,18 @@ class SRStudioWorkspace(tk.Tk):
                 "Recuperação do SR Studio",
                 "A execução anterior terminou inesperadamente. Restaurar o autosave mais recente?",
             ):
-                try:
-                    self._attach_project(self.store.load(candidates[0]))
-                except Exception:
-                    pass
+                for candidate in candidates[:5]:  # o último pode ter ficado pela metade; os anteriores ainda servem
+                    try:
+                        self._attach_project(self.store.load(candidate))
+                        break
+                    except Exception:  # noqa: BLE001 - tenta o próximo e deixa registrado
+                        log_error(self.data_dir / "logs", f"recuperar {candidate.name}", *sys.exc_info())
+                else:
+                    messagebox.showwarning(
+                        "Recuperação do SR Studio",
+                        "Não consegui abrir o salvamento automático. Os arquivos continuam guardados em:\n"
+                        f"{candidates[0].parent}",
+                    )
             self.crash_guard.clear()
 
     def _maintenance_tick(self) -> None:

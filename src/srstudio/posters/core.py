@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import os
 import re
 import shutil
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import Iterable
 
 from PIL import Image, ImageDraw, ImageFont
-from pypdf import PdfReader, PdfWriter
+from srstudio.core.office import PdfReader, PdfWriter
 
 from srstudio.core.models import Product, to_decimal
 from srstudio.pricing.engine import PriceEngine
@@ -25,6 +26,9 @@ EMU_PER_MM = 36_000
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main"
 NS = {"a": A_NS, "p": P_NS}
+
+
+_INSPECTED: dict[tuple, PosterTemplate] = {}
 
 
 class PosterKind(str, Enum):
@@ -301,7 +305,17 @@ class PosterTemplateAnalyzer:
     _price_re = re.compile(r"^\s*(?:R\$\s*)?(\d{1,5}[,.]\d{2})\s*$", re.IGNORECASE)
 
     def inspect(self, path: str | Path, kind: PosterKind = PosterKind.PROMOTION) -> PosterTemplate:
+        """Lê o modelo do PowerPoint; o mesmo arquivo só é aberto de novo se mudar."""
         source = Path(path)
+        stat = source.stat()
+        key = (str(source), kind.value, stat.st_mtime_ns, stat.st_size)
+        if key not in _INSPECTED:
+            if len(_INSPECTED) > 64:
+                _INSPECTED.clear()
+            _INSPECTED[key] = self._inspect(source, kind)
+        return copy.deepcopy(_INSPECTED[key])  # cada tela pode ajustar o seu
+
+    def _inspect(self, source: Path, kind: PosterKind) -> PosterTemplate:
         with zipfile.ZipFile(source) as archive:
             presentation = ET.fromstring(archive.read("ppt/presentation.xml"))
             sld_sz = presentation.find("p:sldSz", NS)

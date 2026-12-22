@@ -2304,13 +2304,13 @@ ApplicationWindow {
     }
 
     function selectedIds() {
-        return scene.editor && scene.editor.selection ? scene.editor.selection : []
+        return selectionState.selection || []
     }
 
     function selectedNode() {
-        if (!page || !scene.editor)
+        if (!page)
             return null
-        var id = scene.editor.anchor_id || ""
+        var id = selectionState.anchor_id || ""
         if (id && page.nodes[id])
             return page.nodes[id]
         var selected = selectedIds()
@@ -2707,9 +2707,28 @@ ApplicationWindow {
         textEditor.text = node.kind === "text" ? (node.text || "") : ""
     }
 
+    // A seleção fica à parte da cena: trocar o item escolhido não refaz as peças da página.
+    property var selectionState: ({"selection": scene.editor && scene.editor.selection || [], "anchor_id": scene.editor && scene.editor.anchor_id || ""})
+
     function refreshScene() {
         scene = JSON.parse(sceneBridge.sceneJson)
+        var editor = scene.editor || {}
+        selectionState = {"selection": editor.selection || [], "anchor_id": editor.anchor_id || ""}
         page = activePage()
+        afterSelection()
+    }
+
+    function refreshSelection(raw) {
+        var next = JSON.parse(raw)
+        if (scene.editor) {
+            scene.editor.selection = next.selection
+            scene.editor.anchor_id = next.anchor_id
+        }
+        selectionState = next
+        afterSelection()
+    }
+
+    function afterSelection() {
         var availableSlots = slots()
         var stillExists = false
         for (var i = 0; i < availableSlots.length; ++i)
@@ -2731,6 +2750,12 @@ ApplicationWindow {
             if (window.products().length !== reviewProductCount)
                 Qt.callLater(window.refreshImageBank)
         }
+    }
+
+    Connections {
+        target: sceneBridge
+        ignoreUnknownSignals: true
+        function onSelectionOnly(raw) { window.refreshSelection(raw) }
     }
 
     Component.onCompleted: {

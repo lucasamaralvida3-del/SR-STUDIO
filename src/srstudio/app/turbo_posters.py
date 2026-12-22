@@ -17,6 +17,7 @@ from srstudio import __version__, __version_name__
 from srstudio.app.access_view import LogWindow, UsersWindow, _relay
 from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
+from srstudio.diagnostics.cache_care import prune_posters
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.studio_gallery_view import StudioGalleryView
@@ -81,6 +82,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self.after(900, self._start_image_bank_cloud_sync)
         self.after(200, self._ask_who)
         self.after(15000, self._refresh_beta_access)
+        self.after(60000, self._prune_poster_cache)
 
     # ---- Quem está usando ------------------------------------------------------
     def _refresh_beta_access(self) -> None:
@@ -261,15 +263,19 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._mobile_receiver = receiver
         self._refresh_mobile_catalog()
 
+    def _prune_poster_cache(self) -> None:
+        """Cartazes prontos de ofertas antigas ocupavam o disco para sempre."""
+        run_background(self, prune_posters, lambda _done: None, lambda _error: None, name="sr-limpar-cache")
+
     def _watch_mobile_jobs(self) -> None:
         """Mostra o que o celular pediu e este PC fez."""
+        self.after(3000, self._watch_mobile_jobs)  # marcado antes: um aviso com erro não pode parar os próximos
         worker = self._mobile_cloud.jobs
         while worker.finished:
             job, answer = worker.finished.popleft()
             what = "Encarte" if job.get("kind") == "flyer" else "Foto"
             who = job.get("display_name") or "Celular"
             self.toast.show(f"{what} pedido por {who}: {job.get('title')}. {answer.get('message') or ''}", "success" if answer.get("ok") else "warning", 8000)
-        self.after(3000, self._watch_mobile_jobs)
 
     def _attach_project(self, project) -> None:
         if self._import_active:

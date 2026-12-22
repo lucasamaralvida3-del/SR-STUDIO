@@ -67,7 +67,10 @@ class RecentProjectsStore:
         return items
 
     def _save(self, items: list[RecentProject]) -> None:
-        self.path.write_text(json.dumps([asdict(item) for item in items], ensure_ascii=False, indent=2), encoding="utf-8")
+        # Grava ao lado e troca: faltar luz no meio não pode apagar a lista de projetos recentes.
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps([asdict(item) for item in items], ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(self.path)
 
     def _trim(self, items: list[RecentProject]) -> list[RecentProject]:
         favorites = [item for item in items if item.favorite]

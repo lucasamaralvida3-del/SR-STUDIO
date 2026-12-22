@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pypdf import PdfReader, PdfWriter
+from srstudio.core.office import PdfReader, PdfWriter
 
 from srstudio.mobile.requests import PosterRequest
 from srstudio.posters import PosterTemplateLibrary, SRPrintPosterService

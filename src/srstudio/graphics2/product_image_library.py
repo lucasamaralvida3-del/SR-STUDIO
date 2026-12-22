@@ -166,13 +166,52 @@ def store_product_images_batch(requests: list[dict], *, root: Path | None = None
             for product_id, name, source in prepared]
 
 
+_PARSED: dict[str, tuple[tuple[int, ...], dict]] = {}
+
+
+def _parsed_index(root: Path) -> dict:
+    """O índice já lido, enquanto o arquivo for o mesmo. Só para leitura: quem grava usa ``_read_index``."""
+    path = _index_path(root)
+    try:
+        stat = path.stat()
+    except OSError:
+        return {}
+    stamp, key = (stat.st_mtime_ns, stat.st_size, stat.st_ino), str(path)
+    known = _PARSED.get(key)
+    if known is None or known[0] != stamp:
+        known = (stamp, _read_index(root))
+        if len(_PARSED) > 8:
+            _PARSED.clear()
+        _PARSED[key] = known
+    return known[1]
+
+
+def _files_on_disk(paths: list[str]) -> set[str]:
+    """Quais existem. Lista a pasta uma vez, em vez de perguntar ao disco foto por foto."""
+    folders: dict[str, list[str]] = {}
+    for path in paths:
+        folders.setdefault(os.path.dirname(path), []).append(path)
+    found: set[str] = set()
+    for folder, items in folders.items():
+        if len(items) >= 8:
+            try:
+                with os.scandir(folder) as entries:
+                    names = {os.path.normcase(entry.name) for entry in entries if entry.is_file()}
+            except OSError:
+                continue  # a pasta não existe ou não abre: nenhuma foto dela serve
+            found.update(item for item in items if os.path.normcase(os.path.basename(item)) in names)
+        else:
+            found.update(item for item in items if Path(item).is_file())
+    return found
+
+
 def read_product_links(*, root: Path | None = None) -> dict[str, dict]:
     root = Path(root) if root is not None else library_root()
     with _LOCK:
-        links = _read_index(root)
-    return {k: v for k, v in links.items() if isinstance(v, dict)
-            and isinstance(v.get("image_path"), str)
-            and Path(v["image_path"]).is_file()}
+        links = {key: value for key, value in _parsed_index(root).items()
+                 if isinstance(value, dict) and isinstance(value.get("image_path"), str)}
+    present = _files_on_disk([value["image_path"] for value in links.values()])
+    return {key: dict(value) for key, value in links.items() if value["image_path"] in present}
 
 
 def apply_stored_product_links(document, *, root: Path | None = None) -> int:

@@ -9,7 +9,7 @@ Rectangle {
     property var host
     property var node: null
     readonly property var catalog: JSON.parse(sceneBridge.effectsJson || '{"presets": [], "ranges": {}}')
-    readonly property var look: visible && node && sceneBridge.sceneJson ? JSON.parse(sceneBridge.lookJson(String(node.id))) : ({})
+    readonly property var look: visible && node && (host ? host.scene : sceneBridge.sceneJson) ? JSON.parse(sceneBridge.lookJson(String(node.id))) : ({})
     readonly property var effects: look.effects || ({})
     readonly property bool isText: !!node && node.kind === "text"
     readonly property bool isPhoto: !!node && node.kind === "image"

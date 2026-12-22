@@ -36,4 +36,6 @@ class FeatureFlagStore:
         if isinstance(raw, dict): flags.merge(raw)
         return flags
     def save(self, flags: FeatureFlags) -> None:
-        self.path.write_text(json.dumps(flags.values, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(flags.values, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(self.path)

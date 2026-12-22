@@ -273,12 +273,15 @@ def launch_qt_quick_editor(
     from srstudio.settings.store import SettingsStore
     apply_stored_product_links(session.document)
     hydrate_legacy_bank(session.document)
+    from .legacy_image_bank_bridge import ProductPhotoSync
     from .tv_player import Player
 
+    photo_sync = ProductPhotoSync()
     preview_provider = create_live_scene_image_provider()
 
     class SceneBridge(QObject):
         sceneChanged = Signal()
+        selectionOnly = Signal(str)  # só a seleção mudou: a tela não precisa refazer o encarte
         libraryChanged = Signal()
         statusChanged = Signal()
         uiThemeChanged = Signal()
@@ -443,6 +446,17 @@ def launch_qt_quick_editor(
                 self._scene_stale = False
                 self.sceneChanged.emit()
 
+        def _publish_result(self, name: str, ok: bool, changed: bool) -> None:
+            """Escolher um item não muda o encarte: a tela recebe só a seleção nova.
+
+            Refazer e reler o encarte inteiro a cada clique era o que deixava a seleção pesada.
+            """
+            if self._tv_open or not ok or changed or name not in {"select", "clear_selection"}:
+                self._publish_scene()
+                return
+            self._scene_json_cache = None  # quem pedir a cena depois recebe com a seleção certa
+            self.selectionOnly.emit(json.dumps({"selection": sorted(session.selection), "anchor_id": session.anchor_id or ""}))
+
         @Property(str, notify=sceneChanged)
         def sceneJson(self) -> str:
             if self._scene_json_cache is None:
@@ -453,8 +467,7 @@ def launch_qt_quick_editor(
             preview_provider.sync_document(session.document)
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.
-            apply_stored_product_links(session.document)
-            hydrate_legacy_bank(session.document)
+            photo_sync.run(session.document)
             payload = inject_preview_image_urls(router.payload(), session.document)
             editor = payload.setdefault("editor", {})
             editor["diagnostics"] = build_editor_diagnostics(
@@ -480,7 +493,7 @@ def launch_qt_quick_editor(
             if result.changed:
                 self._schedule_autosave()
             self.statusChanged.emit()
-            self._publish_scene()
+            self._publish_result(str(command.get("name") or ""), result.ok, result.changed)
 
         @Slot(str)
         def setStatusText(self, text: str) -> None:
@@ -832,17 +845,20 @@ def launch_qt_quick_editor(
             # embedding a second full-scene serialization in the synchronous QML
             # command response, which is latency-sensitive on mouse release.
             result_raw = router.dispatch_json(payload, include_scene_payload=False)
+            name, ok, changed = "", False, True
             try:
                 result_data = json.loads(result_raw)
                 self._status = str(result_data.get("message") or "")
-                if bool(result_data.get("changed")):
+                ok, changed = bool(result_data.get("ok")), bool(result_data.get("changed"))
+                name = str(json.loads(payload).get("name") or "").strip().lower()
+                if changed:
                     self._schedule_autosave()
-                if bool(result_data.get("ok")) and ('"save_style"' in payload or '"delete_style"' in payload):
+                if ok and name in {"save_style", "delete_style"}:
                     self.libraryChanged.emit()
             except Exception:
                 self._status = "Comando processado"
             self.statusChanged.emit()
-            self._publish_scene()
+            self._publish_result(name, ok, changed)
             return result_raw
 
         def _image_bank_inventory(self):

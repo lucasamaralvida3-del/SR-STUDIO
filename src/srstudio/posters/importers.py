@@ -7,8 +7,8 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
-from openpyxl import load_workbook
-from pypdf import PdfReader
+from srstudio.core.office import load_workbook
+from srstudio.core.office import PdfReader
 
 from srstudio.core.models import Product, to_decimal
 

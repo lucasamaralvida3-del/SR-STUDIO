@@ -571,13 +571,15 @@ class _CartazesProViewMixin:
         if hasattr(self, "set_render_progress"):
             self.set_render_progress(5, f"enviando para {choice.printer}")
 
-        def progress(sent: int, total: int) -> None:
+        def progress(step: tuple[int, int]) -> None:
+            sent, total = step
             if hasattr(self, "set_render_progress"):
-                self.after(0, lambda: self.set_render_progress(max(5, round(sent * 100 / max(1, total))),
-                                                               f"{sent} de {total} folha(s) para {choice.printer}"))
+                self.set_render_progress(max(5, round(sent * 100 / max(1, total))),
+                                         f"{sent} de {total} folha(s) para {choice.printer}")
 
-        def work():
-            return printing.print_pdf(pdf, choice, title=pdf.stem.replace("_", " "), on_page=progress)
+        def work(tell):  # fora da janela: o andamento volta por ``tell``, porque o Tk só aceita a thread dele
+            return printing.print_pdf(pdf, choice, title=pdf.stem.replace("_", " "),
+                                      on_page=lambda sent, total: tell((sent, total)))
 
         def done(sent: int) -> None:
             self.status_label.configure(text=f"{sent} folha(s) enviada(s) para {choice.printer}.")
@@ -591,7 +593,7 @@ class _CartazesProViewMixin:
             text = str(exc) if isinstance(exc, printing.PrintingError) else f"Não deu para imprimir: {exc}"
             self._notify(text, "danger")
 
-        run_background(self, work, done, failed, name="sr-imprimir-plaquinhas")
+        run_background(self, work, done, failed, progress=progress, name="sr-imprimir-plaquinhas")
 
     def _write_pdf_audit(
         self,

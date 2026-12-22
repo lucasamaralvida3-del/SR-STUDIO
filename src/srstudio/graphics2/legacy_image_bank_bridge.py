@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 import os
 import re
+import time
 
 
 def image_bank_root() -> Path:
@@ -151,7 +152,18 @@ def approved_legacy_image(product: dict[str, Any], *, root: Path | None = None) 
     return select(index.find("name", names), "exact_name")
 
 
-def _link_by_name(product: dict[str, Any], links: dict[str, dict]) -> dict | None:
+def links_by_signature(links: dict[str, dict]) -> dict[tuple, dict[str, dict]]:
+    """As fotos escolhidas, separadas pelo produto: com um banco grande, cada produto consulta só as suas."""
+    from .product_bank import product_signature
+    table: dict[tuple, dict[str, dict]] = {}
+    for link in links.values():
+        if link.get("name"):
+            table.setdefault(product_signature(str(link["name"])), {})[str(link.get("image_path"))] = link
+    return table
+
+
+def _link_by_name(product: dict[str, Any], links: dict[str, dict],
+                  table: dict[tuple, dict[str, dict]] | None = None) -> dict | None:
     """Foto que o usuário já escolheu para este mesmo produto, com outro código.
 
     Exige o mesmo produto, marca e peso. Fotos diferentes para o mesmo nome são
@@ -162,15 +174,18 @@ def _link_by_name(product: dict[str, Any], links: dict[str, dict]) -> dict | Non
     from .product_bank import product_signature
     wanted = {product_signature(str(product[field])) for field in ("name", "display_name", "original_name")
               if product.get(field)}
-    wanted = {signature for signature in wanted if signature[0]}
-    found = {str(link.get("image_path")): link for link in links.values()
-             if link.get("name") and product_signature(str(link["name"])) in wanted}
+    table = links_by_signature(links) if table is None else table
+    found: dict[str, dict] = {}
+    for signature in wanted:
+        if signature[0]:
+            found.update(table.get(signature, {}))
     return next(iter(found.values())) if len(found) == 1 else None
 
 
 def complete_product_image(product: dict[str, Any], *,
                            root: Path | None = None,
                            manual_links: dict[str, dict] | None = None,
+                           link_table: dict[tuple, dict[str, dict]] | None = None,
                            bundled: bool = True) -> dict[str, Any]:
     """Add an image only when the product lacks a usable existing one.
 
@@ -190,7 +205,7 @@ def complete_product_image(product: dict[str, Any], *,
     if manual_links is None:
         manual_links = read_product_links()
     key = str(payload.get("id") or payload.get("product_id") or "").strip()
-    manual = manual_links.get(key) or _link_by_name(payload, manual_links)
+    manual = manual_links.get(key) or _link_by_name(payload, manual_links, link_table)
     from .image_suggestions import approved_link_compatible
     if (manual and approved_link_compatible(payload, manual)
             and Path(str(manual.get("image_path") or "")).is_file()):
@@ -216,12 +231,52 @@ def hydrate_legacy_bank(document, *, root: Path | None = None) -> int:
     products = document.metadata.get("products") or []
     from .product_image_library import read_product_links
     manual = read_product_links()
+    table = links_by_signature(manual)
     changed = 0
     for product in products:
         if not isinstance(product, dict):
             continue
-        resolved = complete_product_image(product, root=root, manual_links=manual)
+        resolved = complete_product_image(product, root=root, manual_links=manual, link_table=table)
         if resolved != product:
             product.update(resolved)
             changed += 1
     return changed
+
+
+class ProductPhotoSync:
+    """Completa as fotos dos produtos só quando algo mudou: a lista, as fotos escolhidas ou o banco.
+
+    O Estúdio chama isto a cada mudança na tela. Conferir tudo sempre deixava cada clique mais
+    lento quanto maior fosse o banco de fotos da loja.
+    """
+
+    FIELDS = ("id", "product_id", "code", "sku", "ean", "barcode", "cod_barras", "name", "display_name", "original_name",
+              "other_names", "image_path", "image", "image_linked_by")
+    RECHECK_SECONDS = 30.0  # uma foto apagada ou devolvida à pasta por fora ainda é percebida
+
+    def __init__(self) -> None:
+        self._seen: tuple | None = None
+        self._when = 0.0
+
+    def _state(self, document) -> tuple:
+        from .product_image_library import _index_path, library_root
+
+        def stamp(path: Path) -> tuple[int, ...]:
+            try:
+                stat = path.stat()
+                return stat.st_mtime_ns, stat.st_size, stat.st_ino
+            except OSError:
+                return ()
+
+        products = tuple(tuple(str(product.get(field) or "") for field in self.FIELDS)
+                         for product in document.metadata.get("products") or [] if isinstance(product, dict))
+        return products, stamp(_index_path(library_root())), stamp(image_bank_root() / "index.json")
+
+    def run(self, document) -> int:
+        from .product_image_library import apply_stored_product_links
+        now = time.monotonic()
+        if self._seen is not None and now - self._when < self.RECHECK_SECONDS and self._state(document) == self._seen:
+            return 0
+        changed = apply_stored_product_links(document) + hydrate_legacy_bank(document)
+        self._seen, self._when = self._state(document), now
+        return changed
