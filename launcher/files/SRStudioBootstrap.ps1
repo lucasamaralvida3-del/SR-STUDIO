@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
-$BootstrapVersion = '4.0.1-hybrid.setup2'
+$BootstrapVersion = '4.0.1-hybrid.setup2.1'
 $OfficialRepositoryBase = 'https://raw.githubusercontent.com/lucasamaralvida3-del/SR-STUDIO/main'
 $SrHomeRoot = Join-Path $env:LOCALAPPDATA 'SRStudio'
 $CfgDir = Join-Path $SrHomeRoot 'Config'
@@ -80,10 +80,15 @@ function Sync-OnlineLauncher([string]$BaseUrl) {
         }
       } catch { $needCopy = $true }
     }
+    if($needCopy -and $SrChannel -ne 'beta' -and (Test-Path $destination)) {
+      # Stable keeps the Launcher that is already installed and working.
+      Write-BootLog ('Stable channel: installed ' + $relativePath + ' kept.')
+      $needCopy = $false
+    }
     if($needCopy) {
       $tempFile = $destination + '.download'
       New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
-      $url = $BaseUrl.TrimEnd('/') + '/' + ([string]$fileEntry.source -replace '\','/')
+      $url = $BaseUrl.TrimEnd('/') + '/' + ([string]$fileEntry.source).Replace('\','/')
       Download-BootFile $url $tempFile
       if($expectedSize -gt 0 -and (Get-Item -LiteralPath $tempFile).Length -ne $expectedSize) {
         Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
@@ -102,9 +107,11 @@ function Sync-OnlineLauncher([string]$BaseUrl) {
 
 $CfgPath = Join-Path $CfgDir 'launcher.json'
 $remoteBase = $OfficialRepositoryBase
+$SrChannel = 'stable'
 if(Test-Path $CfgPath) {
   try {
     $cfg = Read-BootJson $CfgPath
+    if(($cfg.PSObject.Properties.Name -contains 'channel') -and [string]$cfg.channel) { $SrChannel = [string]$cfg.channel }
     if($cfg.PSObject.Properties.Name -contains 'remote_manifest_base') {
       $configured = [string]$cfg.remote_manifest_base
       if($configured -and ($configured.StartsWith('https://') -or $configured.StartsWith('http://127.0.0.1') -or $configured.StartsWith('http://localhost'))) {

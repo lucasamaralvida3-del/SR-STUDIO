@@ -1,14 +1,14 @@
 {
   "format": "SRSTUDIO_LAUNCHER_MANIFEST_1",
   "product": "SR Studio Launcher",
-  "version": "4.0.1-hybrid.base2.6",
-  "published_at": "2026-08-18T14:03:51-03:00",
+  "version": "4.0.1-hybrid.base2.6.1",
+  "published_at": "2026-12-22T16:54:33.571308+00:00",
   "files": [
     {
       "path": "SRStudioLauncher.ps1",
-      "source": "launcher/files/SRStudioLauncher.ps1",
-      "sha256": "049cf1d08ea2ef21df360871a216c9d9c8a0b00940b6ea2c428451e9ed5fc4aa",
-      "size": 37549
+      "source": "launcher/files/SRStudioLauncher-base2.6.1.ps1",
+      "sha256": "7d61952c896cf53cb252c38516c1acd2fc0175fde380f28b39c435a9c778c46c",
+      "size": 37813
     }
   ]
 }
