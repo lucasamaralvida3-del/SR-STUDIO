@@ -1,0 +1,48 @@
+name: Atualizador - publicar base2.6.1
+# Troca no main só três arquivos: o atualizador novo (nome novo), o inicializador e o manifesto que aponta para eles.
+# O arquivo antigo do atualizador continua lá; para voltar atrás basta restaurar o manifesto e o inicializador.
+on:
+  push:
+    branches: [release/atualizador-base2.6.1]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    if: contains(github.event.head_commit.message, '[publish-atualizador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Conferir e publicar
+        run: |
+          set -euo pipefail
+          git fetch -q origin main
+          base="$(git rev-parse origin/main)"
+          # Só publica por cima do que foi testado.
+          test "$(git rev-parse origin/main:launcher/files/SRStudioBootstrap.ps1)" = c23a22cfc2af4d3b64c0cdd976566b224e5e0af6
+          test "$(git rev-parse origin/main:launcher/files/SRStudioLauncher.ps1)" = 72a69f1c21b5fa81fdd5e548aa1d0bbaa419e522
+          test "$(git rev-parse origin/main:manifests/launcher.json)" = 5e0ecf9003dad5a159eb33cefdefd5cf652f5580
+          cp launcher/published/SRStudioLauncher-base2.6.1.ps1 launcher/published/SRStudioBootstrap.ps1 "$RUNNER_TEMP/"
+          git checkout -q --detach origin/main
+          cp "$RUNNER_TEMP/SRStudioLauncher-base2.6.1.ps1" "$RUNNER_TEMP/SRStudioBootstrap.ps1" launcher/files/
+          python3 - <<'PY'
+          import datetime, hashlib, json, pathlib
+          name = "SRStudioLauncher-base2.6.1.ps1"
+          data = pathlib.Path("launcher/files", name).read_bytes()
+          assert b"$LauncherVersion = '4.0.1-hybrid.base2.6.1'" in data and b"from_versions" in data
+          manifest = {"format": "SRSTUDIO_LAUNCHER_MANIFEST_1", "product": "SR Studio Launcher", "version": "4.0.1-hybrid.base2.6.1",
+                      "published_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                      "files": [{"path": "SRStudioLauncher.ps1", "source": f"launcher/files/{name}",
+                                 "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}]}
+          pathlib.Path("manifests/launcher.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add launcher/files/SRStudioLauncher-base2.6.1.ps1 launcher/files/SRStudioBootstrap.ps1 manifests/launcher.json
+          test "$(git diff --cached --name-only | wc -l)" = 3
+          git commit -qm "Atualizador base2.6.1: pacote pequeno também para quem pulou versões"
+          git push origin HEAD:main
+          test "$(git rev-parse HEAD~1)" = "$base"
+          git diff --stat HEAD~1 HEAD
