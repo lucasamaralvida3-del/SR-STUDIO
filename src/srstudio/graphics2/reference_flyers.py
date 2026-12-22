@@ -43,6 +43,8 @@ CAMPAIGN_STYLE = {
     # Capa com Papai Noel. No PPTX os nomes da barra são marrons sobre o vermelho; em branco dá para ler.
     "quarta-cafe-natal": {"label": "Quarta Café com Pão · Natal", "color": "#790505", "strip_name": WHITE,
                           "tag_name": "#714A33"},
+    "fim-de-semana-natal": {"label": "Fim de Semana · Natal de Ofertas", "color": "#A20011", "strip_name": WHITE,
+                            "tag_name": "#105594"},
     "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
     "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
     # Linha nova dos PPTX originais: mesma estrutura de caixas, com fundo, selo e cor próprios.
@@ -95,7 +97,7 @@ def reference_campaign_assets() -> tuple[dict, ...]:
             "id": record["id"], "campaign_id": record["campaign_id"], "kind": record["kind"],
             "name": record["name"], "path": str(image), "preview_url": thumb.as_uri(),
             "source": "reference", "rect": list(record["rect"]), "sha256": record["sha256"],
-            **({"zones": record["zones"]} if "zones" in record else {}),
+            **{key: record[key] for key in ("zones", "place") if key in record},
         })
     return tuple(rows)
 
@@ -753,18 +755,21 @@ def _asset(document, record: dict) -> str:
 
 
 def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "", multi: bool = False,
-                        figure: bool = False) -> None:
-    """``figure``: página que leva o personagem da campanha, se ela tiver um."""
+                        figure: str = "") -> None:
+    """``figure``: "cover" na capa, "single" na página de um produto; vazio não leva o personagem."""
     page = session.page
     style = CAMPAIGN_STYLE[campaign_id]
     scale = page.width / PAGE_W
-    figure = figure and _campaign_asset(campaign_id, "figure") is not None
+    if figure and _campaign_asset(campaign_id, "figure") is None:
+        figure = ""
     # Com personagem, selo e personagem ficam atrás das ofertas, como no original.
     labels = {"background": "Fundo", "seal": "Selo", "figure": "Personagem"}
     for kind, z in (("background", -950), ("seal", -80 if figure else 20), *((("figure", -70),) if figure else ())):
         record = _campaign_asset(campaign_id, kind)
-        if kind == "background" and multi:
-            record = _campaign_asset(campaign_id, "background-figure" if figure else "background-multi") or record
+        if kind == "background" and (multi or figure == "cover"):
+            record = _campaign_asset(campaign_id, "background-figure" if figure == "cover" else "background-multi") or record
+        if kind == "figure" and figure == "single":
+            record = _campaign_asset(campaign_id, "figure-single") or record
         if record is None:
             if kind == "background":
                 raise ValueError("Arte original da campanha não está disponível na instalação.")
@@ -852,10 +857,33 @@ FIGURE_LAYOUTS: dict[int, ReferenceLayout] = {
 }
 
 
+# Personagem no canto de baixo, à direita: cartões em cima, na largura toda, e o destaque ao lado dele.
+# A de 3 é a capa original do Natal de Ofertas. Não há barra: ela passaria por cima do personagem.
+_CORNER_THREE = tuple((x, 545.0, 200.0) for x in (30.0, 392.0, 754.0))
+_CORNER_FOUR = tuple((x, 552.0, 176.0) for x in (24.0, 290.0, 556.0, 822.0))
+_CORNER_GRID = tuple((x, y, 190.0) for y in (800.0, 1040.0) for x in (30.0, 303.0))
+_CORNER_SMALL = tuple((x, y, 163.0) for y in (772.0, 945.0, 1118.0) for x in (45.0, 300.0))
+_CORNER_TAG = (326.0, 1136.0, 193.0, (50.0, 800.0, 380.0, 490.0))
+CORNER_LAYOUTS: dict[int, ReferenceLayout] = {
+    1: LAYOUTS[1],
+    2: ReferenceLayout(tags=((326.0, 1100.0, 230.0, (30.0, 560.0, 480.0, 700.0)),), cards=((640.0, 545.0, 200.0),),
+                       source="derivado"),
+    3: ReferenceLayout(tags=(_CORNER_TAG,), cards=((58.0, 542.0, 246.0), (400.0, 542.0, 246.0)), source="original"),
+    4: ReferenceLayout(tags=(_CORNER_TAG,), cards=_CORNER_THREE, source="derivado"),
+    5: ReferenceLayout(tags=((130.0, 1163.0, 165.0, (30.0, 800.0, 260.0, 350.0)),
+                             (405.0, 1163.0, 165.0, (305.0, 800.0, 260.0, 350.0))), cards=_CORNER_THREE, source="derivado"),
+    6: ReferenceLayout(cards=((58.0, 542.0, 230.0), (400.0, 542.0, 230.0), *_CORNER_GRID), source="derivado"),
+    7: ReferenceLayout(cards=(*_CORNER_THREE, *_CORNER_GRID), source="derivado"),
+    8: ReferenceLayout(cards=(*_CORNER_FOUR, *_CORNER_GRID), source="derivado"),
+    9: ReferenceLayout(cards=(*_CORNER_THREE, *_CORNER_SMALL), source="derivado"),
+    10: ReferenceLayout(cards=(*_CORNER_FOUR, *_CORNER_SMALL), source="derivado"),
+}
+
+
 def page_layouts(page: GraphicsPage) -> dict[int, ReferenceLayout]:
     """Medidas do padrão SR que valem para a página: com personagem, as que deixam o lugar dele livre."""
-    from .flyer_figures import page_figure
-    return FIGURE_LAYOUTS if page_figure(page) else LAYOUTS
+    from .flyer_figures import figure_place
+    return {"": LAYOUTS, "side": FIGURE_LAYOUTS, "corner": CORNER_LAYOUTS}[figure_place(page)]
 
 
 def build_reference_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
@@ -915,6 +943,8 @@ def hinted_campaign(text: object) -> str:
     words = set(_tokens(text))
     if "natal" in words and words & {"quarta", "cafe"}:
         return "quarta-cafe-natal"
+    if "natal" in words and (words & {"semana", "fds", "sabado", "domingo"} or "ofertas" in words and "economia" not in words):
+        return "fim-de-semana-natal"
     for hints, campaign in _FILE_HINTS:
         if words & hints and (campaign in CAMPAIGN_STYLE or is_learned_campaign(campaign)):
             return campaign

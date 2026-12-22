@@ -44,7 +44,7 @@ def main() -> int:
         assert page_figure(session.document.pages[0]), campaign
         return session
 
-    for campaign, count in (("quarta-cafe-natal", 21), ("cafe-quentinho", 16), ("ano-novo", 14)):
+    for campaign, count in (("fim-de-semana-natal", 21), ("quarta-cafe-natal", 21), ("cafe-quentinho", 16), ("ano-novo", 14)):
         document = build(campaign, count).document
         for index, page in enumerate(document.pages[:2]):
             single = GraphicsDocument.from_dict({**document.to_dict(), "pages": [], "active_page_id": ""})

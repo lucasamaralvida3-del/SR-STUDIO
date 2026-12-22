@@ -13,7 +13,7 @@ from typing import Any
 
 from . import layout_memory as memory
 from . import reference_flyers as ref
-from .flyer_figures import COVER_LIMIT, covered, free_areas, page_figure
+from .flyer_figures import COVER_LIMIT, STRIP_LIMIT, covered, free_areas, page_figure
 from .model import GraphicsPage, Rect, SmartSlot
 
 GAP = 16.0
@@ -176,7 +176,9 @@ def _weight(cell: dict[str, Any]) -> float:
 
 
 def _hides(figure: list[Rect], cells: list[dict[str, Any]]) -> bool:
-    return covered(figure, [cell["rect"] for cell in cells if cell["kind"] != "strip"]) > COVER_LIMIT
+    """Cartões quase não encostam no personagem; a barra pode passar na frente só da ponta de baixo dele."""
+    return covered(figure, [cell["rect"] for cell in cells if cell["kind"] != "strip"]) > COVER_LIMIT \
+        or covered(figure, [cell["rect"] for cell in cells]) > STRIP_LIMIT
 
 
 def _cells_in(page: GraphicsPage, kit: Composition, area: Rect) -> list[dict[str, Any]]:
@@ -229,7 +231,7 @@ def layout_options(page: GraphicsPage, count: int | None = None) -> dict[str, An
             if layout["background"] == own[1]["background"] and 0 <= spare <= memory.MAX_EMPTY and count > spare:
                 rows.append({"id": f"pptx:{layout['id']}", "label": "Original da campanha", "count": count, "spare": spare,
                              "cells": [{"k": "card", **_numbers(memory._bounds(spec))} for spec in layout["slots"][:count]]})
-    elif count in ref.LAYOUTS and str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE:
+    elif count in ref.page_layouts(page) and str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE:
         rows.append({"id": f"sr:{count}", "label": "Padrão SR", "count": count,
                      "cells": [{"k": kind, **_numbers(rect)} for kind, rect in _native(count, page)]})
     if _is_grid_page(page) and 1 <= count <= GRID_MAX:
@@ -240,11 +242,10 @@ def layout_options(page: GraphicsPage, count: int | None = None) -> dict[str, An
             continue  # a barra encosta no rodapé, que só existe nos fundos do padrão SR
         cells = plan_cells(page, kit.id)
         if _legible(cells):
-            hidden = covered(figure, [c["rect"] for c in cells if c["kind"] != "strip"]) if figure else 0.0
             row = {"id": kit.id, "label": kit.label, "count": count,
                    "cells": [{"k": c["kind"], **_numbers(c["rect"])} for c in cells]}
-            if hidden > COVER_LIMIT:
-                over.append((hidden, len(over), row))
+            if figure and _hides(figure, cells):
+                over.append((covered(figure, [c["rect"] for c in cells]), len(over), row))
             else:
                 rows.append(row)
     if not rows:  # não cabe na parte livre: oferece só os que menos encostam no personagem
@@ -267,7 +268,7 @@ def _grid_cells(count: int, page: GraphicsPage) -> list[dict[str, Any]]:
     from . import grid_flyers as grid
     if count == 1:
         return [{"k": "tag", **_numbers(grid._px(grid.single_area(page)))}]
-    cells, strip = grid._cells(count, grid.free_right(page))
+    cells, strip = grid.page_cells(page, count)
     rows = [{"k": "card", **_numbers(grid._px(cell))} for cell, _size in cells]
     width = (grid.RIGHT - grid.LEFT) / max(1, strip)
     return rows + [{"k": "strip", **_numbers(grid._px(Rect(grid.LEFT + i * width, grid.STRIP_TOP, width,

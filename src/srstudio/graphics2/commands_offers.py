@@ -132,7 +132,7 @@ class OfferCommands:
             },
             "layout_sources": {str(key): value.source for key, value in LAYOUTS.items()},
         }
-        from .flyer_figures import campaign_figure, cover_pages, opening_first
+        from .flyer_figures import campaign_figure, cover_pages, cover_planner, opening_first
         from .product_categories import original_pages, plan_by_category, split_by_category
         wanted = name == "preview_reference_promotion" or by_category
         groups = split_by_category(active, [pid for pid in (
@@ -158,13 +158,12 @@ class OfferCommands:
         for key in (CAMPAIGN_STYLE if name == "preview_reference_promotion" else [campaign]):
             if campaign_figure(key) is None:
                 continue
-            plans = {"original": lambda common, starred: original_pages(common, starred, cover=True),
-                     "plain": plan_grid_pages, "highlight": plan_grid_pages}
+            plans = {"original": original_pages, "plain": plan_grid_pages, "highlight": plan_grid_pages}
             picked = {"original": featured, "plain": featured, "highlight": featured or automatic}
             payload["cover_pages"][key] = {
-                "all": {kind: cover_pages(key, plan([pid for pid in ordinary if pid not in picked[kind]], picked[kind]))
+                "all": {kind: cover_pages(key, cover_planner(key, plan)([pid for pid in ordinary if pid not in picked[kind]], picked[kind]))
                         for kind, plan in plans.items()},
-                "categories": {kind: cover_pages(key, plan_by_category(groups, set(picked[kind]), plan))
+                "categories": {kind: cover_pages(key, plan_by_category(groups, set(picked[kind]), cover_planner(key, plan)))
                                for kind, plan in plans.items()} if wanted else {}}
         if name == "preview_reference_promotion":
             return CommandResult(True, False, "Prévia da montagem preparada.", payload)

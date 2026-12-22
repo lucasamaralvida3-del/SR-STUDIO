@@ -82,7 +82,8 @@ def suggest_highlights(products: list[dict[str, Any]]) -> list[str]:
     return [code for p in products if (code := str(p.get("id") or p.get("product_id"))) in chosen]
 
 
-def plan_grid_pages(ordinary: list[str], featured: list[str] = ()) -> list[dict[str, Any]]:
+def plan_grid_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "") -> list[dict[str, Any]]:
+    """``cover`` existe para os planejadores terem a mesma chamada: até 8 cartões cabem em qualquer capa."""
     pages, offset = [], 0
     for size in grid_page_sizes(len(ordinary)):
         pages.append({"count": size, "product_ids": list(ordinary[offset:offset + size]), "featured": False})
@@ -127,6 +128,30 @@ def _cells(count: int, right: float = RIGHT) -> tuple[list[tuple[Rect, str]], in
         size = "big" if cards == 2 else "small"
         cells = [(Rect(x, y, w, h), size) for y, h in rows(down) for x, w in columns(across)]
     return cells, strip
+
+
+def _corner_cells(count: int, zones: list[Rect]) -> list[tuple[Rect, str]]:
+    """Personagem no canto de baixo: fileira de cima inteira e o resto na coluna livre ao lado dele."""
+    right = min(zone.x for zone in zones) / U - 8
+    top = min(zone.y for zone in zones) / U - 8
+    above, across, down = {2: (1, 1, 1), 3: (2, 1, 1), 4: (3, 1, 1), 5: (3, 2, 1), 6: (2, 2, 2), 7: (3, 2, 2), 8: (4, 2, 2),
+                           9: (3, 2, 3)}[count]
+    size = "big" if down == 1 else "small"
+    if count == 2:  # um cartão alto à esquerda e outro em cima do personagem
+        return [(Rect(LEFT, TOP, right - LEFT, BOTTOM - TOP), "big"), (Rect(right + GAP_X, TOP, RIGHT - right - GAP_X, top - TOP), "small")]
+    width = (RIGHT - LEFT - GAP_X * (above - 1)) / above
+    upper = [(Rect(LEFT + i * (width + GAP_X), TOP, width, top - TOP), "small") for i in range(above)]
+    start = top + GAP_Y
+    wide = (right - LEFT - GAP_X * (across - 1)) / across
+    tall = (BOTTOM - start - GAP_Y * (down - 1)) / down
+    return upper + [(Rect(LEFT + x * (wide + GAP_X), start + y * (tall + GAP_Y), wide, tall), size) for y in range(down) for x in range(across)]
+
+
+def page_cells(page: GraphicsPage, count: int) -> tuple[list[tuple[Rect, str]], int]:
+    from .flyer_figures import figure_place, page_figure
+    if figure_place(page) == "corner" and 2 <= count <= 9:
+        return _corner_cells(count, page_figure(page)), 0
+    return _cells(count, free_right(page))
 
 
 def _px(rect: Rect) -> Rect:
@@ -402,7 +427,7 @@ def build_grid_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
     style = CAMPAIGN_STYLE[campaign_id]
     if count == 1:
         return [create_grid_single(session, style["color"])]
-    cells, strip = _cells(count, free_right(session.page))
+    cells, strip = page_cells(session.page, count)
     slots = [create_grid_card(session, cell, size, style["color"]) for cell, size in cells]
     if strip:
         slots += create_grid_strip(session, strip, style["color"], style["strip_name"])

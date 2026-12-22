@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from .model import GraphicsPage, Rect
 
 COVER_LIMIT = .06  # parte do personagem que uma oferta pode encostar
+STRIP_LIMIT = .16  # contando também a barra do rodapé
 _EDGE = .05  # as faixas são retas e o personagem não: a beirada delas é quase sempre fundo
 
 
@@ -45,17 +46,32 @@ def campaign_figure(campaign_id: str) -> dict | None:
     return _campaign_asset(campaign_id, "figure")
 
 
+def _page_record(page: GraphicsPage) -> dict | None:
+    """Personagem que está na página; a de um só produto pode usar outro."""
+    from .reference_flyers import reference_campaign_assets
+    wanted = page.metadata.get("campaign_figure_asset")
+    node = page.node(str(page.metadata.get("campaign_figure_node") or ""))
+    if not wanted or node is None or not node.visible:
+        return None
+    return next((asset for asset in reference_campaign_assets() if asset["id"] == wanted and "zones" in asset), None)
+
+
+def figure_place(page: GraphicsPage) -> str:
+    """Onde o personagem fica no padrão SR: "side" (lado direito), "corner" (canto de baixo) ou vazio."""
+    record = _page_record(page)
+    return str(record.get("place") or "side") if record else ""
+
+
 def page_figure(page: GraphicsPage) -> list[Rect]:
     """Faixas do personagem desta página, na escala de 1080."""
     if page.metadata.get("layout_memory"):
         return list(layout_figure(page.metadata["layout_memory"]))
-    node = page.node(str(page.metadata.get("campaign_figure_node") or ""))
-    record = campaign_figure(str(page.metadata.get("campaign_id") or ""))
-    if node is None or not node.visible or record is None:
+    record = _page_record(page)
+    if record is None:
         return []
     from .reference_flyers import PAGE_W
     k = PAGE_W / page.width
-    box = node.rect.normalized()
+    box = page.node(page.metadata["campaign_figure_node"]).rect.normalized()
     return [Rect((box.x + x * box.width) * k, (box.y + y * box.height) * k, w * box.width * k, h * box.height * k)
             for x, y, w, h in record["zones"]]
 
@@ -102,11 +118,25 @@ def cover_pages(campaign_id: str, pages: list[dict[str, Any]]) -> list[dict[str,
     """Padrão SR com personagem: a primeira página de vários produtos abre o encarte, com a miniatura da capa."""
     from .reference_flyers import _campaign_asset
     pages = _lead(pages, next((page for page in pages if page["count"] > 1), None))
-    art = _campaign_asset(campaign_id, "background-figure")
-    return [{**page, "preview": art["preview_url"]} if art and shows_figure(index, page["count"]) else page
+    own = _campaign_asset(campaign_id, "figure-single")
+    art = {"cover": _campaign_asset(campaign_id, "background-figure"), "": _campaign_asset(campaign_id, "background-multi"),
+           "single": _campaign_asset(campaign_id, "background" if own else "background-figure")}
+    return [{**page, "preview": found["preview_url"]} if (found := art[shows_figure(index, page["count"])]) else page
             for index, page in enumerate(pages)]
 
 
-def shows_figure(index: int, count: int) -> bool:
-    """O personagem aparece na capa e nas páginas de um único produto, como nos originais."""
-    return count == 1 or index == 0 and count > 1
+def shows_figure(index: int, count: int) -> str:
+    """O personagem aparece na capa ("cover") e nas páginas de um único produto ("single"), como nos originais."""
+    return "single" if count == 1 else "cover" if index == 0 and count > 1 else ""
+
+
+def cover_planner(campaign_id: str, planner: Callable) -> Callable:
+    """Planejador para ``plan_by_category``: só o primeiro grupo com mais de um produto abre com a capa."""
+    record, waiting = campaign_figure(campaign_id), [True]
+
+    def plan(ordinary: list[str], starred: list[str]) -> list[dict[str, Any]]:
+        opens = waiting[0] and len(ordinary) > 1
+        if opens:
+            waiting[0] = False
+        return planner(ordinary, starred, cover=str(record.get("place") or "side") if opens and record else "")
+    return plan

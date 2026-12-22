@@ -216,17 +216,21 @@ def plan_by_category(groups: list[dict[str, Any]], featured: set[str], planner: 
 COVER_PRODUCTS = 8
 
 
-def original_pages(ordinary: list[str], featured: list[str] = (), *, cover: bool = False) -> list[dict[str, Any]]:
+def original_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "") -> list[dict[str, Any]]:
     """Mesma divisão do modelo original, em formato de plano.
 
-    ``cover``: a primeira página divide o espaço com o personagem e fica com até 8 ofertas, como no
-    original, desde que isso não crie uma página a mais.
+    ``cover``: a primeira página divide o espaço com o personagem. Do lado ("side") ela fica com até 8
+    ofertas, desde que isso não crie uma página a mais. No canto ("corner") cabem 8 no máximo e a
+    original tem 3: usa a menor quantidade, a partir de 3, que não aumente o número de páginas.
     """
     from .auto_promotion import _layout, _page_sizes
     pages = [{"mode": "individual", "count": 1, "product_ids": [code], "featured": True} for code in featured]
     offset = 0
     sizes = _page_sizes(len(ordinary))
-    if cover and sizes and sizes[0] > COVER_PRODUCTS:
+    if cover == "corner" and len(ordinary) > COVER_PRODUCTS:
+        options = [[size, *_page_sizes(len(ordinary) - size)] for size in range(3, COVER_PRODUCTS + 1)]
+        sizes = min(options, key=lambda option: (len(option), min(option) == 1))
+    elif cover and sizes and sizes[0] > COVER_PRODUCTS:
         lighter = [COVER_PRODUCTS, *_page_sizes(len(ordinary) - COVER_PRODUCTS)]
         if len(lighter) <= len(sizes) and min(lighter) > 1:
             sizes = lighter

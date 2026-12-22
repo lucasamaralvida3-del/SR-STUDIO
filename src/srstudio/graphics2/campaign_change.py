@@ -5,9 +5,10 @@ from typing import Any
 
 from . import layout_memory as memory
 from . import reference_flyers as ref
-from .flyer_figures import shows_figure
+from .flyer_figures import figure_place, shows_figure
 from .layout_swap import MAX_PRODUCTS, _art_ids, _filled, _is_grid_page, _rebuild, _remembered, _restore, adapted_layout, layout_options
 from .model import GraphicsPage
+from .product_categories import COVER_PRODUCTS
 
 _KEYS = ("campaign_background_node", "campaign_background_asset", "campaign_seal_node", "campaign_seal_asset", "campaign_figure_node", "campaign_figure_asset", "campaign_id", "slot_theme",
          "slot_theme_color", "slot_theme_changed", "campaign_city_node", "campaign_date_node", "layout_memory", "reference_layout")
@@ -61,6 +62,11 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
             else:
                 ref.apply_reference_art(session, campaign_id, city=city, date=date,
                                         figure=shows_figure(0 if page.id == cover else 1, len(kept)))
+                if len(kept) > COVER_PRODUCTS and figure_place(page) == "corner":
+                    # Tudo não cabe ao lado do personagem: a capa fica leve e o resto vai para a página seguinte.
+                    first = max(3, len(kept) - max(ref.LAYOUTS))
+                    extra += _continue_page(session, page, campaign_id, kept[first:], city, date)
+                    kept, document.active_page_id = kept[:first], page.id
                 if kept:
                     valid = {row["id"] for row in layout_options(page, len(kept))["layouts"]}
                     _rebuild(session, page.id, kept, layout if layout in valid else adapted_layout(page, len(kept)))
@@ -71,6 +77,24 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
         document.active_page_id = active if document.page(active) is not None else pages[0].id
         session.clear_selection()
     return {"pages": len(pages), "extra_pages": extra, "label": campaign_label(campaign_id)}
+
+
+def _continue_page(session, page: GraphicsPage, campaign_id: str, kept: list[dict[str, Any]], city: str, date: str) -> int:
+    document = session.document
+    target = _next_page(document, page, 1)
+    document.active_page_id = target.id
+    ref.apply_reference_art(session, campaign_id, city=city, date=date, multi=len(kept) > 2)
+    _rebuild(session, target.id, kept, adapted_layout(target, len(kept)))
+    return 1
+
+
+def _next_page(document, page: GraphicsPage, number: int) -> GraphicsPage:
+    target = GraphicsPage(width=page.width, height=page.height, name=f"{page.name} ({number + 1})")
+    for key in ("assembly_id", "auto_promotion"):
+        if key in page.metadata:
+            target.metadata[key] = dict(page.metadata[key]) if isinstance(page.metadata[key], dict) else page.metadata[key]
+    document.pages.insert(document.pages.index(page) + number, target)
+    return target
 
 
 def _fill_learned(session, page: GraphicsPage, campaign_id: str, kept: list[dict[str, Any]], city: str, date: str,
@@ -85,14 +109,10 @@ def _fill_learned(session, page: GraphicsPage, campaign_id: str, kept: list[dict
             page.slots.pop(slot.id, None)
         return 0
     plan = memory.plan_learned_pages(campaign_id, [str(i) for i in range(len(kept))], opening=opening)
-    target, position = page, document.pages.index(page)
+    target = page
     for number, planned in enumerate(plan):
         if number:
-            target = GraphicsPage(width=page.width, height=page.height, name=f"{page.name} ({number + 1})")
-            for key in ("assembly_id", "auto_promotion"):
-                if key in page.metadata:
-                    target.metadata[key] = dict(page.metadata[key]) if isinstance(page.metadata[key], dict) else page.metadata[key]
-            document.pages.insert(position + number, target)
+            target = _next_page(document, page, number)
         document.active_page_id = target.id
         slots = memory.build_learned_page(session, campaign_id, planned["layout"], city=city, date=date, used=planned["count"])
         for slot, index in zip(slots, planned["product_ids"], strict=True):

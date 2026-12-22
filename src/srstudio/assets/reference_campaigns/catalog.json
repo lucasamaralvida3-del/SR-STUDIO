@@ -605,6 +605,197 @@
      0.125
     ]
    ]
+  },
+  {
+   "id": "ref:fim-de-semana-natal:background",
+   "campaign_id": "fim-de-semana-natal",
+   "kind": "background",
+   "name": "Fim de Semana · Natal de Ofertas · original",
+   "path": "fim-de-semana-natal-background.webp",
+   "thumbnail": "thumb-fim-de-semana-natal-background.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "f03a2ef3156ca993f5301368e843d1452c4989a59e34c1850790e8169d001162"
+  },
+  {
+   "id": "ref:fim-de-semana-natal:background-multi",
+   "campaign_id": "fim-de-semana-natal",
+   "kind": "background-multi",
+   "name": "Fim de Semana · Natal de Ofertas · vários produtos",
+   "path": "fim-de-semana-natal-background-multi.webp",
+   "thumbnail": "thumb-fim-de-semana-natal-background-multi.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "af7551b53d3e923212a55cabf0f9858b6473eede3d767782aedbdc1c009ff493"
+  },
+  {
+   "id": "ref:fim-de-semana-natal:background-figure",
+   "campaign_id": "fim-de-semana-natal",
+   "kind": "background-figure",
+   "name": "Fim de Semana · Natal de Ofertas · capa",
+   "path": "fim-de-semana-natal-background-figure.webp",
+   "thumbnail": "thumb-fim-de-semana-natal-background-figure.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "07f2af10aa49c1c82530ac5a1c4eaac6bf7f1bfe715e3ce749395973d2f7b517"
+  },
+  {
+   "id": "ref:fim-de-semana-natal:seal",
+   "campaign_id": "fim-de-semana-natal",
+   "kind": "seal",
+   "name": "Fim de Semana · Natal de Ofertas · original",
+   "path": "fim-de-semana-natal-seal.webp",
+   "thumbnail": "thumb-fim-de-semana-natal-seal.webp",
+   "rect": [
+    479.93,
+    66.02,
+    499.24,
+    510.93
+   ],
+   "sha256": "51ae998f0f0f651735fd45330716e2f6db81b01de34b7a82c6f98a837ac3ae3f"
+  },
+  {
+   "id": "ref:fim-de-semana-natal:figure",
+   "campaign_id": "fim-de-semana-natal",
+   "kind": "figure",
+   "name": "Fim de Semana · Natal de Ofertas · Papai Noel da capa",
+   "path": "fim-de-semana-natal-figure.webp",
+   "thumbnail": "thumb-fim-de-semana-natal-figure.webp",
+   "rect": [
+    578.64,
+    748.39,
+    501.18,
+    565.32
+   ],
+   "sha256": "8bc10e306a267f205e7f62cf3f7ffbc770d02d61b3170ebc28b5077bb8bafbdc",
+   "place": "corner",
+   "zones": [
+    [
+     0.5987,
+     0.0,
+     0.3744,
+     0.125
+    ],
+    [
+     0.5197,
+     0.125,
+     0.4692,
+     0.125
+    ],
+    [
+     0.4961,
+     0.25,
+     0.5039,
+     0.125
+    ],
+    [
+     0.0332,
+     0.375,
+     0.9668,
+     0.125
+    ],
+    [
+     0.0158,
+     0.5,
+     0.9842,
+     0.125
+    ],
+    [
+     0.0032,
+     0.625,
+     0.9968,
+     0.125
+    ],
+    [
+     0.0348,
+     0.75,
+     0.9652,
+     0.125
+    ],
+    [
+     0.1295,
+     0.875,
+     0.8705,
+     0.125
+    ]
+   ]
+  },
+  {
+   "id": "ref:fim-de-semana-natal:figure-single",
+   "campaign_id": "fim-de-semana-natal",
+   "kind": "figure-single",
+   "name": "Fim de Semana · Natal de Ofertas · Papai Noel do produto único",
+   "path": "fim-de-semana-natal-figure-single.webp",
+   "thumbnail": "thumb-fim-de-semana-natal-figure-single.webp",
+   "rect": [
+    860.21,
+    321.6,
+    220.45,
+    716.11
+   ],
+   "sha256": "39291d1a2196369e728be2db2b7810e39bcea97ac8f5ef7a783089db91c3d492",
+   "zones": [
+    [
+     0.9006,
+     0.0,
+     0.0994,
+     0.125
+    ],
+    [
+     0.1242,
+     0.125,
+     0.8758,
+     0.125
+    ],
+    [
+     0.0559,
+     0.25,
+     0.9441,
+     0.125
+    ],
+    [
+     0.0683,
+     0.375,
+     0.9317,
+     0.125
+    ],
+    [
+     0.0807,
+     0.5,
+     0.9193,
+     0.125
+    ],
+    [
+     0.0807,
+     0.625,
+     0.9193,
+     0.125
+    ],
+    [
+     0.0062,
+     0.75,
+     0.9938,
+     0.125
+    ],
+    [
+     0.3354,
+     0.875,
+     0.6646,
+     0.125
+    ]
+   ]
   }
  ]
 }

@@ -28,7 +28,7 @@ DEFAULT = (
     PlannedFlyer("Terça Verde", 1, ["terca-verde", "terca-verde-hortifruti"]),
     PlannedFlyer("Quarta Café com Pão", 2, ["quarta-cafe", "quarta-cafe-natal", "cafe-quentinho-chef"]),
     PlannedFlyer("Quinta Filé", 3, ["quinta-file"]),
-    PlannedFlyer("Fim de Semana", 4, ["ofertas-fim-de-semana", "fds-ofertao"]),
+    PlannedFlyer("Fim de Semana", 4, ["ofertas-fim-de-semana", "fim-de-semana-natal", "fds-ofertao"]),
 )
 
 
