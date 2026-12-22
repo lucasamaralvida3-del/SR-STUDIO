@@ -85,6 +85,7 @@ RELEASES = {
     118: ("Beta 1.18 - Personagem na capa", "Quarta Café com Pão de Natal. A página com personagem abre sempre o encarte, e trocar o layout não cobre mais o personagem."),
     119: ("Beta 1.19 - Natal de Ofertas", "Tema novo do Fim de Semana: Natal de Ofertas, com o Papai Noel na capa e outro na página de produto único."),
     120: ("Beta 1.20 - Cartaz Manual", "Cartaz manual com cinco modelos e prévia na hora. Central com o que resolver hoje e consulta de preço. Perfil no canto, limpar pedidos do celular, som nas notificações e o programa sempre maximizado."),
+    121: ("Beta 1.21 - Capa certa", "Correção: a capa com personagem tem sempre a quantidade original de produtos, não importa quantos você marca como individuais."),
 }
 
 

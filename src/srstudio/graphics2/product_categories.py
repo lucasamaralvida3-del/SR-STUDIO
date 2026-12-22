@@ -214,26 +214,28 @@ def plan_by_category(groups: list[dict[str, Any]], featured: set[str], planner: 
 
 
 COVER_PRODUCTS = 8
+COVER_ORIGINAL = {"side": 8, "corner": 3}  # quantas ofertas tem a capa com personagem no PPTX original
 
 
-def original_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "") -> list[dict[str, Any]]:
+def original_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "", more: bool = False) -> list[dict[str, Any]]:
     """Mesma divisão do modelo original, em formato de plano.
 
-    ``cover``: a primeira página divide o espaço com o personagem. Do lado ("side") ela fica com até 8
-    ofertas, desde que isso não crie uma página a mais. No canto ("corner") cabem 8 no máximo e a
-    original tem 3: usa a menor quantidade, a partir de 3, que não aumente o número de páginas.
+    ``cover``: a primeira página divide o espaço com o personagem e tem sempre a quantidade da capa original
+    (``COVER_ORIGINAL``), mesmo que o encarte ganhe uma página: antes ela mudava conforme o total de produtos e
+    de individuais. Só um encarte pequeno, que cabe inteiro em uma página, junta tudo na capa. ``more`` avisa que
+    há outras páginas além destas (os outros setores).
     """
     from .auto_promotion import _layout, _page_sizes
     pages = [{"mode": "individual", "count": 1, "product_ids": [code], "featured": True} for code in featured]
     offset = 0
     sizes = _page_sizes(len(ordinary))
-    if cover == "corner" and len(ordinary) > COVER_PRODUCTS:
-        options = [[size, *_page_sizes(len(ordinary) - size)] for size in range(3, COVER_PRODUCTS + 1)]
-        sizes = min(options, key=lambda option: (len(option), min(option) == 1))
-    elif cover and sizes and sizes[0] > COVER_PRODUCTS:
-        lighter = [COVER_PRODUCTS, *_page_sizes(len(ordinary) - COVER_PRODUCTS)]
-        if len(lighter) <= len(sizes) and min(lighter) > 1:
-            sizes = lighter
+    first = COVER_ORIGINAL.get(cover, 0)
+    left = len(ordinary) - first
+    if first and left > 0:
+        # Ao lado do personagem cabem 9 ou 10 sem aperto; no canto, passar de 3 só quando não há outra página.
+        together = left < 3 if cover == "side" else len(ordinary) <= COVER_PRODUCTS and not featured and not more
+        if not together:
+            sizes = [first, *_page_sizes(left)]
     for size in sizes:
         pages.append({"mode": _layout(size), "count": size, "product_ids": ordinary[offset:offset + size],
                       "featured": False})

@@ -163,7 +163,7 @@ class OfferCommands:
             payload["cover_pages"][key] = {
                 "all": {kind: cover_pages(key, cover_planner(key, plan)([pid for pid in ordinary if pid not in picked[kind]], picked[kind]))
                         for kind, plan in plans.items()},
-                "categories": {kind: cover_pages(key, plan_by_category(groups, set(picked[kind]), cover_planner(key, plan)))
+                "categories": {kind: cover_pages(key, plan_by_category(groups, set(picked[kind]), cover_planner(key, plan, more=len(groups) > 1)))
                                for kind, plan in plans.items()} if wanted else {}}
         if name == "preview_reference_promotion":
             return CommandResult(True, False, "Prévia da montagem preparada.", payload)

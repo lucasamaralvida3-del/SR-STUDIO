@@ -82,8 +82,8 @@ def suggest_highlights(products: list[dict[str, Any]]) -> list[str]:
     return [code for p in products if (code := str(p.get("id") or p.get("product_id"))) in chosen]
 
 
-def plan_grid_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "") -> list[dict[str, Any]]:
-    """``cover`` existe para os planejadores terem a mesma chamada: até 8 cartões cabem em qualquer capa."""
+def plan_grid_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "", more: bool = False) -> list[dict[str, Any]]:
+    """``cover`` e ``more`` existem para os planejadores terem a mesma chamada: até 8 cartões cabem em qualquer capa."""
     pages, offset = [], 0
     for size in grid_page_sizes(len(ordinary)):
         pages.append({"count": size, "product_ids": list(ordinary[offset:offset + size]), "featured": False})

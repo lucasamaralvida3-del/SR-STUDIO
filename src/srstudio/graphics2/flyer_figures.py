@@ -130,7 +130,7 @@ def shows_figure(index: int, count: int) -> str:
     return "single" if count == 1 else "cover" if index == 0 and count > 1 else ""
 
 
-def cover_planner(campaign_id: str, planner: Callable) -> Callable:
+def cover_planner(campaign_id: str, planner: Callable, *, more: bool = False) -> Callable:
     """Planejador para ``plan_by_category``: só o primeiro grupo com mais de um produto abre com a capa."""
     record, waiting = campaign_figure(campaign_id), [True]
 
@@ -138,5 +138,5 @@ def cover_planner(campaign_id: str, planner: Callable) -> Callable:
         opens = waiting[0] and len(ordinary) > 1
         if opens:
             waiting[0] = False
-        return planner(ordinary, starred, cover=str(record.get("place") or "side") if opens and record else "")
+        return planner(ordinary, starred, cover=str(record.get("place") or "side") if opens and record else "", more=more)
     return plan
