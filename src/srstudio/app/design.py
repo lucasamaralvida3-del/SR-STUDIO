@@ -103,11 +103,13 @@ NAVIGATION = (
     ("Configurações", "⚙"),
     ("Promoções", "⚡"),
     ("Atacado", "▦"),
+    ("Cartaz manual", "✎"),
 )
 
-# Menu lateral: "CRIAR" (Promoções e Atacado) vem antes, montado pelo Professional.
+# Menu lateral: "CRIAR" (Promoções e Atacado) vem antes, montado pelo Professional, que põe o Cartaz manual junto.
 NAV_SECTIONS = (
     ("ESTÚDIO", ("Início", "Encartes Studio", "Biblioteca", "Central 5.0", "SR IA", "Configurações")),
+    ("CRIAR", ("Cartaz manual",)),
 )
 
 NAV_ICONS = dict(NAVIGATION)
@@ -121,8 +123,9 @@ PAGE_META = {
         "Gerador de Cartazes de Atacado",
         "Cartazes Atacarejo para impressão · varejo, atacado, quantidade e histórico",
     ),
+    "Cartaz manual": ("Cartaz manual", "Escolha o modelo, preencha e imprima, sem planilha"),
     "Início": ("Início", "Visão geral do projeto e atalhos rápidos"),
-    "Central 5.0": ("Central 5.0", "Saúde, integridade e operação do projeto"),
+    "Central 5.0": ("Central 5.0", "O que resolver hoje, consulta de preço e últimos cartazes"),
     "Encartes Studio": ("Encartes Studio", "Editor visual de encartes e artes livres"),
     "Biblioteca": ("Biblioteca", "Produtos, imagens, planilhas e modelos em um só lugar"),
     "Banco de Produtos": ("Banco de Produtos", "Catálogo e memória local de produtos"),
@@ -132,5 +135,5 @@ PAGE_META = {
     "Validação": ("Validação", "Qualidade e preflight da campanha"),
     "Exportação": ("Exportação", "Arquivos para impressão e canais digitais"),
     "SR IA": ("SR IA", "Assistente inteligente do Studio"),
-    "Configurações": ("Configurações", "Preferências e infraestrutura local"),
+    "Configurações": ("Configurações", "Aparência, som, impressão e arquivos"),
 }

@@ -32,6 +32,7 @@ LOGO_BLUE = "#2C4BFA"
 TONES = {
     "Promoções": "#E5322D",
     "Atacado": "#7C3AED",
+    "Cartaz manual": "#CA8A04",
     "Início": "#1E4FD8",
     "Encartes Studio": "#F97316",
     "Biblioteca": "#16A34A",
@@ -44,6 +45,7 @@ TONES = {
 ICONS = {
     "Promoções": "promocao",
     "Atacado": "atacado",
+    "Cartaz manual": "precos",
     "Início": "inicio",
     "Encartes Studio": "encartes",
     "Biblioteca": "biblioteca",
@@ -56,6 +58,7 @@ ICONS = {
 # O nome que a pessoa lê no menu; o nome interno da área continua o mesmo.
 SHOWN = {"Encartes Studio": "Estúdio de Encartes"}
 SUBTITLES = {"Promoções": "Cartaz de oferta", "Atacado": "Varejo + atacado"}
+MORE_SUBTITLES = {"Cartaz manual": "Preencha e imprima"}  # Beta 1.20
 
 # As sete cores que aparecem na abertura e na barra de progresso.
 OPENING_TILES = tuple((ICONS[name], TONES[name]) for name in (
@@ -64,6 +67,10 @@ OPENING_TILES = tuple((ICONS[name], TONES[name]) for name in (
 
 def shown_name(label: str) -> str:
     return SHOWN.get(label, label)
+
+
+def subtitle_of(label: str) -> str:
+    return SUBTITLES.get(label) or MORE_SUBTITLES.get(label, "")
 
 
 def tone_of(label: str) -> str:

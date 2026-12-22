@@ -24,6 +24,7 @@ from typing import Callable
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from srstudio.app import shell_look as shell
+from srstudio.app.sounds import Sounder
 
 NAVY = shell.NAVY
 NAVY_LINE = shell.NAVY_ACTIVE
@@ -555,9 +556,17 @@ class ToastManager:
         self.book = book if book is not None else NoticeBook()
         self.on_open: Callable[[], None] | None = None
         self.top_offset = 84
+        self.sounder: Sounder | None = None  # sem ele as notificações são mudas (como nas janelas auxiliares)
+        self.stay = 1.0  # quanto tempo o aviso fica na tela (Configurações)
 
-    def show(self, message: str, tone: str = "info", duration: int = 3200, *, title: str = "") -> None:
+    def _ring(self, tone: str) -> None:
+        if self.sounder is not None:
+            self.sounder.ring(tone)
+
+    def show(self, message: str, tone: str = "info", duration: int = 3200, *, title: str = "", sound: str = "") -> None:
         self.book.add(tone if tone in TONES else "info", message, title=title)
+        self._ring(sound or tone)
+        duration = round(duration * self.stay)
         try:
             toast = _Toast(self, toast_drawing(tone, message, _behind(self.master), title=title), duration)
         except tk.TclError:
@@ -568,6 +577,7 @@ class ToastManager:
         hour = datetime.now().hour if hour is None else hour
         first = (name or "").strip().split(" ")[0]
         said = greeting(hour).capitalize()
+        self._ring("welcome")
         self.book.add("welcome", f"{said}, {first}! Entrou no SR Studio." if first else f"{said}! Entrou no SR Studio.", title="BOAS-VINDAS")
         try:
             drawn, tiles = welcome_drawing(name, _behind(self.master), hour)

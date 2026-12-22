@@ -95,8 +95,7 @@ def bridge_core(Base, host):
             chosen = normalized_theme(value)
             if chosen == self._ui_theme:
                 return
-            self._ui_theme_settings.theme = chosen
-            self._ui_theme_store.save(self._ui_theme_settings)
+            self._ui_theme_settings = self._ui_theme_store.update(theme=chosen)
             self._ui_theme = chosen
             self.uiThemeChanged.emit()
 

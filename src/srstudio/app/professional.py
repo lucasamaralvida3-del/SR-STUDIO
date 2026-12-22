@@ -59,6 +59,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         self.bell = Bell(self.dirty_label.master, self.toast.book, lambda: self._ui_theme)
         self.bell.canvas.pack(side="left", padx=(14, 0))
         self.toast.on_open = self.bell.toggle
+        self.apply_settings()
         try:
             if icon_path().is_file():
                 self.iconbitmap(default=str(icon_path()))
@@ -89,10 +90,15 @@ class SRStudioProfessional(SRStudioWorkspace):
         self._nav_section("CRIAR")
         for label in PRIMARY_WORKFLOWS:
             self._nav_item(label)
+        last = self.nav_indicators[label]
         for section, labels in NAV_SECTIONS:
-            self._nav_section(section)
+            if section != "CRIAR":
+                self._nav_section(section)
             for label in labels:
                 self._nav_item(label)
+                if section == "CRIAR":  # o Cartaz manual fica junto de Promoções e Atacado
+                    self.nav_indicators[label].pack_configure(after=last)
+                    last = self.nav_indicators[label]
         self._sidebar_footer()
 
     def _register_commands(self) -> None:
@@ -101,6 +107,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             (
                 StudioCommand("cartaz.promocao", "Criar cartaz de Promoção", "Criar cartaz", "Alt+1", ("promocao", "oferta", "cartaz", "campanha"), lambda: self.navigate("Promoções")),
                 StudioCommand("cartaz.atacado", "Criar cartaz de Atacado", "Criar cartaz", "Alt+2", ("atacado", "varejo", "quantidade", "dois precos"), lambda: self.navigate("Atacado")),
+                StudioCommand("cartaz.manual", "Fazer cartaz manual", "Criar cartaz", "Alt+3", ("manual", "cartaz", "digitar", "avulso", "plaquinha"), lambda: self.navigate("Cartaz manual")),
                 StudioCommand("canva.train", "Treinar biblioteca com Canva/PPTX", "Encartes", "", ("canva", "treinar", "zip", "imagens", "layouts"), self.train_canva_library),
                 StudioCommand("images.bank", "Abrir Banco de Imagens", "Encartes", "", ("imagens", "produtos", "fotos"), lambda: self.navigate("Banco de Imagens")),
             )
@@ -110,6 +117,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         super()._bind_shortcuts()
         self.bind_all("<Alt-Key-1>", lambda _e=None: self.navigate("Promoções"))
         self.bind_all("<Alt-Key-2>", lambda _e=None: self.navigate("Atacado"))
+        self.bind_all("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
 
     def _set_studio_mode(self, name: str) -> None:
         spec = PRIMARY_WORKFLOWS[name]
@@ -189,7 +197,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             action.pack(side="right", padx=16)
             for widget in (panel, icon, text, *text.winfo_children(), action):
                 widget.bind("<Button-1>", lambda _e, name=label: self.navigate(name))
-        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
+        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
         WeekAgenda(launch, self.data_dir, lambda: self.project.products, on_import=lambda: self.navigate("Promoções"),
                    on_open_studio=lambda: self.navigate("Encartes Studio")).pack(fill="x", pady=(14, 0))
         super()._home()
@@ -406,13 +414,14 @@ def _show_splash(app: SRStudioProfessional) -> None:
         if hook is not None and hook():
             return  # a tela de login aparece primeiro e mostra o programa depois
         try:
-            app.deiconify()
-            app.lift()
-            app.focus_force()
+            app.present()
             app.after(300, lambda: app.toast.show("SR Studio pronto para trabalhar.", "success", 2200))
         except tk.TclError:
             pass
 
+    if not app._ui_theme_settings.opening_animation:
+        app.after(10, finish)
+        return
     try:
         opening = Opening(app, __version_name__ or f"v{__version__}", finish)
     except (tk.TclError, OSError, ValueError):

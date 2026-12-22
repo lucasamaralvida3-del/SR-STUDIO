@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
 MAX_COPIES = 100
 REQUEST_TABLES = ("requests", "catalog_requests")
+DONE = ("sent", "rejected")
+CLEARED_NOTE = "Retirado da fila no computador."
 
 
 class InvalidRequest(ValueError):
@@ -153,6 +155,9 @@ class RequestStore:
                     status TEXT NOT NULL DEFAULT 'pending',
                     note TEXT NOT NULL DEFAULT ''
                 )""")
+            # Os pedidos limpos só saem da tela: apagar a linha faria o mesmo pedido entrar de novo se o
+            # celular ou o servidor o mandasse outra vez, e o celular perderia a resposta dele.
+            db.execute("CREATE TABLE IF NOT EXISTS cleared_requests (id TEXT PRIMARY KEY, cleared_at TEXT NOT NULL)")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=3)
@@ -250,9 +255,41 @@ class RequestStore:
                        SELECT *, rowid AS receipt FROM requests
                        UNION ALL
                        SELECT *, rowid AS receipt FROM catalog_requests
-                   ) ORDER BY (status IN ('sent', 'rejected')), created_at DESC, receipt DESC LIMIT ?""",
+                   ) WHERE id NOT IN (SELECT id FROM cleared_requests)
+                   ORDER BY (status IN ('sent', 'rejected')), created_at DESC, receipt DESC LIMIT ?""",
                 (limit,),
             ).fetchall()
+
+    def waiting(self) -> list[tuple[str, str, str]]:
+        """Pedidos que ainda esperam aprovação: (protocolo, produto, quem pediu), do mais antigo ao mais novo."""
+        found = []
+        with closing(self._connect()) as db:
+            for table in REQUEST_TABLES:
+                for row in db.execute(f"SELECT id, form, created_at FROM {table} WHERE status = 'pending'"):
+                    form = json.loads(row["form"])
+                    found.append((row["created_at"], row["id"], str(form.get("name") or ""), str(form.get("requester") or "")))
+        return [item[1:] for item in sorted(found)]
+
+    def clear(self, *, everything: bool = False) -> int:
+        """Tira da fila os pedidos já resolvidos; com ``everything``, também os que ainda esperavam.
+
+        Os que esperavam ficam como recusados, para o celular saber que não vão sair. Um pedido que está
+        indo para a impressora nunca é limpo: ainda falta conferir se o cartaz saiu.
+        """
+        states = (*DONE, "pending", "approved") if everything else DONE
+        marks = ", ".join("?" for _ in states)
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        cleared = 0
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            for table in REQUEST_TABLES:
+                cleared += db.execute(
+                    f"""INSERT INTO cleared_requests (id, cleared_at) SELECT id, ? FROM {table}
+                        WHERE status IN ({marks}) AND id NOT IN (SELECT id FROM cleared_requests)""", (now, *states),
+                ).rowcount
+                if everything:
+                    db.execute(f"UPDATE {table} SET status = 'rejected', note = ? WHERE status IN ('pending', 'approved')", (CLEARED_NOTE,))
+        return cleared
 
     def approve(self, request_id: str) -> bool:
         return self._transition(request_id, "pending", "approved")

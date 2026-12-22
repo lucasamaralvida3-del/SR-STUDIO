@@ -1,0 +1,109 @@
+name: Beta 1.20 - validacao
+on:
+  push:
+    branches: [dev/g2beta120-cartaz-manual]
+permissions:
+  contents: read
+jobs:
+  visual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 xvfb
+      - run: python -m pip install -e ".[dev,graphics2,video]"
+      - id: motor
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            src/srstudio/graphics2/native/*sr_foto*
+            src/srstudio/graphics2/native/COMPONENTES.txt
+          key: motor-pronto-${{ runner.os }}-${{ hashFiles('native/foto/**/*.rs', 'native/foto/Cargo.lock', 'tools/build_photo_engine.py') }}
+      - if: steps.motor.outputs.cache-hit != 'true'
+        run: python tools/build_photo_engine.py
+      - if: steps.motor.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            src/srstudio/graphics2/native/*sr_foto*
+            src/srstudio/graphics2/native/COMPONENTES.txt
+          key: ${{ steps.motor.outputs.cache-primary-key }}
+      - run: python -m ruff check src tests
+      - run: python -m pytest -q tests/test_reference_flyers.py tests/test_layout_memory_and_bank.py tests/test_real_sheet_and_grid.py tests/test_full_collection.py tests/test_refinement_beta83.py tests/test_category_pages.py tests/test_photo_clearance.py tests/test_photo_direct_editing.py tests/test_layout_library.py tests/test_direct_edit.py tests/test_sheet_sections_beta88.py tests/test_layout_swap_beta89.py tests/test_second_price_beta90.py tests/test_flyer_check_beta91.py tests/test_adaptive_pages_beta92.py tests/test_export_and_names_beta93.py tests/test_export_center_beta94.py tests/test_flyer_share_beta95.py tests/test_stability_and_gallery_beta96.py tests/test_shell_window_beta96.py tests/test_sheet_update_beta97.py tests/test_lead_and_tv_beta97.py tests/test_week_agenda_beta97.py tests/test_video_beta97.py tests/test_talk_beta97.py tests/test_style_copy_beta98.py tests/test_wall_beta99.py tests/test_tv_studio_beta100.py tests/test_tv_layouts_beta101.py tests/test_tv_smooth_beta102.py tests/test_tv_specials_103.py tests/test_photo_studio_104.py tests/test_effects_105.py tests/test_access_106.py tests/test_mobile_jobs_107.py tests/test_tv_deals_108.py tests/test_visual_110.py tests/test_login_111.py tests/test_studio_opening_111.py tests/test_photo_search_112.py tests/test_notices_113.py tests/test_printing_114.py tests/test_ajustes_114.py tests/test_velocidade_116.py tests/test_pagina_117.py tests/test_personagem_118.py tests/test_natal_ofertas_119.py tests/test_cartaz_manual_120.py tests/test_android_cloud_relay.py tests/test_photo_direct_editing.py tests/test_ui_theme.py tests/test_library_navigation.py tests/test_design_system_v5.py tests/test_poster_orthography.py
+      - if: always() && runner.os == 'Linux'
+        run: xvfb-run -s "-screen 0 1920x1080x24" sh -c "python tools/render_beta113.py --output-dir review && python tools/render_beta114.py --output-dir review && python tools/render_beta120.py --output-dir review"
+        timeout-minutes: 8
+      - if: always() && runner.os == 'Windows'
+        run: python tools/render_beta113.py --output-dir review && python tools/render_beta114.py --output-dir review && python tools/render_beta120.py --output-dir review
+        timeout-minutes: 8
+      - if: always()
+        name: Janela do Estudio ja nasce maximizada
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then QT_QPA_PLATFORM=xcb xvfb-run python tools/check_studio_maximized.py || true; else QT_QPA_PLATFORM=windows python tools/check_studio_maximized.py; fi
+      - name: Velocidade e selecao no Estudio
+        run: python tools/measure_speed.py studio
+        timeout-minutes: 8
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: encartes-${{ matrix.os }}
+          path: review/*.png
+      - if: always()
+        shell: python
+        run: |
+          import base64, io, os, pathlib
+          from PIL import Image
+          files = sorted(pathlib.Path('review').glob('*.png'))
+          shots = [(f.stem, Image.open(f).convert('RGB')) for f in files if f.name.startswith(('tela-120', 'imprimir-114-promocoes', 'noite-113-tela-03', 'noite-113-tela-12'))]
+          for name, image in shots:
+              buffer = io.BytesIO(); image.thumbnail((1280, 1280)); image.save(buffer, 'JPEG', quality=72)
+              text = base64.b64encode(buffer.getvalue()).decode()
+              for k in range(0, len(text), 8000):
+                  print(f'IMG:{name}:{text[k:k + 8000]}')
+      - if: always()
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run python -m pytest -q; else python -m pytest -q; fi
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      RELAY_DB: host=localhost user=postgres dbname=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: deno check supabase/functions/sr-relay/index.ts
+      - name: Migrações e regras no banco
+        run: |
+          set -e
+          run() { psql "$RELAY_DB" -v ON_ERROR_STOP=1 -q "$@"; }
+          run -c 'create schema extensions; create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema extensions, public to service_role'
+          for file in supabase/migrations/*.sql; do run -f "$file"; done
+          for file in tools/test_sr_relay_*.sql; do echo "== $file"; run -f "$file"; done
+      - name: A função de verdade falando com o banco de verdade
+        run: node --experimental-strip-types tools/test_sr_relay_e2e.ts

@@ -397,6 +397,7 @@ class _CartazesProViewMixin:
                 initialfile=default,
                 defaultextension=".pdf",
                 filetypes=[("PDF para impressão", "*.pdf")],
+                **self._pdf_folder(),
             )
         if not path:
             return
@@ -507,6 +508,11 @@ class _CartazesProViewMixin:
 
         run_background(self, work, done, failed, name="sr-cartazes-png",
                        progress=lambda index: self.status_label.configure(text=f"Gerando PNG {index} de {len(products)}..."))
+
+    def _pdf_folder(self) -> dict[str, str]:
+        """A pasta escolhida em Configurações, se ela ainda existir."""
+        folder = str(getattr(getattr(self.winfo_toplevel(), "_ui_theme_settings", None), "pdf_folder", "") or "")
+        return {"initialdir": folder} if folder and Path(folder).is_dir() else {}
 
     def _data_dir(self) -> Path:
         return Path(getattr(self.winfo_toplevel(), "data_dir", None) or Path.home() / ".srstudio5")

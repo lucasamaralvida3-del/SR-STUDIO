@@ -48,3 +48,16 @@ def prune_posters(cache: Path | None = None, *, days: int = KEEP_DAYS, now: floa
                 files += 1
                 size += stat.st_size
     return files, size
+
+
+def poster_cache_size(cache: Path) -> int:
+    """Quanto os cartazes prontos ocupam, em bytes."""
+    total = 0
+    for name in FOLDERS:
+        for root, _folders, names in os.walk(Path(cache) / name):
+            for item in names:
+                try:
+                    total += (Path(root) / item).lstat().st_size
+                except OSError:
+                    continue
+    return total

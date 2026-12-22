@@ -26,6 +26,8 @@ from srstudio.app.layout_corpus_view import LayoutCorpusView
 from srstudio.app.look import icon_photo
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app.professional import _show_splash
+from srstudio.app.profile_view import ProfileOption
+from srstudio.app.window import show_maximized
 from srstudio.graphics2.full_studio_bridge import (
     focus_host_window,
     host_window_visible,
@@ -46,6 +48,9 @@ from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_r
 
 
 
+PAGE_PERMISSIONS = {"Promoções": "posters", "Atacado": "posters", "Cartaz manual": "posters", "Encartes Studio": "flyers_make"}
+
+
 def _login_skipped() -> bool:
     """Só para testes e ferramentas rodando do código-fonte: o programa instalado sempre pede login."""
     return bool(os.environ.get("SR_STUDIO_SKIP_LOGIN")) and not getattr(sys, "frozen", False)
@@ -57,6 +62,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def __init__(self) -> None:
         self._mobile_receiver = None
         self._mobile_window = None
+        self._known_requests: set[str] | None = None
         self._mobile_cloud = None
         self._mobile_catalog_after = None
         self._mobile_legacy_report = (None, "")
@@ -122,13 +128,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self._sign_in = None
             access.use(person)
             self._paint_person()
-            try:
-                self.deiconify()
-                self.lift()
-                self.focus_force()
-            except tk.TclError:
-                pass
-            self.navigate("Início")
+            show_maximized(self)
+            self.navigate(self.start_page())
             self.toast.book.use(person.username or person.display_name)
             self.toast.welcome(person.display_name)
 
@@ -156,21 +157,27 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _paint_person(self) -> None:
         person = access.current()
-        self._person_button.configure(text=f"{person.display_name} · {person.level}" if person else "Contas e acesso")
+        self.person_chip.show(person.display_name if person else "")
 
-    def _person_menu(self) -> None:
+    def _person_shown(self) -> tuple[str, str, str]:
         person = access.current()
         if person is None:
-            self._open_users()
-            return
-        menu = tk.Menu(self, tearoff=False)
-        menu.add_command(label="Trocar de usuário", command=self._switch_person)
+            return super()._person_shown()
+        return person.display_name, person.level, access.LEVELS.get(person.role, ("", ""))[1]
+
+    def _profile_options(self) -> list[ProfileOption]:
+        """Cada pessoa vê só o que a conta dela pode abrir."""
+        options = super()._profile_options()
         if access.can("log"):
-            menu.add_command(label="Ver o registro", command=self._open_log)
+            options.append(ProfileOption("paginas", "Registro do que foi feito", self._open_log))
         if access.can("users"):
-            menu.add_command(label="Contas e acesso", command=self._open_users)
-        button = self._person_button
-        menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
+            options.append(ProfileOption("usuarios", "Gerenciar usuários", self._open_users))
+        options.append(ProfileOption("inicio", "Trocar de usuário", self._switch_person))
+        return options
+
+    def _may_open(self, name: str) -> bool:
+        needed = PAGE_PERMISSIONS.get(name)
+        return needed is None or access.can(needed)
 
     def _switch_person(self) -> None:
         if any(is_host_running(pid) for pid, _mark in self._g2_open.values()):
@@ -201,10 +208,6 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _build_topbar(self) -> None:
         super()._build_topbar()
-        self._person_button = ttk.Button(
-            self.dirty_label.master, text="Contas e acesso", image=icon_photo(self, "usuarios", "#0D9488", 18) or "", compound="left", command=self._person_menu,
-        )
-        self._person_button.pack(side="left", before=self.dirty_label, padx=(0, 8))
         ttk.Button(
             self.dirty_label.master, text="Solicitações Android", image=icon_photo(self, "celular", "#7C3AED", 18) or "", compound="left", command=self._open_mobile_requests,
         ).pack(side="left", before=self.dirty_label, padx=(0, 8))
@@ -270,12 +273,32 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def _watch_mobile_jobs(self) -> None:
         """Mostra o que o celular pediu e este PC fez."""
         self.after(3000, self._watch_mobile_jobs)  # marcado antes: um aviso com erro não pode parar os próximos
+        self._announce_requests()
         worker = self._mobile_cloud.jobs
         while worker.finished:
             job, answer = worker.finished.popleft()
             what = "Encarte" if job.get("kind") == "flyer" else "Foto"
             who = job.get("display_name") or "Celular"
             self.toast.show(f"{what} pedido por {who}: {job.get('title')}. {answer.get('message') or ''}", "success" if answer.get("ok") else "warning", 8000)
+
+    def _announce_requests(self) -> None:
+        """Pedido de cartaz novo do celular: aviso com som, uma vez por pedido."""
+        if access.current() is None and not _login_skipped():
+            return  # ninguém entrou: o aviso espera a pessoa
+        try:
+            waiting = self._mobile_receiver.store.waiting()
+        except (sqlite3.Error, ValueError):
+            return
+        known, self._known_requests = self._known_requests, {request_id for request_id, _name, _who in waiting}
+        fresh = [item for item in waiting if known is None or item[0] not in known]
+        if not fresh:
+            return
+        if len(fresh) == 1:
+            _id, name, who = fresh[0]
+            text = f"{who or 'O celular'} pediu um cartaz: {name}."
+        else:
+            text = f"{len(fresh)} pedidos de cartaz do celular aguardando aprovação."
+        self.toast.show(text, "info", 7000, title="PEDIDO DO CELULAR", sound="request")
 
     def _attach_project(self, project) -> None:
         if self._import_active:
@@ -338,7 +361,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             )
 
     def navigate(self, name: str) -> None:
-        needed = {"Promoções": "posters", "Atacado": "posters", "Encartes Studio": "flyers_make"}.get(name)
+        needed = PAGE_PERMISSIONS.get(name)
         if needed and not self._allowed(needed):
             return
         if name not in ("Promoções", "Atacado"):
@@ -436,6 +459,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _studio_opening(self):
         """Abertura animada do Estúdio de Encartes; sem ela, o estúdio abre do mesmo jeito."""
+        if not self._ui_theme_settings.opening_animation:
+            return None
         from srstudio.app.shell_look import StudioOpening
         try:
             return StudioOpening(self)

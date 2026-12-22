@@ -16,7 +16,7 @@ from srstudio.app.design import COLORS, FONT
 from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.printing import prepare_pdf
 from srstudio.mobile.receiver import RequestReceiver, local_addresses
-from srstudio.mobile.requests import PosterRequest
+from srstudio.mobile.requests import DONE, PosterRequest
 from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_report_status
 
 
@@ -212,6 +212,40 @@ class MobileRequestsWindow(tk.Toplevel):
             button = ttk.Button(actions, text=label, command=command, style=style)
             button.pack(side="right" if name == "print" else "left", padx=(0, 8) if name != "print" else 0)
             self.buttons[name] = button
+        self.clear_button = ttk.Button(actions, text="Limpar pedidos", command=self._clear, style="Ghost.TButton")
+        self.clear_button.pack(side="right", padx=(0, 8))
+
+    def _clear(self) -> None:
+        """Tira os pedidos da fila. Os que ainda esperam só saem se a pessoa disser que sim."""
+        rows = list(self.rows.values())
+        done = sum(row["status"] in DONE for row in rows)
+        waiting = sum(row["status"] in ("pending", "approved") for row in rows)
+        everything = False
+        if waiting and done:
+            answer = messagebox.askyesnocancel(
+                "Limpar pedidos",
+                f"{done} já resolvido(s) e {waiting} ainda por fazer.\n\n"
+                "Sim: limpar todos. Os que ainda estão por fazer são recusados.\nNão: limpar só os resolvidos.",
+                parent=self, default="no",
+            )
+            if answer is None:
+                return
+            everything = answer
+        elif waiting:
+            if not messagebox.askyesno("Limpar pedidos", f"{waiting} pedido(s) ainda por fazer. Limpar mesmo assim?\n\nEles são recusados.", parent=self, default="no"):
+                return
+            everything = True
+        elif not done or not messagebox.askyesno("Limpar pedidos", f"Limpar {done} pedido(s) já resolvido(s)?", parent=self):
+            return
+        refused = [row["id"] for row in rows if everything and row["status"] in ("pending", "approved")]
+        try:
+            self.receiver.store.clear(everything=everything)
+        except sqlite3.Error as error:
+            messagebox.showerror("Limpar pedidos", f"A fila está ocupada. Tente de novo.\n\n{error}", parent=self)
+            return
+        for request_id in refused:
+            self._note("poster_rejected", request_id)
+        self._refresh_now()
 
     def _update_connection(self) -> None:
         connection = self.receiver.connection
@@ -387,6 +421,8 @@ class MobileRequestsWindow(tk.Toplevel):
                 info += "  ·  Relatório 782 pendente"
         if self.selection_info.get() != info:
             self.selection_info.set(info)
+        clearable = any(item["status"] != "printing" for item in self.rows.values())
+        self.clear_button.configure(state="normal" if clearable else "disabled")
         for name, button in self.buttons.items():
             button.configure(state="normal" if enabled[name] else "disabled")
         text = "Selecione uma solicitação para conferir os dados."

@@ -18,6 +18,14 @@ class StudioSettings:
     snap_distance: int = 8
     image_cache_mb: int = 512
     diagnostics_level: str = "normal"
+    # Beta 1.20: cada uma destas aparece em Configurações e muda o programa de verdade.
+    autosave_every: int = 30
+    notification_sound: str = "normal"
+    notification_time: str = "normal"
+    start_page: str = "Início"
+    opening_animation: bool = True
+    pdf_folder: str = ""
+    manual_campaign: str = "OFERTA ESPECIAL"
 
 
 class SettingsStore:
@@ -35,6 +43,15 @@ class SettingsStore:
             return StudioSettings(**{k: v for k, v in raw.items() if k in allowed})
         except Exception:
             return StudioSettings()
+
+    def update(self, **changes) -> StudioSettings:
+        """Muda só o que foi pedido. O SR Studio e o Estúdio de Encartes gravam o mesmo arquivo:
+        salvar a cópia inteira de um apagaria o que o outro acabou de mudar."""
+        settings = self.load()
+        for key, value in changes.items():
+            setattr(settings, key, value)
+        self.save(settings)
+        return settings
 
     def save(self, settings: StudioSettings) -> None:
         tmp = self.path.with_suffix(".tmp")

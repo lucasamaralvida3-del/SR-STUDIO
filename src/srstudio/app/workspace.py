@@ -3,14 +3,15 @@ from __future__ import annotations
 import gc
 import sys
 import tkinter as tk
-from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from srstudio import __release_label__, __version__, __version_name__
+from srstudio import __version__, __version_name__
 from srstudio.app.ai_view import SRIAView
+from srstudio.app.central_view import CentralView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
+from srstudio.app import settings_view
 from srstudio.app import shell_look as shell
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
 from srstudio.app.background import run_background
@@ -18,14 +19,17 @@ from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
 from srstudio.app.encartes_view import EncartesStudioView
 from srstudio.app.export_view import ExportView
+from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.palette import CommandPalette
+from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
 from srstudio.app.proof_view import ProofView
+from srstudio.app.sounds import Sounder
 from srstudio.app.validation_view import ValidationView
+from srstudio.app.window import show_maximized
 from srstudio.assets.catalog import AssetCatalog
 from srstudio.core.models import StudioProject
 from srstudio.diagnostics.audit import ProjectAudit
 from srstudio.diagnostics.crash_guard import CrashGuard
-from srstudio.diagnostics.error_log import NAME as ERROR_LOG
 from srstudio.diagnostics.error_log import log_error, watch_threads
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.intelligence.suggestions import SuggestionEngine
@@ -97,7 +101,7 @@ class SRStudioWorkspace(tk.Tk):
 
     def _attach_project(self, project: StudioProject) -> None:
         self.project = project
-        self.session = ProjectSession(project, self.store, self.data_dir / "autosave", autosave_interval=30)
+        self.session = ProjectSession(project, self.store, self.data_dir / "autosave", autosave_interval=self._ui_theme_settings.autosave_every)
         self.workflow = ProfessionalWorkflow(project, self.session)
         self.package = ProjectPackage(self.store)
 
@@ -165,6 +169,13 @@ class SRStudioWorkspace(tk.Tk):
     def _polish(self) -> None:
         self._polish_queued = False
         polish(self)
+
+    def present(self) -> None:
+        """Mostra o programa: sempre na tela inteira, na tela inicial escolhida."""
+        show_maximized(self)
+        page = self.start_page()
+        if page != self._active_nav:
+            self.navigate(page)
 
     def _apply_ui_theme(self) -> None:
         """Troca de tema: repinta tudo."""
@@ -234,8 +245,7 @@ class SRStudioWorkspace(tk.Tk):
         chosen = normalized_theme(value)
         if chosen == self._ui_theme:
             return
-        self._ui_theme_settings.theme = chosen
-        self._ui_theme_store.save(self._ui_theme_settings)
+        self._ui_theme_settings = self._ui_theme_store.update(theme=chosen)
         self._ui_theme = chosen
         set_live_theme(chosen)
         if chosen == "light":
@@ -303,7 +313,7 @@ class SRStudioWorkspace(tk.Tk):
         item = tk.Frame(row, bg=shell.NAVY, highlightthickness=1, highlightbackground=shell.NAVY,
                         highlightcolor=shell.BRAND, takefocus=1, cursor="hand2")
         item.pack(fill="x")
-        subtitle = shell.SUBTITLES.get(label, "")
+        subtitle = shell.subtitle_of(label)
         tile_size = 36 if subtitle else 32
         tile = shell.keep_photo(self, ("tile", label, tile_size), lambda: shell.solid_tile(label, shell.tone_of(label), tile_size))
         icon = tk.Label(item, image=tile, bg=shell.NAVY, bd=0, cursor="hand2") if tile is not None else \
@@ -428,23 +438,34 @@ class SRStudioWorkspace(tk.Tk):
             pady=5,
         )
         self.dirty_label.pack(side="left", padx=(0, 12))
-        avatar = tk.Label(
-            right,
-            text="SR",
-            bg=COLORS.primary_soft,
-            fg=COLORS.primary,
-            font=(FONT["family"], 9, "bold"),
-            padx=8,
-            pady=6,
-        )
-        avatar.pack(side="left")
-        tk.Label(
-            right,
-            text="Administrador",
-            bg=COLORS.surface,
-            fg=COLORS.text,
-            font=(FONT["family"], 9, "bold"),
-        ).pack(side="left", padx=(8, 0))
+        self.person_chip = PersonChip(right, self._person_menu)
+        self.person_chip.pack(side="left")
+
+    # ---- Perfil ----------------------------------------------------------------
+    def _person_menu(self) -> None:
+        """Clicar no nome abre as opções do perfil; clicar de novo fecha."""
+        panel = getattr(self, "_profile_panel", None)
+        if panel is not None and panel.alive:
+            panel.close()
+            return
+
+        def closed() -> None:
+            self._profile_panel = None
+
+        name, level, detail = self._person_shown()
+        self._profile_panel = ProfilePanel(self.person_chip, name, level, detail, self._profile_options(), closed)
+
+    def _person_shown(self) -> tuple[str, str, str]:
+        return "", "", "SR Studio aberto sem usuário"
+
+    def _profile_options(self) -> list[ProfileOption]:
+        dark = self._ui_theme == "dark"
+        muted = self._ui_theme_settings.notification_sound == "off"
+        return [
+            ProfileOption("fundos", "Modo claro" if dark else "Modo noturno", lambda: self.set_ui_theme("light" if dark else "dark")),
+            ProfileOption("aviso", "Som das notificações", lambda: self.set_setting(notification_sound="normal" if muted else "off"), "desligado" if muted else "ligado"),
+            ProfileOption("ajustes", "Configurações", lambda: self.navigate("Configurações")),
+        ]
 
     def _nav_hover(self, button: tk.Widget, name: str, entering: bool) -> None:
         if name == self._active_nav:
@@ -514,6 +535,7 @@ class SRStudioWorkspace(tk.Tk):
         factories = {
             "Início": self._home,
             "Central 5.0": self._central,
+            "Cartaz manual": self._manual_poster_view,
             "Encartes Studio": lambda: EncartesStudioView(self.content, self.project),
             "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
@@ -636,50 +658,16 @@ class SRStudioWorkspace(tk.Tk):
         self._recent_projects(right_column)
 
     def _central(self) -> None:
-        audit = self.audit.inspect(self.project)
-        root = self._page_root()
-        page_header(root, "Central 5.0", "Saúde técnica, integridade e operação do projeto atual.").pack(fill="x", pady=(0, 18))
+        CentralView(self.content, self)
 
-        grid = tk.Frame(root, bg=COLORS.bg)
-        grid.pack(fill="x", pady=(0, 14))
-        items = (
-            ("Integridade", "OK" if audit.validation_errors == 0 else f"{audit.validation_errors} erro(s)", "✓", "success" if audit.validation_errors == 0 else "danger"),
-            ("Exportação", "Liberada" if audit.ready_to_export else "Bloqueada", "⇧", "success" if audit.ready_to_export else "warning"),
-            ("Sem imagem", str(audit.missing_images), "◇", "warning" if audit.missing_images else "success"),
-            ("Não utilizados", str(audit.orphan_products), "○", "neutral"),
-        )
-        for index, (label, value, icon, tone) in enumerate(items):
-            grid.columnconfigure(index, weight=1)
-            metric_card(grid, label=label, value=value, icon=icon, tone=tone).grid(
-                row=0,
-                column=index,
-                sticky="nsew",
-                padx=(0 if index == 0 else 5, 0 if index == len(items) - 1 else 5),
-            )
+    def open_manual_poster(self, poster=None) -> None:
+        """Abre o Cartaz manual já preenchido (a consulta de preço da Central usa isto)."""
+        self._manual_start = poster
+        self.navigate("Cartaz manual")
 
-        body = card(root)
-        body.pack(fill="both", expand=True)
-        self._panel_title(body, "Infraestrutura do projeto", "Serviços essenciais que protegem o fluxo de trabalho.")
-        rows = (
-            ("Autosave", "Ativo · verificação a cada 12 s", "success"),
-            ("Banco local de produtos", "SQLite conectado", "success"),
-            ("Recuperação de projeto", "Crash Guard ativo", "success"),
-            ("Biblioteca de modelos", f"{len(self.templates.all())} modelos disponíveis", "primary"),
-            ("Canal da aplicação", "Professional · Development", "neutral"),
-        )
-        for index, (title, value, tone) in enumerate(rows):
-            row = tk.Frame(body, bg=COLORS.surface)
-            row.pack(fill="x", padx=16)
-            tk.Label(
-                row,
-                text=title,
-                bg=COLORS.surface,
-                fg=COLORS.text,
-                font=(FONT["family"], FONT["body"], "bold"),
-            ).pack(side="left", pady=12)
-            pill(row, value, tone).pack(side="right")
-            if index < len(rows) - 1:
-                divider(body).pack(fill="x", padx=16)
+    def _manual_poster_view(self) -> None:
+        start, self._manual_start = getattr(self, "_manual_start", None), None
+        ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start)
 
     def _library_view(self) -> None:
         """One navigation destination for all reusable production material."""
@@ -888,64 +876,49 @@ class SRStudioWorkspace(tk.Tk):
 
     def _settings_view(self) -> None:
         root = self._page_root()
-        page_header(root, "Configurações", "Preferências, armazenamento e infraestrutura local do SR Studio.").pack(fill="x", pady=(0, 18))
-        body = card(root)
-        body.pack(fill="x")
-        appearance = tk.Frame(body, bg=COLORS.surface)
-        appearance.pack(fill="x", padx=16, pady=11)
-        tk.Label(
-            appearance, text="Aparência", bg=COLORS.surface, fg=COLORS.text,
-            font=(FONT["family"], FONT["body"], "bold"),
-        ).pack(side="left")
-        tk.Button(
-            appearance,
-            text="Usar modo claro" if self._ui_theme == "dark" else "Ativar modo noturno",
-            command=lambda: self.set_ui_theme("light" if self._ui_theme == "dark" else "dark"),
-            bg=COLORS.primary_soft, fg=COLORS.primary, relief="flat", padx=12, pady=6,
-        ).pack(side="right")
-        divider(body).pack(fill="x", padx=16)
+        page_header(root, "Configurações", "Cada opção vale na hora, sem reiniciar o SR Studio.").pack(fill="x", pady=(0, 14))
+        columns = tk.Frame(root, bg=COLORS.bg)
+        columns.pack(fill="both", expand=True)
+        sides = []
+        for column in range(2):
+            columns.columnconfigure(column, weight=1, uniform="ajustes")
+            side = tk.Frame(columns, bg=COLORS.bg)
+            side.grid(row=0, column=column, sticky="new", padx=(0, 7) if column == 0 else (7, 0))
+            sides.append(side)
+        settings_view.look_and_notices(self, settings_view.section(sides[0], "Aparência e avisos"))
+        settings_view.about(settings_view.section(sides[0], "Sobre"))
+        body = settings_view.section(sides[1], "Impressão e cartazes")
         self._printer_setting(body)
-        divider(body).pack(fill="x", padx=16)
-        log = self.data_dir / "logs" / ERROR_LOG
-        rows = (
-            ("Dados locais", str(self.data_dir), "Pasta de projetos, cache e banco local"),
-            ("Autosave", "30 segundos", "Salvamento automático da sessão ativa"),
-            ("Versão", __version_name__ or __release_label__, "Instalada neste computador"),
-            ("Canal", "Beta" if __version_name__.lower().startswith("beta") else "Estável" if __version_name__ else "Em desenvolvimento",
-             "De onde este computador recebe as atualizações"),
-            ("Registro de erros", "Nenhum erro registrado" if not log.is_file() else f"Último em {datetime.fromtimestamp(log.stat().st_mtime):%d/%m/%Y %H:%M}",
-             str(log)),
-        )
-        for index, (title, value, detail) in enumerate(rows):
-            row = tk.Frame(body, bg=COLORS.surface)
-            row.pack(fill="x", padx=16, pady=11)
-            text = tk.Frame(row, bg=COLORS.surface)
-            text.pack(side="left", fill="x", expand=True)
-            tk.Label(
-                text,
-                text=title,
-                bg=COLORS.surface,
-                fg=COLORS.text,
-                font=(FONT["family"], FONT["body"], "bold"),
-            ).pack(anchor="w")
-            tk.Label(
-                text,
-                text=detail,
-                bg=COLORS.surface,
-                fg=COLORS.text_muted,
-                font=(FONT["family"], FONT["small"]),
-            ).pack(anchor="w", pady=(2, 0))
-            tk.Label(
-                row,
-                text=value,
-                bg=COLORS.surface_alt,
-                fg=COLORS.text,
-                font=(FONT["family"], FONT["small"], "bold"),
-                padx=10,
-                pady=6,
-            ).pack(side="right")
-            if index < len(rows) - 1:
-                divider(body).pack(fill="x", padx=16)
+        settings_view.posters(self, body)
+        settings_view.files(self, settings_view.section(sides[1], "Arquivos"))
+
+    # ---- Preferências --------------------------------------------------------
+    @staticmethod
+    def shown_page(name: str) -> str:
+        return shell.shown_name(name)
+
+    def set_setting(self, **changes) -> None:
+        """Guarda e aplica na hora."""
+        self._ui_theme_settings = self._ui_theme_store.update(**changes)
+        self.apply_settings()
+
+    def apply_settings(self) -> None:
+        settings = self._ui_theme_settings
+        self.session.interval = max(10.0, float(settings.autosave_every))
+        toast = getattr(self, "toast", None)
+        if toast is not None:
+            toast.stay = settings_view.STAY.get(settings.notification_time, 1.0)
+            if toast.sounder is None:
+                toast.sounder = Sounder(self.data_dir / "sons")
+            toast.sounder.level = settings.notification_sound
+
+    def start_page(self) -> str:
+        """A tela escolhida em Configurações, se a pessoa que entrou puder abrir."""
+        name = self._ui_theme_settings.start_page
+        return name if name in settings_view.START_PAGES and self._may_open(name) else "Início"
+
+    def _may_open(self, _name: str) -> bool:
+        return True
 
     def _printer_setting(self, body) -> None:
         """Impressora principal: para onde vai o "Imprimir" de Promoções e Atacado (Beta 1.14)."""

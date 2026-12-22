@@ -150,7 +150,7 @@ def launch_qt_quick_editor(
 ) -> int:
     try:
         from PySide6.QtCore import QObject, QUrl
-        from PySide6.QtGui import QGuiApplication
+        from PySide6.QtGui import QGuiApplication, QWindow
         from PySide6.QtQml import QQmlApplicationEngine
         from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
     except Exception as exc:
@@ -232,6 +232,9 @@ def launch_qt_quick_editor(
     engine.rootContext().setContextProperty("photoBridge", photo_bridge)
     qml_dir = Path(__file__).with_name("qml")
     qml = qml_dir / "GraphicsEditor.qml"
+    if app.platformName() != "offscreen":  # as conferências sem tela medem a janela no tamanho do projeto
+        # Já nasce na tela inteira, sem aparecer pequena e crescer (Beta 1.20).
+        engine.setInitialProperties({"visibility": QWindow.Visibility.Maximized})
     engine.load(QUrl.fromLocalFile(str(qml.resolve())))
     roots = engine.rootObjects()
     if not roots:
