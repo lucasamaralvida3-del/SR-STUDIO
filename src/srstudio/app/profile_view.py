@@ -35,26 +35,27 @@ class ProfileOption:
     detail: str = ""
 
 
-class PersonChip(tk.Frame):
-    """A bolinha com as iniciais e o nome; o nível fica dentro do menu."""
+class PersonChip:
+    """A bolinha com as iniciais e o nome; o nível fica dentro do menu. ``frame`` ganha os cantos redondos dos cartões."""
 
     def __init__(self, parent: tk.Widget, command: Callable[[], object]) -> None:
-        super().__init__(parent, bg=COLORS.surface, highlightthickness=1, highlightbackground=COLORS.border, cursor="hand2", takefocus=1)
-        self.picture = tk.Label(self, bg=COLORS.surface, bd=0, cursor="hand2")
-        self.picture.pack(side="left", padx=(5, 0), pady=4)
-        self.name = tk.Label(self, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 10, "bold"), cursor="hand2")
+        self.frame = frame = tk.Frame(parent, bg=COLORS.surface, highlightthickness=1, highlightbackground=COLORS.border, highlightcolor=COLORS.primary,
+                                      cursor="hand2", takefocus=1)
+        self.picture = tk.Label(frame, bg=COLORS.surface, bd=0, cursor="hand2")
+        self.picture.pack(side="left", padx=(7, 0), pady=4)
+        self.name = tk.Label(frame, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 10, "bold"), cursor="hand2")
         self.name.pack(side="left", padx=(8, 4))
-        self.arrow = tk.Label(self, text="▾", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], 10), cursor="hand2")
+        self.arrow = tk.Label(frame, text="▾", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], 13), cursor="hand2")
         self.arrow.pack(side="left", padx=(0, 9))
-        for part in (self, self.picture, self.name, self.arrow):
+        for part in (frame, self.picture, self.name, self.arrow):
             part.bind("<Button-1>", lambda _event: command())
         for key in ("<Return>", "<space>"):
-            self.bind(key, lambda _event: command())
+            frame.bind(key, lambda _event: command())
         self.show("")
 
     def show(self, name: str) -> None:
         self.shown = name
-        self._photo = ImageTk.PhotoImage(avatar_image(name, 30), master=self)
+        self._photo = ImageTk.PhotoImage(avatar_image(name, 30), master=self.frame)
         self.picture.configure(image=self._photo)
         self.name.configure(text=name or "Entrar")
 

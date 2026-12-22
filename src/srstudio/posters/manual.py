@@ -269,7 +269,8 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
         from srstudio.posters.staging import PosterStagingService
         staging = PosterStagingService()
     products = [to_product(poster) for poster in items]
-    warnings: list[str] = []
+    drawn: list[str] = []
+    reason = ""
     sheets: dict[int, Path] = {}
     with TemporaryDirectory(dir=target.parent) as folder:
         for kind in (PosterKind.PROMOTION, PosterKind.WHOLESALE):
@@ -277,10 +278,11 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
             if not chosen:
                 continue
             fresh = [products[index] for index in chosen]
-            error = ""
+            error, failed = "", {}
             if LegacyPosterBridge.assets_available() and LegacyPosterBridge.windows_available():
                 try:
-                    staging.stage_many(fresh, kind)  # uma sessão do PowerPoint para o lote inteiro
+                    ready = staging.stage_many(fresh, kind)  # uma sessão do PowerPoint para o lote inteiro
+                    failed = {item.product_id: item.error or "o PowerPoint não devolveu o cartaz" for item in getattr(ready, "artifacts", ()) if not item.valid}
                 except Exception as exc:  # noqa: BLE001 - qualquer falha do Office cai no desenho do SR Studio
                     error = str(exc)
             else:
@@ -288,13 +290,13 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
             for index in chosen:
                 sheet = Path(folder) / f"{index:03d}.pdf"
                 try:
-                    if error:
-                        raise RuntimeError(error)
+                    if error or products[index].id in failed:
+                        raise RuntimeError(error or failed[products[index].id])
                     staging.promote_pdf([products[index]], kind, sheet)
                 except Exception as exc:  # noqa: BLE001
                     _drawn_pdf([items[index]], sheet)
-                    reason = str(exc).strip().splitlines()[0][:160] if str(exc).strip() else "falha no PowerPoint"
-                    warnings.append(f"Cartaz desenhado pelo SR Studio, com a letra que este computador tem. {reason}")
+                    drawn.append(items[index].name.strip())
+                    reason = reason or (str(exc).strip().splitlines()[0][:160] if str(exc).strip() else "falha no PowerPoint")
                 sheets[index] = sheet
         writer = PdfWriter()
         for index, poster in enumerate(items):
@@ -305,7 +307,11 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
         with ready.open("wb") as output:
             writer.write(output)
         ready.replace(target)
-    return list(dict.fromkeys(warnings))
+    if not drawn:
+        return []
+    names = ", ".join(drawn[:4]) + (f" e mais {len(drawn) - 4}" if len(drawn) > 4 else "")
+    return [f"O PowerPoint não montou {'este cartaz' if len(drawn) == 1 else 'estes cartazes'}: {names}. O SR Studio desenhou no lugar, e a letra "
+            f"pode ficar diferente. Motivo: {reason}"]
 
 
 def file_name(posters: list[ManualPoster], now: datetime | None = None) -> str:

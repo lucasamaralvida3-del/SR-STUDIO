@@ -24,6 +24,7 @@ def card(parent: tk.Widget, *, bg: str | None = None, border: bool = True) -> tk
         parent,
         bg=background,
         highlightbackground=COLORS.border if border else background,
+        highlightcolor=COLORS.border if border else background,  # sem isto a borda ficava preta ao digitar num campo dentro dela
         highlightthickness=1 if border else 0,
         bd=0,
     )

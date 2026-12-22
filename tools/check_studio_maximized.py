@@ -11,7 +11,8 @@ engine = QQmlApplicationEngine()
 engine.setInitialProperties({"visibility": QWindow.Visibility.Maximized})
 engine.loadData(b"import QtQuick\nimport QtQuick.Controls\nApplicationWindow { width: 900; height: 600; minimumWidth: 700; visible: true }")
 window = engine.rootObjects()[0]
-QTimer.singleShot(1500, app.quit)
+seen = []
+QTimer.singleShot(1500, lambda: (seen.append(window.visibility()), app.quit()))  # ao sair, o Qt esconde a janela
 app.exec()
-print("plataforma", app.platformName(), "| estado", window.visibility(), "| tamanho", window.width(), window.height(), "| tela", app.primaryScreen().availableGeometry())
-raise SystemExit(0 if window.visibility() == QWindow.Visibility.Maximized else 1)
+print("plataforma", app.platformName(), "| estado", seen, "| tamanho", window.width(), window.height(), "| tela", app.primaryScreen().availableGeometry())
+raise SystemExit(0 if seen == [QWindow.Visibility.Maximized] else 1)

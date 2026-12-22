@@ -439,7 +439,7 @@ class SRStudioWorkspace(tk.Tk):
         )
         self.dirty_label.pack(side="left", padx=(0, 12))
         self.person_chip = PersonChip(right, self._person_menu)
-        self.person_chip.pack(side="left")
+        self.person_chip.frame.pack(side="left")
 
     # ---- Perfil ----------------------------------------------------------------
     def _person_menu(self) -> None:
@@ -453,7 +453,7 @@ class SRStudioWorkspace(tk.Tk):
             self._profile_panel = None
 
         name, level, detail = self._person_shown()
-        self._profile_panel = ProfilePanel(self.person_chip, name, level, detail, self._profile_options(), closed)
+        self._profile_panel = ProfilePanel(self.person_chip.frame, name, level, detail, self._profile_options(), closed)
 
     def _person_shown(self) -> tuple[str, str, str]:
         return "", "", "SR Studio aberto sem usuário"

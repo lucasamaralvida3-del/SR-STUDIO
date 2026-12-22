@@ -40,6 +40,7 @@ class ManualPosterView(tk.Frame):
         self.items: list[ManualPoster] = []
         self.busy = False
         self._loading = True
+        self._strict = False  # depois de tentar gerar, os campos que faltam ficam marcados até serem preenchidos
         self._preview_after = None
         self._photos: dict[str, ImageTk.PhotoImage] = {}
         self._matches: list = []
@@ -127,7 +128,7 @@ class ManualPosterView(tk.Frame):
         spec = manual.BY_ID[self.model]
         grid = tk.Frame(self.form, bg=COLORS.surface)
         grid.pack(fill="x", padx=16, pady=(12, 14))
-        for column in range(4):
+        for column in range(60):  # 60 divide certo por 3, 4 e 5 campos na mesma linha
             grid.columnconfigure(column, weight=1, uniform="campos")
         self.field_labels: dict[str, tk.Label] = {}
 
@@ -145,7 +146,7 @@ class ManualPosterView(tk.Frame):
         def entry(name: str, size: int = 11):
             return lambda box: ttk.Entry(box, textvariable=self.vars[name], font=(FONT["family"], size))
 
-        name_box = field("name", 0, 0, 4, entry("name", 13))
+        name_box = field("name", 0, 0, 60, entry("name", 13))
         self.name_entry = name_box
         self.matches = tk.Listbox(name_box.master, height=4, relief="flat", bd=0, activestyle="none", bg=COLORS.surface_alt, fg=COLORS.text,
                                   selectbackground=COLORS.primary, selectforeground=COLORS.text_on_primary, highlightthickness=1,
@@ -156,22 +157,18 @@ class ManualPosterView(tk.Frame):
         name_box.bind("<Down>", self._enter_matches)
         row = 1
         if "campaign" in spec.fields:
-            field("campaign", row, 0, 4, entry("campaign"))
+            field("campaign", row, 0, 60, entry("campaign"))
             row += 1
         numbers = [name for name in ("price", "second", "quantity") if name in spec.fields]
+        span = 60 // (len(numbers) + 2)
         for index, name in enumerate(numbers):
-            field(name, row, index, 1, entry(name, 13))
-        units = field("unit", row, len(numbers), 1, lambda box: ttk.Combobox(box, textvariable=self.vars["unit"], values=manual.UNITS, state="readonly", font=(FONT["family"], 13), width=9))
+            field(name, row, index * span, span, entry(name, 13))
+        units = field("unit", row, len(numbers) * span, span, lambda box: ttk.Combobox(box, textvariable=self.vars["unit"], values=manual.UNITS, state="readonly", font=(FONT["family"], 13), width=9))
         units.bind("<MouseWheel>", lambda _event: "break")
-        if len(numbers) < 3:
-            copies_at = (row, 3)
-        else:
-            row += 1
-            copies_at = (row, 0)
-        field("copies", *copies_at, 1, lambda box: ttk.Spinbox(box, textvariable=self.vars["copies"], from_=1, to=manual.MAX_COPIES, font=(FONT["family"], 13), width=6))
+        field("copies", row, (len(numbers) + 1) * span, span, lambda box: ttk.Spinbox(box, textvariable=self.vars["copies"], from_=1, to=manual.MAX_COPIES, font=(FONT["family"], 13), width=6))
         row += 1
         if "validity" in spec.fields:
-            dates = field("validity", row, 0, 2, entry("validity"))
+            dates = field("validity", row, 0, 30, entry("validity"))
             chips = tk.Frame(dates.master, bg=COLORS.surface)
             chips.pack(fill="x", pady=(5, 0))
             for text, value in manual.quick_dates():
@@ -180,7 +177,7 @@ class ManualPosterView(tk.Frame):
                 chip.pack(side="left", padx=(0, 5))
                 chip.bind("<Button-1>", lambda _event, date=value: self.vars["validity"].set(date))
                 Tooltip(chip, value)
-            limit = field("limit", row, 2, 2, entry("limit"))
+            limit = field("limit", row, 30, 30, entry("limit"))
             tk.Label(limit.master, text="Só se tiver. Exemplo: 6 UN", bg=COLORS.surface, fg=COLORS.text_subtle, font=(FONT["family"], FONT["micro"]),
                      anchor="w").pack(fill="x", pady=(5, 0))
         self.hint = tk.Label(self.form, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=640)
@@ -200,9 +197,13 @@ class ManualPosterView(tk.Frame):
 
     def _fill(self, poster: ManualPoster) -> None:
         self._loading = True
+        self._strict = False
         self.model = poster.model
         for key, variable in self.vars.items():
-            variable.set(str(getattr(poster, key)))
+            value = str(getattr(poster, key))
+            if key in ("campaign", "validity") and not value and key not in poster.spec.fields:
+                continue  # o modelo não usa este campo: fica guardado para quando voltar a um que usa
+            variable.set(value)
         self._picked_code = (poster.name.strip(), poster.code)
         self._loading = False
         self._paint_models()
@@ -241,7 +242,7 @@ class ManualPosterView(tk.Frame):
         row = self._matches[chosen[0]]
         poster = manual.from_product(row.product, wholesale=row.wholesale)
         now = self.current()
-        poster.campaign = poster.campaign or now.campaign
+        poster.campaign = poster.campaign or now.campaign or getattr(self.settings, "manual_campaign", "")
         poster.validity = poster.validity or now.validity
         poster.copies = now.copies
         self._fill(poster)
@@ -298,6 +299,7 @@ class ManualPosterView(tk.Frame):
 
     def _show_hint(self, poster: ManualPoster, *, strict: bool = False) -> None:
         missing = manual.problems(poster)
+        strict = self._strict = bool(missing) and (strict or self._strict)
         for name, label in self.field_labels.items():
             label.configure(fg=COLORS.danger if strict and name in missing else COLORS.text)
         notes = [] if missing else manual.cautions(poster)

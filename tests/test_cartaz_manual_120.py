@@ -414,3 +414,20 @@ def test_top_bar_has_one_person_and_manage_users_only_with_permission():
     assert options.index('if access.can("users"):') < options.index('"Gerenciar usuários"')
     from srstudio.app.profile_view import initials
     assert [initials(name) for name in ("Lucas", "Lucas Amaral Vidal", "", "123")] == ["L", "LV", "SR", "1"]
+
+
+def test_approving_writes_the_product_name_in_the_log(tmp_path, monkeypatch):
+    """A linha do banco não é um dicionário: aprovar e recusar davam erro antes de anotar."""
+    from types import SimpleNamespace
+
+    from srstudio.app import mobile_requests_view as view
+
+    store = RequestStore(tmp_path / "requests.sqlite3")
+    order = _order("ARROZ 5KG")
+    store.submit(order)
+    written = []
+    monkeypatch.setattr(view, "note", lambda action, detail: written.append((action, detail)))
+    window = SimpleNamespace(rows={row["id"]: row for row in store.list()})
+    view.MobileRequestsWindow._note(window, "poster_approved", order.id)
+    view.MobileRequestsWindow._note(window, "poster_approved", "sumiu")
+    assert written == [("poster_approved", "ARROZ 5KG"), ("poster_approved", "sumiu")]

@@ -498,8 +498,8 @@ class MobileRequestsWindow(tk.Toplevel):
     def _note(self, action: str, request_id: str) -> None:
         # O nome do produto vem do pedido guardado, não da lista na tela.
         try:
-            form = json.loads((self.rows.get(request_id) or {}).get("form") or "{}")
-        except ValueError:
+            form = json.loads(self.rows[request_id]["form"] or "{}")
+        except (KeyError, IndexError, TypeError, ValueError):
             form = {}
         items = form.get("items") or []
         detail = str(form.get("name") or "") or (f"{len(items)} cartaz{'es' if len(items) != 1 else ''} do catálogo" if items else request_id)
