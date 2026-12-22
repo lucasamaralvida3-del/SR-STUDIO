@@ -16,6 +16,8 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: python -m pip install -e ".[dev,graphics2,video]"
+      - run: python tools/measure_speed.py shell --perfil
+        timeout-minutes: 5
       - run: python tools/measure_speed.py shell
         timeout-minutes: 8
       - if: always()

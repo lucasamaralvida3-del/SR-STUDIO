@@ -40,6 +40,17 @@ def hot(profile: cProfile.Profile, title: str, rows: int = 14) -> None:
     print(f"--- {title}\n" + "\n".join(line[:170] for line in text.getvalue().splitlines()[4:] if line.strip()), flush=True)
 
 
+def callers(profile: cProfile.Profile, title: str) -> None:
+    """Quem pediu o trabalho que o Tk fez (a linha ``call`` do perfil não diz)."""
+    text = io.StringIO()
+    pstats.Stats(profile, stream=text).sort_stats("cumtime").print_callers("method 'call' of '_tkinter")
+    rows = [line for line in text.getvalue().splitlines() if "(" in line and line.strip()]
+    def cost(line: str) -> float:
+        numbers = [part for part in line.replace("<-", " ").split() if part.replace(".", "", 1).isdigit()]
+        return float(numbers[1]) if len(numbers) > 1 else 0.0
+    print(f"--- {title}: quem chama o Tk\n" + "\n".join(line.strip()[-150:] for line in sorted(rows, key=cost, reverse=True)[:14]), flush=True)
+
+
 def big_flyer(folder: Path, products: int = 80):
     from test_flyer_check_beta91 import _built
     from test_sheet_sections_beta88 import HEADER, _sheet
@@ -115,6 +126,14 @@ def studio() -> int:
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
             timed("mover", [{"name": "move", "dx": 1 if i % 2 else -1, "dy": 0, "snap": False} for i in range(10)])
             timed("trocar de página", [{"name": "select_page", "page_id": p["id"]} for p in scene["pages"]])
+            from PySide6.QtQml import QQmlExpression as Ask
+            bridge.dispatch(json.dumps({"name": "select", "node_id": free[1]}))
+            app.processEvents()
+            seen = Ask(QQmlEngine.contextForObject(window), window, "JSON.stringify([selectedIds(), anchorNode ? anchorNode.id : ''])").evaluate()
+            seen = seen[0] if isinstance(seen, tuple) else seen
+            print("Seleção na tela:", seen, "| pedida:", free[1], flush=True)
+            if free[1] not in str(seen).split("]")[0] or not str(seen).endswith(f'"{free[1]}"]'):
+                failed.append("a seleção não chegou na tela")
             timed("limpar seleção", [{"name": "clear_selection"} for _ in range(5)])
             begin = time.perf_counter()
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
@@ -179,10 +198,18 @@ def shell() -> int:
     advanced_posters.base.PromotionPosterModule = cartazes_productivity.CartazesProductivityPromotionPosterModule
     advanced_posters.base.WholesalePosterModule = cartazes_productivity.CartazesProductivityWholesalePosterModule
     begin = time.perf_counter()
+    profile = cProfile.Profile()
+    if "--perfil" in sys.argv:
+        profile.enable()
     app = turbo_posters.SRStudioTurboPosters()
     app.geometry("1500x900+0+0")
     app.update()
     say("programa: montar a janela", (time.perf_counter() - begin) * 1000)
+    if "--perfil" in sys.argv:
+        profile.disable()
+        hot(profile, "montar a janela", 25)
+        callers(profile, "montar a janela")
+        os._exit(0)
 
     def settle(milliseconds: int) -> None:
         app.after(milliseconds, app.quit)
@@ -223,6 +250,7 @@ def shell() -> int:
         app.update()
         profile.disable()
         hot(profile, f"abrir Promoções com 500 produtos ({theme})", 22)
+        callers(profile, f"abrir Promoções ({theme})")
     begin = time.perf_counter()
     app.session.autosave(force=True)
     say("programa: salvar sozinho", (time.perf_counter() - begin) * 1000)
