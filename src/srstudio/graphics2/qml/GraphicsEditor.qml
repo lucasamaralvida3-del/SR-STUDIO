@@ -180,8 +180,7 @@ ApplicationWindow {
         return String(p.code || p.ean || p.id || p.product_id || "")
     }
     function inactiveProduct(p) {
-        return !!(scene.editor && scene.editor.inactive_product_codes &&
-            scene.editor.inactive_product_codes.indexOf(productIdentity(p)) >= 0)
+        return inactiveCodes.indexOf(productIdentity(p)) >= 0
     }
     function individualSlotForImage(nodeId) {
         var entries = slots()
@@ -197,12 +196,11 @@ ApplicationWindow {
     }
     function highlightedProduct(product) {
         var code = String(product.code || product.ean || product.id || product.product_id || "")
-        return scene.editor && scene.editor.highlighted_product_ids
-            && scene.editor.highlighted_product_ids.indexOf(code) >= 0
+        return highlightedIds.indexOf(code) >= 0
     }
 
     function campaignPreview(assetId) {
-        var assets = scene.editor && scene.editor.campaign_assets ? scene.editor.campaign_assets : []
+        var assets = campaignAssets
         for (var i = 0; i < assets.length; ++i)
             if (assets[i].id === assetId)
                 return assets[i].preview_url || ""
@@ -1558,8 +1556,7 @@ ApplicationWindow {
     property string selectedSlotId: ""
     property var campaignIds: ["terca-verde", "quarta-cafe", "quinta-file", "churrasco"]
     function campaignArtworkList(kind) {
-        var items = scene && scene.editor && scene.editor.campaign_assets
-                    ? scene.editor.campaign_assets : []
+        var items = campaignAssets
         var campaign = window.campaignIds[campaignCampaignChoice.currentIndex]
         return items.filter(function(entry) {
             return entry.kind === kind && entry.campaign_id === campaign
@@ -1567,7 +1564,7 @@ ApplicationWindow {
         })
     }
     function flyerGalleryItems(kind) {
-        var items = scene && scene.editor && scene.editor.flyer_gallery ? scene.editor.flyer_gallery : []
+        var items = galleryArt
         return items.filter(function(entry) { return entry.kind === kind })
     }
     function applyInstalledCampaignArt(kind, index) {
@@ -2300,7 +2297,7 @@ ApplicationWindow {
     }
 
     function products() {
-        return scene.editor && scene.editor.products ? scene.editor.products : []
+        return catalogProducts
     }
 
     function selectedIds() {
@@ -2376,8 +2373,8 @@ ApplicationWindow {
             return ""
         var metadata = node.metadata || {}
         var assetSource = ""
-        if (node.asset_id && scene.assets && scene.assets[node.asset_id])
-            assetSource = scene.assets[node.asset_id].source || ""
+        if (node.asset_id && sceneAssets[node.asset_id])
+            assetSource = sceneAssets[node.asset_id].source || ""
         return localSource(metadata.bound_image_source || metadata.source_url || assetSource)
     }
 
@@ -2710,11 +2707,65 @@ ApplicationWindow {
     // A seleção fica à parte da cena: trocar o item escolhido não refaz as peças da página.
     property var selectionState: ({"selection": scene.editor && scene.editor.selection || [], "anchor_id": scene.editor && scene.editor.anchor_id || ""})
 
-    function refreshScene() {
-        scene = JSON.parse(sceneBridge.sceneJson)
+    // Partes da cena que várias telas usam: só avisam quem depende delas quando mudam de verdade.
+    property var catalogProducts: scene.editor && scene.editor.products || []
+    property var campaignAssets: scene.editor && scene.editor.campaign_assets || []
+    property var galleryArt: scene.editor && scene.editor.flyer_gallery || []
+    property var inactiveCodes: scene.editor && scene.editor.inactive_product_codes || []
+    property var highlightedIds: scene.editor && scene.editor.highlighted_product_ids || []
+    property var sceneAssets: scene.assets || ({})
+    property bool sceneShared: false
+
+    function without(source, changes, dropped) {
+        var result = Object.assign({}, source, changes)
+        ;(dropped || []).forEach(function(key) { delete result[key] })
+        return result
+    }
+
+    // Junta o que mudou com o que já está na tela (ver scene_update.py). O que é igual continua o mesmo objeto.
+    function applySceneUpdate(update) {
+        if (update.full)
+            return update.full
+        var next = without(scene, update.set, update.drop)
+        next.editor = without(scene.editor, update.editor, update.editor_drop)
+        var known = {}
+        scene.pages.forEach(function(item) { known[item.id] = item })
+        next.pages = update.pages.map(function(item) {
+            if (item.full)
+                return item.full
+            var old = known[item.id]
+            if (!item.set)
+                return old
+            return Object.assign({}, old, item.set, {"nodes": without(old.nodes, item.nodes, item.gone)})
+        })
+        return next
+    }
+
+    function readScene() {
+        if (sceneBridge.sceneUpdateJson === undefined)
+            return JSON.parse(sceneBridge.sceneJson)
+        return applySceneUpdate(JSON.parse(sceneBridge.sceneUpdateJson))
+    }
+
+    function shareScene() {
+        // Na primeira vez grava sempre: solta a ligação inicial, que avisaria a cada troca de cena.
+        var first = !sceneShared
         var editor = scene.editor || {}
+        sceneShared = true
+        if (first || catalogProducts !== editor.products) catalogProducts = editor.products || []
+        if (first || campaignAssets !== editor.campaign_assets) campaignAssets = editor.campaign_assets || []
+        if (first || galleryArt !== editor.flyer_gallery) galleryArt = editor.flyer_gallery || []
+        if (first || inactiveCodes !== editor.inactive_product_codes) inactiveCodes = editor.inactive_product_codes || []
+        if (first || highlightedIds !== editor.highlighted_product_ids) highlightedIds = editor.highlighted_product_ids || []
+        if (first || sceneAssets !== scene.assets) sceneAssets = scene.assets || ({})
         selectionState = {"selection": editor.selection || [], "anchor_id": editor.anchor_id || ""}
-        page = activePage()
+        var next = activePage()
+        if (first || next !== page) page = next
+    }
+
+    function refreshScene() {
+        scene = readScene()
+        shareScene()
         afterSelection()
     }
 
@@ -4523,7 +4574,20 @@ ApplicationWindow {
                                     id: nodeItem
                                     objectName: "sceneNode-" + String(modelData.id || "")
                                     required property int index
-                                    readonly property var modelData: window.paintNodes[index] || window.blankNode
+                                    // A peça só é refeita quando ela mesma mudou. Uma ligação direta com a lista
+                                    // refazia todas as peças da página a cada movimento de uma só.
+                                    property var modelData: window.blankNode
+                                    function take() {
+                                        var next = window.paintNodes[index] || window.blankNode
+                                        if (next !== modelData)
+                                            modelData = next
+                                    }
+                                    Component.onCompleted: take()
+                                    onIndexChanged: take()
+                                    Connections {
+                                        target: window
+                                        function onPaintNodesChanged() { nodeItem.take() }
+                                    }
                                     readonly property bool liveSized: window.liveRectId !== "" && window.liveRectId === String(modelData.id)
                                     // During drag move/re-size the *actual slot artwork*,
                                     // including its imported product image, at GPU speed.

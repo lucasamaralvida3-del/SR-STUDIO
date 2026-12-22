@@ -274,9 +274,11 @@ def launch_qt_quick_editor(
     apply_stored_product_links(session.document)
     hydrate_legacy_bank(session.document)
     from .legacy_image_bank_bridge import ProductPhotoSync
+    from .scene_update import SceneUpdates
     from .tv_player import Player
 
     photo_sync = ProductPhotoSync()
+    scene_updates = SceneUpdates()
     preview_provider = create_live_scene_image_provider()
 
     class SceneBridge(QObject):
@@ -339,6 +341,7 @@ def launch_qt_quick_editor(
             self._slot_previews_json: str | None = None
             # Vários painéis leem a mesma cena a cada mudança: ela é montada uma vez só.
             self._scene_json_cache: str | None = None
+            self._scene_update_cache: str | None = None
             self._image_bank_cache_key = None
             self._image_bank_cache = None
 
@@ -439,6 +442,7 @@ def launch_qt_quick_editor(
             travava a tela; ele é atualizado uma vez só, quando a pessoa sai da aba.
             """
             self._scene_json_cache = None
+            self._scene_update_cache = None
             if self._tv_open:
                 self._scene_stale = True
                 self.tvChanged.emit()
@@ -454,6 +458,7 @@ def launch_qt_quick_editor(
             if self._tv_open or not ok or changed or name not in {"select", "clear_selection"}:
                 self._publish_scene()
                 return
+            self._scene_update_cache = None
             self._scene_json_cache = None  # quem pedir a cena depois recebe com a seleção certa
             self.selectionOnly.emit(json.dumps({"selection": sorted(session.selection), "anchor_id": session.anchor_id or ""}))
 
@@ -463,7 +468,17 @@ def launch_qt_quick_editor(
                 self._scene_json_cache = self._build_scene_json()
             return self._scene_json_cache
 
+        @Property(str, notify=sceneChanged)
+        def sceneUpdateJson(self) -> str:
+            """O que mudou desde a última leitura. Só a janela principal lê: cada leitura conta como entregue."""
+            if self._scene_update_cache is None:
+                self._scene_update_cache = scene_updates.pack(prepare_qml_payload(self._scene_payload()))
+            return self._scene_update_cache
+
         def _build_scene_json(self) -> str:
+            return json.dumps(prepare_qml_payload(self._scene_payload()), ensure_ascii=False, separators=(",", ":"))
+
+        def _scene_payload(self) -> dict:
             preview_provider.sync_document(session.document)
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.
@@ -477,7 +492,7 @@ def launch_qt_quick_editor(
                 graphics_api=requested_api,
             )
             editor["recovery_available"] = self._recovery_point is not None
-            return json.dumps(prepare_qml_payload(payload), ensure_ascii=False, separators=(",", ":"))
+            return payload
 
         @Property(str, notify=statusChanged)
         def status(self) -> str:

@@ -142,6 +142,32 @@ def studio() -> int:
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
             timed("mover", [{"name": "move", "dx": 1 if i % 2 else -1, "dy": 0, "snap": False} for i in range(10)])
             timed("trocar de página", [{"name": "select_page", "page_id": p["id"]} for p in scene["pages"]])
+            def same_scene(when: str) -> None:
+                """A tela junta só o que mudou: o resultado tem de ser igual à cena inteira."""
+                value = Ask(QQmlEngine.contextForObject(window), window, "JSON.stringify(scene)").evaluate()
+                shown, real = json.loads(value[0] if isinstance(value, tuple) else value), json.loads(bridge.sceneJson)
+                for data in (shown, real):  # a tela não usa a marca de seleção de cada peça
+                    for item in data["pages"]:
+                        for node in item["nodes"].values():
+                            node.pop("selected", None)
+                order = [list(item["nodes"]) for item in shown["pages"]] == [list(item["nodes"]) for item in real["pages"]]
+                drawn = Ask(QQmlEngine.contextForObject(window), window,
+                            "JSON.stringify([paintNodes.map(function(n) { return n.id }), page.id])").evaluate()
+                drawn = json.loads(drawn[0] if isinstance(drawn, tuple) else drawn)
+                if shown != real or not order or drawn[1] != real["active_page_id"]:
+                    failed.append(f"a tela ficou diferente do encarte: {when}")
+                items = [window.findChild(object, "sceneNode-" + key) for key in drawn[0]]
+                if any(item is None for item in items):
+                    failed.append(f"peça sem desenho: {when}")
+
+            same_scene("depois de mover e trocar de página")
+            for command in ({"name": "add_text", "text": "OFERTA"}, {"name": "duplicate"}, {"name": "layer", "mode": "back"},
+                            {"name": "edit_text", "text": "MUDOU"}, {"name": "delete"}, {"name": "undo"}, {"name": "undo"}, {"name": "redo"},
+                            {"name": "duplicate_page"}, {"name": "reorder_page", "mode": "first"}, {"name": "undo"}, {"name": "undo"}):
+                bridge.dispatch(json.dumps(command))
+                app.processEvents()
+                same_scene(command["name"])
+            print("Cena conferida na tela:", failed or "igual", flush=True)
             timed("limpar seleção", [{"name": "clear_selection"} for _ in range(5)])
             begin = time.perf_counter()
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
@@ -167,10 +193,10 @@ def studio() -> int:
                     app.processEvents()
                 say(f"estudio, parte: {name}", statistics.median(times))
 
-            if hasattr(bridge, "_build_scene_json"):
+            if hasattr(bridge, "_scene_payload"):
                 begin = time.perf_counter()
                 for _ in range(5):
-                    bridge._build_scene_json()
+                    bridge._scene_payload()
                 say("estudio, parte: Python monta a cena", (time.perf_counter() - begin) * 200)
             part("QML lê o texto", "JSON.parse(sceneBridge.sceneJson)")
             part("QML troca a cena", "scene = JSON.parse(sceneBridge.sceneJson)")
@@ -182,10 +208,12 @@ def studio() -> int:
             part("QML conferência", "refreshCheck()")
             profile = cProfile.Profile()
             profile.enable()
-            for i in free:
-                bridge.dispatch(json.dumps({"name": "select", "node_id": i}))
+            bridge.dispatch(json.dumps({"name": "select_page", "page_id": page["id"]}))
+            bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
+            for i in range(12):
+                bridge.dispatch(json.dumps({"name": "move", "dx": 1 if i % 2 else -1, "dy": 0, "snap": False}))
             profile.disable()
-            hot(profile, f"{len(free)} seleções")
+            hot(profile, "12 movimentos", 24)
         except Exception as exc:  # noqa: BLE001 - a medida mostra o erro e sai
             import traceback
             failed.append(repr(exc))
