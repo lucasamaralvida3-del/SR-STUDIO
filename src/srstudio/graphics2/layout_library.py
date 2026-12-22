@@ -186,12 +186,12 @@ def _waiting_products(session, taken: set[str]) -> list[dict[str, Any]]:
             and product_code(product) not in inactive]
 
 
-def _build(session, layout_id: str, campaign_id: str, *, city: str, date: str) -> list[SmartSlot]:
+def _build(session, layout_id: str, campaign_id: str, *, city: str, date: str, figure: bool = False) -> list[SmartSlot]:
     if layout_id.startswith("sr:"):
         count = int(layout_id.removeprefix("sr:"))
-        ref.apply_reference_art(session, campaign_id, city=city, date=date, multi=count > 2)
+        ref.apply_reference_art(session, campaign_id, city=city, date=date, multi=count > 2, figure=figure or count == 1)
         slots = ref.build_reference_slots(session, count, campaign_id)
-        session.page.metadata["reference_layout"] = {"count": count, "source": ref.LAYOUTS[count].source}
+        session.page.metadata["reference_layout"] = {"count": count, "source": ref.page_layouts(session.page)[count].source}
         return slots
     wanted = layout_id.removeprefix("pptx:")
     for campaign in memory._memory().values():
@@ -232,7 +232,8 @@ def apply_library_layout(session, layout_id: str, *, fill: bool = True) -> dict[
                 first.roots.clear()
                 first.metadata = {}
                 first.background = "#FFFFFF"
-            slots = _build(session, layout_id, campaign, city=city, date=shown or date)
+            slots = _build(session, layout_id, campaign, city=city, date=shown or date,
+                           figure=page is first and document.pages[0] is first)
             capacity = len(slots)
             if pages == 0 and fill and len(products) < capacity:
                 taken = {str(p.get("id") or p.get("product_id") or "") for p in products}

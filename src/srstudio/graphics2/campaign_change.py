@@ -5,10 +5,11 @@ from typing import Any
 
 from . import layout_memory as memory
 from . import reference_flyers as ref
+from .flyer_figures import shows_figure
 from .layout_swap import MAX_PRODUCTS, _art_ids, _filled, _is_grid_page, _rebuild, _remembered, _restore, adapted_layout, layout_options
 from .model import GraphicsPage
 
-_KEYS = ("campaign_background_node", "campaign_background_asset", "campaign_seal_node", "campaign_seal_asset", "campaign_id", "slot_theme",
+_KEYS = ("campaign_background_node", "campaign_background_asset", "campaign_seal_node", "campaign_seal_asset", "campaign_figure_node", "campaign_figure_asset", "campaign_id", "slot_theme",
          "slot_theme_color", "slot_theme_changed", "campaign_city_node", "campaign_date_node", "layout_memory", "reference_layout")
 
 
@@ -41,6 +42,7 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
     if any(not ref.is_reference_slot(slot) for page in pages for slot in _filled(page)):
         raise ValueError("Estas páginas não foram montadas pelo estúdio.")
     active = document.active_page_id
+    cover = next((page.id for page in document.pages if page.metadata.get("reference_flyer")), "")
     extra = 0
     with session.transaction("Trocar campanha"):
         for page in pages:
@@ -55,9 +57,10 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
             _clear(page)
             document.active_page_id = page.id
             if learned:
-                extra += _fill_learned(session, page, campaign_id, kept, city, date)
+                extra += _fill_learned(session, page, campaign_id, kept, city, date, opening=page.id == cover)
             else:
-                ref.apply_reference_art(session, campaign_id, city=city, date=date)
+                ref.apply_reference_art(session, campaign_id, city=city, date=date,
+                                        figure=shows_figure(0 if page.id == cover else 1, len(kept)))
                 if kept:
                     valid = {row["id"] for row in layout_options(page, len(kept))["layouts"]}
                     _rebuild(session, page.id, kept, layout if layout in valid else adapted_layout(page, len(kept)))
@@ -70,7 +73,8 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
     return {"pages": len(pages), "extra_pages": extra, "label": campaign_label(campaign_id)}
 
 
-def _fill_learned(session, page: GraphicsPage, campaign_id: str, kept: list[dict[str, Any]], city: str, date: str) -> int:
+def _fill_learned(session, page: GraphicsPage, campaign_id: str, kept: list[dict[str, Any]], city: str, date: str,
+                  *, opening: bool = False) -> int:
     """As campanhas vindas dos PPTX têm layout próprio; o que não couber vai para uma página ao lado."""
     document = session.document
     if len(kept) > MAX_PRODUCTS:
@@ -80,7 +84,7 @@ def _fill_learned(session, page: GraphicsPage, campaign_id: str, kept: list[dict
         for slot in memory.build_learned_page(session, campaign_id, layouts[0]["id"], city=city, date=date, used=0):
             page.slots.pop(slot.id, None)
         return 0
-    plan = memory.plan_learned_pages(campaign_id, [str(i) for i in range(len(kept))])
+    plan = memory.plan_learned_pages(campaign_id, [str(i) for i in range(len(kept))], opening=opening)
     target, position = page, document.pages.index(page)
     for number, planned in enumerate(plan):
         if number:
@@ -94,4 +98,5 @@ def _fill_learned(session, page: GraphicsPage, campaign_id: str, kept: list[dict
         for slot, index in zip(slots, planned["product_ids"], strict=True):
             _restore(session, slot, kept[int(index)])
         target.metadata["reference_layout"] = {"count": planned["count"], "source": "troca", "layout": planned["layout"]}
+        memory.settle_cover(session, target)
     return len(plan) - 1

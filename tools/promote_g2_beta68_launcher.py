@@ -78,6 +78,7 @@ RELEASES = {
     115: ("Beta 1.15 - Impressora principal", "Em Configurações dá para escolher a impressora principal do botão Imprimir e abrir a configuração dela."),
     116: ("Beta 1.16 - Mais rápido", "Clique no Estúdio de Encartes responde na hora, modo noturno tão rápido quanto o claro e programa abre mais rápido. Correções na impressão e na recuperação de projeto."),
     117: ("Beta 1.17 - Estúdio mais leve", "Mover itens e trocar de página no Estúdio ficou mais rápido: a tela só refaz o que mudou."),
+    118: ("Beta 1.18 - Personagem na capa", "Quarta Café com Pão de Natal. A página com personagem abre sempre o encarte, e trocar o layout não cobre mais o personagem."),
 }
 
 

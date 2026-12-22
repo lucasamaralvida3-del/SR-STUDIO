@@ -13,6 +13,7 @@ from typing import Any
 
 from . import layout_memory as memory
 from . import reference_flyers as ref
+from .flyer_figures import COVER_LIMIT, covered, free_areas, page_figure
 from .model import GraphicsPage, Rect, SmartSlot
 
 GAP = 16.0
@@ -104,12 +105,22 @@ def _learned(layout_id: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
     return None
 
 
+def _offer_bounds(spec: dict[str, Any]) -> Rect:
+    """Espaço da oferta sem os enfeites do fundo (respingos, chamas) guardados junto com ela."""
+    texts = [(spec[key]["cx"], spec[key]["cy"]) for key in ("name", "integer") if key in spec]
+    photo = Rect(*spec["image"])
+    texts.append((photo.x + photo.width / 2, photo.y + photo.height / 2))
+    own = [plate for plate in spec["plates"] if (box := Rect(*plate["rect"])) and any(
+        box.x <= x <= box.right and box.y <= y <= box.bottom for x, y in texts)]
+    return memory._bounds({**spec, "plates": own})
+
+
 def _page_area(page: GraphicsPage) -> Rect:
     """Parte da página reservada às ofertas, na escala de 1080."""
     if _is_learned_page(page):
         own = _learned(str(page.metadata.get("layout_memory") or ""))
         if own is not None and own[1]["slots"]:
-            boxes = [memory._bounds(spec) for spec in own[1]["slots"]]
+            boxes = [_offer_bounds(spec) for spec in own[1]["slots"]]
             left, top = max(24.0, min(b.x for b in boxes)), max(24.0, min(b.y for b in boxes))
             right, bottom = min(1056.0, max(b.right for b in boxes)), min(1326.0, max(b.bottom for b in boxes))
             return Rect(left, top, right - left, bottom - top)
@@ -135,16 +146,47 @@ def _card_rows(rows: tuple[int, ...], area: Rect) -> list[dict[str, Any]]:
 
 
 def plan_cells(page: GraphicsPage, layout_id: str) -> list[dict[str, Any]]:
-    """Posição de cada oferta nesta página: ``kind`` é tag, card ou strip."""
+    """Posição de cada oferta nesta página: ``kind`` é tag, card ou strip.
+
+    Página com personagem: a composição usa a parte livre onde as ofertas ficam maiores.
+    """
     kit = _parse(layout_id)
+    area, figure = _page_area(page), page_figure(page)
+    if not figure:
+        return _cells_in(page, kit, area)
+    if kit.strip:  # a barra do rodapé é a mesma; o resto precisa caber acima dela
+        area = Rect(area.x, area.y, area.width, _strip_top(kit) - GAP - area.y)
+    options = [_cells_in(page, kit, free) for free in free_areas(area, figure)[:6] if free.width > 200 and free.height > 200]
+    options = [cells for cells in options if _legible(cells) and not _hides(figure, cells)]
+    if not options:
+        return _cells_in(page, kit, area)
+    return max(options, key=lambda cells: (min(_weight(c) for c in cells if c["kind"] != "strip")
+                                           if any(c["kind"] != "strip" for c in cells) else 0.0))
+
+
+def _strip_top(kit: Composition) -> float:
+    return 1056.0 if kit.strip == 5 else ref.STRIP_TOP
+
+
+def _weight(cell: dict[str, Any]) -> float:
+    """Tamanho com que a oferta aparece; o destaque precisa do dobro do cartão para parecer destaque."""
+    if cell["kind"] == "card":
+        return cell["side"]
+    return min(cell["rect"].width / 1.5, cell["rect"].height / 1.3)
+
+
+def _hides(figure: list[Rect], cells: list[dict[str, Any]]) -> bool:
+    return covered(figure, [cell["rect"] for cell in cells if cell["kind"] != "strip"]) > COVER_LIMIT
+
+
+def _cells_in(page: GraphicsPage, kit: Composition, area: Rect) -> list[dict[str, Any]]:
     learned = _is_learned_page(page)
-    area = _page_area(page)
     strip: list[dict[str, Any]] = []
     if kit.strip:
-        top = 1056.0 if kit.strip == 5 else ref.STRIP_TOP
+        top = _strip_top(kit)
         width = ref.PAGE_W / kit.strip
         strip = [{"kind": "strip", "rect": Rect(i * width, top, width, 1285.0 - top)} for i in range(kit.strip)]
-        area = Rect(area.x, area.y, area.width, top - GAP - area.y)
+        area = Rect(area.x, area.y, area.width, min(area.bottom, top - GAP) - area.y)
     if not kit.heroes:
         return _card_rows(kit.rows, area) + strip
 
@@ -189,16 +231,24 @@ def layout_options(page: GraphicsPage, count: int | None = None) -> dict[str, An
                              "cells": [{"k": "card", **_numbers(memory._bounds(spec))} for spec in layout["slots"][:count]]})
     elif count in ref.LAYOUTS and str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE:
         rows.append({"id": f"sr:{count}", "label": "Padrão SR", "count": count,
-                     "cells": [{"k": kind, **_numbers(rect)} for kind, rect in _native(count)]})
+                     "cells": [{"k": kind, **_numbers(rect)} for kind, rect in _native(count, page)]})
     if _is_grid_page(page) and 1 <= count <= GRID_MAX:
-        rows.insert(0, {"id": f"grid:{count}", "label": "Grade", "count": count, "cells": _grid_cells(count)})
+        rows.insert(0, {"id": f"grid:{count}", "label": "Grade", "count": count, "cells": _grid_cells(count, page)})
+    figure, over = page_figure(page), []
     for kit in _compositions(count):
         if kit.strip and _is_learned_page(page):
             continue  # a barra encosta no rodapé, que só existe nos fundos do padrão SR
         cells = plan_cells(page, kit.id)
         if _legible(cells):
-            rows.append({"id": kit.id, "label": kit.label, "count": count,
-                         "cells": [{"k": c["kind"], **_numbers(c["rect"])} for c in cells]})
+            hidden = covered(figure, [c["rect"] for c in cells if c["kind"] != "strip"]) if figure else 0.0
+            row = {"id": kit.id, "label": kit.label, "count": count,
+                   "cells": [{"k": c["kind"], **_numbers(c["rect"])} for c in cells]}
+            if hidden > COVER_LIMIT:
+                over.append((hidden, len(over), row))
+            else:
+                rows.append(row)
+    if not rows:  # não cabe na parte livre: oferece só os que menos encostam no personagem
+        rows += [row for _hidden, _order, row in sorted(over)[:3]]
     return {"count": count, "layouts": rows, "color": _colors(page)[0], "art": _art_ids(page), "page_id": page.id,
             "current": str((page.metadata.get("reference_layout") or {}).get("layout") or "")}
 
@@ -213,19 +263,19 @@ def _is_grid_page(page: GraphicsPage) -> bool:
         str(slot.metadata.get(ref.STYLE_KEY) or "").startswith("grid") for slot in page.slots.values())
 
 
-def _grid_cells(count: int) -> list[dict[str, Any]]:
+def _grid_cells(count: int, page: GraphicsPage) -> list[dict[str, Any]]:
     from . import grid_flyers as grid
     if count == 1:
-        return [{"k": "tag", **_numbers(grid._px(Rect(90, 660, 1150, 790)))}]
-    cells, strip = grid._cells(count)
+        return [{"k": "tag", **_numbers(grid._px(grid.single_area(page)))}]
+    cells, strip = grid._cells(count, grid.free_right(page))
     rows = [{"k": "card", **_numbers(grid._px(cell))} for cell, _size in cells]
     width = (grid.RIGHT - grid.LEFT) / max(1, strip)
     return rows + [{"k": "strip", **_numbers(grid._px(Rect(grid.LEFT + i * width, grid.STRIP_TOP, width,
                                                            grid.STRIP_BOTTOM - grid.STRIP_TOP)))} for i in range(strip)]
 
 
-def _native(count: int) -> list[tuple[str, Rect]]:
-    layout = ref.LAYOUTS[count]
+def _native(count: int, page: GraphicsPage) -> list[tuple[str, Rect]]:
+    layout = ref.page_layouts(page)[count]
     rows = []
     for x, y, width, photo in layout.tags:
         area, k = Rect(*photo), width / ref.PLATE_W

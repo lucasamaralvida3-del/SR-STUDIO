@@ -495,6 +495,116 @@
     526.0,
     530.0
    ]
+  },
+  {
+   "id": "ref:quarta-cafe-natal:background",
+   "campaign_id": "quarta-cafe-natal",
+   "kind": "background",
+   "name": "Quarta Café com Pão · Natal · original",
+   "path": "quarta-cafe-natal-background.webp",
+   "thumbnail": "thumb-quarta-cafe-natal-background.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "103606105acd990935bdd4b94dc3e13e64afe13108fd6409d7d8a7dd3a001a61"
+  },
+  {
+   "id": "ref:quarta-cafe-natal:background-figure",
+   "campaign_id": "quarta-cafe-natal",
+   "kind": "background-figure",
+   "name": "Quarta Café com Pão · Natal · capa",
+   "path": "quarta-cafe-natal-background-figure.webp",
+   "thumbnail": "thumb-quarta-cafe-natal-background-figure.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "b4696654386cdf59b86b50f63ac076497df85564a6b83dfeadc998bb08b74604"
+  },
+  {
+   "id": "ref:quarta-cafe-natal:seal",
+   "campaign_id": "quarta-cafe-natal",
+   "kind": "seal",
+   "name": "Quarta Café com Pão · Natal · original",
+   "path": "quarta-cafe-natal-seal.webp",
+   "thumbnail": "thumb-quarta-cafe-natal-seal.webp",
+   "rect": [
+    336.15,
+    2.47,
+    743.99,
+    561.55
+   ],
+   "sha256": "02f4510ffe579e3066ee74080f9ef7dd152f1d53f853c02e913c870988064cb7"
+  },
+  {
+   "id": "ref:quarta-cafe-natal:figure",
+   "campaign_id": "quarta-cafe-natal",
+   "kind": "figure",
+   "name": "Quarta Café com Pão · Natal · Papai Noel",
+   "path": "quarta-cafe-natal-figure.webp",
+   "thumbnail": "thumb-quarta-cafe-natal-figure.webp",
+   "rect": [
+    820.83,
+    255.62,
+    259.89,
+    822.98
+   ],
+   "sha256": "ca07f152556c62fb6dbbdf47fe62af35ed1b16e57a0de94039f7b27536af892d",
+   "zones": [
+    [
+     0.8631,
+     0.0,
+     0.1369,
+     0.125
+    ],
+    [
+     0.1131,
+     0.125,
+     0.8869,
+     0.125
+    ],
+    [
+     0.0536,
+     0.25,
+     0.9464,
+     0.125
+    ],
+    [
+     0.0655,
+     0.375,
+     0.9345,
+     0.125
+    ],
+    [
+     0.0774,
+     0.5,
+     0.9226,
+     0.125
+    ],
+    [
+     0.0298,
+     0.625,
+     0.9702,
+     0.125
+    ],
+    [
+     0.006,
+     0.75,
+     0.994,
+     0.125
+    ],
+    [
+     0.3512,
+     0.875,
+     0.6488,
+     0.125
+    ]
+   ]
   }
  ]
 }

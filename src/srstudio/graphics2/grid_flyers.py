@@ -11,6 +11,7 @@ lado ou acima dela, para o preço não cobrir o produto.
 
 from typing import Any
 
+from .flyer_figures import shows_figure
 from .layout_memory import _fit, _place, _width
 from .model import BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform
 from .product_categories import page_name
@@ -92,14 +93,21 @@ def plan_grid_pages(ordinary: list[str], featured: list[str] = ()) -> list[dict[
 # --------------------------------------------------------------------------
 # Geometria
 # --------------------------------------------------------------------------
-def _cells(count: int) -> tuple[list[tuple[Rect, str]], int]:
+def free_right(page: GraphicsPage) -> float:
+    """Até onde vão os cartões: antes do personagem que estiver à direita."""
+    from .flyer_figures import page_figure
+    zones = [zone for zone in page_figure(page) if zone.bottom > TOP * U + 80]
+    return min([RIGHT, *(zone.x / U - 4 for zone in zones if zone.x > PAGE_W / 2)])
+
+
+def _cells(count: int, right: float = RIGHT) -> tuple[list[tuple[Rect, str]], int]:
     """(cartões com seu tamanho, quantidade na faixa inferior)."""
     strip = 3 if count >= 7 else 0
     cards = count - strip
     bottom = CARDS_BOTTOM if strip else BOTTOM
 
     def columns(number: int) -> list[tuple[float, float]]:
-        width = (RIGHT - LEFT - GAP_X * (number - 1)) / number
+        width = (right - LEFT - GAP_X * (number - 1)) / number
         return [(LEFT + i * (width + GAP_X), width) for i in range(number)]
 
     def rows(number: int) -> list[tuple[float, float]]:
@@ -144,8 +152,13 @@ def create_grid_card(session, cell: Rect, size: str, color: str, *, plate_height
                                   "header": header, "cell": [cell.width, cell.height]})
 
 
+def single_area(page: GraphicsPage) -> Rect:
+    right = free_right(page)
+    return Rect(90, 660, 1150, 790) if right == RIGHT else Rect(LEFT, 660, right - LEFT, 790)
+
+
 def create_grid_single(session, color: str) -> SmartSlot:
-    root = _px(Rect(90, 660, 1150, 790))
+    root = _px(single_area(session.page))
 
     def decorate(root_id: str) -> list[str]:
         page, blank = session.page, Rect(root.x, root.y, 10, 10)
@@ -389,7 +402,7 @@ def build_grid_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
     style = CAMPAIGN_STYLE[campaign_id]
     if count == 1:
         return [create_grid_single(session, style["color"])]
-    cells, strip = _cells(count)
+    cells, strip = _cells(count, free_right(session.page))
     slots = [create_grid_card(session, cell, size, style["color"]) for cell, size in cells]
     if strip:
         slots += create_grid_strip(session, strip, style["color"], style["strip_name"])
@@ -409,7 +422,8 @@ def apply_grid_promotion(session, products: list[dict], *, campaign_id: str, ord
         for index, planned in enumerate(plan or plan_grid_pages(ordinary, featured), 1):
             page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=page_name(index, planned))
             session.document.add_page(page)
-            apply_reference_art(session, campaign_id, city=chosen_city, date=shown_date, multi=True)
+            apply_reference_art(session, campaign_id, city=chosen_city, date=shown_date, multi=True,
+                                figure=shows_figure(index - 1, planned["count"]))
             for slot, code in zip(build_grid_slots(session, planned["count"], campaign_id), planned["product_ids"],
                                   strict=True):
                 if not bind_reference_product(session, slot.id, by_id[code]):

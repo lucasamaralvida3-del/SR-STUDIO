@@ -123,8 +123,11 @@ def learned_preview(campaign_id: str, layout_id: str = "") -> str:
 # Escolha automática dos layouts
 # --------------------------------------------------------------------------
 def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str] = (), *,
-                       turn: dict[int, int] | None = None) -> list[dict[str, Any]]:
+                       turn: dict[int, int] | None = None, opening: bool = True) -> list[dict[str, Any]]:
     """Distribui os produtos nos layouts originais, sem sobrar nem repetir.
+
+    Campanha com personagem abre sempre pela página dele (``opening``); página de
+    um único produto não conta. As outras páginas vêm depois.
 
     Destaques ganham página exclusiva. Os demais usam o menor número de páginas,
     preferindo layouts completos; só fica vaga oculta quando não há encaixe.
@@ -159,10 +162,24 @@ def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str
         best.append(min(options, key=lambda item: item[0]))
     chosen = best[total][1] if total else []
 
-    # ``turn`` compartilhado faz os grupos seguintes usarem os outros layouts.
+    # ``turn`` compartilhado faz os grupos seguintes usarem os outros layouts; a posição 0 marca a capa já usada.
     turn = {} if turn is None else turn
-    for capacity in by_count:
+    for capacity in (0, *by_count):
         turn.setdefault(capacity, 0)
+    cover: tuple[dict[str, Any], int] | None = None
+    if opening and not turn[0] and total > 1:
+        from .flyer_figures import has_title, opens_flyer
+        options = []
+        for index, layout in enumerate(layout for layout in layouts if opens_flyer(layout)):
+            capacity = int(layout["count"])
+            for used in range(max(2, min(capacity, total) - MAX_EMPTY), min(capacity, total) + 1):
+                # Capa sem o título da campanha só quando a outra custaria mais de uma página.
+                extra = .1 * index + (0.0 if has_title(layout["id"]) else 1.5)
+                options.append((page_cost(capacity, used) + best[total - used][0] + extra, -used, index, layout))
+        if options:
+            _cost, used, _index, layout = min(options, key=lambda item: item[:3])
+            cover, chosen, turn[0] = (layout, -used), best[total + used][1], 1
+            turn[cover[0]["count"]] = by_count[cover[0]["count"]].index(layout) + 1
 
     def take(capacity: int) -> dict[str, Any]:
         options = by_count[capacity]
@@ -173,10 +190,13 @@ def plan_learned_pages(campaign_id: str, ordinary: list[str], featured: list[str
     order = {layout["id"]: index for index, layout in enumerate(layouts)}
     picked = sorted(((take(capacity), used) for capacity, used in chosen), key=lambda item: order[item[0]["id"]])
     pages: list[dict[str, Any]] = []
+    offset = 0
+    if cover:
+        offset = cover[1]
+        pages.append({"layout": cover[0]["id"], "count": offset, "product_ids": list(ordinary[:offset]), "featured": False})
     for code in featured:
         layout = take(smallest)
         pages.append({"layout": layout["id"], "count": 1, "product_ids": [code], "featured": True})
-    offset = 0
     for layout, used in picked:
         pages.append({"layout": layout["id"], "count": used, "product_ids": list(ordinary[offset:offset + used]),
                       "featured": False})
@@ -816,6 +836,23 @@ def build_learned_page(session, campaign_id: str, layout_id: str, *, city: str, 
     return slots
 
 
+def settle_cover(session, page: GraphicsPage) -> None:
+    """Capa com bem menos produtos do que o original: em vez de muitas vagas vazias, um layout do tamanho certo."""
+    from .flyer_figures import layout_figure
+    found = str(page.metadata.get("layout_memory") or "")
+    if not layout_figure(found):
+        return
+    capacity = next(len(layout["slots"]) for campaign in _memory().values() for layout in campaign["layouts"]
+                    if layout["id"] == found)
+    used = sum(1 for slot in page.slots.values() if slot.product_id)
+    if used < 2 or capacity - used <= MAX_EMPTY:
+        return
+    from .layout_swap import layout_options, swap_page_layout
+    kits = [row["id"] for row in layout_options(page)["layouts"] if row["id"].startswith("kit:")]
+    if kits:
+        swap_page_layout(session, kits[0], page_id=page.id)
+
+
 def apply_learned_promotion(session, products: list[dict], *, campaign_id: str, ordinary: list[str],
                             featured: list[str] = (), city: str = "", date: str = "",
                             plan: list[dict[str, Any]] | None = None) -> list[str]:
@@ -839,6 +876,7 @@ def apply_learned_promotion(session, products: list[dict], *, campaign_id: str, 
                                                "featured": planned["featured"]}
             page.metadata["reference_layout"] = {"count": planned["count"], "source": "original",
                                                  "layout": planned["layout"]}
+            settle_cover(session, page)
             created.append(page.id)
         if not source_page.nodes and len(session.document.pages) > 1:
             session.document.pages.remove(source_page)

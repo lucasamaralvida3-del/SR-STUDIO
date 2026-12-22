@@ -156,6 +156,11 @@ ApplicationWindow {
         var learned = source.learned_pages ? source.learned_pages[autoCampaign] : null
         if (learned)
             return learned
+        // Campanha com personagem: a página dele abre o encarte.
+        var cover = autoProposal.cover_pages ? autoProposal.cover_pages[autoCampaign] : null
+        if (cover)
+            return (splitByCategory && autoProposal.categories ? cover.categories : cover.all)[
+                autoModel !== "grade" ? "original" : autoHighlight ? "highlight" : "plain"]
         if (autoModel === "grade" && source.grid_pages)
             return autoHighlight ? source.grid_pages.highlight : source.grid_pages.plain
         return source.pages

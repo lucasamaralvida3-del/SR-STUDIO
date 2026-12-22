@@ -40,6 +40,9 @@ CITIES = {"nova-ponte": "NOVA PONTE", "santa-juliana": "SANTA JULIANA"}
 CAMPAIGN_STYLE = {
     "terca-verde": {"label": "Terça Verde", "color": "#0A6004", "strip_name": "#0A6004"},
     "quarta-cafe": {"label": "Quarta Café com Pão", "color": "#714A33", "strip_name": "#714A33"},
+    # Capa com Papai Noel. No PPTX os nomes da barra são marrons sobre o vermelho; em branco dá para ler.
+    "quarta-cafe-natal": {"label": "Quarta Café com Pão · Natal", "color": "#790505", "strip_name": WHITE,
+                          "tag_name": "#714A33"},
     "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
     "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
     # Linha nova dos PPTX originais: mesma estrutura de caixas, com fundo, selo e cor próprios.
@@ -92,6 +95,7 @@ def reference_campaign_assets() -> tuple[dict, ...]:
             "id": record["id"], "campaign_id": record["campaign_id"], "kind": record["kind"],
             "name": record["name"], "path": str(image), "preview_url": thumb.as_uri(),
             "source": "reference", "rect": list(record["rect"]), "sha256": record["sha256"],
+            **({"zones": record["zones"]} if "zones" in record else {}),
         })
     return tuple(rows)
 
@@ -330,6 +334,12 @@ def create_card(session, x: float, y: float, side: float, color: str) -> SmartSl
                         geometry={"plate": _rel(plate, root), "frame": _rel(frame, root)})
 
 
+def tag_name_color(page: GraphicsPage, color: str) -> str:
+    """Nome na etiqueta branca: a cor da plaqueta, a não ser que o original use outra."""
+    style = CAMPAIGN_STYLE.get(str(page.metadata.get("campaign_id") or "")) or {}
+    return str(style.get("tag_name") or color) if color == style.get("color") else color
+
+
 def create_tag(session, x: float, y: float, width: float, color: str, image: Rect, *, image_z: int = 10) -> SmartSlot:
     """Foto livre com etiqueta branca e plaqueta: individual e destaque."""
     k = width / PLATE_W
@@ -346,7 +356,8 @@ def create_tag(session, x: float, y: float, width: float, color: str, image: Rec
             _rect_node(page, root_id, "Plaqueta de preço", plate, color, 69 * k, 40).id,
         ]
 
-    return _create_slot(session, "tag", root, image, color, decorate=decorate, image_z=image_z, name_color=color,
+    return _create_slot(session, "tag", root, image, color, decorate=decorate, image_z=image_z,
+                        name_color=tag_name_color(session.page, color),
                         geometry={"plate": _rel(plate, root), "photo": _rel(image, root)})
 
 
@@ -741,20 +752,25 @@ def _asset(document, record: dict) -> str:
     return asset.id
 
 
-def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "", multi: bool = False) -> None:
+def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "", multi: bool = False,
+                        figure: bool = False) -> None:
+    """``figure``: página que leva o personagem da campanha, se ela tiver um."""
     page = session.page
     style = CAMPAIGN_STYLE[campaign_id]
     scale = page.width / PAGE_W
-    for kind, z in (("background", -950), ("seal", 20)):
+    figure = figure and _campaign_asset(campaign_id, "figure") is not None
+    # Com personagem, selo e personagem ficam atrás das ofertas, como no original.
+    labels = {"background": "Fundo", "seal": "Selo", "figure": "Personagem"}
+    for kind, z in (("background", -950), ("seal", -80 if figure else 20), *((("figure", -70),) if figure else ())):
         record = _campaign_asset(campaign_id, kind)
         if kind == "background" and multi:
-            record = _campaign_asset(campaign_id, "background-multi") or record
+            record = _campaign_asset(campaign_id, "background-figure" if figure else "background-multi") or record
         if record is None:
             if kind == "background":
                 raise ValueError("Arte original da campanha não está disponível na instalação.")
             continue
         x, y, w, h = (float(v) * scale for v in record["rect"])
-        node = GraphicsNode(kind=NodeKind.IMAGE, name=f"{style['label']} · " + ("Fundo" if kind == "background" else "Selo"),
+        node = GraphicsNode(kind=NodeKind.IMAGE, name=f"{style['label']} · {labels[kind]}",
                             z_index=z, locked=kind == "background", asset_id=_asset(session.document, record),
                             transform=Transform(x=x, y=y, width=w, height=h), style={"fit": "fill"},
                             metadata={"campaign_art": kind, "campaign_id": campaign_id, "reference_flyer": True})
@@ -810,8 +826,40 @@ LAYOUTS: dict[int, ReferenceLayout] = {
 }
 
 
+# Página com personagem à direita: as ofertas ficam na parte livre e só a barra ocupa a largura toda.
+# A de 8 é a capa original da Quarta Café com Pão de Natal; as outras seguem a mesma composição.
+_COVER_TAG = (293.0, 826.0, 224.0, (40.0, 495.0, 385.0, 450.0))
+_COVER_CARDS = ((545.0, 537.5, 212.0), (545.0, 772.0, 212.0))
+_COVER_ROWS = tuple((x, y, 192.0) for y in (580.0, 806.0) for x in (30.0, 306.0, 582.0))
+FIGURE_LAYOUTS: dict[int, ReferenceLayout] = {
+    1: LAYOUTS[1],
+    2: ReferenceLayout(tags=((452.0, 650.0, 246.5, (50.0, 520.0, 430.0, 350.0)),
+                             (672.0, 1112.0, 246.5, (230.0, 890.0, 520.0, 390.0))), source="derivado"),
+    3: ReferenceLayout(tags=((250.0, 1087.0, 270.0, (28.0, 540.0, 480.0, 590.0)),),
+                       cards=((545.0, 640.0, 222.0), (545.0, 940.0, 222.0)), source="derivado"),
+    4: ReferenceLayout(tags=((250.0, 1096.0, 270.0, (28.0, 500.0, 480.0, 700.0)),),
+                       cards=((545.0, 547.0, 222.0), (545.0, 796.0, 222.0), (545.0, 1045.0, 222.0)), source="derivado"),
+    5: ReferenceLayout(tags=(_COVER_TAG,), cards=((545.0, 655.0, 222.0),), strip=3, source="derivado"),
+    6: ReferenceLayout(tags=(_COVER_TAG,), cards=_COVER_CARDS, strip=3, source="derivado"),
+    7: ReferenceLayout(tags=(_COVER_TAG,), cards=_COVER_CARDS, strip=4, source="derivado"),
+    8: ReferenceLayout(tags=((293.0, 856.0, 224.0, (50.0, 510.0, 385.0, 490.0)),),
+                       cards=((545.0, 545.0, 222.0), (548.0, 793.0, 222.0)), strip=5, source="original"),
+    9: ReferenceLayout(tags=((180.0, 850.0, 170.0, (24.0, 540.0, 320.0, 390.0)),),
+                       cards=tuple((x, y, 174.0) for y in (560.0, 772.0) for x in (366.0, 612.0)),
+                       strip=4, source="derivado"),
+    10: ReferenceLayout(cards=_COVER_ROWS, strip=4, dense=True, source="derivado"),
+    11: ReferenceLayout(cards=_COVER_ROWS, strip=5, source="derivado"),
+}
+
+
+def page_layouts(page: GraphicsPage) -> dict[int, ReferenceLayout]:
+    """Medidas do padrão SR que valem para a página: com personagem, as que deixam o lugar dele livre."""
+    from .flyer_figures import page_figure
+    return FIGURE_LAYOUTS if page_figure(page) else LAYOUTS
+
+
 def build_reference_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
-    layout = LAYOUTS[count]
+    layout = page_layouts(session.page)[count]
     style = CAMPAIGN_STYLE[campaign_id]
     color = style["color"]
     slots: list[SmartSlot] = []
@@ -865,6 +913,8 @@ def hinted_campaign(text: object) -> str:
     """Campanha escrita no texto (nome do arquivo ou enunciado); vazio quando não há pista."""
     from .layout_memory import is_learned_campaign
     words = set(_tokens(text))
+    if "natal" in words and words & {"quarta", "cafe"}:
+        return "quarta-cafe-natal"
     for hints, campaign in _FILE_HINTS:
         if words & hints and (campaign in CAMPAIGN_STYLE or is_learned_campaign(campaign)):
             return campaign
@@ -918,6 +968,7 @@ def apply_reference_promotion(session, proposal, products: list[dict], *, campai
     campaign = campaign_id if campaign_id in CAMPAIGN_STYLE else proposal.campaign_id
     if campaign not in CAMPAIGN_STYLE:
         campaign = "ofertas-especiais"
+    from .flyer_figures import shows_figure
     from .product_categories import page_name
     by_id = {str(p.get("id") or p.get("product_id")): p for p in products}
     session_city = city or str(session.document.metadata.get("reference_city") or "")
@@ -928,14 +979,15 @@ def apply_reference_promotion(session, proposal, products: list[dict], *, campai
         for index, planned in enumerate(proposal.pages, 1):
             page = GraphicsPage(width=PAGE_W, height=PAGE_H, name=page_name(index, {"label": planned.label}))
             session.document.add_page(page)
-            apply_reference_art(session, campaign, city=session_city, date=shown_date, multi=planned.count > 2)
+            apply_reference_art(session, campaign, city=session_city, date=shown_date, multi=planned.count > 2,
+                                figure=shows_figure(index - 1, planned.count))
             slots = build_reference_slots(session, planned.count, campaign)
             for slot, product_id in zip(slots, planned.product_ids, strict=True):
                 if not bind_reference_product(session, slot.id, by_id[product_id]):
                     raise ValueError(f"Não foi possível preencher o produto {product_id}.")
             page.metadata["auto_promotion"] = {"campaign_id": campaign, "product_ids": list(planned.product_ids),
                                                "featured": planned.featured}
-            page.metadata["reference_layout"] = {"count": planned.count, "source": LAYOUTS[planned.count].source}
+            page.metadata["reference_layout"] = {"count": planned.count, "source": page_layouts(page)[planned.count].source}
             created.append(page.id)
         # A página inicial vazia sairia em branco no PDF.
         if not source_page.nodes and len(session.document.pages) > 1:

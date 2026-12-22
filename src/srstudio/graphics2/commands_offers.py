@@ -132,6 +132,7 @@ class OfferCommands:
             },
             "layout_sources": {str(key): value.source for key, value in LAYOUTS.items()},
         }
+        from .flyer_figures import campaign_figure, cover_pages, opening_first
         from .product_categories import original_pages, plan_by_category, split_by_category
         wanted = name == "preview_reference_promotion" or by_category
         groups = split_by_category(active, [pid for pid in (
@@ -140,8 +141,8 @@ class OfferCommands:
 
         def learned_plan(key: str) -> list[dict]:
             turn: dict[int, int] = {}
-            return plan_by_category(groups, stars,
-                                    lambda common, starred: plan_learned_pages(key, common, starred, turn=turn))
+            return opening_first(plan_by_category(
+                groups, stars, lambda common, starred: plan_learned_pages(key, common, starred, turn=turn)))
         if wanted:
             payload["by_category"] = by_category
             payload["categories"] = {
@@ -152,11 +153,25 @@ class OfferCommands:
                 "learned_pages": {key: learned_plan(key) for key in (
                     learned if name == "preview_reference_promotion" else [campaign] if campaign in learned else [])},
             }
+        # Campanha do padrão SR com personagem: a página dele abre o encarte.
+        payload["cover_pages"] = {}
+        for key in (CAMPAIGN_STYLE if name == "preview_reference_promotion" else [campaign]):
+            if campaign_figure(key) is None:
+                continue
+            plans = {"original": lambda common, starred: original_pages(common, starred, cover=True),
+                     "plain": plan_grid_pages, "highlight": plan_grid_pages}
+            picked = {"original": featured, "plain": featured, "highlight": featured or automatic}
+            payload["cover_pages"][key] = {
+                "all": {kind: cover_pages(key, plan([pid for pid in ordinary if pid not in picked[kind]], picked[kind]))
+                        for kind, plan in plans.items()},
+                "categories": {kind: cover_pages(key, plan_by_category(groups, set(picked[kind]), plan))
+                               for kind, plan in plans.items()} if wanted else {}}
         if name == "preview_reference_promotion":
             return CommandResult(True, False, "Prévia da montagem preparada.", payload)
         # Modelo lembrado e páginas formam uma só ação: refazer devolve os dois.
         with self.session.transaction("Montar encarte automático"):
             chosen = payload["categories"] if by_category else None
+            cover = (payload["cover_pages"].get(campaign) or {}).get("categories" if by_category else "all")
             if is_learned_campaign(campaign):
                 page_ids = apply_learned_promotion(
                     self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
@@ -170,12 +185,13 @@ class OfferCommands:
                 page_ids = apply_grid_promotion(
                     self.session, products, campaign_id=campaign, ordinary=ordinary, featured=featured, city=city,
                     date=shown_date,
-                    plan=chosen["grid_pages"]["highlight" if highlight else "plain"] if chosen else None)
+                    plan=cover["highlight" if highlight else "plain"] if cover else
+                    chosen["grid_pages"]["highlight" if highlight else "plain"] if chosen else None)
             else:
-                if chosen:
+                if chosen or cover:
                     proposal = replace(proposal, pages=tuple(ProposedPage(
-                        page["mode"], tuple(page["product_ids"]), page["featured"], page["label"])
-                        for page in chosen["pages"]))
+                        page["mode"], tuple(page["product_ids"]), page["featured"], page.get("label", ""))
+                        for page in (cover["original"] if cover else chosen["pages"])))
                 page_ids = apply_reference_promotion(
                     self.session, proposal, products, campaign_id=campaign, city=city,
                     date=shown_date)
