@@ -42,6 +42,7 @@ def row(body: tk.Frame, title: str, detail: str, *, line: bool = True) -> tk.Fra
     tk.Label(words, text=title, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w").pack(fill="x")
     label = tk.Label(words, text=detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=330)
     label.pack(fill="x", pady=(1, 0))
+    words.bind("<Configure>", lambda event: label.configure(wraplength=max(120, event.width - 4)))
     right.detail = label
     return right
 
@@ -127,7 +128,8 @@ def files(app, body: tk.Frame) -> None:
 
     def measure() -> None:
         run_background(space, lambda: poster_cache_size(app.data_dir / "cache"),
-                       lambda size: space.detail.configure(text=f"Ocupam {megabytes(size)}. São cópias para abrir rápido; se precisar, o cartaz é refeito."),
+                       lambda size: space.detail.configure(text=f"Ocupam {megabytes(size)}. São cópias para abrir rápido; se precisar, o cartaz é refeito." if size
+                                                               else "Nenhuma cópia guardada agora."),
                        lambda _error: space.detail.configure(text="Cópias para abrir rápido"), name="sr-medir-cache")
 
     def clean() -> None:

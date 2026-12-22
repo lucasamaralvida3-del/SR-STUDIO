@@ -930,7 +930,7 @@ class SRStudioWorkspace(tk.Tk):
         text.pack(side="left", fill="x", expand=True)
         tk.Label(text, text="Impressora principal", bg=COLORS.surface, fg=COLORS.text,
                  font=(FONT["family"], FONT["body"], "bold")).pack(anchor="w")
-        tk.Label(text, text="Para onde vai o botão Imprimir de Promoções e Atacado", bg=COLORS.surface,
+        tk.Label(text, text="Para onde vai o botão Imprimir de Promoções e Atacado", bg=COLORS.surface, wraplength=230, justify="left",
                  fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(anchor="w", pady=(2, 0))
         if not printing.available():
             tk.Label(row, text="Disponível no Windows", bg=COLORS.surface_alt, fg=COLORS.text,
@@ -945,7 +945,7 @@ class SRStudioWorkspace(tk.Tk):
             row, text="Configurar", style="Secondary.TButton",
             command=lambda: self._printer_preferences(choice.get(), windows_default),
         ).pack(side="right", padx=(8, 0))
-        box = ttk.Combobox(row, textvariable=choice, values=[windows_default, *installed], state="readonly", width=34)
+        box = ttk.Combobox(row, textvariable=choice, values=[windows_default, *installed], state="readonly", width=30)
         box.pack(side="right")
 
         def picked(_event=None) -> None:

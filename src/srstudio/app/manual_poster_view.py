@@ -12,7 +12,7 @@ from PIL import Image, ImageTk
 
 from srstudio.access import note
 from srstudio.app.background import run_background
-from srstudio.app.components import card, page_header
+from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.ui_kit import Tooltip
 from srstudio.diagnostics.day_panel import plural, search_prices
@@ -33,7 +33,7 @@ class ManualPosterView(tk.Frame):
     def __init__(self, master: tk.Widget, project, data_dir: Path, *, toast=None, settings=None, start: ManualPoster | None = None,
                  on_settings: Callable[..., object] | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
-        self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(18, 16))
+        self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.project, self.data_dir, self.toast = project, Path(data_dir), toast
         self.settings, self.on_settings = settings, on_settings
         self.book = ManualBook(self.data_dir / "cartaz-manual.json")
@@ -49,14 +49,7 @@ class ManualPosterView(tk.Frame):
         self.vars = {key: tk.StringVar(self) for key in ("name", "campaign", "price", "second", "quantity", "unit", "validity", "limit", "copies")}
         self.model = first.model
 
-        head = page_header(self, "Cartaz manual", "Escolha o modelo, preencha e imprima. Não precisa de planilha.")
-        head.pack(fill="x", pady=(0, 12))
-        self.again = ttk.Combobox(head, state="readonly", width=34)
-        self.again.pack(side="right", pady=(6, 0))
-        self.again.bind("<<ComboboxSelected>>", self._use_again)
-        tk.Label(head, text="Fazer de novo", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(side="right", padx=(0, 8), pady=(6, 0))
-        self._show_again()
-
+        # O nome da tela já está na barra de cima: aqui o espaço é do cartaz, para caber também em tela pequena.
         self.models = tk.Frame(self, bg=COLORS.bg)
         self.models.pack(fill="x", pady=(0, 12))
         self.model_cards: dict[str, tuple[tk.Frame, list[tk.Widget]]] = {}
@@ -102,6 +95,7 @@ class ManualPosterView(tk.Frame):
             detail = tk.Label(words, text=model.detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["micro"]), anchor="w",
                               justify="left", wraplength=150, cursor="hand2")
             detail.pack(fill="x")
+            words.bind("<Configure>", lambda event, label=detail: label.configure(wraplength=max(60, event.width - 4)))
             parts = [box, thumb, words, name, detail]
             for part in parts:
                 part.bind("<Button-1>", lambda _event, key=model.id: self.choose(key))
@@ -137,8 +131,8 @@ class ManualPosterView(tk.Frame):
 
         def field(name: str, row: int, column: int, span: int, make) -> tk.Widget:
             box = tk.Frame(grid, bg=COLORS.surface)
-            box.grid(row=row, column=column, columnspan=span, sticky="ew", padx=5, pady=4)
-            text = "Cópias" if name == "copies" else manual.label_of(spec, name)
+            box.grid(row=row, column=column, columnspan=span, sticky="new", padx=5, pady=4)
+            text = {"copies": "Cópias", "again": "Fazer de novo"}.get(name) or manual.label_of(spec, name)
             label = tk.Label(box, text=text, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["small"], "bold"), anchor="w")
             label.pack(fill="x", pady=(0, 3))
             self.field_labels[name] = label
@@ -149,7 +143,7 @@ class ManualPosterView(tk.Frame):
         def entry(name: str, size: int = 11):
             return lambda box: ttk.Entry(box, textvariable=self.vars[name], font=(FONT["family"], size))
 
-        name_box = field("name", 0, 0, 60, entry("name", 13))
+        name_box = field("name", 0, 0, 42, entry("name", 13))
         self.name_entry = name_box
         self.matches = tk.Listbox(name_box.master, height=4, relief="flat", bd=0, activestyle="none", bg=COLORS.surface_alt, fg=COLORS.text,
                                   selectbackground=COLORS.primary, selectforeground=COLORS.text_on_primary, highlightthickness=1,
@@ -158,6 +152,10 @@ class ManualPosterView(tk.Frame):
         name_box.bind("<KeyRelease>", self._look_up)
         name_box.bind("<Escape>", lambda _event: self.matches.pack_forget())
         name_box.bind("<Down>", self._enter_matches)
+        self.again = field("again", 0, 42, 18, lambda box: ttk.Combobox(box, state="readonly", font=(FONT["family"], 11), width=12))
+        self.again.bind("<<ComboboxSelected>>", self._use_again)
+        self.again.bind("<MouseWheel>", lambda _event: "break")
+        self._show_again()
         row = 1
         if "campaign" in spec.fields:
             field("campaign", row, 0, 60, entry("campaign"))
@@ -272,6 +270,7 @@ class ManualPosterView(tk.Frame):
         self.real.pack(side="right")
         self.preview_note = tk.Label(panel, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=420)
         self.preview_note.pack(side="bottom", fill="x", padx=16, pady=(6, 12))
+        self.preview_note.bind("<Configure>", lambda event: self.preview_note.configure(wraplength=max(120, event.width - 4)))
         self.paper = tk.Label(panel, bg=COLORS.surface_alt, bd=0)
         self.paper._sr_theme_keep = True
         self.paper.pack(fill="both", expand=True, padx=16)
