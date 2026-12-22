@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Mede a rapidez do SR Studio num tamanho parecido com o da loja. Uso: measure_speed.py studio|shell
+
+Escreve linhas ``MEDIDA|nome|milissegundos`` para comparar uma versão com a outra.
+"""
+from __future__ import annotations
+
+import cProfile
+import io
+import json
+import os
+import pstats
+import statistics
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests"), str(ROOT / "tools")]
+os.environ["SR_STUDIO_SKIP_LOGIN"] = "1"
+START = time.perf_counter()
+
+
+def say(name: str, value: float) -> None:
+    print(f"MEDIDA|{name}|{value:.1f}", flush=True)
+
+
+def home() -> Path:
+    folder = Path(tempfile.mkdtemp(prefix="sr-medida-"))
+    for key in ("APPDATA", "LOCALAPPDATA", "HOME", "USERPROFILE"):
+        os.environ[key] = str(folder)
+    os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(folder / "autosave")
+    return folder
+
+
+def hot(profile: cProfile.Profile, title: str, rows: int = 14) -> None:
+    text = io.StringIO()
+    pstats.Stats(profile, stream=text).sort_stats("tottime").print_stats(rows)
+    print(f"--- {title}\n" + "\n".join(line[:170] for line in text.getvalue().splitlines()[7:] if line.strip()), flush=True)
+
+
+def big_flyer(folder: Path, products: int = 80):
+    from test_flyer_check_beta91 import _built
+    from test_sheet_sections_beta88 import HEADER, _sheet
+    blocks = tuple((title, HEADER, [(1000 * k + i, "UN", f"PRODUTO {title.split()[-1]} MARCA{i} 500G", 30 + i, 20 + i, None)
+                                    for i in range(products // 4)])
+                   for k, title in enumerate(("OFERTA DAS CARNES", "OFERTA DAS VERDURAS", "SEGUNDA DA LIMPEZA", "OFERTAS DA MERCEARIA")))
+    return _built(_sheet(folder / "lista.xlsx", blocks)).session.document
+
+
+def photo_links(count: int) -> None:
+    """Um banco de fotos do tamanho do de uma loja: cada produto com a sua foto no disco."""
+    from PIL import Image
+
+    from srstudio.graphics2.product_image_library import library_root
+    root = library_root()
+    root.mkdir(parents=True, exist_ok=True)
+    index = {}
+    for i in range(count):
+        path = root / f"foto-{i}.png"
+        Image.new("RGB", (8, 8), (i % 255, 90, 90)).save(path)
+        index[f"x{i}"] = {"product_id": f"x{i}", "name": f"PRODUTO GUARDADO {i}", "image_path": str(path), "sha256": str(i)}
+    (root / "products.json").write_text(json.dumps(index), encoding="utf-8")
+
+
+def studio() -> int:
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    folder = home()
+    document = big_flyer(folder)
+    photo_links(600)
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQml import QQmlEngine
+
+    from srstudio.graphics2.qt_host import launch_qt_quick_editor
+    app = QGuiApplication.instance() or QGuiApplication(["medida"])
+    opened = time.perf_counter()
+    failed: list[str] = []
+
+    def settle(seconds: float) -> None:
+        end = time.perf_counter() + seconds
+        while time.perf_counter() < end:
+            app.processEvents()
+            time.sleep(.004)
+
+    def run() -> None:
+        windows = [w for w in QGuiApplication.topLevelWindows() if hasattr(w, "grabWindow")]
+        if not windows:
+            QTimer.singleShot(50, run)
+            return
+        window = windows[0]
+        say("estudio: abrir a janela", (time.perf_counter() - opened) * 1000)
+        try:
+            window.resize(1600, 1000)
+            settle(6)
+            bridge = QQmlEngine.contextForObject(window).contextProperty("sceneBridge")
+            scene = json.loads(bridge.sceneJson)
+            say("estudio: pacote da cena em KB", len(bridge.sceneJson) / 1024)
+            page = next(p for p in scene["pages"] if p["id"] == scene["active_page_id"])
+            free = [n["id"] for n in page["nodes"].values() if not n.get("locked") and n.get("visible", True)][:12]
+
+            def timed(name: str, commands: list[dict]) -> None:
+                times = []
+                for command in commands:
+                    begin = time.perf_counter()
+                    bridge.dispatch(json.dumps(command))
+                    app.processEvents()
+                    times.append((time.perf_counter() - begin) * 1000)
+                    settle(.6)  # as miniaturas e a conferência rodam depois; não entram nesta conta
+                say(f"estudio: {name}", statistics.median(times))
+                say(f"estudio: {name} (pior)", max(times))
+
+            timed("selecionar", [{"name": "select", "node_id": i} for i in free])
+            bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
+            timed("mover", [{"name": "move", "dx": 1 if i % 2 else -1, "dy": 0, "snap": False} for i in range(10)])
+            timed("trocar de página", [{"name": "select_page", "page_id": p["id"]} for p in scene["pages"]])
+            timed("limpar seleção", [{"name": "clear_selection"} for _ in range(5)])
+            begin = time.perf_counter()
+            bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
+            worst, last = 0.0, time.perf_counter()
+            while time.perf_counter() - begin < 2:  # a travada que vem depois, quando as miniaturas são refeitas
+                app.processEvents()
+                now = time.perf_counter()
+                worst, last = max(worst, (now - last) * 1000), now
+            say("estudio: travada depois do clique (miniaturas)", worst)
+            profile = cProfile.Profile()
+            profile.enable()
+            for i in free:
+                bridge.dispatch(json.dumps({"name": "select", "node_id": i}))
+            profile.disable()
+            hot(profile, f"{len(free)} seleções")
+        except Exception as exc:  # noqa: BLE001 - a medida mostra o erro e sai
+            import traceback
+            failed.append(repr(exc))
+            traceback.print_exc()
+        sys.stdout.flush()
+        os._exit(1 if failed else 0)
+
+    QTimer.singleShot(0, run)
+    return launch_qt_quick_editor(document, graphics_api="software")
+
+
+def shell() -> int:
+    home()
+    begin = time.perf_counter()
+    from srstudio.app import advanced_posters, cartazes_productivity, turbo_posters
+    from srstudio.core.models import Product
+    say("programa: carregar o código", (time.perf_counter() - begin) * 1000)
+    advanced_posters.base.PromotionPosterModule = cartazes_productivity.CartazesProductivityPromotionPosterModule
+    advanced_posters.base.WholesalePosterModule = cartazes_productivity.CartazesProductivityWholesalePosterModule
+    begin = time.perf_counter()
+    app = turbo_posters.SRStudioTurboPosters()
+    app.geometry("1500x900+0+0")
+    app.update()
+    say("programa: montar a janela", (time.perf_counter() - begin) * 1000)
+
+    def settle(milliseconds: int) -> None:
+        app.after(milliseconds, app.quit)
+        app.mainloop()
+
+    settle(3000)
+    names = ("Início", "Promoções", "Atacado", "Central 5.0", "Banco de Produtos", "Banco de Imagens", "SR IA", "Configurações")
+
+    def tour(label: str) -> None:
+        for name in names:
+            times = []
+            for _ in range(3):
+                app.navigate("Início" if name != "Início" else "Configurações")
+                settle(250)
+                begin = time.perf_counter()
+                app.navigate(name)
+                app.update()
+                times.append((time.perf_counter() - begin) * 1000)
+                settle(250)
+            say(f"programa: abrir {name} ({label})", statistics.median(times))
+
+    tour("vazio")
+    app.project.products.extend(
+        Product(code=str(1000 + i), original_name=f"PRODUTO DA LISTA {i} MARCA {i % 40} 500G", price="9.90", retail_price="12.90", unit="UN",
+                validity="22/12 A 24/12/2026") for i in range(500))
+    for theme in ("light", "dark"):
+        app.set_ui_theme(theme)
+        settle(1500)
+        tour("500 produtos" if theme == "light" else "500 produtos, noturno")
+    app.set_ui_theme("light")
+    settle(1000)
+    app.navigate("Promoções")
+    settle(1500)
+    profile = cProfile.Profile()
+    profile.enable()
+    app.navigate("Promoções")
+    app.update()
+    profile.disable()
+    hot(profile, "abrir Promoções com 500 produtos", 18)
+    begin = time.perf_counter()
+    app.session.autosave(force=True)
+    say("programa: salvar sozinho", (time.perf_counter() - begin) * 1000)
+    begin = time.perf_counter()
+    app._refresh_dirty()
+    say("programa: conferir se mudou", (time.perf_counter() - begin) * 1000)
+    begin = time.perf_counter()
+    for _ in range(20):
+        app._sync_ui_theme_from_disk()
+    say("programa: clique num campo (lê o tema do disco)", (time.perf_counter() - begin) * 50)
+    worst, last, end = 0.0, time.perf_counter(), time.perf_counter() + 14
+    while time.perf_counter() < end:  # parado: o que o programa faz sozinho não pode travar a tela
+        app.update()
+        now = time.perf_counter()
+        worst, last = max(worst, (now - last) * 1000), now
+        time.sleep(.003)
+    say("programa: maior travada com ele parado", worst)
+    sys.stdout.flush()
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    raise SystemExit({"studio": studio, "shell": shell}[sys.argv[1]]())

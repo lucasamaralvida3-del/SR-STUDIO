@@ -1,0 +1,23 @@
+name: Beta 1.16 - medir velocidade
+on:
+  push:
+    branches: [dev/g2beta116-velocidade]
+    paths: ['tools/measure_speed.py', 'src/**', '.github/workflows/beta-116-medir.yml']
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2,video]"
+      - run: python tools/measure_speed.py shell
+        timeout-minutes: 8
+      - if: always()
+        run: python tools/measure_speed.py studio
+        timeout-minutes: 8
