@@ -37,7 +37,7 @@ def home() -> Path:
 def hot(profile: cProfile.Profile, title: str, rows: int = 14) -> None:
     text = io.StringIO()
     pstats.Stats(profile, stream=text).sort_stats("tottime").print_stats(rows)
-    print(f"--- {title}\n" + "\n".join(line[:170] for line in text.getvalue().splitlines()[7:] if line.strip()), flush=True)
+    print(f"--- {title}\n" + "\n".join(line[:170] for line in text.getvalue().splitlines()[4:] if line.strip()), flush=True)
 
 
 def big_flyer(folder: Path, products: int = 80):
@@ -124,6 +124,35 @@ def studio() -> int:
                 now = time.perf_counter()
                 worst, last = max(worst, (now - last) * 1000), now
             say("estudio: travada depois do clique (miniaturas)", worst)
+            from PySide6.QtQml import QQmlExpression
+            context = QQmlEngine.contextForObject(window)
+
+            def part(name: str, code: str, before=lambda: None) -> None:
+                times = []
+                for _ in range(5):
+                    before()
+                    begin = time.perf_counter()
+                    expression = QQmlExpression(context, window, code)
+                    expression.evaluate()
+                    times.append((time.perf_counter() - begin) * 1000)
+                    if expression.hasError():
+                        print("ERRO", expression.error().toString(), flush=True)
+                    app.processEvents()
+                say(f"estudio, parte: {name}", statistics.median(times))
+
+            if hasattr(bridge, "_build_scene_json"):
+                begin = time.perf_counter()
+                for _ in range(5):
+                    bridge._build_scene_json()
+                say("estudio, parte: Python monta a cena", (time.perf_counter() - begin) * 200)
+            part("QML lê o texto", "JSON.parse(sceneBridge.sceneJson)")
+            part("QML troca a cena", "scene = JSON.parse(sceneBridge.sceneJson)")
+            part("QML troca a página", "page = activePage()")
+            part("QML refaz a lista de peças", "paintNodes = nodes()")
+            part("QML refreshScene inteiro", "refreshScene()")
+            part("QML miniaturas", "refreshThumbs()")
+            part("QML opções de layout", "refreshLayoutOptions()")
+            part("QML conferência", "refreshCheck()")
             profile = cProfile.Profile()
             profile.enable()
             for i in free:
@@ -183,16 +212,17 @@ def shell() -> int:
         app.set_ui_theme(theme)
         settle(1500)
         tour("500 produtos" if theme == "light" else "500 produtos, noturno")
-    app.set_ui_theme("light")
-    settle(1000)
-    app.navigate("Promoções")
-    settle(1500)
-    profile = cProfile.Profile()
-    profile.enable()
-    app.navigate("Promoções")
-    app.update()
-    profile.disable()
-    hot(profile, "abrir Promoções com 500 produtos", 18)
+    for theme in ("dark", "light"):
+        app.set_ui_theme(theme)
+        settle(1500)
+        app.navigate("Início")
+        settle(800)
+        profile = cProfile.Profile()
+        profile.enable()
+        app.navigate("Promoções")
+        app.update()
+        profile.disable()
+        hot(profile, f"abrir Promoções com 500 produtos ({theme})", 22)
     begin = time.perf_counter()
     app.session.autosave(force=True)
     say("programa: salvar sozinho", (time.perf_counter() - begin) * 1000)
