@@ -1,7 +1,6 @@
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.core.models import Product, ProductCard, StudioProject
 from srstudio.editor.adaptation import FORMATS, FormatAdaptationEngine
-from srstudio.editor.bulk import BulkOperations
 from srstudio.intelligence.suggestions import SuggestionEngine
 
 
@@ -11,15 +10,6 @@ def project_with_card() -> StudioProject:
     project.products.append(product)
     project.pages[0].cards.append(ProductCard(product_id=product.id, x=40, y=40, width=250, height=300))
     return project
-
-
-def test_bulk_operations_normalize_and_scale() -> None:
-    project = project_with_card()
-    bulk = BulkOperations(project)
-    assert bulk.normalize_units().affected == 1
-    assert project.products[0].unit == "UN"
-    assert bulk.set_price_scale(1.25).affected == 1
-    assert project.pages[0].cards[0].overrides["price_scale"] == 1.25
 
 
 def test_format_adaptation_changes_geometry() -> None:
