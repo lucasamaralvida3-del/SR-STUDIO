@@ -21,4 +21,4 @@
 ## Correções
 - Ano Novo e Folia da Economia: o personagem estava guardado dentro de um produto e sumia ao trocar o layout.
 - Pescados: os respingos contavam como parte da oferta e as composições iam parar em cima do logo.
-- Folia da Economia: resto de preço preso na arte.
+- Folia da Economia: resto de preço preso na arte. O arquivo antigo (`8ad8a7af…webp`) continua no pacote para projetos já salvos.
