@@ -1823,6 +1823,10 @@ ApplicationWindow {
     // atualização (até o salvamento automático) recriava tudo e soltava a foto.
     property var paintNodes: page ? nodes().filter(function(n) { return effectiveVisible(n) }).sort(function(a, b) { return a.z_index - b.z_index }) : []
 
+    // Trocar de página reaproveita as peças já montadas; as que sobram ficam escondidas (blankNode).
+    property int pieceCount: 0
+    onPaintNodesChanged: if (paintNodes.length > pieceCount || pieceCount > paintNodes.length + 400) pieceCount = paintNodes.length
+
     property bool showAdvancedPanel: false
 
     // ---- Edição direta -------------------------------------------------
@@ -4569,7 +4573,7 @@ ApplicationWindow {
                             }
 
                             Repeater {
-                                model: window.paintNodes.length
+                                model: window.pieceCount
                                 delegate: Item {
                                     id: nodeItem
                                     objectName: "sceneNode-" + String(modelData.id || "")

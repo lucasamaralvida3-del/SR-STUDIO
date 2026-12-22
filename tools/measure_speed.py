@@ -142,10 +142,12 @@ def studio() -> int:
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
             timed("mover", [{"name": "move", "dx": 1 if i % 2 else -1, "dy": 0, "snap": False} for i in range(10)])
             timed("trocar de página", [{"name": "select_page", "page_id": p["id"]} for p in scene["pages"]])
+            timed("voltar às páginas já vistas", [{"name": "select_page", "page_id": p["id"]} for p in scene["pages"]])
             def same_scene(when: str) -> None:
                 """A tela junta só o que mudou: o resultado tem de ser igual à cena inteira."""
                 value = Ask(QQmlEngine.contextForObject(window), window, "JSON.stringify(scene)").evaluate()
                 shown, real = json.loads(value[0] if isinstance(value, tuple) else value), json.loads(bridge.sceneJson)
+                real["editor"].pop("diagnostics", None)  # a janela não mostra
                 for data in (shown, real):  # a tela não usa a marca de seleção de cada peça
                     for item in data["pages"]:
                         for node in item["nodes"].values():
@@ -156,9 +158,14 @@ def studio() -> int:
                 drawn = json.loads(drawn[0] if isinstance(drawn, tuple) else drawn)
                 if shown != real or not order or drawn[1] != real["active_page_id"]:
                     failed.append(f"a tela ficou diferente do encarte: {when}")
-                items = [window.findChild(object, "sceneNode-" + key) for key in drawn[0]]
-                if any(item is None for item in items):
-                    failed.append(f"peça sem desenho: {when}")
+                waiting, names = [window.contentItem()], []
+                while waiting:  # as peças na ordem em que são desenhadas
+                    item = waiting.pop()
+                    if item.objectName().startswith("sceneNode-"):
+                        names.append(item.objectName()[len("sceneNode-"):])
+                    waiting += reversed(item.childItems())
+                if [name for name in names if name] != drawn[0]:
+                    failed.append(f"peças desenhadas diferentes: {when} ({len(names)} de {len(drawn[0])})")
 
             same_scene("depois de mover e trocar de página")
             for command in ({"name": "add_text", "text": "OFERTA"}, {"name": "duplicate"}, {"name": "layer", "mode": "back"},

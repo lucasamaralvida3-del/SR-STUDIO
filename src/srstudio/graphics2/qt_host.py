@@ -472,25 +472,26 @@ def launch_qt_quick_editor(
         def sceneUpdateJson(self) -> str:
             """O que mudou desde a última leitura. Só a janela principal lê: cada leitura conta como entregue."""
             if self._scene_update_cache is None:
-                self._scene_update_cache = scene_updates.pack(prepare_qml_payload(self._scene_payload()))
+                self._scene_update_cache = scene_updates.pack(prepare_qml_payload(self._scene_payload(diagnostics=False)))
             return self._scene_update_cache
 
         def _build_scene_json(self) -> str:
             return json.dumps(prepare_qml_payload(self._scene_payload()), ensure_ascii=False, separators=(",", ":"))
 
-        def _scene_payload(self) -> dict:
+        def _scene_payload(self, *, diagnostics: bool = True) -> dict:
             preview_provider.sync_document(session.document)
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.
             photo_sync.run(session.document)
             payload = inject_preview_image_urls(router.payload(), session.document)
             editor = payload.setdefault("editor", {})
-            editor["diagnostics"] = build_editor_diagnostics(
-                session.document,
-                import_audit=context.import_audit,
-                source=context.source,
-                graphics_api=requested_api,
-            )
+            if diagnostics:  # a janela não mostra o diagnóstico: conferir o encarte todo a cada movimento era à toa
+                editor["diagnostics"] = build_editor_diagnostics(
+                    session.document,
+                    import_audit=context.import_audit,
+                    source=context.source,
+                    graphics_api=requested_api,
+                )
             editor["recovery_available"] = self._recovery_point is not None
             return payload
 
