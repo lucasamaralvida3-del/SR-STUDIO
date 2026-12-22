@@ -77,6 +77,7 @@ RELEASES = {
     114: ("Beta 1.14 - Imprimir direto e conferência de preços", "Imprimir direto em Promoções e Atacado, com a configuração da impressora. Plaquinhas sem o .json ao lado. Conferência de preços e validade no Estúdio de Encartes. Mensagens mais simples."),
     115: ("Beta 1.15 - Impressora principal", "Em Configurações dá para escolher a impressora principal do botão Imprimir e abrir a configuração dela."),
     116: ("Beta 1.16 - Mais rápido", "Clique no Estúdio de Encartes responde na hora, modo noturno tão rápido quanto o claro e programa abre mais rápido. Correções na impressão e na recuperação de projeto."),
+    117: ("Beta 1.17 - Estúdio mais leve", "Mover itens e trocar de página no Estúdio ficou mais rápido: a tela só refaz o que mudou."),
 }
 
 
