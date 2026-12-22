@@ -4611,7 +4611,7 @@ ApplicationWindow {
                                               ? window.liveRotation : Number(modelData.transform.rotation || 0)
                                     opacity: effectiveOpacity(modelData)
                                     clip: liveCropped
-                                    visible: modelData.kind !== "group" || isSelected(modelData)
+                                    visible: !!modelData.id && (modelData.kind !== "group" || isSelected(modelData))
 
                                     Rectangle {
                                         anchors.fill: parent
