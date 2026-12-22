@@ -15,6 +15,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 SOURCE_COMMIT = __import__("os").environ.get("GITHUB_SHA", "")
 REPO = "lucasamaralvida3-del/SR-STUDIO"
+DELTA_VERSIONS = 10  # de quantas versões atrás o pacote pequeno ainda serve
+DELTA_LIGHT_BYTES = 60 * 1024 * 1024
+STEPS_SEED = Path(__file__).with_name("beta_delta_steps.json")  # etapas publicadas antes de irem no manifesto
+
 RELEASES = {
     68: ("G2 Beta 68 - Agrupamento ampliado CISS", "Beta 68: reconhecimento ampliado de variantes CISS 782, sabores compostos, marcas compostas, abreviacoes e familias revisadas. Stable intacta."),
     69: (
@@ -232,6 +236,45 @@ def _bundle_members(archive: ZipFile) -> dict[str, tuple[object, str]]:
     return members
 
 
+def _known_steps(before: dict) -> list[dict]:
+    """O que mudou em cada uma das últimas versões, até a que está publicada. Sem buracos, ou nada."""
+    steps = (before.get("delta") or {}).get("steps")
+    if not steps and STEPS_SEED.is_file():
+        steps = json.loads(STEPS_SEED.read_text(encoding="utf-8"))
+        steps = steps[:next((i + 1 for i, step in enumerate(steps) if step["to"] == before["version"]), 0)]
+    steps = list(steps or [])
+    linked = all(left["to"] == right["from"] for left, right in zip(steps, steps[1:]))
+    if not steps or not linked or steps[-1]["to"] != before["version"]:
+        return []
+    return steps
+
+
+def _delta_plan(before: dict, after: dict, old: dict, new: dict) -> tuple[list[dict], list[str], list[str]]:
+    """Etapas, arquivos enviados e arquivos apagados do pacote de atualização.
+
+    O pacote leva tudo o que mudou desde a versão mais antiga da lista. Um arquivo que já está igual no
+    PC é só gravado de novo, então o mesmo pacote serve para quem está em qualquer uma dessas versões.
+    """
+    changed = sorted(path for path, (_, digest) in new.items() if path not in old or digest != old[path][1])
+    if not changed:
+        raise ValueError("Delta has no changed files")
+    step = {"from": before["version"], "to": after["version"], "changed": changed, "removed": sorted(set(old) - set(new))}
+    steps = [*_known_steps(before), step][-DELTA_VERSIONS:]
+
+    def touched(rows: list[dict]) -> set[str]:
+        return {path for row in rows for path in (*row["changed"], *row["removed"])}
+
+    def weight(paths: set[str]) -> int:
+        return sum(new[path][0].compress_size for path in paths if path in new)
+
+    # Uma versão antiga com muita coisa sai da lista para não pesar em toda atualização.
+    limit = max(DELTA_LIGHT_BYTES, int(weight(touched([step])) * 1.25))
+    while len(steps) > 1 and weight(touched(steps)) > limit:
+        steps.pop(0)
+    paths = touched(steps)
+    return steps, sorted(paths & set(new)), sorted(paths - set(new))
+
+
 def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest: Path,
                   current_manifest: Path, delta_path: Path, *, max_ratio: float = 0.8) -> dict:
     """Add a verified file delta to a Beta manifest, keeping its full bundle fallback."""
@@ -248,20 +291,16 @@ def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest
     with ZipFile(previous_bundle) as previous, ZipFile(current_bundle) as current:
         old = _bundle_members(previous)
         new = _bundle_members(current)
-        changes = sorted(path for path, (_, digest) in new.items()
-                         if path not in old or digest != old[path][1])
-        removed = sorted(set(old) - set(new))
-        if not changes:
-            raise ValueError("Delta has no changed files")
+        steps, changes, removed = _delta_plan(before, after, old, new)
         delta_path.parent.mkdir(parents=True, exist_ok=True)
         with ZipFile(delta_path, "w", compression=ZIP_DEFLATED, compresslevel=3, allowZip64=True) as out:
             for path in changes:
                 with current.open(new[path][0]) as source, out.open("files/" + path, "w", force_zip64=True) as target:
                     shutil.copyfileobj(source, target, length=4 * 1024 * 1024)
-    return _write_delta(before, after, new, changes, removed, current_manifest, delta_path, max_ratio)
+    return _write_delta(before, after, new, steps, changes, removed, current_manifest, delta_path, max_ratio)
 
 
-def _write_delta(before, after, new, changes, removed, current_manifest, delta_path, max_ratio) -> dict:
+def _write_delta(before, after, new, steps, changes, removed, current_manifest, delta_path, max_ratio) -> dict:
     size = delta_path.stat().st_size
     if size >= after["bundle"]["size"] * max_ratio:
         delta_path.unlink()
@@ -270,13 +309,16 @@ def _write_delta(before, after, new, changes, removed, current_manifest, delta_p
     url = f"https://github.com/{REPO}/releases/download/{tag}/{delta_path.name}"
     after["delta"] = {
         "from_version": before["version"], "target_version": after["version"],
+        # Atualizador base2.6.1 ou mais novo: quem pulou versões também usa este pacote.
+        "from_versions": [step["from"] for step in reversed(steps)],
         "url": url, "size": size, "sha256": sha256_file(delta_path),
         "files": [{"path": path, "size": new[path][0].file_size, "sha256": new[path][1]}
                   for path in changes],
         "delete": removed,
+        "steps": steps,
     }
     current_manifest.write_text(json.dumps(after, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Prepared Beta delta: {size} bytes, {len(changes)} changed files, {len(removed)} removed")
+    print(f"Prepared Beta delta: {size} bytes, {len(changes)} changed files, {len(removed)} removed, from {len(steps)} versions")
     return after
 
 
@@ -299,10 +341,10 @@ def manifest_from_published(previous_bundle: Path, current_bundle: Path, delta: 
     after = write_manifest(current_bundle, before, result_manifest, beta=beta, source_commit=identity["source_commit"])
     with ZipFile(previous_bundle) as previous, ZipFile(current_bundle) as current, ZipFile(delta) as patch:
         old, new, sent = _bundle_members(previous), _bundle_members(current), _bundle_members(patch)
-    changes = sorted(path for path, (_, digest) in new.items() if path not in old or digest != old[path][1])
+    steps, changes, removed = _delta_plan(before, after, old, new)
     if {path: digest for path, (_, digest) in sent.items()} != {path: new[path][1] for path in changes}:
         raise ValueError("Published delta differs from the bundles")
-    return _write_delta(before, after, new, changes, sorted(set(old) - set(new)), result_manifest, delta, max_ratio)
+    return _write_delta(before, after, new, steps, changes, removed, result_manifest, delta, max_ratio)
 
 
 def main() -> int:

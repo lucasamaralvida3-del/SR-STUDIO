@@ -4,10 +4,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from zipfile import ZipFile
 
-from promote_g2_beta68_launcher import prepare, prepare_delta, safe_member
+from promote_g2_beta68_launcher import _delta_plan, _known_steps, prepare, prepare_delta, safe_member
 
 
 class LauncherPromotionTests(unittest.TestCase):
@@ -141,6 +142,7 @@ class LauncherPromotionTests(unittest.TestCase):
             incremental = prepare_delta(users_bundle, pin_bundle, users_manifest, pin_manifest, delta)
             self.assertEqual(incremental["delta"]["from_version"], beta75["version"])
             self.assertEqual(incremental["delta"]["target_version"], beta76["version"])
+            self.assertEqual(incremental["delta"]["from_versions"], [beta75["version"]])
             self.assertLess(delta.stat().st_size, pin_bundle.stat().st_size)
             with ZipFile(delta) as archive:
                 self.assertIn("files/version.json", archive.namelist())
@@ -150,6 +152,51 @@ class LauncherPromotionTests(unittest.TestCase):
             corrupted.write_bytes(users_bundle.read_bytes() + b"corrupt")
             with self.assertRaisesRegex(ValueError, "Bundle hash or size"):
                 prepare_delta(corrupted, pin_bundle, users_manifest, pin_manifest, root / "bad-delta.zip")
+
+    @staticmethod
+    def _tree(**files):
+        return {name.replace("__", "/"): (SimpleNamespace(compress_size=len(text), file_size=len(text)), text)
+                for name, text in files.items()}
+
+    def test_one_delta_serves_everyone_who_skipped_versions(self):
+        """Aplicar o pacote sobre qualquer versão da lista tem de dar exatamente a versão nova."""
+        versions = [
+            self._tree(app="1", photo="a", old="x", keep="k"),
+            self._tree(app="2", photo="a", old="x", keep="k", late="n"),
+            self._tree(app="3", photo="b", keep="k", late="n"),
+            self._tree(app="4", photo="b", keep="k", back="z"),
+            self._tree(app="5", photo="b", keep="k", back="z", old="y"),
+        ]
+        steps = []
+        for index in range(1, len(versions)):
+            before = {"version": f"v{index - 1}", "delta": {"steps": steps}}
+            if not steps:
+                before = {"version": "v0"}
+            old, new = versions[index - 1], versions[index]
+            steps, changes, removed = _delta_plan(before, {"version": f"v{index}"}, old, new)
+            self.assertEqual([step["from"] for step in steps], [f"v{i}" for i in range(index)])
+            self.assertFalse(set(changes) & set(removed))
+            for base in versions[:index]:
+                result = {path: digest for path, (_, digest) in base.items() if path not in removed}
+                result.update({path: new[path][1] for path in changes})
+                self.assertEqual(result, {path: digest for path, (_, digest) in new.items()})
+
+    def test_a_gap_or_a_heavy_version_leaves_the_list(self):
+        broken = {"version": "v3", "delta": {"steps": [
+            {"from": "v0", "to": "v1", "changed": ["a"], "removed": []}, {"from": "v2", "to": "v3", "changed": ["b"], "removed": []}]}}
+        self.assertEqual(_known_steps(broken), [])
+        self.assertEqual(_known_steps({"version": "desconhecida"}), [])
+        heavy = {"version": "v2", "delta": {"steps": [
+            {"from": "v0", "to": "v1", "changed": ["huge"], "removed": []}, {"from": "v1", "to": "v2", "changed": ["b"], "removed": []}]}}
+        new = self._tree(huge="h", b="b", c="2")
+        new["huge"] = (SimpleNamespace(compress_size=500 * 1024 * 1024), "h")
+        steps, changes, _removed = _delta_plan(heavy, {"version": "v3"}, self._tree(huge="h", b="b", c="1"), new)
+        self.assertEqual([step["from"] for step in steps], ["v1", "v2"])
+        self.assertEqual(changes, ["b", "c"])
+
+    def test_published_steps_have_no_gap(self):
+        steps = _known_steps({"version": "5.0.0-hybrid.g2beta.119"})
+        self.assertEqual([step["from"] for step in steps], [f"5.0.0-hybrid.g2beta.{n}" for n in range(109, 119)])
 
     def test_missing_embedded_promotion_images_fails(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,0 +1,49 @@
+name: Atualizador - conferir no Windows
+on:
+  push:
+    branches: [dev/atualizador-pular-versoes]
+permissions:
+  contents: read
+jobs:
+  casos:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: git fetch --depth 1 origin main:refs/remotes/origin/main
+      - run: python -m unittest discover -s tools -p test_promote_g2_beta68_launcher.py -v
+      - run: python tools/check_launcher_windows.py casos
+        env: { PYTHONUTF8: '1' }
+      - name: Tela de atualizacao
+        shell: pwsh
+        run: ./tools/build_beta_access.ps1 -Output release/SR_Studio_Beta.exe -Review review
+      - uses: actions/upload-artifact@v4
+        with: { name: tela-atualizacao, path: review }
+  real:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUTF8: '1'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: git fetch --depth 40 origin main:refs/remotes/origin/main
+      - name: Baixar as versoes publicadas
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pacotes
+          for n in 115 118 119; do
+            gh release download g2-beta-$n --repo "$GITHUB_REPOSITORY" --pattern "SR_STUDIO_G2_BETA_${n}_LAUNCHER_BUNDLE.zip" --dir pacotes
+            for h in $(git log origin/main --format=%H -- beta/manifest.json); do
+              if git show "$h:beta/manifest.json" | grep -q "\"version\": \"5.0.0-hybrid.g2beta.$n\""; then git show "$h:beta/manifest.json" > pacotes/$n.json; break; fi
+            done
+            test -s pacotes/$n.json
+          done
+      - run: python tools/check_launcher_windows.py real pacotes 115 119

@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("SR Studio")]
 [assembly: System.Reflection.AssemblyCompany("SR")]
 [assembly: System.Reflection.AssemblyDescription("Acesso universal resiliente ao canal Beta do SR Studio")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
 
 namespace SRStudioBeta
 {
@@ -514,7 +514,7 @@ namespace SRStudioBeta
         private readonly List<string> news = new List<string>();
         private long bundleSize;
         private long deltaSize;
-        private string deltaFrom = "";
+        private readonly HashSet<string> deltaFrom = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private int stage; // 0 procurando, 1 baixando, 2 instalando e abrindo
         private long received;
         private long expected;
@@ -614,7 +614,12 @@ namespace SRStudioBeta
             if (bundleSize <= 0) bundleSize = BetaBootstrap.Number(manifest, "size");
             Dictionary<string, object> delta = BetaBootstrap.Child(manifest, "delta");
             deltaSize = BetaBootstrap.Number(delta, "size");
-            deltaFrom = BetaBootstrap.Text(delta, "from_version");
+            // Um pacote só serve para quem está em qualquer uma das últimas versões.
+            deltaFrom.Clear();
+            deltaFrom.Add(BetaBootstrap.Text(delta, "from_version"));
+            object versions;
+            if (delta != null && delta.TryGetValue("from_versions", out versions) && versions is System.Collections.IEnumerable && !(versions is string))
+                foreach (object version in (System.Collections.IEnumerable)versions) deltaFrom.Add(Convert.ToString(version));
         }
 
         private void Fail(string message)
@@ -671,7 +676,7 @@ namespace SRStudioBeta
             if (screen != View.Updating || stage < 1 || stage > 2) return;
             bool isDelta;
             FileInfo file = BetaBootstrap.CurrentDownload(startedUtc, out isDelta);
-            expected = isDelta || (deltaSize > 0 && deltaFrom == installedVersion) ? deltaSize : bundleSize;
+            expected = isDelta || (deltaSize > 0 && deltaFrom.Contains(installedVersion ?? "")) ? deltaSize : bundleSize;
             if (file != null)
             {
                 try { file.Refresh(); received = file.Exists ? file.Length : received; } catch { }

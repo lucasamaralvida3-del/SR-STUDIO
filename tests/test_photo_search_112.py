@@ -105,7 +105,7 @@ def test_the_program_notes_where_it_lives(tmp_path):
     assert beta_access.keep_current(home, search=lambda: "[]", download=lambda u, s: NEW) == [exe]
     source = (ROOT / "installer/beta/SRStudioBetaResilient.cs").read_text(encoding="utf-8-sig")
     assert "BetaBootstrap.RememberWhereIAm();" in source and '"beta_access.json"' in source
-    assert 'AssemblyFileVersion("1.4.0.0")' in source
+    assert 'AssemblyFileVersion("1.5.0.0")' in source
 
 
 def test_nothing_changes_when_the_download_does_not_match_or_it_is_not_beta(tmp_path):
