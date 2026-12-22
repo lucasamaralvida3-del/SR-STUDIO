@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -86,10 +87,20 @@ class Computer:
         (self.config / "installed.json").write_text(json.dumps({"version": version, "channel": channel}))
 
     def open(self) -> dict:
-        env = {**os.environ, "LOCALAPPDATA": str(self.local)}
-        done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(self.bootstrap),
-                               "-NoLaunch"], env=env, capture_output=True, text=True, errors="replace", timeout=1500)
-        assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+        # O PowerShell 7 do GitHub deixa os módulos dele no ambiente e o 5.1 não consegue usá-los.
+        env = {**{k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}, "LOCALAPPDATA": str(self.local)}
+        done = subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(self.bootstrap),
+                                 "-NoLaunch"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        end = time.monotonic() + 1500
+        while done.poll() is None and time.monotonic() < end:
+            time.sleep(.3)
+            # Em erro o atualizador mostra uma janela e fica esperando um clique.
+            if (self.home / "Logs" / "launcher.log").is_file() and "] ERROR: " in self.log():
+                break
+        if done.poll() is None:
+            done.kill()
+        if done.wait() != 0:
+            raise SystemExit("O atualizador falhou:\n" + self.log("bootstrap")[-1500:] + self.log()[-3000:])
         return json.loads((self.config / "installed.json").read_text(encoding="utf-8-sig"))
 
     def files(self) -> dict[str, str]:
@@ -101,7 +112,8 @@ class Computer:
         return found
 
     def log(self, name: str = "launcher") -> str:
-        return (self.home / "Logs" / f"{name}.log").read_text(encoding="utf-8-sig", errors="replace")
+        path = self.home / "Logs" / f"{name}.log"
+        return path.read_text(encoding="utf-8-sig", errors="replace") if path.is_file() else ""
 
 
 def bundle(path: Path, files: dict[str, bytes]) -> dict:

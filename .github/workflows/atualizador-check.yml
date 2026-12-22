@@ -24,7 +24,8 @@ jobs:
         with: { name: tela-atualizacao, path: review }
   real:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    needs: casos
     env:
       GH_TOKEN: ${{ github.token }}
       PYTHONUTF8: '1'
