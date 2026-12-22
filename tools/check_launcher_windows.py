@@ -136,7 +136,7 @@ def small_cases() -> None:
         904: {ENTRY: b"exe 4", "SRStudio5/demo.txt": b"dois", "SRStudio5/novo/foto.txt": b"foto", "SRStudio5/igual.bin": noise},
     }
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        root = Path(folder)
+        root = Path(folder).resolve()  # sem o nome curto (RUNNER~1), que o PC de ninguém usa
         server = Server(root / "site")
         server.publish_launcher()
         before = None
