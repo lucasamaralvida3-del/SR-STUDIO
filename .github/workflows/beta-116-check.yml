@@ -61,7 +61,7 @@ jobs:
           import base64, io, os, pathlib
           from PIL import Image
           files = sorted(pathlib.Path('review').glob('*.png'))
-          shots = [(f.stem, Image.open(f).convert('RGB')) for f in files if f.name.startswith(('imprimir-114', 'aviso-113-cartoes-dark'))]
+          shots = [(f.stem, Image.open(f).convert('RGB')) for f in files if f.name.startswith(('imprimir-114-promocoes', 'noite-113-tela-00', 'noite-113-tela-01', 'noite-113-tela-04', 'noite-113-tela-05', 'noite-113-tela-12', 'noite-113-troca-01'))]
           for name, image in shots:
               buffer = io.BytesIO(); image.thumbnail((1280, 1280)); image.save(buffer, 'JPEG', quality=72)
               text = base64.b64encode(buffer.getvalue()).decode()
