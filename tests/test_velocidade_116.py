@@ -162,6 +162,26 @@ def test_old_posters_leave_the_cache_and_nothing_else(tmp_path):
     assert prune_posters(tmp_path / "nada") == (0, 0)
 
 
+def test_poster_model_is_read_once_until_the_file_changes(tmp_path, monkeypatch):
+    import shutil
+
+    from srstudio.posters import PosterTemplateAnalyzer
+    from srstudio.posters.legacy_bridge import legacy_models_root
+    source = next(path for path in sorted(legacy_models_root().rglob("*.pptx")))
+    model = tmp_path / "modelo.pptx"
+    shutil.copy(source, model)
+    reads = []
+    original = PosterTemplateAnalyzer._inspect
+    monkeypatch.setattr(PosterTemplateAnalyzer, "_inspect", lambda self, *a: reads.append(1) or original(self, *a))
+    first = PosterTemplateAnalyzer().inspect(model)
+    first.metadata["mexido"] = True
+    second = PosterTemplateAnalyzer().inspect(model)
+    assert reads == [1] and "mexido" not in second.metadata and second.fields == first.fields
+    os.utime(model, (1, 1))
+    PosterTemplateAnalyzer().inspect(model)
+    assert reads == [1, 1]
+
+
 def test_printing_progress_never_touches_the_window_from_another_thread():
     source = (SRC / "app" / "cartazes_pro.py").read_text(encoding="utf-8")
     body = source.split("def _send_to_printer")[1].split("def _write_pdf_audit")[0]

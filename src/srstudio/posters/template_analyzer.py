@@ -10,8 +10,7 @@ from srstudio.posters.core import EMU_PER_MM, NS, PosterKind, PosterTemplate, Po
 class SRPosterTemplateAnalyzer(PosterTemplateAnalyzer):
     """SR-aware PPTX analyzer that ignores design-time helper shapes outside the printable slide."""
 
-    def inspect(self, path: str | Path, kind: PosterKind = PosterKind.PROMOTION) -> PosterTemplate:
-        source = Path(path)
+    def _inspect(self, source: Path, kind: PosterKind) -> PosterTemplate:
         with zipfile.ZipFile(source) as archive:
             presentation = ET.fromstring(archive.read("ppt/presentation.xml"))
             slide_size = presentation.find("p:sldSz", NS)

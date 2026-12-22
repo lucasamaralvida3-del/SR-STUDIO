@@ -308,7 +308,7 @@ class PosterTemplateAnalyzer:
         """Lê o modelo do PowerPoint; o mesmo arquivo só é aberto de novo se mudar."""
         source = Path(path)
         stat = source.stat()
-        key = (str(source), kind.value, stat.st_mtime_ns, stat.st_size)
+        key = (type(self), str(source), kind, stat.st_mtime_ns, stat.st_size)
         if key not in _INSPECTED:
             if len(_INSPECTED) > 64:
                 _INSPECTED.clear()

@@ -47,6 +47,9 @@ jobs:
       - if: always() && runner.os == 'Windows'
         run: python tools/render_beta113.py --output-dir review && python tools/render_beta114.py --output-dir review
         timeout-minutes: 8
+      - name: Velocidade e selecao no Estudio
+        run: python tools/measure_speed.py studio
+        timeout-minutes: 8
       - if: always()
         uses: actions/upload-artifact@v4
         with:

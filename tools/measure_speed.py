@@ -123,17 +123,25 @@ def studio() -> int:
                 say(f"estudio: {name} (pior)", max(times))
 
             timed("selecionar", [{"name": "select", "node_id": i} for i in free])
+            from PySide6.QtQml import QQmlExpression as Ask
+
+            def on_screen() -> list:
+                value = Ask(QQmlEngine.contextForObject(window), window, "JSON.stringify([selectedIds(), anchorNode ? anchorNode.id : ''])").evaluate()
+                return json.loads(value[0] if isinstance(value, tuple) else value)
+
+            for wanted in (free[1], free[2]):  # rápido só vale se a tela mostrar o item certo
+                bridge.dispatch(json.dumps({"name": "select", "node_id": wanted}))
+                app.processEvents()
+                if on_screen() != [[wanted], wanted]:
+                    failed.append(f"selecionou {wanted}, a tela mostra {on_screen()}")
+            bridge.dispatch(json.dumps({"name": "clear_selection"}))
+            app.processEvents()
+            if on_screen() != [[], ""]:
+                failed.append(f"limpou a selecao, a tela mostra {on_screen()}")
+            print("Selecao conferida na tela:", failed or "certa", flush=True)
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
             timed("mover", [{"name": "move", "dx": 1 if i % 2 else -1, "dy": 0, "snap": False} for i in range(10)])
             timed("trocar de página", [{"name": "select_page", "page_id": p["id"]} for p in scene["pages"]])
-            from PySide6.QtQml import QQmlExpression as Ask
-            bridge.dispatch(json.dumps({"name": "select", "node_id": free[1]}))
-            app.processEvents()
-            seen = Ask(QQmlEngine.contextForObject(window), window, "JSON.stringify([selectedIds(), anchorNode ? anchorNode.id : ''])").evaluate()
-            seen = seen[0] if isinstance(seen, tuple) else seen
-            print("Seleção na tela:", seen, "| pedida:", free[1], flush=True)
-            if free[1] not in str(seen).split("]")[0] or not str(seen).endswith(f'"{free[1]}"]'):
-                failed.append("a seleção não chegou na tela")
             timed("limpar seleção", [{"name": "clear_selection"} for _ in range(5)])
             begin = time.perf_counter()
             bridge.dispatch(json.dumps({"name": "select", "node_id": free[0]}))
