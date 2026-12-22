@@ -37,8 +37,12 @@ class CentralView(tk.Frame):
         body.columnconfigure(0, weight=1, uniform="central")
         body.columnconfigure(1, weight=1, uniform="central")
         body.rowconfigure(1, weight=1)
-        self.today_card = card(body)
-        self.today_card.grid(row=0, column=0, rowspan=2, sticky="nsew", padx=(0, 7))
+        left = tk.Frame(body, bg=COLORS.bg)
+        left.grid(row=0, column=0, rowspan=2, sticky="nsew", padx=(0, 7))
+        computer = card(left)
+        computer.pack(side="bottom", fill="x", pady=(14, 0))
+        self.today_card = card(left)
+        self.today_card.pack(fill="both", expand=True)
         search = card(body)
         search.grid(row=0, column=1, sticky="nsew", padx=(7, 0), pady=(0, 14))
         history = card(body)
@@ -46,6 +50,9 @@ class CentralView(tk.Frame):
         self._title(self.today_card, "Para resolver hoje", f"{date.today():%d/%m/%Y}")
         self.today = tk.Frame(self.today_card, bg=COLORS.surface)
         self.today.pack(fill="both", expand=True, padx=16, pady=(0, 12))
+        self._title(computer, "Este computador", "Como está agora")
+        self.computer = tk.Frame(computer, bg=COLORS.surface)
+        self.computer.pack(fill="x", padx=16, pady=(0, 13))
         self._build_search(search)
         self._title(history, "Últimos cartazes", "Abra o PDF ou imprima de novo sem refazer.")
         self.history = tk.Frame(history, bg=COLORS.surface)
@@ -62,6 +69,7 @@ class CentralView(tk.Frame):
     # ---- Para resolver hoje ------------------------------------------------
     def refresh(self) -> None:
         self._show_today()
+        self._show_computer()
         self._show_history()
         products = list(self.app.project.products)
 
@@ -80,6 +88,7 @@ class CentralView(tk.Frame):
         def found(result) -> None:
             self.missing, self.printer = result
             self._show_today()
+            self._show_computer()
 
         run_background(self, look, found, lambda _error: None, name="sr-central")
 
@@ -137,6 +146,33 @@ class CentralView(tk.Frame):
         if len(items) > SHOWN_ITEMS:
             tk.Label(self.today, text=f"E mais {len(items) - SHOWN_ITEMS}. Resolva os de cima e eles aparecem.", bg=COLORS.surface, fg=COLORS.text_subtle,
                      font=(FONT["family"], FONT["small"]), anchor="w").pack(fill="x", pady=(8, 0))
+
+    def computer_rows(self) -> list[tuple[str, str, str]]:
+        """(o quê, como está, cor): impressora, celular, fotos e projeto aberto."""
+        app = self.app
+        cloud = getattr(app, "_mobile_cloud", None)
+        connected = cloud is not None and bool(cloud.settings.get("connection"))
+        phone = str(cloud.state) if connected else "Não configurado neste computador"
+        printer = self.printer if self.printer else "Conferindo..." if self.printer is None and printing.available() else "Nenhuma encontrada" if printing.available() else "Só no Windows"
+        path = app.session.state.project_path
+        saved = "Alterado, ainda não salvo" if app.session.state.dirty else "Salvo" if path else "Sem alterações"
+        photos = str(app.sidebar_status.cget("text"))
+        return [
+            ("Impressora", printer, "success" if self.printer else "neutral"),
+            ("Celular", phone, "neutral" if not connected else "success" if phone.startswith("Conectado") else "warning"),
+            ("Projeto aberto", f"{app.project.name} · {plural(len(app.project.products), 'produto', 'produtos')} · {saved}", "warning" if app.session.state.dirty else "success"),
+            ("Salvamento e fotos", photos, "warning" if photos.startswith("⚠") or "offline" in photos else "success"),
+        ]
+
+    def _show_computer(self) -> None:
+        for child in self.computer.winfo_children():
+            child.destroy()
+        self.computer.columnconfigure(2, weight=1)
+        for index, (title, value, tone) in enumerate(self.computer_rows()):
+            tk.Label(self.computer, text="●", bg=COLORS.surface, fg=TONE_COLORS[tone][0], font=(FONT["family"], 9)).grid(row=index, column=0, pady=4, padx=(0, 8))
+            tk.Label(self.computer, text=title, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["small"], "bold"), anchor="w").grid(row=index, column=1, sticky="w")
+            tk.Label(self.computer, text=value[:70], bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w").grid(
+                row=index, column=2, sticky="w", padx=(16, 0))
 
     def act(self, key: str) -> None:
         app = self.app

@@ -45,6 +45,11 @@ PRIMARY_WORKFLOWS = {
 }
 
 
+# Não entra nos fluxos de cima: ele não troca o modo do projeto nem depende de planilha.
+MANUAL_TILE = {"title": "CARTAZ MANUAL", "heading": "CARTAZ MANUAL", "about": "Escolha o modelo e preencha na mão, sem planilha.",
+               "bg": "#A16207", "hover": "#854D0E"}
+
+
 class SRStudioProfessional(SRStudioWorkspace):
     """Entrada visual profissional do SR Studio 5."""
 
@@ -180,21 +185,32 @@ class SRStudioProfessional(SRStudioWorkspace):
         tk.Label(launch, text="O QUE VOCÊ QUER GERAR AGORA?", bg=COLORS.bg, fg=COLORS.text_subtle, font=(FONT["family"], 8, "bold")).pack(anchor="w", pady=(0, 7))
         row = tk.Frame(launch, bg=COLORS.bg)
         row.pack(fill="x")
-        row.columnconfigure(0, weight=1)
-        row.columnconfigure(1, weight=1)
-        for column, label in enumerate(("Promoções", "Atacado")):
-            spec = PRIMARY_WORKFLOWS[label]
+        tiles = {**PRIMARY_WORKFLOWS, "Cartaz manual": MANUAL_TILE}
+        for column, label in enumerate(tiles):
+            row.columnconfigure(column, weight=1, uniform="criar")
+            spec = tiles[label]
             panel = tk.Frame(row, bg=spec["bg"], highlightbackground=spec["bg"], highlightthickness=1, cursor="hand2")
-            panel.grid(row=0, column=column, sticky="nsew", padx=(0, 7) if column == 0 else (7, 0))
+            panel.grid(row=0, column=column, sticky="nsew", padx=(0 if column == 0 else 5, 0 if column == len(tiles) - 1 else 5))
             icon = tk.Label(panel, image=tile_photo(self, AREAS[label][0], "#FFFFFF", 54, .18) or "", bg=spec["bg"], bd=0, cursor="hand2")
             icon.pack(side="left", padx=(20, 0))
             text = tk.Frame(panel, bg=spec["bg"], cursor="hand2")
             text.pack(side="left", fill="both", expand=True, padx=16, pady=17)
-            tk.Label(text, text=f"CARTAZ DE {spec['title']}", bg=spec["bg"], fg="white", font=(FONT["family"], 15, "bold"), cursor="hand2").pack(anchor="w")
-            description = "Ofertas, campanhas semanais, App e preço promocional." if label == "Promoções" else "Varejo + atacado, quantidade mínima e dois preços."
-            tk.Label(text, text=description, bg=spec["bg"], fg="#EEF2FE", font=(FONT["family"], FONT["body"]), cursor="hand2").pack(anchor="w", pady=(5, 0))
+            tk.Label(text, text=spec.get("heading") or f"CARTAZ DE {spec['title']}", bg=spec["bg"], fg="white", font=(FONT["family"], 15, "bold"), cursor="hand2").pack(anchor="w")
+            description = spec.get("about") or ("Ofertas, campanhas semanais, App e preço promocional." if label == "Promoções"
+                                                else "Varejo + atacado, quantidade mínima e dois preços.")
+            about = tk.Label(text, text=description, bg=spec["bg"], fg="#EEF2FE", font=(FONT["family"], FONT["body"]), cursor="hand2", justify="left")
+            about.pack(anchor="w", pady=(5, 0))
             action = tk.Label(panel, text="ABRIR  →", bg=spec["hover"], fg="white", font=(FONT["family"], 9, "bold"), padx=14, pady=9, cursor="hand2")
-            action.pack(side="right", padx=16)
+            action.pack(side="right", padx=16, before=text)
+
+            def fit(event, about=about, action=action, text=text) -> None:
+                """Em tela estreita o "ABRIR" sai (o quadro inteiro já abre) e o texto quebra em vez de cortar."""
+                wide = event.width >= 440
+                if wide != bool(action.winfo_manager()):
+                    action.pack(side="right", padx=16, before=text) if wide else action.pack_forget()
+                about.configure(wraplength=max(120, event.width - (240 if wide else 115)))
+
+            panel.bind("<Configure>", fit)
             for widget in (panel, icon, text, *text.winfo_children(), action):
                 widget.bind("<Button-1>", lambda _e, name=label: self.navigate(name))
         tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))

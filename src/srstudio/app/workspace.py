@@ -941,8 +941,8 @@ class SRStudioWorkspace(tk.Tk):
         windows_default = f"Padrão do Windows ({fallback})" if fallback else "Padrão do Windows"
         saved = printing.load_choice(self.data_dir)
         choice = tk.StringVar(value=saved.printer if saved.printer in installed else windows_default)
-        tk.Button(
-            row, text="Configurar", bg=COLORS.primary_soft, fg=COLORS.primary, relief="flat", padx=12, pady=6,
+        ttk.Button(
+            row, text="Configurar", style="Secondary.TButton",
             command=lambda: self._printer_preferences(choice.get(), windows_default),
         ).pack(side="right", padx=(8, 0))
         box = ttk.Combobox(row, textvariable=choice, values=[windows_default, *installed], state="readonly", width=34)

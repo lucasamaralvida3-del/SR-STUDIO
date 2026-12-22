@@ -117,8 +117,11 @@ class ManualPosterView(tk.Frame):
         self._changed()
 
     def _paint_models(self) -> None:
-        for key, (box, _parts) in self.model_cards.items():
-            box.configure(highlightbackground=COLORS.primary if key == self.model else COLORS.border)
+        for key, (box, parts) in self.model_cards.items():
+            chosen = key == self.model
+            box.configure(highlightbackground=COLORS.primary if chosen else COLORS.border, highlightcolor=COLORS.primary if chosen else COLORS.border)
+            for part in parts:  # a cor de dentro também muda: no modo noturno só a borda quase não aparece
+                part.configure(bg=COLORS.primary_soft if chosen else COLORS.surface)
 
     # ---- Campos -----------------------------------------------------------
     def _build_form(self) -> None:

@@ -63,7 +63,7 @@ def button(parent: tk.Frame, text: str, command: Callable[[], object]) -> ttk.Bu
 
 
 def megabytes(size: int) -> str:
-    return f"{size / 1048576:.0f} MB" if size >= 1048576 else "vazio" if not size else "menos de 1 MB"
+    return f"{size / 1048576:.0f} MB" if size >= 1048576 else "nada" if not size else "menos de 1 MB"
 
 
 def look_and_notices(app, body: tk.Frame) -> None:
@@ -127,7 +127,7 @@ def files(app, body: tk.Frame) -> None:
 
     def measure() -> None:
         run_background(space, lambda: poster_cache_size(app.data_dir / "cache"),
-                       lambda size: space.detail.configure(text=f"{megabytes(size)}. São cópias para abrir rápido; se precisar, o cartaz é refeito."),
+                       lambda size: space.detail.configure(text=f"Ocupam {megabytes(size)}. São cópias para abrir rápido; se precisar, o cartaz é refeito."),
                        lambda _error: space.detail.configure(text="Cópias para abrir rápido"), name="sr-medir-cache")
 
     def clean() -> None:

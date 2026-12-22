@@ -67,6 +67,12 @@ def label_of(model: ManualModel, name: str) -> str:
     return special.get((model.id, name), LABELS[name])
 
 
+def _inside(model: ManualModel, name: str) -> str:
+    """O nome do campo no meio de uma frase: "preço Clube"."""
+    text = label_of(model, name)
+    return text[0].lower() + text[1:]
+
+
 @dataclass(slots=True)
 class ManualPoster:
     model: str = "one"
@@ -122,9 +128,9 @@ def problems(poster: ManualPoster) -> dict[str, str]:
     if not poster.name.strip():
         missing["name"] = "Escreva o nome do produto."
     if money(poster.price) is None:
-        missing["price"] = f"Confira o {label_of(spec, 'price').lower()} (exemplo: 5,99)."
+        missing["price"] = f"Confira o {_inside(spec, 'price')} (exemplo: 5,99)."
     if "second" in spec.fields and money(poster.second) is None:
-        missing["second"] = f"Confira o {label_of(spec, 'second').lower()} (exemplo: 4,99)."
+        missing["second"] = f"Confira o {_inside(spec, 'second')} (exemplo: 4,99)."
     if "quantity" in spec.fields:
         amount = to_decimal(poster.quantity.strip()) if re.fullmatch(r"\d{1,6}([.,]\d{1,3})?", poster.quantity.strip()) else None
         if amount is None or amount <= 0:
@@ -143,7 +149,7 @@ def cautions(poster: ManualPoster, today: date | None = None) -> list[str]:
     notes = []
     price, second = money(poster.price), money(poster.second)
     if "second" in poster.spec.fields and price is not None and second is not None and second >= price:
-        notes.append(f"O {label_of(poster.spec, 'second').lower()} não é menor que o {label_of(poster.spec, 'price').lower()}.")
+        notes.append(f"O {_inside(poster.spec, 'second')} não é menor que o {_inside(poster.spec, 'price')}.")
     if "validity" in poster.spec.fields and (note := validity_note(poster.validity, today)):
         notes.append(note)
     return notes

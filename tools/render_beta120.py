@@ -241,6 +241,17 @@ def main() -> int:
         app.navigate("Início")
         settle(1200)
         shot("inicio")
+        # Um computador com a tela menor: nada pode ficar cortado.
+        app.state("normal") if os.name == "nt" else app.attributes("-zoomed", False)
+        app.geometry("1366x728+0+0")
+        for name, slug in (("Início", "inicio"), ("Cartaz manual", "manual"), ("Central 5.0", "central"), ("Configurações", "configuracoes")):
+            app.navigate(name)
+            settle(900)
+            if name == "Cartaz manual":
+                view = app.content.winfo_children()[0]
+                view._fill(manual.ManualPoster("two", "Cerveja Skol lata 350ml", "fim de semana", "3,49", "2,99", validity="25/12 A 27/12/2026"))
+                settle(300)
+            shot(f"pequena-{slug}")
     except Exception:  # noqa: BLE001
         failures.append(traceback.format_exc())
         shot("erro")

@@ -72,6 +72,7 @@ class ProfilePanel:
         window.withdraw()
         window.overrideredirect(True)
         window.transient(root)
+        window.attributes("-topmost", True)
         frame = tk.Frame(window, bg=COLORS.surface, highlightthickness=1, highlightbackground=COLORS.border_strong)
         frame.pack(fill="both", expand=True)
         head = tk.Frame(frame, bg=COLORS.surface)
