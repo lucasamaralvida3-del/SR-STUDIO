@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image as PILImage
 
+from graphics_sources import host_source
 from srstudio.graphics2.model import GraphicsDocument, GraphicsNode, NodeKind, Transform
 from srstudio.graphics2.qt_image_provider import (
     PREVIEW_PROVIDER_NAME,
@@ -58,7 +59,7 @@ def test_preview_signature_changes_when_crop_contract_changes():
 
 
 def test_qt_host_registers_and_syncs_provider_before_main_qml_consumes_payload():
-    source = Path(qt_host.__file__).read_text(encoding="utf-8")
+    source = host_source()
     provider_index = source.index("engine.addImageProvider(PREVIEW_PROVIDER_NAME, preview_provider)")
     load_index = source.index("engine.load(QUrl.fromLocalFile")
     assert "preview_provider = create_live_scene_image_provider()" in source

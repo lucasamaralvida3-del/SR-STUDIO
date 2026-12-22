@@ -14,6 +14,7 @@ from srstudio.graphics2 import style_copy
 from srstudio.graphics2.layout_library import layout_catalog
 from srstudio.graphics2.reference_flyers import PAGE_H, PAGE_W, _assets_root
 from srstudio.graphics2.style_reader import read_style
+from graphics_sources import host_source
 
 RED, YELLOW, INK = "#E30613", "#FFE100", "#B00018"
 
@@ -212,7 +213,7 @@ def test_preview_and_photo_for_the_screen(tmp_path) -> None:
 def test_scene_is_cleared_before_the_screen_is_told() -> None:
     """O QML reage ao sinal antes das funções Python: limpar depois mostrava a cena antiga na primeira mudança."""
     from srstudio.graphics2 import qt_host
-    source = Path(qt_host.__file__).read_text(encoding="utf-8")
+    source = host_source()
     assert source.count("self.sceneChanged.emit()") == 1 and "sceneChanged.connect" not in source
     publish = source[source.index("def _publish_scene"):]
     assert publish.index("self._scene_json_cache = None") < publish.index("self.sceneChanged.emit()")

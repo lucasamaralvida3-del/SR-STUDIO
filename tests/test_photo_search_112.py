@@ -11,6 +11,7 @@ from PIL import Image
 
 from srstudio.images import web_search
 from srstudio.updater import beta_access
+from graphics_sources import host_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,7 +45,7 @@ def test_studio_and_gallery_offer_search_and_paste():
     assert qml.count("sceneBridge.searchProductImage(") == 2 and qml.count("sceneBridge.pasteProductImage(") == 2
     assert "Pesquisar no Google" in qml and "Colar imagem copiada" in qml
     assert 'visible: productImageState(modelData) !== "linked"' in qml, "aparece só para produto sem foto"
-    host = (ROOT / "src/srstudio/graphics2/qt_host.py").read_text(encoding="utf-8")
+    host = host_source()
     assert "def searchProductImage(self, name: str)" in host and "def pasteProductImage(self, product_id: str, name: str)" in host
     assert "self.attachProductImage(product_id, name, source)" in host, "a foto colada usa o mesmo caminho da foto escolhida"
     gallery = (ROOT / "src/srstudio/app/studio_gallery_view.py").read_text(encoding="utf-8")

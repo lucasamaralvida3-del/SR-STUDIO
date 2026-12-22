@@ -17,6 +17,7 @@ from srstudio.graphics2 import tv_player, tv_plan, tv_styles
 from srstudio.graphics2 import wall_video as video
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.tv_layouts import LAYOUTS
+from graphics_sources import host_source
 
 
 @pytest.fixture
@@ -267,7 +268,7 @@ def test_canceling_leaves_no_file_behind(router, tmp_path, monkeypatch) -> None:
 
 
 def test_the_hidden_flyer_waits_and_its_keys_are_off_in_the_tab() -> None:
-    host = Path(tv_plan.__file__).with_name("qt_host.py").read_text(encoding="utf-8")
+    host = host_source()
     assert "if self._tv_open:" in host and "_Canceled" in host
     editor = (QML / "GraphicsEditor.qml").read_text(encoding="utf-8")
     for keys in ("StandardKey.Delete", "StandardKey.Copy", "StandardKey.Paste", '"Ctrl+D"', '"Ctrl+G"', '"Ctrl+Shift+G"', '"Ctrl+K"'):

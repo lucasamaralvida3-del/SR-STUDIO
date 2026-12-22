@@ -7,6 +7,7 @@ import types
 from PIL import Image
 
 from srstudio.graphics2.background_removal import remove_product_background
+from graphics_sources import host_source
 
 
 def test_withoutbg_local_rgba_cache_and_model_reuse(tmp_path, monkeypatch):
@@ -62,7 +63,7 @@ def test_qml_drags_dense_imports_without_rebinding_entire_scene():
 
 def test_withoutbg_ui_controls_and_background_thread_bridge():
     inspector = Path("src/srstudio/graphics2/qml/ImageInspector.qml").read_text(encoding="utf-8")
-    host = Path("src/srstudio/graphics2/qt_host.py").read_text(encoding="utf-8")
+    host = host_source()
     assert "Remover fundo com withoutBG" in inspector
     assert "sceneBridge.removeBackground(targetId)" in inspector
     assert "threading.Thread(target=worker" in host

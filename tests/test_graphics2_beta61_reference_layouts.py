@@ -10,6 +10,7 @@ from srstudio.graphics2.multi_item_strip import create_multi_item_strip, set_mul
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.promotion_layouts import plan_promotion
 from srstudio.graphics2.promotion_composition import apply_slot_composition
+from graphics_sources import router_source
 
 
 def session():
@@ -162,7 +163,7 @@ def test_multi_variations_and_layout_labels_are_exposed_in_editor():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1] / "src/srstudio/graphics2"
     qml = (root / "qml/GraphicsEditor.qml").read_text("utf-8")
-    router = (root / "command_router.py").read_text("utf-8")
+    router = router_source()
     assert '"set_multi_item_count"' in router and '"apply_promotion_layout"' in router
     assert '"name": "apply_library_layout"' in qml and 'id: layoutLibraryGrid' in qml
     assert '"name": "add_library_slot"' in qml and 'id: slotLibraryGrid' in qml

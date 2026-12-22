@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import srstudio.graphics2.qt_host as qt_host
+from graphics_sources import host_source
 from srstudio.graphics2.command_router import GraphicsCommandRouter
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
@@ -32,7 +33,7 @@ def test_project_actions_exposes_save_recovery_pdf_png_and_busy_state():
 
 
 def test_qt_host_runs_file_operations_and_autosave_on_safe_snapshots():
-    source = Path(qt_host.__file__).read_text(encoding="utf-8")
+    source = host_source()
     assert "def _snapshot_document" in source
     assert "GraphicsDocument.from_dict(session.document.to_dict())" in source
     assert 'threading.Thread(target=worker, name=f"sr-graphics2-{kind}"' in source

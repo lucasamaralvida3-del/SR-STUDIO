@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+"""Abrir, importar, salvar, recuperar e ler PSD.
+
+A janela é montada em camadas (ver ``launch_qt_quick_editor``): cada arquivo acrescenta os seus comandos.
+"""
+
+from pathlib import Path
+import json
+import threading
+
+from .host_common import _snapshot_document, _document_digest, import_into_open_editor, _qml_file_path
+from .model import GraphicsDocument
+
+
+def file_slots(Base, host):
+    from PySide6.QtCore import Slot, QUrl
+    from .product_image_library import apply_stored_product_links
+    from .legacy_image_bank_bridge import hydrate_legacy_bank
+    session, router, context = host.session, host.router, host.context
+
+    class FileSlots(Base):
+        @Slot()
+        def flushAutosave(self) -> None:
+            self._autosave_timer.stop()
+            snapshot = _snapshot_document(session)
+            digest = _document_digest(snapshot)
+            if digest == self._last_autosave_digest:
+                return
+            try:
+                path = self._autosave_manager.save(snapshot)
+                self._last_autosave_digest = digest
+                self._recovery_point = self._autosave_manager.latest(snapshot.id) or self._autosave_manager.latest_any()
+                self._status = f"Autosave final preservado · {path.name}"
+            except Exception as exc:
+                self._status = f"Falha no autosave final: {type(exc).__name__}: {exc}"
+            self.statusChanged.emit()
+
+        @Slot(result=bool)
+        def recoverLatest(self) -> bool:
+            point = self._find_recovery_point()
+            if point is None:
+                self._status = "Nenhum ponto de recuperação disponível."
+                self.statusChanged.emit()
+                return False
+            try:
+                recovered = self._autosave_manager.recover(
+                    point,
+                    extract_assets_to=self._autosave_manager.root / "recovered-assets" / point.document_id,
+                )
+                session.document = recovered
+                apply_stored_product_links(session.document)
+                hydrate_legacy_bank(session.document)
+                session.history.clear()
+                session.clear_selection()
+                context.document = recovered
+                self._last_autosave_digest = _document_digest(recovered)
+                self._recovery_point = point
+                self._status = f"Projeto recuperado · {point.document_name} · {point.saved_at.astimezone().strftime('%d/%m %H:%M:%S')}"
+                self.statusChanged.emit()
+                self._publish_scene()
+                return True
+            except Exception as exc:
+                self._status = f"Falha ao recuperar autosave: {type(exc).__name__}: {exc}"
+                self.statusChanged.emit()
+                return False
+
+        @Slot(str)
+        def openPsd(self, raw_source: str) -> None:
+            """Lê as camadas fora da linha da tela; a página entra quando tudo estiver pronto."""
+            source = _qml_file_path(raw_source, "", QUrl)
+            if source is None or not source.is_file():
+                self.set_status("Escolha um arquivo PSD.")
+                return
+            if self._psd_running:
+                self.set_status("Ainda estou abrindo o outro PSD.")
+                return
+            self._psd_running = True
+            self.set_status(f"Abrindo {source.name}…")
+
+            def work() -> None:
+                try:
+                    from .psd_pages import unpack
+                    self.psdReady.emit(json.dumps(unpack(source), ensure_ascii=False), "")
+                except Exception as exc:  # noqa: BLE001 - a pessoa vê o motivo e o encarte continua igual
+                    self.psdReady.emit("", str(exc) if isinstance(exc, ValueError) else f"Não consegui abrir o PSD ({type(exc).__name__}).")
+            threading.Thread(target=work, name="sr-psd", daemon=True).start()
+
+        @Slot(str, str)
+        def _finish_psd(self, raw: str, problem: str) -> None:
+            self._psd_running = False
+            if problem:
+                self.set_status(problem)
+                return
+            found = json.loads(raw)
+            result = router.dispatch({"name": "add_psd_page", "found": found})
+            words = result.message
+            if result.ok and found["notes"]:
+                words += " O Photoshop tinha recursos que não dá para refazer: " + ", ".join(found["notes"]) + "."
+            if result.ok and found["whole"]:
+                words += " A imagem pronta ficou escondida em Camadas."
+            if result.changed:
+                self._schedule_autosave()
+            self.set_status(words)
+            self._publish_scene()
+
+        @Slot(str)
+        def importSource(self, raw_source: str) -> None:
+            """Import a catalog into this flyer, never replace it with a spreadsheet."""
+            from PySide6.QtCore import QUrl
+            path = _qml_file_path(raw_source, "", QUrl)
+            if path is None or not path.is_file():
+                self._status = "Arquivo de importação não encontrado."
+                self.statusChanged.emit()
+                return
+            try:
+                result = import_into_open_editor(session, router, path)
+                if not result.ok:
+                    self._status = result.message or "Falha ao importar arquivo."
+                    self.statusChanged.emit()
+                    return
+                if path.suffix.lower() in (".xlsx", ".xlsm"):
+                    from srstudio.access import note
+                    note("sheet_imported", path.name)
+                apply_stored_product_links(session.document)
+                hydrate_legacy_bank(session.document)
+                if path.suffix.lower() == ".pptx":
+                    # PPTX is an explicit new layout. The product catalog is
+                    # retained by import_template_source; the session changed.
+                    context.document = session.document
+                    context.source = path
+                    self._reset_autosave_manager(path)
+                else:
+                    # XLSX updates only products: preserve artwork, slot IDs,
+                    # selection, project identity and existing autosave path.
+                    self._schedule_autosave()
+                self._status = result.message or f"Importado: {path.name}"
+                self.statusChanged.emit()
+                self._publish_scene()
+            except Exception as exc:
+                self._status = f"Erro ao importar: {type(exc).__name__}: {exc}"
+                self.statusChanged.emit()
+
+        @Slot(str)
+        def saveSceneAs(self, raw_target: str) -> None:
+            target = _qml_file_path(raw_target, ".srscene", QUrl)
+            if target is None:
+                return
+
+            def task(snapshot: GraphicsDocument, output: Path) -> str:
+                from .package import save_package
+
+                final = save_package(snapshot, output, embed_local_assets=True)
+                return f"Projeto salvo · {final.name}"
+
+            self._start_file_job("save", target, task)
+
+    return FileSlots

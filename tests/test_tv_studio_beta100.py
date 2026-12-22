@@ -14,6 +14,7 @@ from test_wall_beta99 import fake_drawing
 from srstudio.graphics2 import tv_desk, tv_motion, tv_player, tv_plan, tv_styles
 from srstudio.graphics2 import wall_video as video
 from srstudio.graphics2.tv_layouts import LAYOUTS
+from graphics_sources import host_source, router_source
 
 SIZE = (960, 180)
 QML = Path(tv_plan.__file__).with_name("qml")
@@ -296,11 +297,11 @@ def test_tab_is_on_the_rail_and_talks_only_to_slots_that_exist() -> None:
     import re
     editor, tab = ((QML / name).read_text(encoding="utf-8") for name in ("GraphicsEditor.qml", "TvStudio.qml"))
     assert 'title:"TV", section:9' in editor and "TvStudio {" in editor and (QML / "icons" / "tv.png").is_file() and (QML / "icons" / "tv-claro.png").is_file()
-    host = Path(tv_plan.__file__).with_name("qt_host.py").read_text(encoding="utf-8")
+    host = host_source()
     for name in set(re.findall(r"sceneBridge\.(\w+)", tab)):
         assert re.search(rf"def {name}\(|{name} = Signal", host), name
     for name in set(re.findall(r'"name": "(tv_\w+)"', tab)):
-        assert f'"{name}": lambda' in Path(tv_plan.__file__).with_name("command_router.py").read_text(encoding="utf-8"), name
+        assert f'"{name}": lambda' in router_source(), name
 
 
 def test_page_drawn_in_memory_has_the_same_pixels_as_the_png(router, tmp_path) -> None:
