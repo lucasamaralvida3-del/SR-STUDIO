@@ -84,6 +84,7 @@ RELEASES = {
     117: ("Beta 1.17 - Estúdio mais leve", "Mover itens e trocar de página no Estúdio ficou mais rápido: a tela só refaz o que mudou."),
     118: ("Beta 1.18 - Personagem na capa", "Quarta Café com Pão de Natal. A página com personagem abre sempre o encarte, e trocar o layout não cobre mais o personagem."),
     119: ("Beta 1.19 - Natal de Ofertas", "Tema novo do Fim de Semana: Natal de Ofertas, com o Papai Noel na capa e outro na página de produto único."),
+    120: ("Beta 1.20 - Cartaz Manual", "Cartaz manual com cinco modelos e prévia na hora. Central com o que resolver hoje e consulta de preço. Perfil no canto, limpar pedidos do celular, som nas notificações e o programa sempre maximizado."),
 }
 
 
