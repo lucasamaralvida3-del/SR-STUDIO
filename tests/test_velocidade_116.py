@@ -63,10 +63,9 @@ def test_link_by_name_is_the_same_with_the_table(tmp_path):
     links = {"1": {"name": "CAFE PILAO 500G", "image_path": "a.png"}, "2": {"name": "CAFE PILAO 500 G", "image_path": "b.png"},
              "3": {"name": "ARROZ TIO 5KG", "image_path": "c.png"}, "4": {"name": "ARROZ TIO 5KG", "image_path": "c.png"},
              "5": {"name": "", "image_path": "d.png"}}
-    table = bank.links_by_signature(links)
     for name, expected in (("CAFE PILAO 500G", None), ("ARROZ TIO 5KG", "c.png"), ("FEIJAO 1KG", None), ("", None)):
-        for used in (None, table):
-            link = bank._link_by_name({"name": name}, links, used)
+        for used in (links, bank.ProductLinks(links)):
+            link = bank._link_by_name({"name": name}, used)
             assert (link or {}).get("image_path") == expected, name
 
 

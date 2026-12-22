@@ -177,13 +177,12 @@ def _install_session_methods(session_type: Any) -> None:
         # Resolve only SKU records from this import, BEFORE notifying the UI.
         # A matching accepted photo is safe; pending or ambiguous packshots
         # must stay blank instead of showing the wrong package/weight.
-        from .legacy_image_bank_bridge import complete_product_image, links_by_signature
+        from .legacy_image_bank_bridge import ProductLinks, complete_product_image
         from .product_image_library import read_product_links
-        manual_links = read_product_links()
-        link_table = links_by_signature(manual_links)
+        manual_links = ProductLinks(read_product_links())
         linked = 0
         for index, product in enumerate(products):
-            resolved = complete_product_image(product, manual_links=manual_links, link_table=link_table)
+            resolved = complete_product_image(product, manual_links=manual_links)
             products[index] = resolved
             if resolved.get("image_path") or resolved.get("image"):
                 linked += 1

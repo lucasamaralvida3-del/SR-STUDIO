@@ -7,7 +7,7 @@ A manual G2 image always wins. Unapproved historical corpus images must be
 reviewed in the existing SR image-bank tools before they become eligible.
 """
 
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any
 import os
@@ -162,8 +162,15 @@ def links_by_signature(links: dict[str, dict]) -> dict[tuple, dict[str, dict]]:
     return table
 
 
-def _link_by_name(product: dict[str, Any], links: dict[str, dict],
-                  table: dict[tuple, dict[str, dict]] | None = None) -> dict | None:
+class ProductLinks(dict):
+    """As fotos escolhidas, com a separação por produto feita uma vez só para a lista toda."""
+
+    @cached_property
+    def by_signature(self) -> dict[tuple, dict[str, dict]]:
+        return links_by_signature(self)
+
+
+def _link_by_name(product: dict[str, Any], links: dict[str, dict]) -> dict | None:
     """Foto que o usuário já escolheu para este mesmo produto, com outro código.
 
     Exige o mesmo produto, marca e peso. Fotos diferentes para o mesmo nome são
@@ -174,7 +181,7 @@ def _link_by_name(product: dict[str, Any], links: dict[str, dict],
     from .product_bank import product_signature
     wanted = {product_signature(str(product[field])) for field in ("name", "display_name", "original_name")
               if product.get(field)}
-    table = links_by_signature(links) if table is None else table
+    table = links.by_signature if isinstance(links, ProductLinks) else links_by_signature(links)
     found: dict[str, dict] = {}
     for signature in wanted:
         if signature[0]:
@@ -185,7 +192,6 @@ def _link_by_name(product: dict[str, Any], links: dict[str, dict],
 def complete_product_image(product: dict[str, Any], *,
                            root: Path | None = None,
                            manual_links: dict[str, dict] | None = None,
-                           link_table: dict[tuple, dict[str, dict]] | None = None,
                            bundled: bool = True) -> dict[str, Any]:
     """Add an image only when the product lacks a usable existing one.
 
@@ -205,7 +211,7 @@ def complete_product_image(product: dict[str, Any], *,
     if manual_links is None:
         manual_links = read_product_links()
     key = str(payload.get("id") or payload.get("product_id") or "").strip()
-    manual = manual_links.get(key) or _link_by_name(payload, manual_links, link_table)
+    manual = manual_links.get(key) or _link_by_name(payload, manual_links)
     from .image_suggestions import approved_link_compatible
     if (manual and approved_link_compatible(payload, manual)
             and Path(str(manual.get("image_path") or "")).is_file()):
@@ -230,13 +236,12 @@ def hydrate_legacy_bank(document, *, root: Path | None = None) -> int:
     """Fill only missing catalog images; no thumbnail or label overwritten."""
     products = document.metadata.get("products") or []
     from .product_image_library import read_product_links
-    manual = read_product_links()
-    table = links_by_signature(manual)
+    manual = ProductLinks(read_product_links())
     changed = 0
     for product in products:
         if not isinstance(product, dict):
             continue
-        resolved = complete_product_image(product, root=root, manual_links=manual, link_table=table)
+        resolved = complete_product_image(product, root=root, manual_links=manual)
         if resolved != product:
             product.update(resolved)
             changed += 1
