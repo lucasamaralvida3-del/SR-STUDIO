@@ -52,3 +52,21 @@ Must (-not (Test-Path (Join-Path $desktop 'SR Studio Beta.lnk'))) 'icone da area
 Must (-not (Test-Path $menu)) 'menu iniciar limpo'
 Must (-not (Test-Path "$keys\SRStudioBeta")) 'saiu dos aplicativos instalados'
 Must ((Get-Content $photo) -eq 'foto da pessoa') 'fotos da pessoa continuam'
+
+# Agora com a janela, como a pessoa usa: Enter instala, e Esc só fecha depois que tudo terminou.
+$window = Start-Process -FilePath (Resolve-Path $Setup) -PassThru
+Start-Sleep 10
+Must ($shell.AppActivate($window.Id)) 'janela aberta'
+$shell.SendKeys('{ENTER}')
+Start-Sleep 6
+$shell.AppActivate($window.Id) | Out-Null
+$shell.SendKeys('{ESC}')
+Start-Sleep 2
+Must (-not $window.HasExited) 'nao fecha no meio da instalacao'
+for($i = 0; $i -lt 300 -and -not (Test-Path "$keys\SRStudioBeta"); $i++) { Start-Sleep 2 }
+Start-Sleep 4
+Must ((Test-Path $app) -and (Test-Path (Join-Path $desktop 'SR Studio Beta.lnk'))) 'instalou pela janela'
+Must (-not $window.HasExited) 'ficou na tela Tudo pronto'
+$shell.AppActivate($window.Id) | Out-Null
+$shell.SendKeys('{ESC}')
+Must ($window.WaitForExit(10000)) 'fechou'
