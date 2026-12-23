@@ -284,7 +284,10 @@ def _delta_plan(before: dict, after: dict, old: dict, new: dict) -> tuple[list[d
     while len(steps) > 1 and weight(touched(steps)) > limit:
         steps.pop(0)
     paths = touched(steps)
-    return steps, sorted(paths & set(new)), sorted(paths - set(new))
+    # No Windows, vcruntime140.dll e VCRUNTIME140.dll são o mesmo arquivo: trocar só as maiúsculas não é apagar.
+    kept = {path.casefold() for path in new}
+    gone = {path.casefold(): path for path in sorted(paths - set(new)) if path.casefold() not in kept}
+    return steps, sorted(paths & set(new)), sorted(gone.values())
 
 
 def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest: Path,

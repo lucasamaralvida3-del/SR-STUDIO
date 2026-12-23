@@ -170,3 +170,17 @@ def test_update_list_stays_small_enough_to_be_read_back():
         pass
     else:
         raise AssertionError("Lista grande demais foi aceita")
+
+
+def test_a_name_that_only_changed_its_capitals_is_not_deleted():
+    """O atualizador recusa a mesma lista com o arquivo trocado e apagado, e aí baixa o pacote inteiro."""
+    import sys
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "tools"))
+    from promote_g2_beta68_launcher import _delta_plan
+
+    item = SimpleNamespace(compress_size=10)
+    old = {"a/vcruntime140.dll": (item, "1"), "a/sai.dll": (item, "2"), "a/fica.dll": (item, "3")}
+    new = {"a/VCRUNTIME140.dll": (item, "1"), "a/fica.dll": (item, "3")}
+    _steps, changed, removed = _delta_plan({"version": "x1"}, {"version": "x2"}, old, new)
+    assert changed == ["a/VCRUNTIME140.dll"] and removed == ["a/sai.dll"]
