@@ -64,6 +64,7 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_refresh_queued = False
         self._polish_queued = False
         self._backing_up = False
+        self._backup_warned: date | None = None
         self.title(f"SR Studio {__version_name__ or __version__} Professional")
         self.geometry("1580x960")
         self.minsize(1280, 800)
@@ -923,7 +924,10 @@ class SRStudioWorkspace(tk.Tk):
             finish()
 
         def failed(error: Exception) -> None:
-            self.toast.show(f"A cópia de segurança não foi feita. {error}", "warning", 8000)
+            # A tentativa é de hora em hora; o aviso, uma vez por dia (o pendrive pode voltar mais tarde).
+            if not quiet or self._backup_warned != date.today():
+                self.toast.show(f"A cópia de segurança não foi feita. {error}", "warning", 8000)
+            self._backup_warned = date.today()
             finish()
 
         run_background(self, lambda: backup.make(folder), done, failed, name="sr-copia")

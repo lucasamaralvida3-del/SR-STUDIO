@@ -185,7 +185,8 @@ def bridge_core(Base, host):
             if name == "select_page" and ok and not changed and not self._tv_open:
                 # Trocar de página também não: as peças de todas elas já estão na tela.
                 self._publish_scene(scene_updates.turn_page(session.document.active_page_id, {
-                    "selection": [], "anchor_id": "", "campaign": dict(session.page.metadata)}))
+                    "selection": [], "anchor_id": "", "campaign": dict(session.page.metadata),
+                    "recovery_available": self._recovery_point is not None}))
                 return
             if self._tv_open or not ok or changed or name not in {"select", "clear_selection"}:
                 self._publish_scene()

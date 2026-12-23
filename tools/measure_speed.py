@@ -34,6 +34,21 @@ def home() -> Path:
     return folder
 
 
+def difference(one, two, where: str = "") -> str:
+    """O primeiro ponto em que duas cenas não batem."""
+    if type(one) is not type(two) or not isinstance(one, (dict, list)):
+        return "" if one == two else f"{where}: {str(one)[:80]} | {str(two)[:80]}"
+    if isinstance(one, dict):
+        if one.keys() != two.keys():
+            return f"{where}: campos {sorted(one.keys() ^ two.keys())[:6]}"
+        pairs = [(one[key], two[key], f"{where}/{key}") for key in one]
+    else:
+        if len(one) != len(two):
+            return f"{where}: {len(one)} | {len(two)} itens"
+        pairs = [(a, b, f"{where}[{index}]") for index, (a, b) in enumerate(zip(one, two, strict=True))]
+    return next((text for a, b, path in pairs if (text := difference(a, b, path))), "")
+
+
 def hot(profile: cProfile.Profile, title: str, rows: int = 14) -> None:
     text = io.StringIO()
     pstats.Stats(profile, stream=text).sort_stats("tottime").print_stats(rows)
@@ -158,7 +173,7 @@ def studio() -> int:
                             "JSON.stringify([paintNodes.map(function(n) { return n.id }), page.id])").evaluate()
                 drawn = json.loads(drawn[0] if isinstance(drawn, tuple) else drawn)
                 if shown != real or not order or drawn[1] != real["active_page_id"]:
-                    failed.append(f"a tela ficou diferente do encarte: {when}")
+                    failed.append(f"a tela ficou diferente do encarte: {when}: {difference(shown, real)}")
                 waiting, names = [window.contentItem()], []
                 while waiting:  # as peças na ordem em que são desenhadas
                     item = waiting.pop()
