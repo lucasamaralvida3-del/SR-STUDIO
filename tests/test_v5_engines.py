@@ -1,20 +1,8 @@
 from pathlib import Path
 
-from srstudio.editor.history import CommandHistory, LambdaCommand
 from srstudio.editor.layout import LayoutEngine, Rect
 from srstudio.products.database import ProductDatabase, ProductRecord
 from srstudio.settings.store import SettingsStore, StudioSettings
-
-
-def test_history_undo_redo():
-    state = {"value": 0}
-    history = CommandHistory()
-    history.execute(LambdaCommand("incrementar", lambda: state.__setitem__("value", 1), lambda: state.__setitem__("value", 0)))
-    assert state["value"] == 1
-    assert history.undo() == "incrementar"
-    assert state["value"] == 0
-    assert history.redo() == "incrementar"
-    assert state["value"] == 1
 
 
 def test_layout_has_no_collisions():

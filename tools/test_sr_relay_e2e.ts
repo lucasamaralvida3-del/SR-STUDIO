@@ -94,6 +94,26 @@ check(r.status === 200 && r.data.permissions.approve && !r.data.permissions.user
 check((await call("POST", "desktop/login", { username: "gestor", password: "9999" })).status === 401, "PIN errado não entra");
 check((await call("POST", "desktop/users/disable", { username: "dono" })).status === 409, "a loja não fica sem Dono");
 
+// ---- A própria senha (Beta 1.23) ---------------------------------------------------------
+await person("novata", "operator", { actor: "dono" });
+const enter = (password: string) => call("POST", "desktop/login", { username: "novata", password });
+const phone = await call("POST", "auth/login", { username: "novata", password: "1234", persistent: true });
+r = await enter("1234");
+check(r.data.given_pin === true, "conta nova entra com a senha que recebeu", r);
+check((await call("POST", "desktop/pin", { username: "novata", password: "9999", new_password: "5678" })).status === 401, "sem a senha atual não troca");
+for (const bad of ["12", "abcd", "1234"]) check((await call("POST", "desktop/pin", { username: "novata", password: "1234", new_password: bad })).status === 400, `recusa a senha ${bad}`);
+check((await call("POST", "desktop/pin", { username: "novata", password: "1234" })).status === 400, "recusa sem senha nova");
+r = await call("POST", "desktop/pin", { username: "Novata", password: "1234", new_password: "5678" });
+check(r.status === 200 && (await enter("1234")).status === 401 && (await enter("5678")).data.given_pin === false, "troca, e só a nova vale", r);
+check((await call("GET", "auth/session", undefined, phone.data.token)).status === 401, "o celular entra de novo com a senha nova");
+check((await person("novata", "operator", { actor: "dono", password: "4321" })).status === 200 && (await enter("4321")).data.given_pin === true, "quem cuida das contas redefine quando a pessoa perde a senha");
+check((await call("POST", "desktop/pin", { username: "novata", password: "4321", keep: true })).status === 200 && (await enter("4321")).data.given_pin === false, "ficar com a senha não pergunta de novo");
+check((await call("POST", "desktop/users", { username: "novata", display_name: "Novata Silva", role: "operator", actor: "dono" })).status === 200 && (await enter("4321")).data.given_pin === false, "mudar o nome não mexe na senha");
+check((await call("GET", "log", undefined, (await call("POST", "auth/login", { username: "dono", password: "1234" })).data.token)).data.log.some((row: { action: string }) => row.action === "pin_changed"), "a troca fica no registro");
+for (let turn = 0; turn < 5; turn++) await call("POST", "desktop/pin", { username: "novata", password: "0000", new_password: "5678" });
+check((await enter("4321")).status === 401, "cinco erros bloqueiam por 15 minutos");
+sql(`delete from public.sr_relay_users where store_id = '${STORE}' and username = 'novata'`);
+
 // ---- Encarte pelo celular ------------------------------------------------------------------------
 const sheet = { name: "Quinta.xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", size: 5 };
 const uuid = (n: number) => `80000000-0000-0000-0000-00000000000${n}`;

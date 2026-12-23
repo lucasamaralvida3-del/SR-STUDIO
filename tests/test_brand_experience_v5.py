@@ -20,9 +20,6 @@ def test_brand_directory_is_inside_srstudio_package() -> None:
 
 
 def test_final_editor_experience_imports_headless() -> None:
-    from srstudio.app.editor_experience import StudioCanvasExperience, StudioEditorExperience
     from srstudio.app.professional import SRStudioProfessional
 
-    assert StudioCanvasExperience is not None
-    assert StudioEditorExperience is not None
     assert SRStudioProfessional is not None

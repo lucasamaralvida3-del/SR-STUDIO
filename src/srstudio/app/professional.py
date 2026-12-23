@@ -11,7 +11,6 @@ from srstudio.app.brand import icon_path
 from srstudio.app.commands import StudioCommand
 from srstudio.app.components import action_tile, card, metric_card, page_header, pill
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
-from srstudio.app.editor_experience import StudioEditorExperience
 from srstudio.app.image_bank_view import ImageBankView
 from srstudio.app.look import AREAS, tile_photo
 from srstudio.app.ui_kit import ToastManager, Tooltip
@@ -123,55 +122,6 @@ class SRStudioProfessional(SRStudioWorkspace):
         self.bind_all("<Alt-Key-1>", lambda _e=None: self.navigate("Promoções"))
         self.bind_all("<Alt-Key-2>", lambda _e=None: self.navigate("Atacado"))
         self.bind_all("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
-
-    def _set_studio_mode(self, name: str) -> None:
-        spec = PRIMARY_WORKFLOWS[name]
-        mode = str(spec["mode"])
-        template = str(spec["template"])
-        changed = self.project.settings.get("studio_mode") != mode
-        changed = changed or self.project.settings.get("active_template_id") != template
-        self.project.settings["studio_mode"] = mode
-        self.project.settings["active_template_id"] = template
-        self.project.settings["studio_mode_label"] = name
-        if not self.project.campaign or self.project.campaign in {"Promoção", "Promoções", "Atacado"}:
-            next_campaign = "Atacado" if mode == "wholesale" else "Promoção"
-            if self.project.campaign != next_campaign:
-                self.project.campaign = next_campaign
-                changed = True
-        if changed:
-            self._mark_changed()
-
-    def _editor_mode_banner(self, name: str) -> None:
-        mode = self.project.settings.get("studio_mode", "promotion")
-        label = name if name in PRIMARY_WORKFLOWS else ("Atacado" if mode == "wholesale" else "Promoções")
-        spec = PRIMARY_WORKFLOWS[label]
-        banner = tk.Frame(self.content, bg=spec["bg"], highlightbackground=spec["hover"], highlightthickness=1)
-        banner.pack(fill="x", padx=14, pady=(10, 0))
-        tk.Label(banner, text=f"{spec['icon']}  MODO {spec['title']}", bg=spec["bg"], fg="white", font=(FONT["family"], 10, "bold")).pack(side="left", padx=14, pady=8)
-        detail = "Cartaz promocional · preço, imagem, unidade e limite" if label == "Promoções" else "Cartaz atacado · varejo, atacado, quantidade e preço"
-        tk.Label(banner, text=detail, bg=spec["bg"], fg="#EAF2FF", font=(FONT["family"], FONT["small"])).pack(side="left", padx=(4, 12))
-        shortcut = "Alt+1" if label == "Promoções" else "Alt+2"
-        tk.Label(banner, text=shortcut, bg=spec["hover"], fg="white", font=(FONT["family"], 8, "bold"), padx=8, pady=4).pack(side="right", padx=10)
-
-    def navigate(self, name: str) -> None:
-        if name in {"Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos"}:
-            super().navigate(name)
-            return
-        editor_names = {"Encartes Studio", "Promoções", "Atacado"}
-        if name not in editor_names:
-            super().navigate(name)
-            return
-        if name in PRIMARY_WORKFLOWS:
-            self._set_studio_mode(name)
-        self._active_nav = name
-        self._paint_nav(name)
-        title, subtitle = PAGE_META.get(name, PAGE_META["Encartes Studio"])
-        self.topbar_title.configure(text=title)
-        self.topbar_subtitle.configure(text=subtitle)
-        self._clear()
-        if name in PRIMARY_WORKFLOWS:
-            self._editor_mode_banner(name)
-        StudioEditorExperience(self.content, self.project)
 
     def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
         if tab == "Imagens":
@@ -397,26 +347,6 @@ class SRStudioProfessional(SRStudioWorkspace):
             self.toast.show(f"Pacote portátil criado: {Path(result).name}", "success", 4200)
         except Exception as exc:
             messagebox.showerror("Pacote portátil", str(exc))
-
-    def learn_current_layout(self) -> None:
-        page = self.project.pages[0]
-        template = self.layout_learning.learn_page(page, f"SR {page.name}")
-        learned = self.project.settings.setdefault("learned_templates", [])
-        learned.append(
-            {
-                "name": template.name,
-                "page_width": template.page_width,
-                "page_height": template.page_height,
-                "background": template.background,
-                "metadata": template.metadata,
-                "slots": [
-                    {"x": slot.x, "y": slot.y, "width": slot.width, "height": slot.height, "role": slot.role}
-                    for slot in template.slots
-                ],
-            }
-        )
-        self._mark_changed()
-        self.toast.show(f"Layout '{template.name}' aprendido com {len(template.slots)} slot(s).", "success", 4200)
 
 
 def _show_splash(app: SRStudioProfessional) -> None:

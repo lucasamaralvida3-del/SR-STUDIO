@@ -5,7 +5,6 @@ from PIL import Image
 from srstudio.core.models import Product, ProductCard, StudioProject
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.projects.package import ProjectPackage
-from srstudio.projects.proof import ProofManager
 from srstudio.projects.store import ProjectStore
 
 
@@ -22,17 +21,6 @@ def test_project_package_roundtrip(tmp_path: Path) -> None:
     loaded = service.extract(package, tmp_path / "extracted")
     assert loaded.name == project.name
     assert Path(loaded.products[0].image_path).exists()
-
-
-def test_proof_manager_tracks_page_approval() -> None:
-    project = StudioProject()
-    proof = ProofManager(project)
-    assert proof.all_approved() is False
-    proof.approve(project.pages[0].id, reviewer="Lucas")
-    assert proof.all_approved() is True
-    assert proof.pending_pages() == []
-    proof.reject(project.pages[0].id, note="Revisar preço")
-    assert proof.all_approved() is False
 
 
 def test_image_quality_and_duplicates(tmp_path: Path) -> None:

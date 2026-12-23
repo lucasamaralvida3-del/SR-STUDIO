@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from srstudio.core.models import StudioProject
 from srstudio.products.database import ProductDatabase, ProductRecord
+from srstudio.products.offers import is_wholesale, product_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,7 +21,7 @@ class ProductKnowledgeSync:
 
     def sync_project(self, project: StudioProject, record_prices: bool = True) -> ProductSyncResult:
         records: list[ProductRecord] = []
-        prices = 0
+        prices: list[tuple[str, str, str, str, str, str]] = []
         for product in project.products:
             records.append(
                 ProductRecord(
@@ -40,8 +41,8 @@ class ProductKnowledgeSync:
                 )
             )
             if record_prices and product.price is not None:
-                key = product.ean or product.code or product.name.casefold()
-                self.database.record_price(key, str(product.price), project.campaign)
-                prices += 1
+                prices.append((product_key(product), str(product.price), product.campaign or project.campaign, str(product.app_price or ""),
+                               product.validity, "wholesale" if is_wholesale(product) else "promotion"))
+        recorded = self.database.record_prices(prices)
         count = self.database.bulk_upsert(records)
-        return ProductSyncResult(count, prices)
+        return ProductSyncResult(count, recorded)

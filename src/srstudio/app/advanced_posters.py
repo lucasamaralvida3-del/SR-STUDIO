@@ -4,6 +4,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 import copy
 from datetime import datetime, timezone
 import queue
+import sqlite3
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -15,6 +16,7 @@ from srstudio import access
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.professional import _show_splash
 from srstudio.core.models import Product
+from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import PosterKind
 from srstudio.posters import wholesale_management as wm
 from srstudio.posters.auto_model import PosterAutoModelResolver
@@ -29,6 +31,7 @@ from srstudio.posters.editing import PosterProductEditor
 from srstudio.posters.importers import PromotionWorkbookImporter, WholesaleReportImporter
 from srstudio.posters.report_freshness import new_report_error
 from srstudio.pricing.engine import PriceEngine
+from srstudio.products.offers import dearer
 
 
 class _HoverPopup:
@@ -934,6 +937,9 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 bool(p.metadata.get("atacado_grouped")) for p in imported.products
             )
 
+        if kind == PosterKind.PROMOTION:
+            self.project.settings["dearer_offers"] = [
+                {"name": rise.name, "before": str(rise.before), "now": str(rise.now)} for rise in self._dearer(imported.products)]
         queues = self.project.settings.setdefault("poster_queues", {})
         old_ids = set(queues.get(kind.value, []))
         if old_ids:
@@ -962,6 +968,9 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
             summary = PosterAutoModelResolver().summarize(imported.products, kind)
             if summary:
                 message += " Modelos: " + ", ".join(f"{count}× {label}" for label, count in summary.items()) + "."
+            rises = len(self.project.settings.get("dearer_offers") or [])
+            if rises:
+                message += f" {rises} mais cara{'s' if rises > 1 else ''} que da última vez (veja na Central)."
         if history_summary is not None:
             message += f" Atacado: {history_summary.new} novo(s), {history_summary.changed} alterado(s)."
         self.toast.show(message, "success", 5200)
@@ -970,6 +979,14 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
 
         campaign = "" if kind == PosterKind.PROMOTION else "Atacado"
         self._start_background_staging(imported.products, kind, campaign)
+
+    def _dearer(self, products) -> list:
+        """Ofertas que subiram de preço; olha antes de a planilha nova entrar no histórico."""
+        try:
+            return dearer(self.product_db, products)
+        except (OSError, sqlite3.Error):
+            note_error("Histórico de preços")
+            return []
 
     def _start_background_staging(self, products, kind: PosterKind, campaign: str) -> None:
         self._staging_generation += 1

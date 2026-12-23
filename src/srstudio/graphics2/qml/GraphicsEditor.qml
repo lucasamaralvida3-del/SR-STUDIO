@@ -4593,6 +4593,7 @@ ApplicationWindow {
                                 MenuItem { text: "Fundo automático"; checkable: true; checked: autoRemoveProductBackground; onTriggered: autoRemoveProductBackground = checked }
                             }
                         }
+                        StripSize { host: window }
                         IconTool { glyph: "texto"; ToolTip.text: "Texto"; ToolTip.visible: hovered; onClicked: window.addTextHere() }
                         IconTool { glyph: "fundos"; ToolTip.text: "Adicionar imagem do computador"; ToolTip.visible: hovered; onClicked: freeImageDialog.open() }
                         ToolSeparator {}

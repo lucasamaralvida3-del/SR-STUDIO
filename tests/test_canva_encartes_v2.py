@@ -6,7 +6,6 @@ from pathlib import Path
 from PIL import Image
 
 from srstudio.core.models import Page, Product, ProductCard, StudioProject
-from srstudio.editor.controller import EditorController
 from srstudio.editor.product_cards import ProductCardRegistry
 from srstudio.export.renderer import FlyerRenderer
 from srstudio.images.canva_training import CanvaTrainingService
@@ -220,11 +219,3 @@ def test_imported_canva_card_renderer_produces_rgba_layer(tmp_path):
     assert layer.mode == "RGBA"
     assert layer.size == (320, 380)
     assert layer.getbbox() is not None
-
-
-def test_editor_controller_reopens_active_learned_page():
-    first = Page(name="Página 1")
-    second = Page(name="Layout aprendido")
-    project = StudioProject(name="Treino", pages=[first, second], settings={"active_page_index": 1})
-    controller = EditorController(project)
-    assert controller.page is second

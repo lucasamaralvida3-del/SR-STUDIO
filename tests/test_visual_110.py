@@ -23,7 +23,7 @@ def _labels() -> list[str]:
 def test_menu_keeps_every_destination_and_each_area_has_its_own_color():
     labels = _labels()
     assert labels[:2] == ["Promoções", "Atacado"]
-    assert {"Início", "Encartes Studio", "Biblioteca", "Central 5.0", "SR IA", "Configurações"} <= set(labels)
+    assert {"Início", "Encartes Studio", "Biblioteca", "Central 5.0", "Configurações"} <= set(labels)
     tones = [shell.tone_of(label) for label in labels]
     assert len(set(tones)) == len(tones), "duas áreas com a mesma cor deixam o menu confuso"
     for label in labels:

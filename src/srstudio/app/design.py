@@ -97,9 +97,6 @@ NAVIGATION = (
     ("Central 5.0", "◈"),
     ("Encartes Studio", "▣"),
     ("Biblioteca", "▧"),
-    ("Validação", "✓"),
-    ("Exportação", "⇧"),
-    ("SR IA", "✦"),
     ("Configurações", "⚙"),
     ("Promoções", "⚡"),
     ("Atacado", "▦"),
@@ -108,7 +105,7 @@ NAVIGATION = (
 
 # Menu lateral: "CRIAR" (Promoções e Atacado) vem antes, montado pelo Professional, que põe o Cartaz manual junto.
 NAV_SECTIONS = (
-    ("ESTÚDIO", ("Início", "Encartes Studio", "Biblioteca", "Central 5.0", "SR IA", "Configurações")),
+    ("ESTÚDIO", ("Início", "Encartes Studio", "Biblioteca", "Central 5.0", "Configurações")),
     ("CRIAR", ("Cartaz manual",)),
 )
 
@@ -132,8 +129,5 @@ PAGE_META = {
     "Banco de Imagens": ("Banco de Imagens", "Imagens de produtos aprendidas, revisadas e reutilizáveis"),
     "Planilhas": ("Planilhas", "Importação e treinamento de dados e projetos Canva"),
     "Modelos": ("Modelos", "Templates SR e layouts aprendidos"),
-    "Validação": ("Validação", "Qualidade e preflight da campanha"),
-    "Exportação": ("Exportação", "Arquivos para impressão e canais digitais"),
-    "SR IA": ("SR IA", "Assistente inteligente do Studio"),
     "Configurações": ("Configurações", "Aparência, som, impressão e arquivos"),
 }

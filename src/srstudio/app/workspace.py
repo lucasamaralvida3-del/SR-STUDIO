@@ -7,7 +7,6 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from srstudio import __version__, __version_name__
-from srstudio.app.ai_view import SRIAView
 from srstudio.app.central_view import CentralView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
@@ -17,19 +16,16 @@ from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, P
 from srstudio.app.background import run_background
 from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
-from srstudio.app.encartes_view import EncartesStudioView
-from srstudio.app.export_view import ExportView
 from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.palette import CommandPalette
 from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
-from srstudio.app.proof_view import ProofView
 from srstudio.app.sounds import Sounder
-from srstudio.app.validation_view import ValidationView
 from srstudio.app.window import show_maximized
 from srstudio.assets.catalog import AssetCatalog
 from srstudio.core.models import StudioProject
 from srstudio.diagnostics.audit import ProjectAudit
 from srstudio.diagnostics.crash_guard import CrashGuard
+from srstudio.diagnostics.day_panel import plural, queue
 from srstudio.diagnostics.error_log import log_error, watch_threads
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.intelligence.suggestions import SuggestionEngine
@@ -490,12 +486,8 @@ class SRStudioWorkspace(tk.Tk):
             StudioCommand("project.package", "Criar pacote portátil SR", "Projeto", "", ("srpack", "portatil", "backup"), self.create_portable_package),
             StudioCommand("import.source", "Importar Excel ou Canva/PPTX", "Importação", "Ctrl+I", ("xlsx", "pptx", "canva"), self.import_source),
             StudioCommand("view.editor", "Abrir Encartes Studio", "Navegação", "Ctrl+2", ("editor",), lambda: self.navigate("Encartes Studio")),
-            StudioCommand("view.ai", "Abrir SR IA", "Navegação", "Ctrl+3", ("ia", "assistente"), lambda: self.navigate("SR IA")),
-            StudioCommand("view.validation", "Abrir validação", "Navegação", "Ctrl+4", ("qualidade", "erros"), lambda: self.navigate("Validação")),
-            StudioCommand("view.proof", "Abrir Modo Prova", "Qualidade", "Ctrl+5", ("aprovar", "revisar paginas"), self.show_proof),
-            StudioCommand("view.export", "Abrir exportação", "Navegação", "Ctrl+6", ("pdf", "png", "instagram"), lambda: self.navigate("Exportação")),
-            StudioCommand("layout.learn", "Aprender layout da página atual", "Modelos", "", ("template", "padrao"), self.learn_current_layout),
-            StudioCommand("project.review", "Revisar campanha", "Qualidade", "Ctrl+R", ("preflight", "validar"), lambda: self.navigate("Validação")),
+            StudioCommand("view.library", "Abrir Biblioteca", "Navegação", "Ctrl+3", ("produtos", "fotos", "modelos"), lambda: self.navigate("Biblioteca")),
+            StudioCommand("view.central", "Abrir Central 5.0", "Navegação", "Ctrl+4", ("hoje", "consulta", "preco"), lambda: self.navigate("Central 5.0")),
         )
         self.commands.extend(commands)
 
@@ -508,10 +500,8 @@ class SRStudioWorkspace(tk.Tk):
             "<Control-i>": self.import_source,
             "<Control-Key-1>": lambda _e=None: self.navigate("Início"),
             "<Control-Key-2>": lambda _e=None: self.navigate("Encartes Studio"),
-            "<Control-Key-3>": lambda _e=None: self.navigate("SR IA"),
-            "<Control-Key-4>": lambda _e=None: self.navigate("Validação"),
-            "<Control-Key-5>": lambda _e=None: self.show_proof(),
-            "<Control-Key-6>": lambda _e=None: self.navigate("Exportação"),
+            "<Control-Key-3>": lambda _e=None: self.navigate("Biblioteca"),
+            "<Control-Key-4>": lambda _e=None: self.navigate("Central 5.0"),
         }
         for sequence, handler in bindings.items():
             self.bind_all(sequence, handler)
@@ -536,14 +526,10 @@ class SRStudioWorkspace(tk.Tk):
             "Início": self._home,
             "Central 5.0": self._central,
             "Cartaz manual": self._manual_poster_view,
-            "Encartes Studio": lambda: EncartesStudioView(self.content, self.project),
             "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
             "Planilhas": self._imports_view,
             "Modelos": self._templates_view,
-            "Validação": lambda: ValidationView(self.content, self.project),
-            "Exportação": lambda: ExportView(self.content, self.project),
-            "SR IA": lambda: SRIAView(self.content, self.project, self._mark_changed),
             "Configurações": self._settings_view,
         }
         factories.get(name, self._home)()
@@ -591,20 +577,21 @@ class SRStudioWorkspace(tk.Tk):
         hero_actions = tk.Frame(left, bg=COLORS.surface)
         hero_actions.pack(anchor="w", pady=(18, 0))
         ttk.Button(hero_actions, text="＋  Importar campanha", style="Primary.TButton", command=self.import_source).pack(side="left")
-        ttk.Button(hero_actions, text="Abrir editor", style="Ghost.TButton", command=lambda: self.navigate("Encartes Studio")).pack(side="left", padx=(8, 0))
+        ttk.Button(hero_actions, text="Abrir o Estúdio", style="Ghost.TButton", command=lambda: self.navigate("Encartes Studio")).pack(side="left", padx=(8, 0))
         ttk.Button(hero_actions, text="Salvar", style="Ghost.TButton", command=self.save_project).pack(side="left", padx=(8, 0))
 
         status = tk.Frame(hero, bg=COLORS.surface_alt, width=260)
         status.pack(side="right", fill="y", padx=(0, 16), pady=16)
         status.pack_propagate(False)
-        eyebrow(status, "Status da campanha", bg=COLORS.surface_alt).pack(anchor="w", padx=16, pady=(15, 7))
-        ready_tone = "success" if audit.ready_to_export else "warning"
-        ready_text = "PRONTA PARA EXPORTAR" if audit.ready_to_export else "EM PREPARAÇÃO"
+        eyebrow(status, "Planilha aberta", bg=COLORS.surface_alt).pack(anchor="w", padx=16, pady=(15, 7))
+        ready = bool(audit.products) and not audit.validation_errors
+        ready_tone = "success" if ready else "warning"
+        ready_text = "SEM ERROS" if ready else "PRECISA DE REVISÃO" if audit.products else "NENHUMA PLANILHA"
         pill(status, ready_text, ready_tone).pack(anchor="w", padx=16)
         divider(status).pack(fill="x", padx=16, pady=12)
         tk.Label(
             status,
-            text=f"Qualidade  {audit.quality}/100",
+            text=plural(audit.products, "produto", "produtos"),
             bg=COLORS.surface_alt,
             fg=COLORS.text,
             font=(FONT["family"], 10, "bold"),
@@ -621,9 +608,9 @@ class SRStudioWorkspace(tk.Tk):
         metrics.pack(fill="x", pady=(0, 14))
         metric_data = (
             ("Produtos", audit.products, "◇", "primary"),
-            ("Páginas", audit.pages, "▤", "purple"),
-            ("Cards no encarte", audit.cards, "▣", "primary"),
-            ("Qualidade", f"{audit.quality}/100", "✓", "success" if audit.quality >= 80 else "warning"),
+            ("Na fila de Promoções", len(queue(self.project, "promotion")), "⚡", "danger"),
+            ("Na fila de Atacado", len(queue(self.project, "wholesale")), "▦", "purple"),
+            ("Sem foto", audit.missing_images, "▧", "warning" if audit.missing_images else "success"),
             ("Erros", audit.validation_errors, "!", "danger" if audit.validation_errors else "success"),
         )
         for index, (label, value, icon, tone) in enumerate(metric_data):
@@ -644,9 +631,9 @@ class SRStudioWorkspace(tk.Tk):
         actions.pack(fill="x", padx=16, pady=(0, 14))
         quick_actions = (
             ("Encartes Studio", "Editar páginas, produtos e layout", "▣", lambda: self.navigate("Encartes Studio"), "primary"),
-            ("SR IA", "Organizar, revisar e executar ações inteligentes", "✦", lambda: self.navigate("SR IA"), "purple"),
-            ("Modo Prova", "Conferir e aprovar página por página", "✓", self.show_proof, "success"),
-            ("Exportação", "Gerar PDF, PNG e formatos sociais", "⇧", lambda: self.navigate("Exportação"), "primary"),
+            ("Cartaz manual", "Preencher um cartaz na mão, sem planilha", "✎", lambda: self.navigate("Cartaz manual"), "purple"),
+            ("Central 5.0", "O que resolver hoje, consulta de preço e últimos cartazes", "◈", lambda: self.navigate("Central 5.0"), "success"),
+            ("Biblioteca", "Produtos, fotos, planilhas e modelos", "▧", lambda: self.navigate("Biblioteca"), "primary"),
         )
         for row_index, (title, detail, icon, command, tone) in enumerate(quick_actions):
             tile = action_tile(actions, title=title, detail=detail, icon=icon, command=command, tone=tone)
@@ -835,8 +822,6 @@ class SRStudioWorkspace(tk.Tk):
             root,
             "Modelos",
             "Templates nativos e layouts aprendidos a partir das campanhas SR.",
-            action_text="Aprender layout atual",
-            action=self.learn_current_layout,
         ).pack(fill="x", pady=(0, 18))
 
         grid = tk.Frame(root, bg=COLORS.bg)
@@ -974,13 +959,6 @@ class SRStudioWorkspace(tk.Tk):
             printing.save_choice(self.data_dir, changed)
             self.toast.show("Configuração da impressora guardada para o botão Imprimir.", "success", 3600)
 
-    def show_proof(self) -> str:
-        self._clear()
-        self.topbar_title.configure(text="Modo Prova")
-        self.topbar_subtitle.configure(text="Aprovação visual página por página")
-        ProofView(self.content, self.project, self._mark_changed)
-        return "break"
-
     def open_palette(self, _event=None) -> str:
         CommandPalette(self, self.commands)
         return "break"
@@ -1061,35 +1039,6 @@ class SRStudioWorkspace(tk.Tk):
             messagebox.showerror("Importação", f"Falha na importação.\n\n{exc}")
         return "break"
 
-    def learn_current_layout(self) -> None:
-        page = self.project.pages[0]
-        template = self.layout_learning.learn_page(page, f"SR {page.name}")
-        learned = self.project.settings.setdefault("learned_templates", [])
-        learned.append(
-            {
-                "name": template.name,
-                "page_width": template.page_width,
-                "page_height": template.page_height,
-                "background": template.background,
-                "metadata": template.metadata,
-                "slots": [
-                    {
-                        "x": slot.x,
-                        "y": slot.y,
-                        "width": slot.width,
-                        "height": slot.height,
-                        "role": slot.role,
-                    }
-                    for slot in template.slots
-                ],
-            }
-        )
-        self._mark_changed()
-        messagebox.showinfo(
-            "Layout aprendido",
-            f"'{template.name}' salvo no projeto com {len(template.slots)} slot(s).",
-        )
-
     def _offer_recovery(self) -> None:
         candidates = self.store.recovery_candidates()
         if self.crash_guard.should_offer_safe_mode() and candidates:
@@ -1153,10 +1102,11 @@ class SRStudioWorkspace(tk.Tk):
     def _recommendations(self, parent: tk.Widget) -> None:
         panel = card(parent)
         panel.pack(fill="x", pady=(0, 12))
-        self._panel_title(panel, "SR IA · Recomendações", "Sugestões calculadas a partir do projeto atual.", icon="✦")
-        suggestions = self.suggestions.suggest(self.project)[:4]
+        self._panel_title(panel, "Recomendações", "O que falta na planilha aberta.", icon="✦")
+        # Só o que vale para a planilha: as páginas são do Estúdio, que tem a conferência dele.
+        suggestions = [item for item in self.suggestions.suggest(self.project) if item.id in {"missing-images", "errors"}]
         if not suggestions:
-            self._empty_table(panel, "Tudo certo por enquanto", "A SR IA não encontrou uma ação prioritária.")
+            self._empty_table(panel, "Tudo certo por enquanto", "Nada para corrigir na planilha aberta.")
             return
         for index, item in enumerate(suggestions):
             row = tk.Frame(panel, bg=COLORS.surface)

@@ -1,6 +1,7 @@
 """Central 5.0: o que precisa de atenção hoje, consulta de preço e os cartazes já feitos (Beta 1.20)."""
 from __future__ import annotations
 
+import sqlite3
 import tkinter as tk
 from datetime import date, datetime
 from tkinter import messagebox, ttk
@@ -10,14 +11,15 @@ from srstudio.app.components import TONE_COLORS, card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.look import icon_label
 from srstudio.app.manual_poster_view import open_file
-from srstudio.diagnostics.day_panel import day_items, errors_today, plural, queue, search_prices
+from srstudio.diagnostics.day_panel import day_items, errors_today, plural, queue, search_past, search_prices
 from srstudio.diagnostics.error_log import NAME as ERROR_LOG
 from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import made, manual, printing
+from srstudio.products.offers import history_line, past_offers
 
 SHOWN_ITEMS = 6
 ICONS = {"phone_requests": "◈", "ended": "!", "ending": "!", "unpriced": "!", "no_promotions": "▦", "report": "▦", "photos": "◇", "phone": "!", "printer": "!",
-         "errors": "!"}
+         "errors": "!", "dearer": "◈"}
 
 
 class CentralView(tk.Frame):
@@ -116,7 +118,8 @@ class CentralView(tk.Frame):
         return day_items(
             promotions=queue(app.project, "promotion"), wholesale=queue(app.project, "wholesale"), today=date.today(), pending=pending, approved=approved,
             report_ready=None if report is None else report.ready, report_reason="" if report is None else report.reason, missing_photos=self.missing,
-            phone=trouble, printer=self.printer, errors=errors_today(app.data_dir / "logs" / ERROR_LOG, date.today()))
+            phone=trouble, printer=self.printer, errors=errors_today(app.data_dir / "logs" / ERROR_LOG, date.today()),
+            dearer=app.project.settings.get("dearer_offers"))
 
     def _show_today(self) -> None:
         for child in self.today.winfo_children():
@@ -214,6 +217,8 @@ class CentralView(tk.Frame):
     def _search(self, *, pick: bool = False) -> None:
         text = self.query.get().strip()
         self.rows = search_prices(self.app.project, text) if len(text) >= 2 else []
+        if len(text) >= 3 and len(self.rows) < 12:
+            self.rows += self._past(text)
         self.results.delete(*self.results.get_children())
         for index, row in enumerate(self.rows):
             main, second = manual.reais(row.main), manual.reais(row.second)
@@ -231,14 +236,33 @@ class CentralView(tk.Frame):
         self.poster_button.state(["!disabled"] if row else ["disabled"])
         if row:
             text = " · ".join(part for part in (f"Código {row.product.code}" if row.product.code else "", f"por {row.product.unit}", row.condition) if part)
+            before = self._before(row)
+            text += f"\n{before}" if before else ""
         elif self.rows:
             text = f"{plural(len(self.rows), 'produto encontrado', 'produtos encontrados')}. Escolha um para ver a validade e o limite."
         elif len(self.query.get().strip()) >= 2:
-            text = "Nenhum produto com esse nome na planilha aberta."
+            text = "Nenhum produto com esse nome na planilha aberta nem nas anteriores."
         else:
             total = len(self.app.project.products)
             text = f"Procura em {plural(total, 'produto', 'produtos')} da planilha aberta." if total else "Importe a planilha em Promoções ou o relatório em Atacado para consultar."
         self.found.configure(text=text)
+
+    def _past(self, text: str) -> list:
+        """Produtos de planilhas anteriores, quando o que está aberto não basta."""
+        try:
+            return search_past(self.app.product_db, text, self.rows)
+        except (OSError, sqlite3.Error):
+            note_error("Consulta do histórico de preços")
+            return []
+
+    def _before(self, row) -> str:
+        if row.wholesale:
+            return ""
+        try:
+            return history_line(past_offers(self.app.product_db, row.product, before_current=row.origin != "Já foi oferta"))
+        except (OSError, sqlite3.Error):
+            note_error("Histórico de preços")
+            return ""
 
     def _make_poster(self) -> None:
         row = self._chosen()

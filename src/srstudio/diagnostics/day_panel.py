@@ -37,6 +37,10 @@ def _listed(names: list[str], limit: int = 3) -> str:
     return f"{shown} e mais {len(names) - limit}" if len(names) > limit else shown
 
 
+def _reais(value: object) -> str:
+    return f"{float(value):.2f}".replace(".", ",")
+
+
 def queue(project, kind: str) -> list[Product]:
     queues = project.settings.get("poster_queues") or {}
     ids = queues.get(kind, []) if isinstance(queues, dict) else []
@@ -54,7 +58,8 @@ def errors_today(log: Path, today: date) -> int:
 
 def day_items(*, promotions: Iterable[Product], wholesale: Iterable[Product], today: date, pending: int = 0, approved: int = 0,
               report_ready: bool | None = None, report_reason: str = "", missing_photos: list[str] | None = None,
-              phone: str = "", printer: str | None = None, errors: int = 0) -> list[DayItem]:
+              phone: str = "", printer: str | None = None, errors: int = 0,
+              dearer: list[dict] | None = None) -> list[DayItem]:
     """Só o que está acontecendo de verdade neste computador; nada de enfeite."""
     promotions, wholesale = list(promotions), list(wholesale)
     items: list[DayItem] = []
@@ -92,6 +97,10 @@ def day_items(*, promotions: Iterable[Product], wholesale: Iterable[Product], to
                              f"{_listed(missing_photos)}.", "Resolver fotos"))
     if phone:
         items.append(DayItem("phone", "warning", "Celular sem conexão com este computador", phone, "Ver conexão"))
+    if dearer:
+        shown = ", ".join(f"{row['name']} (de {_reais(row['before'])} para {_reais(row['now'])})" for row in dearer[:3])
+        items.append(DayItem("dearer", "info", plural(len(dearer), "oferta mais cara que da última vez", "ofertas mais caras que da última vez"),
+                             shown + (f" e mais {len(dearer) - 3}." if len(dearer) > 3 else "."), "Abrir Promoções"))
     if printer == "":
         items.append(DayItem("printer", "warning", "Nenhuma impressora encontrada", "O botão Imprimir precisa de uma impressora instalada no Windows.", "Configurações"))
     if errors:
@@ -103,6 +112,41 @@ def day_items(*, promotions: Iterable[Product], wholesale: Iterable[Product], to
 # --------------------------------------------------------------------------
 # Consulta rápida
 # --------------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class PastRow:
+    """Produto que não está na planilha de agora, mas já passou pelo programa."""
+
+    product: Product
+    wholesale: bool = False
+    second: None = None
+    condition: str = "não está na planilha aberta"
+    origin: str = "Já foi oferta"
+
+    @property
+    def main(self):
+        return self.product.price
+
+
+def search_past(database, text: str, shown: Iterable, limit: int = 20) -> list[PastRow]:
+    """Completa a consulta com o que já saiu em planilhas anteriores."""
+    words = fold(text).split()
+    if not words:
+        return []
+    taken = {(row.product.ean or row.product.code or fold(row.product.name)) for row in shown}
+    found = []
+    for item in database.search(max(text.split(), key=len), limit=300):
+        name = str(item.get("display_name") or item.get("name") or "")
+        key = str(item.get("ean") or item.get("code") or fold(name))
+        if key in taken or not (text.strip() in (item.get("code"), item.get("ean")) or all(word in fold(name) for word in words)):
+            continue
+        taken.add(key)
+        found.append(PastRow(Product(code=str(item.get("code") or ""), ean=str(item.get("ean") or ""), original_name=name,
+                                     unit=str(item.get("unit") or "UN"), price=item.get("last_price") or None)))
+        if len(found) >= limit:
+            break
+    return found
+
+
 @dataclass(frozen=True, slots=True)
 class PriceRow:
     product: Product

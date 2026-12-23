@@ -65,6 +65,10 @@ class ProductDatabase:
                 CREATE INDEX IF NOT EXISTS ix_price_product ON price_history(product_key, recorded_at DESC);
                 """
             )
+            have = {row["name"] for row in con.execute("PRAGMA table_info(price_history)")}
+            for column in ("app_price", "validity", "kind"):  # Beta 1.23: o histórico também conta o Clube e a validade
+                if column not in have:
+                    con.execute(f"ALTER TABLE price_history ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
     def upsert(self, record: ProductRecord) -> int:
         now = datetime.now().isoformat(timespec="seconds")
@@ -109,7 +113,7 @@ class ProductDatabase:
     def price_history(self, product_key: str, limit: int = 20) -> list[dict]:
         with self.connect() as con:
             rows = con.execute(
-                "SELECT price,campaign,recorded_at FROM price_history WHERE product_key=? ORDER BY recorded_at DESC LIMIT ?",
+                "SELECT price,campaign,recorded_at,app_price,validity,kind FROM price_history WHERE product_key=? ORDER BY recorded_at DESC, id DESC LIMIT ?",
                 (product_key, int(limit)),
             ).fetchall()
         return [dict(row) for row in rows]
@@ -122,6 +126,14 @@ class ProductDatabase:
                 "INSERT INTO price_history(product_key,price,campaign,recorded_at) VALUES(?,?,?,?)",
                 (product_key, price, campaign, datetime.now().isoformat(timespec="seconds")),
             )
+
+    def record_prices(self, rows: Iterable[tuple[str, str, str, str, str, str]]) -> int:
+        """(chave, preço, campanha, preço do Clube, validade, tipo) de uma planilha, em uma gravação só."""
+        now = datetime.now().isoformat(timespec="seconds")
+        ready = [(key, price, campaign, now, club, validity, kind) for key, price, campaign, club, validity, kind in rows if key and price]
+        with self.connect() as con:
+            con.executemany("INSERT INTO price_history(product_key,price,campaign,recorded_at,app_price,validity,kind) VALUES(?,?,?,?,?,?,?)", ready)
+        return len(ready)
 
     @staticmethod
     def _decode(row: sqlite3.Row) -> dict:
