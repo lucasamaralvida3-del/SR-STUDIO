@@ -162,14 +162,16 @@ jobs:
           python tools/promote_g2_beta68_launcher.py --beta 127 --input promotion/SR_STUDIO_G2_BETA_127_PROFESSIONAL_WIN64.zip --bundle-output promotion/SR_STUDIO_G2_BETA_127_LAUNCHER_BUNDLE.zip --existing-manifest promotion/old.json --manifest-output promotion/new.json --delta-base promotion/SR_STUDIO_G2_BETA_126_LAUNCHER_BUNDLE.zip --delta-output promotion/SR_STUDIO_G2_BETA_127_DELTA.zip
           # O SR Studio Beta usa isto para trocar sozinho o SR_Studio_Beta.exe antigo pela tela de atualização nova.
           python - <<'PY'
-          import hashlib, json, pathlib, re
+          import hashlib, json, pathlib, re, sys
           exe = pathlib.Path("promotion/SR_Studio_Beta.exe").read_bytes()
           source = pathlib.Path("installer/beta/SRStudioBetaResilient.cs").read_text(encoding="utf-8-sig")
           version = re.search(r'AssemblyFileVersion\("([0-9.]+)"\)', source).group(1)
           manifest = json.loads(pathlib.Path("promotion/new.json").read_text(encoding="utf-8"))
           manifest["beta_access"] = {"url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-127/SR_Studio_Beta.exe",
                                      "sha256": hashlib.sha256(exe).hexdigest(), "size": len(exe), "version": version}
-          pathlib.Path("promotion/new.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          sys.path.insert(0, "tools")
+          from promote_g2_beta68_launcher import manifest_text
+          pathlib.Path("promotion/new.json").write_text(manifest_text(manifest), encoding="utf-8")
           print("beta_access", manifest["beta_access"])
           PY
           if gh release view g2-beta-127 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

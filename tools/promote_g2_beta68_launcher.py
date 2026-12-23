@@ -109,6 +109,10 @@ REQUIRED = {
 }
 
 
+MANIFEST_READABLE_BYTES = 300_000
+MANIFEST_MAX_BYTES = 950_000
+
+
 def sha256_file(path: Path) -> str:
     result = sha256()
     with path.open("rb") as handle:
@@ -308,6 +312,16 @@ def prepare_delta(previous_bundle: Path, current_bundle: Path, previous_manifest
     return _write_delta(before, after, new, steps, changes, removed, current_manifest, delta_path, max_ratio)
 
 
+def manifest_text(manifest: dict) -> str:
+    """O programa baixa este arquivo a cada abertura, e o GitHub só o devolve inteiro até 1 MB."""
+    text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    if len(text.encode("utf-8")) > MANIFEST_READABLE_BYTES:  # a 1.27 lista milhares de arquivos que saem do PC
+        text = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if len(text.encode("utf-8")) > MANIFEST_MAX_BYTES:
+        raise ValueError("Manifest too large for the update channel")
+    return text
+
+
 def _write_delta(before, after, new, steps, changes, removed, current_manifest, delta_path, max_ratio) -> dict:
     size = delta_path.stat().st_size
     if size >= after["bundle"]["size"] * max_ratio:
@@ -325,7 +339,7 @@ def _write_delta(before, after, new, steps, changes, removed, current_manifest, 
         "delete": removed,
         "steps": steps,
     }
-    current_manifest.write_text(json.dumps(after, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    current_manifest.write_text(manifest_text(after), encoding="utf-8")
     print(f"Prepared Beta delta: {size} bytes, {len(changes)} changed files, {len(removed)} removed, from {len(steps)} versions")
     return after
 

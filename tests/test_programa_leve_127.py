@@ -150,3 +150,23 @@ def test_dark_studio_draws_its_own_buttons_and_light_stays_as_it_was(tmp_path, m
     SettingsStore().update(theme="dark")
     choose_control_style()
     assert os.environ["QT_QUICK_CONTROLS_STYLE"] == "Fusion"
+
+
+def test_update_list_stays_small_enough_to_be_read_back():
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    from promote_g2_beta68_launcher import manifest_text
+
+    small = {"version": "a", "delta": {"delete": ["x"]}}
+    assert manifest_text(small) == json.dumps(small, ensure_ascii=False, indent=2) + "\n"
+    names = [f"SRStudio5/_internal/PySide6/qml/QtQuick/Controls/arquivo-{i:05d}.qml" for i in range(3800)]
+    big = {"delta": {"delete": names, "steps": [{"removed": names}]}}
+    text = manifest_text(big)
+    assert json.loads(text) == big and len(text) < 700_000
+    try:
+        manifest_text({"delta": {"delete": names * 4}})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Lista grande demais foi aceita")
