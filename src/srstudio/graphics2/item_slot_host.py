@@ -92,6 +92,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
         return json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":"))
 
     def dispatch(self, command: dict[str, Any]) -> CommandResult:
+        self.session.fresh = None
         name = str(command.get("name") or "").strip().lower()
         if name in {"set_slot_theme", "set_campaign_date", "set_campaign_art"}:
             from .campaign_tools import apply_slot_theme, set_campaign_date, apply_campaign_art

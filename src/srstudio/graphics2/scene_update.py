@@ -29,6 +29,8 @@ def _changes(new: dict[str, Any], old: dict[str, Any], skip: tuple[str, ...] = (
 def _page_update(new: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
     if old is None:
         return {"id": new["id"], "full": new}
+    if new is old:
+        return {"id": new["id"]}
     changed, dropped = _changes(new, old, ("nodes",))
     nodes, before = new["nodes"], old["nodes"]
     fresh, gone = _changes(nodes, before)
@@ -53,6 +55,16 @@ class SceneUpdates:
     def reset(self) -> None:
         """A próxima entrega vai completa."""
         self._sent = None
+
+    def turn_page(self, page_id: str, editor: dict[str, Any]) -> str:
+        """Só trocou a página aberta: as peças já estão na tela, então nada é lido do encarte de novo.
+
+        Devolve vazio quando a tela ainda não tem o encarte ou não conhece a página; aí vale o caminho comum.
+        """
+        sent = self._sent
+        if sent is None or not isinstance(sent.get("editor"), dict) or page_id not in {page["id"] for page in sent["pages"]}:
+            return ""
+        return self.pack({**sent, "active_page_id": page_id, "editor": {**sent["editor"], **editor}})
 
     def pack(self, scene: dict[str, Any]) -> str:
         """``scene`` passa a ser guardada: quem chama não pode mexer nela depois."""

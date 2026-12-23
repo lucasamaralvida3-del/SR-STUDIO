@@ -147,7 +147,8 @@ def studio() -> int:
                 """A tela junta só o que mudou: o resultado tem de ser igual à cena inteira."""
                 value = Ask(QQmlEngine.contextForObject(window), window, "JSON.stringify(scene)").evaluate()
                 shown, real = json.loads(value[0] if isinstance(value, tuple) else value), json.loads(bridge.sceneJson)
-                real["editor"].pop("diagnostics", None)  # a janela não mostra
+                for unused in ("diagnostics", "item_slots"):  # a janela não mostra
+                    real["editor"].pop(unused, None)
                 for data in (shown, real):  # a tela não usa a marca de seleção de cada peça
                     for item in data["pages"]:
                         for node in item["nodes"].values():

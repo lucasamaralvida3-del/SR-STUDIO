@@ -74,6 +74,7 @@ class GraphicsSession:
         self.anchor_id: str | None = None
         self.history = TransactionHistory(history_limit)
         self._transaction_depth = 0
+        self.fresh: dict[str, Any] | None = None  # o encarte como acabou de ficar, para a tela não copiar tudo de novo
 
     @property
     def page(self) -> GraphicsPage:
@@ -98,7 +99,8 @@ class GraphicsSession:
         self.anchor_id = None
 
     @contextmanager
-    def transaction(self, label: str) -> Iterator[None]:
+    def transaction(self, label: str, *, here: bool = False) -> Iterator[None]:
+        """``here``: a ação só mexe em peças da página aberta. As outras não são copiadas de novo."""
         # Nested edit operations belong to ONE user action. A predefined
         # layout can create/resize many slots; a single Undo must restore
         # everything, including linked prices, images and visibility.
@@ -109,6 +111,7 @@ class GraphicsSession:
             finally:
                 self._transaction_depth -= 1
             return
+        self.fresh = None
         before = self.history.capture(self.document)
         self._transaction_depth = 1
         try:
@@ -122,7 +125,10 @@ class GraphicsSession:
             self.clear_selection()
             raise
         else:
-            self.history.push(label, before, self.history.capture(self.document))
+            here = here and self.document.id == before["id"] and not self.document.metadata.get("effects_by_role")
+            after = self.document.to_dict(like=before, only=self.page.id) if here else self.history.capture(self.document)
+            self.history.push(label, before, after)
+            self.fresh = after if here else None
         finally:
             self._transaction_depth = 0
 
@@ -141,6 +147,7 @@ class GraphicsSession:
     def undo(self) -> bool:
         if not self.history.can_undo:
             return False
+        self.fresh = None
         self.document = self.history.undo(self.document)
         self.clear_selection()
         return True
@@ -148,6 +155,7 @@ class GraphicsSession:
     def redo(self) -> bool:
         if not self.history.can_redo:
             return False
+        self.fresh = None
         self.document = self.history.redo(self.document)
         self.clear_selection()
         return True
@@ -185,7 +193,7 @@ class GraphicsSession:
         roots = self._selection_roots(editable_only=True)
         if not roots:
             return
-        with self.transaction("Mover elementos"):
+        with self.transaction("Mover elementos", here=True):
             for node in roots:
                 move_x, move_y = float(dx), float(dy)
                 if clamp:
@@ -214,7 +222,7 @@ class GraphicsSession:
             max(float(min_size), float(width)) if width is not None else old.width,
             max(float(min_size), float(height)) if height is not None else old.height,
         )
-        with self.transaction("Redimensionar elemento"):
+        with self.transaction("Redimensionar elemento", here=True):
             if node.kind is NodeKind.GROUP and node.children:
                 self._scale_tree(node.id, old, new)
             else:
@@ -225,7 +233,7 @@ class GraphicsSession:
         roots = self._selection_roots(editable_only=True)
         if not roots:
             return
-        with self.transaction("Rotacionar elementos"):
+        with self.transaction("Rotacionar elementos", here=True):
             for node in roots:
                 current = float(node.transform.rotation)
                 target = current + float(angle) if relative else float(angle)
@@ -245,7 +253,7 @@ class GraphicsSession:
         nodes = self._selected_nodes()
         if not nodes:
             return
-        with self.transaction("Alterar opacidade"):
+        with self.transaction("Alterar opacidade", here=True):
             for node in nodes:
                 node.opacity = value
 
@@ -269,7 +277,7 @@ class GraphicsSession:
         roots = self._selection_roots(editable_only=False)
         if not roots:
             return
-        with self.transaction("Alterar camada"):
+        with self.transaction("Alterar camada", here=True):
             selected_ids = {tree_id for root in roots for tree_id in self._tree_ids(root.id)}
             outside = [node.z_index for node in self.page.nodes.values() if node.id not in selected_ids]
             for root in roots:
@@ -317,7 +325,7 @@ class GraphicsSession:
         bounds = self.page.bounds(node.id for node in nodes)
         if bounds is None:
             return
-        with self.transaction("Alinhar elementos"):
+        with self.transaction("Alinhar elementos", here=True):
             for node in nodes:
                 t = node.transform
                 nx, ny = t.x, t.y
@@ -351,7 +359,7 @@ class GraphicsSession:
             span = last.y + last.height - first.y
             content = sum(n.transform.height for n in ordered)
         gap = (span - content) / (len(ordered) - 1)
-        with self.transaction("Distribuir elementos"):
+        with self.transaction("Distribuir elementos", here=True):
             cursor = first.x if horizontal else first.y
             for node in ordered:
                 if horizontal:
@@ -474,7 +482,7 @@ class GraphicsSession:
         ) or bool(crop_reset)
         if not has_change:
             return
-        with self.transaction("Ajustar imagem"):
+        with self.transaction("Ajustar imagem", here=True):
             if fit is not None:
                 fit_value = str(fit).strip().lower()
                 if fit_value not in {"contain", "cover", "fill"}:

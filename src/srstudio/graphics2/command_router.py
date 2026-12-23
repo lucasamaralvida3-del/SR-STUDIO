@@ -47,16 +47,26 @@ class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotComma
         self._clipboard: dict[str, Any] | None = None
         self._campaign_assets_cache: list[dict] | None = None
 
+    def _scene(self) -> dict[str, Any]:
+        """O encarte inteiro. Logo depois de mover uma peça, aproveita a cópia que o Desfazer acabou de guardar."""
+        document, kept = self.session.document, self.session.fresh
+        self.session.fresh = None
+        if (kept is None or kept["id"] != document.id or [page["id"] for page in kept["pages"]] != [page.id for page in document.pages]
+                or kept["active_page_id"] != document.active_page_id or kept["metadata"] != document.metadata):
+            return document.to_dict()
+        # O que está no Desfazer nunca muda: a tela ganha peças próprias, e as anotações também, porque recebem o endereço da prévia.
+        return {**kept, "pages": [{**page, "nodes": {key: {**node, "metadata": dict(node["metadata"])} for key, node in page["nodes"].items()}}
+                                  for page in kept["pages"]]}
+
     def payload(self) -> dict[str, Any]:
         from .auto_promotion import HighlightStore
-        scene = self.session.document.to_dict()
+        scene = self._scene()
         # A lista que espera decisão não é desenhada: a tela só precisa saber que ela existe.
         scene["metadata"] = {key: value for key, value in scene["metadata"].items() if key != "pending_products"}
-        page = self.session.page
         selected = set(self.session.selection)
-        page_index = [item["id"] for item in scene["pages"]].index(page.id)
-        for node in scene["pages"][page_index]["nodes"].values():
-            node["selected"] = node["id"] in selected
+        for item in scene["pages"]:  # em todas: trocar de página não pode mudar as peças que a tela já tem
+            for node in item["nodes"].values():
+                node["selected"] = node["id"] in selected
         scene["editor"] = {
             "selection": sorted(selected),
             "anchor_id": self.session.anchor_id or "",
@@ -189,6 +199,7 @@ class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotComma
         return count
 
     def dispatch(self, command: dict[str, Any]) -> CommandResult:
+        self.session.fresh = None
         name = str(command.get("name") or "").strip().lower()
         if not name:
             return CommandResult(False, False, "Comando vazio.")

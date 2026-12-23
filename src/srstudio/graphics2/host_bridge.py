@@ -169,6 +169,7 @@ def bridge_core(Base, host):
             self._scene_json_cache = None
             self._scene_update_cache = None
             if self._tv_open:
+                session.fresh = None
                 self._scene_stale = True
                 self.tvChanged.emit()
             else:
@@ -180,8 +181,16 @@ def bridge_core(Base, host):
 
             Refazer e reler o encarte inteiro a cada clique era o que deixava a seleção pesada.
             """
-            if self._tv_open or not ok or changed or name not in {"select", "clear_selection"}:
+            if self._tv_open or not ok or changed or name not in {"select", "clear_selection", "select_page"}:
                 self._publish_scene()
+                return
+            if name == "select_page":
+                turned = scene_updates.turn_page(session.document.active_page_id, {"selection": [], "anchor_id": "", "campaign": dict(session.page.metadata)})
+                if turned:
+                    self._scene_json_cache, self._scene_update_cache = None, turned
+                    self.sceneChanged.emit()
+                else:
+                    self._publish_scene()
                 return
             self._scene_update_cache = None
             self._scene_json_cache = None  # quem pedir a cena depois recebe com a seleção certa
@@ -197,7 +206,9 @@ def bridge_core(Base, host):
         def sceneUpdateJson(self) -> str:
             """O que mudou desde a última leitura. Só a janela principal lê: cada leitura conta como entregue."""
             if self._scene_update_cache is None:
-                self._scene_update_cache = scene_updates.pack(prepare_qml_payload(self._scene_payload(diagnostics=False)))
+                payload = self._scene_payload(diagnostics=False)
+                payload["editor"].pop("item_slots", None)  # a janela não usa, e a lista inteira mudava a cada movimento
+                self._scene_update_cache = scene_updates.pack(prepare_qml_payload(payload))
             return self._scene_update_cache
 
         def _build_scene_json(self) -> str:
@@ -207,7 +218,8 @@ def bridge_core(Base, host):
             preview_provider.sync_document(session.document)
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.
-            photo_sync.run(session.document)
+            if photo_sync.run(session.document):
+                session.fresh = None
             payload = inject_preview_image_urls(router.payload(), session.document)
             editor = payload.setdefault("editor", {})
             if diagnostics:  # a janela não mostra o diagnóstico: conferir o encarte todo a cada movimento era à toa

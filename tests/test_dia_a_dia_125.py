@@ -217,3 +217,72 @@ def test_foreign_or_tampered_archive_is_refused(pc, tmp_path, name) -> None:
     (tmp_path / "solto.zip").write_bytes(b"nada")
     with pytest.raises(ValueError, match="não é uma cópia"):
         backup.describe(tmp_path / "solto.zip")
+
+
+# ---- Estúdio mais rápido ----------------------------------------------------------
+
+
+def _flyer_router(total: int = 24):
+    from srstudio.graphics2.command_router import GraphicsCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    router = GraphicsCommandRouter(GraphicsSession(GraphicsDocument()))
+    router.session.document.metadata["products"] = [{"id": str(i), "code": f"c{i}", "name": f"PRODUTO {i}", "price": 5.99 + i, "unit": "UN"} for i in range(total)]
+    assert router.dispatch({"name": "apply_reference_promotion", "campaign_id": "terca-verde", "city": "santa-juliana", "date": "23/12/2026"}).ok
+    return router
+
+
+COMMANDS = ({"name": "move", "dx": 7, "dy": 3, "snap": False}, {"name": "rotate", "angle": 12}, {"name": "opacity", "value": .5}, {"name": "layer", "mode": "front"},
+            {"name": "resize", "width": 222, "height": 111}, {"name": "align", "mode": "left"}, {"name": "distribute", "axis": "x"})
+
+
+@pytest.mark.parametrize("command", COMMANDS, ids=lambda command: command["name"])
+def test_light_copy_is_equal_to_the_whole_document(command) -> None:
+    router = _flyer_router()
+    session = router.session
+    assert len(session.document.pages) > 2
+    page = session.document.pages[1]
+    session.document.active_page_id = page.id
+    slots = [slot for slot in page.slots.values()][:3]
+    for slot in slots:
+        session.select(slot.metadata["root_node_id"], additive=True)
+    start = session.document.to_dict()
+    assert router.dispatch(command).ok
+    assert session.fresh is not None, command["name"]
+    assert session.history.last.after == session.document.to_dict() != start
+    shown = router.payload()
+    real = router.payload()  # a segunda lê tudo do documento
+    assert shown == real
+    shown["pages"][1]["nodes"][slots[0].metadata["root_node_id"]]["metadata"]["bound_image_source"] = "image://prévia"
+    assert session.history.last.after == session.document.to_dict()  # o endereço da prévia não entra no Desfazer
+    assert router.dispatch({"name": "undo"}).ok and session.document.to_dict() == start
+    assert router.payload()["pages"] == real["pages"] or start != real
+
+
+def test_light_copy_is_dropped_when_something_else_changed() -> None:
+    router = _flyer_router(6)
+    session = router.session
+    session.select(next(iter(session.page.slots.values())).metadata["root_node_id"])
+    router.dispatch({"name": "move", "dx": 5, "dy": 0, "snap": False})
+    session.document.metadata["products"][0]["name"] = "OUTRO NOME"
+    assert router.payload()["metadata"]["products"][0]["name"] == "OUTRO NOME"
+    router.dispatch({"name": "move", "dx": 5, "dy": 0, "snap": False})
+    session.page.nodes[next(iter(session.page.nodes))].name = "MUDADO POR FORA"
+    assert router.dispatch({"name": "clear_selection"}).ok and session.fresh is None
+    assert "MUDADO POR FORA" in {node["name"] for page in router.payload()["pages"] for node in page["nodes"].values()}
+
+
+def test_turning_the_page_sends_no_pieces() -> None:
+    from srstudio.graphics2.scene_update import SceneUpdates, apply_update
+    router = _flyer_router()
+    updates = SceneUpdates()
+    assert updates.turn_page("x", {}) == ""
+    scene = apply_update(None, updates.pack(router.payload()))
+    target = router.session.document.pages[2]
+    router.dispatch({"name": "select_page", "page_id": target.id})
+    raw = updates.turn_page(target.id, {"selection": [], "anchor_id": "", "campaign": dict(target.metadata)})
+    assert len(raw) < 6000 and all(set(page) == {"id"} for page in json.loads(raw)["pages"])
+    scene = apply_update(scene, raw)
+    real = router.payload()
+    assert scene["active_page_id"] == target.id and scene["pages"] == real["pages"]
+    assert updates.turn_page("não existe", {}) == ""

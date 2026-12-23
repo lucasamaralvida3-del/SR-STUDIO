@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from enum import Enum, StrEnum
+from operator import attrgetter
 from typing import Any, Iterable
 import copy
 import uuid
@@ -36,8 +37,8 @@ def _plain_fields(value: Any) -> Any:
     if kind is list:
         return [item if type(item) in _ATOMS else _plain_fields(item) for item in value]
     names = _FIELD_NAMES.get(kind)
-    if names is not None:
-        return {name: _plain_fields(getattr(value, name)) for name in names}
+    if names is not None:  # attrgetter lê todos os campos de uma vez, em C: são milhares de peças por ação
+        return {name: item if type(item) in _ATOMS else _plain_fields(item) for name, item in zip(names, _FIELD_GET[kind](value), strict=True)}
     if isinstance(value, Enum):
         return value
     if is_dataclass(value) and not isinstance(value, type):
@@ -48,6 +49,7 @@ def _plain_fields(value: Any) -> Any:
 
 
 _FIELD_NAMES: dict[type, tuple[str, ...]] = {}
+_FIELD_GET: dict[type, attrgetter] = {}
 
 
 class CoordinateUnit(StrEnum):
@@ -438,7 +440,10 @@ class GraphicsDocument:
         self.assets[asset.id] = asset
         return asset
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, *, like: dict[str, Any] | None = None, only: str = "") -> dict[str, Any]:
+        """``like`` e ``only``: cópia de um instante antes, quando só a página ``only`` mudou. As outras são as mesmas de ``like``."""
+        same = {page["id"]: page for page in like["pages"] if page["id"] != only} if like is not None else {}
+
         def encode_node(node: GraphicsNode) -> dict[str, Any]:
             data = _plain_fields(node)
             data["kind"] = node.kind.value
@@ -452,7 +457,7 @@ class GraphicsDocument:
             "metadata": plain_copy(self.metadata),
             "assets": {key: _plain_fields(value) for key, value in self.assets.items()},
             "pages": [
-                {
+                same.get(page.id) or {
                     "id": page.id, "name": page.name, "width": page.width, "height": page.height,
                     "unit": page.unit.value, "background": page.background,
                     "nodes": {key: encode_node(value) for key, value in page.nodes.items()},
@@ -503,3 +508,4 @@ class GraphicsDocument:
 
 _FIELD_NAMES.update({kind: tuple(item.name for item in fields(kind))
                      for kind in (Transform, AssetRef, GraphicsNode, SmartSlot)})
+_FIELD_GET.update({kind: attrgetter(*names) for kind, names in _FIELD_NAMES.items()})
