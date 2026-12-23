@@ -1,0 +1,26 @@
+# Beta 1.27: programa mais leve
+
+## Tamanho (item 19)
+Medido no pacote publicado da 1.23 e no pacote montado desta versão:
+
+| | 1.23 | 1.27 |
+|---|---|---|
+| Download completo | 650 MB | 320 MB |
+| Instalado | 1.460 MB | 670 MB |
+
+- O programa principal levava uma segunda cópia do Qt (com o navegador dele), do vídeo e do recorte de fotos. Ele não usa nada disso: essas partes rodam no Estúdio, que é outro processo. `build/build_shell.py` monta o programa sem elas e recusa o pacote se voltarem.
+- O Estúdio perdeu as famílias do Qt que nenhuma tela importa (3D, gráficos, mapas, PDF, teclado virtual) e o leitor de vídeo do OpenCV. A lista está em `build/build_graphics2_host.py`.
+- A montagem abre os dois programas já empacotados: `--self-check` importa todas as partes do programa principal e `--release-smoke` abre o editor, compila todas as telas QML e testa o recorte de foto.
+- Quem já tem o programa recebe só a diferença, e os arquivos que sobraram são apagados. Essa atualização demora um pouco mais que as outras, uma única vez.
+
+## Código sem uso (item 21)
+Saíram dez ferramentas antigas do banco de fotos, com os testes que só cobriam elas: `barcode_seed`, `batch_training`, `benchmark`, `corpus_inventory`, `evaluation`, `library_audit`, `product_priority`, `raster_correlation`, `raster_inventory` e `review_contact_sheet`.
+
+Ficaram, mesmo sem ser chamadas pelo programa:
+- `departments`, `department_coverage` e `standalone_*`: são a base do quadro de fotos por setor (item 30), deixado para depois.
+- `corpus_training`, `precision_training`, `safe_library`, `lookup` e vizinhas: montam o banco de fotos que vai no pacote.
+- `fidelity_*`, `golden_master`, `reference_suite` e `slot_corpus_*`: conferem se o desenho continua igual às artes originais.
+- `host_install` e `updater.manifest`: usadas pelos programas de montagem.
+
+## Tela do Estúdio (item 22)
+`GraphicsEditor.qml` foi dividido em arquivos por parte (janelas, painéis e botões). Cada um recebe a janela em `host`. Nada muda na tela.
