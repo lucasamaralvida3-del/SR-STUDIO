@@ -19,9 +19,21 @@ jobs:
         run: ./tools/build_beta_setup.ps1 -Output release/Instalador_SR_Studio_Beta.exe -Review review
       - uses: actions/upload-artifact@v4
         with: { name: telas-instalador, path: review }
+      - name: Guardar as telas na branch
+        if: contains(github.event.head_commit.message, '[telas]')
+        shell: bash
+        run: |
+          mkdir -p docs/design/instalador-beta && cp review/*.png docs/design/instalador-beta/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/design/instalador-beta
+          git diff --cached --quiet || { git commit -qm "Telas do instalador Beta"; git push origin "HEAD:$GITHUB_REF_NAME"; }
       - name: Instalar, consertar e desinstalar de verdade
         shell: powershell
-        run: ./tools/check_beta_setup.ps1 -Setup release/Instalador_SR_Studio_Beta.exe
+        run: |
+          # O teste da tela de atualizacao, na compilacao, deixa esta pasta na maquina da CI.
+          Remove-Item (Join-Path $env:LOCALAPPDATA 'SRStudio') -Recurse -Force -ErrorAction SilentlyContinue
+          ./tools/check_beta_setup.ps1 -Setup release/Instalador_SR_Studio_Beta.exe
       - uses: actions/upload-artifact@v4
         with: { name: instalador, path: release, if-no-files-found: error }
   publicar:
