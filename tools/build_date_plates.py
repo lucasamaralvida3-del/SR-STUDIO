@@ -21,6 +21,7 @@ from srstudio.graphics2 import reference_flyers as ref  # noqa: E402
 WIDTH, HEIGHT, MIDDLE = 480, 240, 120
 SAFE = 8.0  # distância das ofertas
 EDGE = 3.0  # distância da borda da página
+UNLABELED = ("bateu-a-fome",)  # sem a palavra "Validade" em cima e com as ofertas logo embaixo: cresce para cima
 
 
 def flat(background: Path, overlays=()) -> np.ndarray:
@@ -88,7 +89,11 @@ def measure(image: np.ndarray, cx: float, cy: float, rotation: float, width: flo
     crop = upright(image, cx, cy, rotation)
     found = tag(crop)
     if found is None:  # a data fica solta, em cima da palavra "Validade": cresce para longe dela
-        return {"foot": round(height / 2 - 2, 1), "width": round(width, 1), "room": room(cx, cy, rotation, height / 2, width / 2, -1, blocks)}
+        behind = crop[MIDDLE - 20:MIDDLE + 4, WIDTH // 2 - 90:WIDTH // 2 + 91].reshape(-1, 3)
+        ground = np.median(behind, 0)
+        flat_ground = (np.abs(behind - ground).max(1) < 40).mean() > .8  # foto atrás: a cor da arte fica
+        return {"foot": round(height / 2 - 2, 1), "width": round(width, 1), "room": room(cx, cy, rotation, height / 2, width / 2, -1, blocks),
+                **({"color": "#%02X%02X%02X" % tuple(int(v) for v in ground)} if flat_ground else {})}
     (left, top, wide, tall), color = found
     return {"box": [round(v, 1) for v in (left, top, wide, tall)], "color": color,
             "room": room(cx, cy, rotation, top, wide / 2, 1, blocks), **({"ring": "#FFFFFF"} if ring(crop, top) else {})}
@@ -108,8 +113,13 @@ def main() -> None:
                 continue
             image = flat(art / layout["background"], [(art / item["art"], item["rect"]) for item in sorted(layout["overlays"], key=lambda item: item["z"])])
             blocks = [rect for slot in layout["slots"] for rect in (slot["image"], *(plate["rect"] for plate in slot["plates"]))]
-            result[layout["id"]] = [measure(image, text["cx"], text["cy"], float(text.get("rot") or 0), text["w"], text["px"] * .72, blocks)
-                                    for text in dates]
+            rows = [measure(image, text["cx"], text["cy"], float(text.get("rot") or 0), text["w"], text["px"] * .72, blocks)
+                    for text in dates]
+            if campaign["id"] in UNLABELED:
+                for row in rows:
+                    left, top, wide, tall = row["box"]
+                    row.update(box=[left, top + tall - 40, wide, tall], room=40.0)
+            result[layout["id"]] = rows
     target = memory.memory_root() / "date_plates.json"
     target.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":"), sort_keys=True).replace('],"', '],\n"') + "\n", encoding="utf-8")
     print(len(result), "artes;", sum("box" in item for rows in result.values() for item in rows), "com etiqueta")

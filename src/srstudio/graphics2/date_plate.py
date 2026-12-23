@@ -69,7 +69,8 @@ def show_date(page: GraphicsPage, node: GraphicsNode, value: str, *, key: str, c
     else:  # letra solta: a base fica onde estava e a data cresce para o lado livre
         size = min(max(LOOSE, 1.0), max(found["room"] + 2 * found["foot"], 2 * found["foot"])) / cap
         size = min(size, max(found["width"] * 1.25, 190.0) / unit)
-        middle, across, ink = 0.0, found["foot"] - size * cap / 2.0, color
+        middle, across = 0.0, found["foot"] - size * cap / 2.0
+        ink = ink_on(found["color"], color) if "color" in found else color
     angle = math.radians(rotation)
     x = cx + middle * math.cos(angle) - across * math.sin(angle)
     y = cy + middle * math.sin(angle) + across * math.cos(angle)

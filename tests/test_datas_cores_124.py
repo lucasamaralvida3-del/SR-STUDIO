@@ -39,7 +39,11 @@ def test_date_is_big_and_readable_in_every_campaign(campaign) -> None:
         assert node is not None and node.text == "16 A 18/12/2026"
         letter = node.style["font_size"] * .86
         assert letter >= 12, (campaign, letter)  # eram de 4 a 11 px
-        assert 0 <= node.rect.x and node.rect.right <= page.width
+        if not node.transform.rotation:
+            assert 0 <= node.rect.x and node.rect.right <= page.width
+        else:  # em pé: a largura da letra vira altura
+            middle = node.rect.y + node.rect.height / 2
+            assert 0 <= middle - node.rect.width / 2 and middle + node.rect.width / 2 <= page.height
         if plate is not None:
             assert plate.kind is NodeKind.RECT and plate.visible and plate.z_index < node.z_index
             assert contrast(node.style["color"], plate.style["fill"]) >= LEAST, campaign
