@@ -179,12 +179,12 @@ class SRStudioProfessional(SRStudioWorkspace):
         page_header(root, "Planilhas e Importação", "Entrada de dados, artes e treinamento da memória visual do SR Studio.").pack(fill="x", pady=(0, 18))
         actions = tk.Frame(root, bg=COLORS.bg)
         actions.pack(fill="x", pady=(0, 14))
-        for column in range(3):
-            actions.columnconfigure(column, weight=1)
+        for column in range(4 if access.can("prices") else 3):
+            actions.columnconfigure(column, weight=1, uniform="entrada")
         action_tile(
             actions,
             title="Importar Excel / XLSM",
-            detail="Produtos, preços, unidade, limite, validade e imagem automática do banco.",
+            detail="Produtos, preços, limite e validade.",
             icon="▦",
             command=self.import_source,
             tone="primary",
@@ -192,26 +192,28 @@ class SRStudioProfessional(SRStudioWorkspace):
         action_tile(
             actions,
             title="Importar Canva / PPTX",
-            detail="Reconstruir a arte com imagens, preços divididos, grupos e cards editáveis.",
+            detail="A arte pronta, com tudo editável.",
             icon="▣",
             command=self.import_source,
             tone="purple",
         ).grid(row=0, column=1, sticky="nsew", padx=6)
-        action_tile(
+        training = action_tile(
             actions,
             title="Treinar biblioteca Canva",
-            detail="Ler um PPTX ou ZIP inteiro sem carregar as páginas no projeto atual.",
+            detail="Aprende fotos e posições de um PPTX ou ZIP.",
             icon="✦",
             command=self.train_canva_library,
             tone="success",
-        ).grid(row=0, column=2, sticky="nsew", padx=6)
+        )
+        training.grid(row=0, column=2, sticky="nsew", padx=6)
+        Tooltip(training, "O Studio aprende só o que dá para reutilizar: a foto de cada produto, as posições da arte, a paleta e as letras. "
+                          "Preços e produtos de uma campanha não viram regra. O que ficar em dúvida espera revisão no Banco de Imagens.")
         if access.can("prices"):
-            actions.columnconfigure(3, weight=1)
-            last = f"{len(self.costs)} produtos, de {datetime.fromisoformat(self.costs.report_at):%d/%m/%Y}." if len(self.costs) else "Avisa quando uma oferta sai abaixo do custo."
+            last = f"{len(self.costs)} produtos, de {datetime.fromisoformat(self.costs.report_at):%d/%m/%Y}." if len(self.costs) else "Avisa oferta abaixo do custo."
             action_tile(
                 actions,
                 title="Importar custos (CISS 208)",
-                detail=f"{last} Fica só neste computador.",
+                detail=f"{last} Só neste computador.",
                 icon="◈",
                 command=self.import_costs,
                 tone="warning",
@@ -231,19 +233,6 @@ class SRStudioProfessional(SRStudioWorkspace):
         for index, (label, value, icon, tone) in enumerate(data):
             metrics.columnconfigure(index, weight=1)
             metric_card(metrics, label=label, value=str(value), icon=icon, tone=tone).grid(row=0, column=index, sticky="nsew", padx=5)
-
-        info = card(root)
-        info.pack(fill="x")
-        tk.Label(info, text="COMO O TREINAMENTO FUNCIONA", bg=COLORS.surface, fg=COLORS.text_subtle, font=(FONT["family"], 8, "bold")).pack(anchor="w", padx=16, pady=(15, 5))
-        tk.Label(
-            info,
-            text="O Studio aprende apenas estrutura reutilizável: associação nome↔imagem, slots de produtos, campanha, paleta e tipografia. Preços e produtos de uma campanha não viram regra fixa. Associações de baixa confiança ficam pendentes no Banco de Imagens.",
-            bg=COLORS.surface,
-            fg=COLORS.text_muted,
-            font=(FONT["family"], FONT["body"]),
-            wraplength=1050,
-            justify="left",
-        ).pack(anchor="w", padx=16, pady=(0, 16))
 
     def import_costs(self) -> None:
         """Relatório 208 do CISSPoder: custo, varejo e atacado de cada produto."""
