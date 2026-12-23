@@ -96,7 +96,7 @@ jobs:
           python tools/compare_editor_screens.py fotos --output-dir review/antes --source ../antes/src
           python tools/compare_editor_screens.py fotos --output-dir review/outra --source ../antes/src
           python tools/compare_editor_screens.py fotos --output-dir review/depois
-          QT_QUICK_CONTROLS_STYLE=Fusion python tools/compare_editor_screens.py fotos --output-dir review/fusion
+          python tools/compare_editor_screens.py fotos --output-dir review/fusion --dark
           echo "== a mesma versão duas vezes (o que muda sozinho)"; python tools/compare_editor_screens.py comparar review/antes review/outra || true
           echo "== antes e depois"; python tools/compare_editor_screens.py comparar review/antes review/depois || true
       - run: python -m pytest -q tests/test_graphics2_qml_load.py tests/test_photo_direct_editing.py tests/test_export_center_beta94.py tests/test_visual_110.py tests/test_estudio_simples_122.py tests/test_flyer_share_beta95.py

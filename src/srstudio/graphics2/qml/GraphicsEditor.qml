@@ -27,6 +27,8 @@ ApplicationWindow {
     palette.highlight: "#3478D4"
     palette.highlightedText: "#FFFFFF"
     palette.placeholderText: darkMode ? "#9EADC3" : "#8C98AA"
+    palette.mid: darkMode ? "#2B3B54" : "#A0A0A0"
+    palette.midlight: darkMode ? "#3A4E6C" : "#E3E3E3"
 
     property var scene: JSON.parse(sceneBridge.sceneJson)
     property var page: activePage()

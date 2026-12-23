@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 import json
+import os
 
 from srstudio.diagnostics.error_log import note_error
 import sys
@@ -144,6 +145,16 @@ def _attach_context_qml_tool(
     return component, tool
 
 
+def choose_control_style() -> None:
+    """No escuro, botões e listas são desenhados com as cores do Estúdio. O desenho próprio do Windows ignora essas
+    cores e deixava caixas brancas com letra branca. O Qt só aceita a escolha antes de abrir a janela."""
+    from srstudio.app.ui_theme import normalized_theme
+    from srstudio.settings.store import SettingsStore
+
+    if normalized_theme(SettingsStore().load().theme) == "dark":
+        os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Fusion")
+
+
 def launch_qt_quick_editor(
     document: GraphicsDocument | None = None,
     *,
@@ -159,6 +170,7 @@ def launch_qt_quick_editor(
         raise RuntimeError("SR Graphics Engine 2 requer a dependência opcional 'graphics2' (PySide6).") from exc
 
     requested_api = _normalize_graphics_api(graphics_api)
+    choose_control_style()
     app = QGuiApplication.instance() or QGuiApplication(sys.argv)
     app.setApplicationName("SR Graphics Engine 2")
     _set_graphics_api(requested_api, QQuickWindow, QSGRendererInterface)

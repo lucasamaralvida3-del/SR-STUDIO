@@ -47,7 +47,7 @@ STEPS = (
 )
 
 
-def take(folder: Path, source: Path) -> int:
+def take(folder: Path, source: Path, dark: bool) -> int:
     sys.path.insert(0, str(source))
     root = folder.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -62,6 +62,9 @@ def take(folder: Path, source: Path) -> int:
     from srstudio.graphics2.operations import GraphicsSession
     from srstudio.graphics2.qt_host import launch_qt_quick_editor
 
+    if dark:
+        from srstudio.settings.store import SettingsStore
+        SettingsStore().update(theme="dark")
     warnings: list[str] = []
     qInstallMessageHandler(lambda _kind, _context, text: warnings.append(text.replace(str(source), "").replace(source.as_posix(), "")))
     app = QGuiApplication.instance() or QGuiApplication(["comparar"])
@@ -163,11 +166,12 @@ def main() -> int:
     shots = modes.add_parser("fotos")
     shots.add_argument("--output-dir", type=Path, required=True)
     shots.add_argument("--source", type=Path, default=ROOT / "src")
+    shots.add_argument("--dark", action="store_true", help="abre o Estúdio já no escuro, como quem deixou assim")
     pair = modes.add_parser("comparar")
     pair.add_argument("before", type=Path)
     pair.add_argument("after", type=Path)
     args = parser.parse_args()
-    return take(args.output_dir, args.source.resolve()) if args.mode == "fotos" else compare(args.before, args.after)
+    return take(args.output_dir, args.source.resolve(), args.dark) if args.mode == "fotos" else compare(args.before, args.after)
 
 
 if __name__ == "__main__":

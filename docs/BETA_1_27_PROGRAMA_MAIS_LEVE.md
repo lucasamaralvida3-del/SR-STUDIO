@@ -28,3 +28,7 @@ Ficaram, mesmo sem ser chamadas pelo programa:
 `tools/compare_editor_screens.py` fotografa 26 situações do Estúdio nas duas versões do código e compara ponto a ponto, no claro e no escuro. É o que garante que a divisão não mudou a tela.
 
 Os painéis grandes (Produtos, Modelos, Fundo, Avançado, Páginas) continuam no arquivo principal: testes já aprovados procuram o texto deles ali, e mudar esses testes só por organização não compensa.
+
+## Também corrigido
+- Estúdio no escuro: botões e listas sem desenho próprio saíam brancos com letra branca (Propriedades, filtro de produtos, janelas). Quem deixou o tema escuro passa a ver esses itens nas cores certas. Se o tema for trocado com o Estúdio aberto, vale na próxima vez que ele abrir. No claro nada mudou.
+- Celular na rede da loja: quando o PC recusa um pedido, o motivo sempre chega. Às vezes o Windows cortava a conexão antes e aparecia só erro de rede.

@@ -135,3 +135,18 @@ def test_editor_parts_receive_the_window_and_never_themselves():
             if name in parts and name != path.stem:
                 assert "host:" in inside, f"{path.name}: {name} sem a janela"
     assert len((folder / "GraphicsEditor.qml").read_text(encoding="utf-8").splitlines()) < 5900
+
+
+def test_dark_studio_draws_its_own_buttons_and_light_stays_as_it_was(tmp_path, monkeypatch):
+    from srstudio.graphics2.qt_host import choose_control_style
+    from srstudio.settings.store import SettingsStore
+
+    import os
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("QT_QUICK_CONTROLS_STYLE", "x")
+    monkeypatch.delenv("QT_QUICK_CONTROLS_STYLE")
+    choose_control_style()
+    assert "QT_QUICK_CONTROLS_STYLE" not in os.environ
+    SettingsStore().update(theme="dark")
+    choose_control_style()
+    assert os.environ["QT_QUICK_CONTROLS_STYLE"] == "Fusion"
