@@ -29,6 +29,7 @@ from .reference_flyers import (
 STYLE = "learned"
 REVISION = 80
 READABLE = 15.0  # px na página de 1080: abaixo disso o nome procura mais espaço
+EMPTY_BAND = .15  # altura da página que as vagas ocultas do fim podem deixar vazia
 MAX_EMPTY = 3  # vagas que um layout pode deixar ocultas para fechar a conta
 _FONT_FILES = {
     FONT: "SRAnton-Regular.ttf", DATE_FONT: "SRData-Regular.ttf",
@@ -840,16 +841,44 @@ def build_learned_page(session, campaign_id: str, layout_id: str, *, city: str, 
     return slots
 
 
+def _missing_band(page: GraphicsPage, layout: dict[str, Any]) -> float:
+    """Fração da página, no fim do layout, em que só havia vagas que ficaram sem produto."""
+    k = page.width / PAGE_W
+    shown = [root.rect.normalized().bottom / k for slot in page.slots.values()
+             if slot.product_id and (root := page.node(str(slot.metadata.get("root_node_id") or ""))) is not None]
+    if not shown:
+        return 0.0
+    top, bottom = max(shown), max(_bounds(spec).bottom for spec in layout["slots"])
+    return (bottom - top) / PAGE_H if bottom > top and _plain_ground(layout, top, bottom) else 0.0
+
+
+def _plain_ground(layout: dict[str, Any], top: float, bottom: float) -> bool:
+    """Se o fundo entre ``top`` e ``bottom`` é liso: logo ou figura ali não pode ficar atrás das ofertas."""
+    from .slot_inks import art_pixels
+    if any(item["rect"][1] < bottom and item["rect"][1] + item["rect"][3] > top for item in layout["overlays"]):
+        return False
+    image = art_pixels(layout["background"])
+    if image is None:
+        return False
+    k = image.height / PAGE_H
+    part = image.convert("RGB").crop((int(image.width * .06), int(top * k), int(image.width * .94), max(int(bottom * k), int(top * k) + 1)))
+    return all(high - low < 100 for low, high in part.resize((24, 10)).getextrema())
+
+
 def settle_cover(session, page: GraphicsPage) -> None:
-    """Capa com bem menos produtos do que o original: em vez de muitas vagas vazias, um layout do tamanho certo."""
+    """Página com menos produtos do que o original: em vez de vagas vazias, um layout do tamanho certo.
+
+    Vale para a capa com muitas vagas sobrando e para qualquer página que ficaria com o fim inteiro vazio.
+    """
     from .flyer_figures import layout_figure
     found = str(page.metadata.get("layout_memory") or "")
-    if not layout_figure(found):
+    layout = next((item for campaign in _memory().values() for item in campaign["layouts"] if item["id"] == found), None)
+    if layout is None:
         return
-    capacity = next(len(layout["slots"]) for campaign in _memory().values() for layout in campaign["layouts"]
-                    if layout["id"] == found)
     used = sum(1 for slot in page.slots.values() if slot.product_id)
-    if used < 2 or capacity - used <= MAX_EMPTY:
+    # Capa com figura já tem o desenho no espaço que sobra; ali só conta o número de vagas.
+    sparse = len(layout["slots"]) - used > MAX_EMPTY if layout_figure(found) else _missing_band(page, layout) > EMPTY_BAND
+    if used < 2 or not sparse or (used < 4 and not layout_figure(found)):
         return
     from .layout_swap import layout_options, swap_page_layout
     kits = [row["id"] for row in layout_options(page)["layouts"] if row["id"].startswith("kit:")]

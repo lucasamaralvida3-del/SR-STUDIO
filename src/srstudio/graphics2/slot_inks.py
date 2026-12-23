@@ -20,7 +20,7 @@ BUSY = "foto"  # foto ou desenho atrás da letra: a cor da arte fica como está
 
 
 @lru_cache(maxsize=96)
-def _art(name: str) -> Image.Image | None:
+def art_pixels(name: str) -> Image.Image | None:
     from .layout_memory import memory_root
     try:
         with Image.open(memory_root() / "art" / name) as image:
@@ -32,7 +32,7 @@ def _art(name: str) -> Image.Image | None:
 
 def _painted(node: GraphicsNode, box: Rect) -> str:
     """Cor da peça da arte atrás de ``box``: vazio se ali ela é transparente."""
-    image = _art(str(node.metadata.get("art") or "")) if node.metadata.get("art") else None
+    image = art_pixels(str(node.metadata.get("art") or "")) if node.metadata.get("art") else None
     if image is None:
         return BUSY
     whole = node.rect.normalized()
