@@ -1,0 +1,52 @@
+name: Instalador Beta
+# Compila o instalador do canal Beta, instala e desinstala de verdade em um Windows limpo e,
+# só com [publish-instalador] na mensagem, publica na versão fixa "instalador-beta".
+# Não mexe no manifesto Beta, no Launcher nem na Estável.
+on:
+  push:
+    branches: [dev/instalador-beta]
+permissions:
+  contents: write
+jobs:
+  conferir:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Compilar e desenhar as telas
+        shell: pwsh
+        run: ./tools/build_beta_setup.ps1 -Output release/Instalador_SR_Studio_Beta.exe -Review review
+      - uses: actions/upload-artifact@v4
+        with: { name: telas-instalador, path: review }
+      - name: Instalar, consertar e desinstalar de verdade
+        shell: powershell
+        run: ./tools/check_beta_setup.ps1 -Setup release/Instalador_SR_Studio_Beta.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: instalador, path: release, if-no-files-found: error }
+  publicar:
+    needs: conferir
+    if: contains(github.event.head_commit.message, '[publish-instalador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: instalador, path: release }
+      - name: Publicar e conferir o arquivo publico
+        run: |
+          set -euo pipefail
+          exe=Instalador_SR_Studio_Beta.exe
+          (cd release && sha256sum "$exe" > Instalador_SR_Studio_Beta.sha256.txt)
+          title="SR Studio - Instalador do canal Beta"
+          notes="Instala a Beta mais nova publicada, com o mesmo visual da tela de atualização. Não pede senha de administrador."
+          if gh release view instalador-beta >/dev/null 2>&1; then
+            gh release upload instalador-beta release/* --clobber
+          else
+            gh release create instalador-beta release/* --target main --title "$title" --notes "$notes" --prerelease --latest=false
+          fi
+          curl -fsSL --retry 5 --retry-delay 3 -o publico.exe "https://github.com/$GH_REPO/releases/download/instalador-beta/$exe"
+          cmp publico.exe "release/$exe"
+          sha256sum publico.exe
