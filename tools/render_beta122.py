@@ -130,7 +130,7 @@ def main() -> int:
     steps = iter((
         shot("simples"), check("sem Slots nem Camadas no modo simples", lambda: find(windows()[0], "rail_1") is None and find(windows()[0], "rail_7") is None),
         click("helpButton"), shot("ajuda"), call("studioHelp", "close"),
-        click("rail_6"), shot("fundos"), click("campaign_terca-verde"), shot("campanha-trocada"),
+        click("rail_6"), shot("fundos"), lambda window: find(window, "campaignGallery").setProperty("search", "terca verde"), click("campaign_terca-verde"), shot("campanha-trocada"),
         check("a campanha mudou em todas as páginas", lambda: {p.metadata.get("campaign_id") for p in pages()} == {"terca-verde"}),
         click("rail_4"), click("readyText_oferta"), shot("textos"),
         click("rail_0"), lambda _w: marks.append(len(pages())), click("pageDeleteButton-0"), shot("pagina-excluida"),

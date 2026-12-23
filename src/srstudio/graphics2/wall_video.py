@@ -131,7 +131,7 @@ class Cast:
 
     # ---- Dados -------------------------------------------------------------
     def color(self, screen: int) -> str:
-        return readable(_colors(self.walls[screen].page)[0], "#FFFFFF", 3.0)  # nome branco sempre se lê em cima dela
+        return readable(_colors(self.walls[screen].page)[0], "#FFFFFF", 4.2)  # nome branco sempre se lê em cima dela
 
     def until(self, screen: int) -> str:
         """A validade escrita no encarte desta tela."""

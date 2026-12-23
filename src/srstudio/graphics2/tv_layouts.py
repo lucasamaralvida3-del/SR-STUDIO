@@ -67,9 +67,9 @@ class Kit:
     """Cores da campanha e formas, na escala do desenho."""
 
     def __init__(self, k: float, color: str) -> None:
-        color = readable(color, "#FFFFFF", 3.0)  # dourado, amarelo e bege claros descem até o nome branco aparecer
+        color = readable(color, "#FFFFFF", 4.2)  # dourado, amarelo e bege claros descem até o nome branco e o preço amarelo aparecerem
         self.k, self.color, self.ink = k, color, "#FFFFFF"
-        self.deep, self.bright = mix(color, "#000000", .45), readable(mix(color, "#FFFFFF", .13), "#FFFFFF", 3.0)
+        self.deep, self.bright = mix(color, "#000000", .45), readable(mix(color, "#FFFFFF", .13), "#FFFFFF", 3.7)
         self.accent = YELLOW
         self.digits = readable(color, YELLOW, 6.0) if light_of(color) < 100 else "#1A1208"
 
@@ -468,8 +468,8 @@ def draw_disc(sheet: Sheet, spot: Spot, offer: Offer) -> None:
         sheet.add(kit.lift(disc, 7, .5), cx + d * .36, cy + d * .30)
     info = kit.info(offer.texts, 46, kit.deep, kit.accent, edge=kit.accent, w=d * 1.1, one_line=not tall)
     if tall:
-        sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 40, 130, lines=2, biggest=104), cx, r.y + 750)
-        sheet.put(sheet.price, kit.price(offer.texts, r.width - 120, 170, kit.accent, shadow=True), cx, r.y + 910)
+        sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 40, 112, lines=2, biggest=98), cx, r.y + 736)
+        sheet.put(sheet.price, kit.price(offer.texts, r.width - 120, 160, kit.accent, shadow=True), cx, r.y + 920)
         sheet.add(info, cx, cy - d / 2 + 6, ay=0.0)
     else:
         left = cx + d * .60

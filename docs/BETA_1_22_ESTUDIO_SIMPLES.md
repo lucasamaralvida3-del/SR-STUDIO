@@ -21,7 +21,7 @@
 
 - **Validade** (`tv_seal.py`): placa própria de duas cores, com o contraste dentro dela. Aparece na arte, na abertura, no destaque das 3 TVs,
   no duelo e no carrinho. Sem data no encarte, nada é escrito e o destaque não muda de lugar.
-- Nome e preço: a cor da campanha é escurecida só o necessário (contraste 3 no nome, 6 no preço sobre o amarelo). A Esteira ganhou fundo escuro.
+- Nome e preço: a cor da campanha é escurecida só o necessário (contraste 4 no nome, 6 no preço sobre o amarelo). A Esteira ganhou fundo escuro.
 - **Carrinho** (`tv_commercial.py`): imagens calculadas por traçado de luz, em `assets/tv_commercial` (cerca de 0,5 MB). Camadas: corredor, balcão na
   cor da campanha, ofertas, fundo do carrinho, produtos, frente do carrinho.
 - Layouts novos: Balcão do mercado, Pódio e Vidro. Estilos novos: Comercial de mercado, Cinema, Impacto e Câmera rápida (`tv_film.py`).

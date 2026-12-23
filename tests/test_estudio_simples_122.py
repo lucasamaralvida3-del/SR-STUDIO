@@ -138,7 +138,8 @@ def test_name_and_price_read_in_every_campaign_color(color: str) -> None:
     kit = Kit(1.0, color)
     assert tv_seal.contrast(kit.digits, YELLOW) >= 6 or kit.digits == "#1A1208"
     assert tv_seal.contrast(kit.digits, YELLOW) >= 4.5
-    assert tv_seal.contrast(kit.color, "#FFFFFF") >= 3 and tv_seal.contrast(kit.bright, "#FFFFFF") >= 3
+    assert tv_seal.contrast(kit.color, "#FFFFFF") >= 4.2 and tv_seal.contrast(kit.bright, "#FFFFFF") >= 3.7
+    assert min(tv_seal.contrast(kit.accent, ground) for ground in (kit.color, kit.bright, kit.deep)) >= 2.4  # preço amarelo direto na cor
     front = tv_commercial.front_color(color)
     assert tv_seal.contrast(front, "#FFFFFF") >= 4.5
     assert tv_seal.contrast(tv_commercial.price_ink(color, "#FFD23F"), front) >= 3

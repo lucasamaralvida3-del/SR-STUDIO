@@ -3456,7 +3456,7 @@ ApplicationWindow {
                                                 Label {
                                                     id: placedLabel
                                                     anchors.centerIn: parent
-                                                    text: productCard.inactive ? "Inativo neste encarte" : productCard.placed ? "Página " + window.placedProducts[String(productCard.modelData.id || productCard.modelData.product_id || "")] : "Fora do encarte"
+                                                    text: productCard.inactive ? "Inativo neste encarte" : productCard.placed ? "Página " + window.placedProducts[String(productCard.modelData.id || productCard.modelData.product_id || "")] : productCard.width < 300 ? "Fora" : "Fora do encarte"
                                                     color: productCard.inactive ? window.uiColor("#64748B", "auto")
                                                            : productCard.placed ? window.uiColor("#0F7A4D", "auto") : window.uiColor("#A15C00", "auto")
                                                     font.pixelSize: 10
@@ -4353,6 +4353,8 @@ ApplicationWindow {
                             Layout.fillHeight: true; Layout.fillWidth: true
                             id: groundScroll
                             visible: studioSection === 6; clip: true
+                            contentWidth: availableWidth
+                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                             ScrollBar.vertical: SlimBar { parent: groundScroll; anchors.right: parent.right; height: groundScroll.height }
                             ColumnLayout {
                                 width: Math.max(235, groundScroll.availableWidth - 12); spacing: 12
