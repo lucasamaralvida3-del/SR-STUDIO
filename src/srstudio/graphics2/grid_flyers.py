@@ -20,6 +20,7 @@ from .reference_flyers import (
     CAMPAIGN_STYLE, CAP, FONT, PAGE_H, PAGE_W, STYLE_KEY, _abs, _create_slot, _is_price, _rect_node, apply_reference_art,
     bind_reference_product, city_key, reference_prices, sheet_validity,
 )
+from .short_names import fit_legible
 
 U = PAGE_W / 1280.0
 SMALL_FONT = "SR Barlow"
@@ -328,7 +329,7 @@ def layout_grid_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         spec = {"font": FONT, "ls": 0.0, "px": 33 * k, "color": name_node.style.get("color") if name_node else color}
         lines, size = _fit(raw, spec, root.width * .94, 33 * k, max_lines=1)
         if size < spec["px"] * .75:
-            lines, size = _fit(raw, {**spec, "px": 28 * k}, root.width * .94, 58 * k, max_lines=2)
+            lines, size = fit_legible(raw, lambda text: _fit(text, {**spec, "px": 28 * k}, root.width * .94, 58 * k, max_lines=2))
         _place(name_node, lines, spec, cx=root.x + root.width / 2,
                cy=root.y + 31 * k + (12 * k if len(lines) > 1 else 0), size=size, advance=1.12)
         info_area = (root.x + 8 * k, root.right - 8 * k, plate.y - 3 * k)

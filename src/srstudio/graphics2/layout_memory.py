@@ -21,6 +21,7 @@ from typing import Any, Iterable
 from .date_plate import show_date
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
 from .product_categories import page_name
+from .short_names import LEGIBLE, fit_legible
 from .reference_flyers import (
     ASCENT, CAP, CITIES, DATE_FONT, DESCENT, FONT, PAGE_H, PAGE_W, STYLE_KEY, UPM, _assets_root, bind_reference_product,
     city_key, sheet_validity,
@@ -651,11 +652,13 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     if over_price > 0:  # nome acima do preço: nunca desce até os números
         height = min(height, max(2 * over_price, name["px"] * .9))
     lines, size = _fit(raw, name, width, height)
+    if size < LEGIBLE:
+        lines, size = fit_legible(raw, lambda text: _fit(text, name, width, height))
     room = name.get("room")
     moved = room and name.get("room_color")  # nome espremido na faixa: sobe para cima da foto
     if room and (moved or size < READABLE):
         # Letra miúda no original: usa o espaço livre medido em volta do nome.
-        wider, larger = _fit(raw, {**name, "px": max(name["px"], READABLE)}, room[2], room[3])
+        wider, larger = fit_legible(raw, lambda text: _fit(text, {**name, "px": max(name["px"], READABLE)}, room[2], room[3]))
         if moved or larger > size * 1.08:
             lines, size = wider, larger
             center_x, name["cy"] = room[0] + room[2] / 2, room[1] + room[3] / 2

@@ -23,7 +23,7 @@ from .export_center import clean_name, flyer_title
 from .layout_swap import _colors, _restore
 from .model import GraphicsDocument, GraphicsPage, Rect
 from .operations import GraphicsSession
-from .tv_layouts import LAYOUTS, Kit, Offer, Plan, Spot, ground, layout_base, lowered, plan_of, spot_piece
+from .tv_layouts import FEW, LAYOUTS, Kit, Offer, Plan, Spot, ground, layout_base, lowered, plan_of, spot_piece
 from .tv_commercial import price_ink
 from .tv_motion import PLATE, Act, Card, Giant, Sprite, Stage, light_of, mix, turns_of
 from .tv_plan import options as plan_options
@@ -120,6 +120,8 @@ class Cast:
     def __init__(self, document: GraphicsDocument, walls: list[Wall], stage: Stage, folder: Path, *, bank: Bank, sharp: float = 1.0,
                  say: Callable[[int], None] | None = None) -> None:
         """``sharp``: tamanho do desenho em relação ao painel; a prévia usa bem menos."""
+        # A grade de cartões é montada pelo motor do encarte, que não tem a tela de poucas ofertas.
+        walls = [replace(wall, layout="solto") if wall.layout == "cartoes" and len(wall.items) <= FEW else wall for wall in walls]
         self.document, self.walls, self.stage, self.folder = document, walls, stage, folder
         self.bank, self.sharp, self.say = bank, sharp, say or (lambda _screen: None)
         self._sessions: dict[int, GraphicsSession] = {}

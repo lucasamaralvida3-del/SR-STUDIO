@@ -22,6 +22,7 @@ from typing import Any, Iterable
 
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
 from .promo_plate import hide_second_price, show_second_price
+from .short_names import fit_legible
 
 PAGE_W, PAGE_H = 1080.0, 1350.0
 WHITE = "#FFFFFF"
@@ -492,8 +493,8 @@ def _layout_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             px = min(px, widths[key] / max(text_width_em(texts[key]), 1e-6)) if texts[key] else px
             _set_text(node, texts[key], cx=cx + dx * k, cap_center=base + (dy - CAP * px / 2) * k, size=px * k,
                       color=WHITE)
-        lines, px = fit_name(raw_name, root.width - 14 * k, (18.6, 14.5, 12.0) if dense else (23.2, 23.2, 16.0),
-                             single_min=14.6 if dense else 0.0)
+        lines, px = fit_legible(raw_name, lambda text: fit_name(
+            text, root.width - 14 * k, (18.6, 14.5, 12.0) if dense else (23.2, 23.2, 16.0), single_min=14.6 if dense else 0.0))
         if not dense and len(lines) == 1 and text_width_em(lines[0]) * px > root.width * .62:
             lines, px = fit_name(raw_name, root.width * .62, (0.0, 23.2, 18.0), single_min=23.0)
         rows = len(lines)
@@ -564,11 +565,14 @@ def _layout_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     if style == "card":
         frame = _abs(geometry.get("frame") or (0, 0, 1, 1), root)
         side = frame.width
-        lines, px = fit_name(raw_name, side * .79, (side * .135, side * .083, side * .058),
-                             single_min=side * .095)
-        # O cabeçalho tem 57,7 de 310: o bloco do nome nunca encosta no painel branco.
-        room, rows = side * .150, len(lines)
-        px = min(px, room / (CAP + LINE_SPACING * (rows - 1)))
+
+        def header(text: str) -> tuple[list[str], float]:
+            # O cabeçalho tem 57,7 de 310: o bloco do nome nunca encosta no painel branco.
+            found, size = fit_name(text, side * .79, (side * .135, side * .083, side * .058), single_min=side * .095)
+            return found, min(size, side * .150 / (CAP + LINE_SPACING * (len(found) - 1)))
+
+        lines, px = fit_legible(raw_name, header)
+        rows = len(lines)
         _set_text(name_node, lines, cx=frame.x + side * .5,
                   cap_center=frame.y + side * (.101 if rows == 1 else .098), size=px)
     else:

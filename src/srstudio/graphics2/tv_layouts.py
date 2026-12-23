@@ -24,6 +24,7 @@ from .wall_export import ART_W, HEIGHT, HERO, SEAL, SHARE, TV, Piece, Scene, art
 BADGE = 430.0  # largura do selo quando a página da arte não aparece
 PAD = 26  # o desenho pode passar esse tanto do lugar da oferta
 YELLOW = "#FFD23F"
+FEW = 2  # até aqui a tela não usa a grade do layout
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,7 +33,7 @@ class Spot:
 
     item: int
     rect: Rect
-    kind: str = "cell"  # cell, hero ou big
+    kind: str = "cell"  # cell, hero, big ou price
     turn: int = 0
 
 
@@ -279,6 +280,16 @@ def _plan_full(count: int) -> Plan:
     return Plan([Spot(i % count, Rect(i * TV, 0, TV, HEIGHT), "big", i) for i in range(3)], [])
 
 
+def _plan_few(count: int) -> Plan:
+    """Uma ou duas ofertas, em qualquer layout: a arte em uma TV só e cada oferta com uma TV inteira.
+
+    Sozinha, a oferta ganha a TV do produto e a TV do preço, em vez de a mesma arte três vezes.
+    """
+    left = (TV - ART_W) // 2
+    second = Spot(1, Rect(2 * TV, 0, TV, HEIGHT), "big", 2) if count == 2 else Spot(0, Rect(2 * TV, 0, TV, HEIGHT), "price", 2)
+    return Plan([Spot(0, Rect(left + HERO.x, HERO.y, HERO.width, HERO.height), "hero", 0), Spot(0, Rect(TV, 0, TV, HEIGHT), "big", 1), second], [left])
+
+
 def _plan_center(count: int) -> Plan:
     """O destaque toma a TV do meio; a arte fica na primeira, com outra oferta no lugar dele."""
     others = count - 1
@@ -355,6 +366,29 @@ def _big(sheet: Sheet, spot: Spot, offer: Offer, *, start: float = 24) -> None:
     room = r.right - 44 - wide - (plate.width / kit.k - 6 if plate is not None else 0) - (r.x + 56) - 30
     sheet.put(sheet.card, kit.name(offer.texts["name"], min(r.width * .56, room), 190, lines=2, align="left", biggest=170), r.x + 56, 952, ax=0)
     _pill(sheet, offer, r.right - 44, HEIGHT - 36, 760, 292)
+
+
+def _shout(sheet: Sheet, spot: Spot, offer: Offer) -> None:
+    """O preço na TV inteira, para ler do outro lado da loja: nome em cima, preço no meio, Clube e limite embaixo."""
+    kit, r = sheet.kit, spot.rect
+    middle = r.x + r.width / 2
+    name = kit.name(offer.texts["name"], r.width - 240, 232, "#FFFFFF", lines=2, biggest=170, shadow=False)
+    tape = kit.round(name.width / kit.k + 110, name.height / kit.k + 56, 26, kit.color, edge=kit.accent, line=5)
+    sheet.put(sheet.card, kit.lift(tape, 9, .5), middle, 176)
+    sheet.put(sheet.card, name, middle, 176)
+    plate = kit.plate(offer.texts, 250, kit.color, "#FFFFFF", edge=kit.accent)
+    info = kit.info(offer.texts, 74, kit.accent, kit.digits, w=r.width - 700 if plate is not None else r.width - 200)
+    under = plate is not None or info is not None
+    tall = 440.0 if under else 560.0
+    digits = kit.price(offer.texts, r.width - 300, tall * .74, kit.digits)
+    wide, y = digits.width / kit.k + tall * .34, 340 + tall / 2 + (0 if under else 30)
+    sheet.put(sheet.price, kit.lift(kit.round(wide, tall, tall * .16, kit.accent), 14, .55), middle, y)
+    sheet.put(sheet.price, digits, middle, y + tall * .02)
+    below, gap = [image for image in (plate, info) if image is not None], 40.0
+    x = middle - (sum(image.width / kit.k for image in below) + gap * (len(below) - 1)) / 2
+    for image in below:
+        sheet.put(sheet.price, image, x, 928, ax=0)
+        x += image.width / kit.k + gap
 
 
 def draw_free(sheet: Sheet, spot: Spot, offer: Offer) -> None:
@@ -578,7 +612,9 @@ def _star(sheet: Sheet, offer: Offer, x: float, y: float, d: float, *, angle: fl
 
 def draw_full(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     """Na primeira TV sobra um canto para o selo da campanha."""
-    _big(sheet, spot, offer, start=BADGE + 10 if spot.turn == 0 else 24)
+    if spot.kind == "hero":
+        return _hero(sheet, spot, offer)
+    return _big(sheet, spot, offer, start=BADGE + 10 if spot.turn == 0 else 24)
 
 
 def draw_burst(sheet: Sheet, spot: Spot, offer: Offer) -> None:
@@ -815,7 +851,7 @@ LAYOUTS: dict[str, Layout] = {
 
 
 def plan_of(layout: str, count: int) -> Plan:
-    return LAYOUTS[layout].plan(count)
+    return LAYOUTS[layout].plan(count) if count > FEW else _plan_few(count)
 
 
 # --------------------------------------------------------------------------
@@ -879,7 +915,7 @@ def _soft_edges(art, *, left: bool, right: bool, reach: int):
 def spot_piece(layout: str, kit: Kit, spot: Spot, offer: Offer) -> Piece:
     """Uma oferta no lugar dela, em camadas."""
     sheet = Sheet(kit, spot.rect)
-    draw = LAYOUTS[layout].draw
+    draw = _shout if spot.kind == "price" else LAYOUTS[layout].draw
     assert draw is not None
     draw(sheet, spot, offer)
     return Piece(sheet.box, sheet.card, sheet.photo, sheet.price, spot.rect)
