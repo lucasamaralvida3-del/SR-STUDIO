@@ -88,6 +88,7 @@ RELEASES = {
     121: ("Beta 1.21 - Capa certa", "Correção: a capa com personagem tem sempre a quantidade original de produtos, não importa quantos você marca como individuais."),
     122: ("Beta 1.22 - Estúdio simples e TV de comercial", "Exclua uma página ou todas, com Desfazer. Estúdio com menos botões, Ajuda passo a passo e troca de campanha por miniatura. TV: validade sempre legível, carrinho realista, 3 layouts e 4 estilos novos."),
     123: ("Beta 1.23 - Informação certa", "Validade inteira nos cartazes, aviso de produto sem preço, segundo preço na TV e troca da própria senha"),
+    124: ("Beta 1.24 - Datas e cores", "Data grande em todos os temas, preços com cor que dá para ler, páginas sem vazio e TV certa com uma ou duas ofertas"),
 }
 
 

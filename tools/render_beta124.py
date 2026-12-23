@@ -51,7 +51,7 @@ def main() -> int:
         for number, page in enumerate(document.pages[:2], 1):
             document.active_page_id = page.id
             path = root / f"b124-{row['id']}-{number}.png"
-            render_png(document, path, target_width=1080)
+            render_png(document, path, page_index=number - 1, target_width=1080)
             shots.append((f"{row['id']} {number}", Image.open(path).convert("RGB").resize((360, 450), Image.Resampling.LANCZOS)))
             path.unlink()
     for part in range(0, len(shots), 18):
