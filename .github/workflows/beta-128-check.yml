@@ -27,7 +27,7 @@ jobs:
           import base64, io, pathlib
           from PIL import Image
           for f in sorted(pathlib.Path('review').glob('gelada-128*.png')):
-              image = Image.open(f).convert('RGB'); buffer = io.BytesIO(); image.thumbnail((1280, 1000) if 'tela' in f.stem else (1080, 1350)); image.save(buffer, 'JPEG', quality=80)
+              image = Image.open(f).convert('RGB'); buffer = io.BytesIO(); image.thumbnail((2200, 1000) if '-tv-' in f.stem else (1280, 1000) if 'tela' in f.stem else (1080, 1350)); image.save(buffer, 'JPEG', quality=80)
               text = base64.b64encode(buffer.getvalue()).decode()
               for k in range(0, len(text), 8000):
                   print(f'IMG:{f.stem}:{text[k:k + 8000]}')

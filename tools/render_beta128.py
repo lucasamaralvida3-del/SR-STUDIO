@@ -74,6 +74,12 @@ def main() -> int:
         one(layout, rows, f"{layout['count']:02d}")
         one(layout, HARD, f"{layout['count']:02d}-dificil")
 
+    from srstudio.graphics2.wall_export import export_wall
+    for count in (1, 5, 8):  # o painel de três TVs
+        folder, _made = export_wall(flyer(count).document, root / "tv")
+        for number, path in enumerate(sorted(folder.glob("*.png")), 1):
+            path.replace(root / f"gelada-128-tv-{count}-{number}.png")
+
     # A janela Montar automaticamente com o tema escolhido e o encarte aberto no Estúdio.
     steps = iter(("editor", "previa", "janela"))
 
