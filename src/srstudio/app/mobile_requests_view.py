@@ -35,6 +35,8 @@ DETAILS = {
 
 
 class MobileRequestsWindow(tk.Toplevel):
+    cloud = None  # sem a fila pela internet, a tela funciona só com a rede da loja
+
     def __init__(
         self, parent, receiver: RequestReceiver, pdf_dir: Path, cloud: CloudSync | None = None,
         *, report_status: Callable[[], WholesaleReportStatus] | None = None,
@@ -571,8 +573,6 @@ class MobileRequestsWindow(tk.Toplevel):
             return
         store = self.receiver.store
         if not store.reserve_print(request_id):
-
-    cloud = None  # sem a fila pela internet, a tela funciona só com a rede da loja
             self._refresh_now()
             return
         try:
