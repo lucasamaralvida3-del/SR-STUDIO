@@ -954,6 +954,8 @@ def hinted_campaign(text: object) -> str:
     """Campanha escrita no texto (nome do arquivo ou enunciado); vazio quando não há pista."""
     from .layout_memory import is_learned_campaign
     words = set(_tokens(text))
+    if "gelada" in words and words & {"natal", "natalina"}:
+        return "hora-da-gelada-natal"
     if "natal" in words and words & {"quarta", "cafe"}:
         return "quarta-cafe-natal"
     if "natal" in words and (words & {"semana", "fds", "sabado", "domingo"} or "ofertas" in words and "economia" not in words):
