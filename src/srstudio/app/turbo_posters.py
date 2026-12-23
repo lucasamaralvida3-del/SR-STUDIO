@@ -710,10 +710,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         dialog.update_idletasks()
         dialog.grab_set()
 
-    def import_source(self, _event=None) -> str:
+    def import_source(self, _event=None, chosen: Path | None = None) -> str:
         """Route PPTX directly to G2 while preserving Excel import."""
 
-        path = filedialog.askopenfilename(
+        path = chosen or filedialog.askopenfilename(
             parent=self,
             title="Importar campanha",
             filetypes=[("Excel / Canva PPTX", "*.xlsx *.xlsm *.pptx"), ("Todos", "*.*")],
@@ -721,13 +721,9 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if not path:
             return "break"
         source = Path(path)
-        self.import_campaign(source)
-        return "break"
-
-    def import_campaign(self, source: Path) -> None:
         if source.suffix.lower() == ".pptx":
             self._launch_graphics2_source(source)
-            return
+            return "break"
         # A planilha é lida fora da janela; a espera impede mexer no projeto enquanto ele recebe os produtos.
         wait = self._wait_dialog("Importando campanha", f"Lendo {source.name}...")
 
@@ -745,7 +741,13 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             messagebox.showerror("Importação", f"Falha na importação.\n\n{error}", parent=self)
 
         self._importing_source = True
-        run_background(self, lambda: self.workflow.import_source(source), finish, failed, name="sr-import-campaign")
+        run_background(self, lambda: self.workflow.import_source(path), finish, failed, name="sr-import-campaign")
+        return "break"
+
+    def import_campaign(self, source: Path) -> None:
+        """Usar no encarte uma planilha que já está escolhida."""
+
+        self.import_source(chosen=source)
 
     def _wait_dialog(self, title: str, text: str) -> tk.Toplevel:
         dialog = tk.Toplevel(self)
