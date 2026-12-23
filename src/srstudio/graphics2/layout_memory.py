@@ -655,6 +655,8 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             height = min(max(height, min(plate[3] * .8, block * 1.6)), max(plate[3] * .9, name["px"] * .9))
     if name.get("safe_h"):  # faixa pintada no próprio fundo
         height = min(height, float(name["safe_h"]))
+    if name.get("safe_w"):  # moldura desenhada na própria plaqueta
+        width = min(width, float(name["safe_w"]))
     if plate:  # a última linha não escapa por baixo (nem por cima) da plaqueta
         inner = 2 * min(name["cy"] - plate[1], plate[1] + plate[3] - name["cy"]) - 4
         if inner >= block * .85:

@@ -178,6 +178,23 @@ def test_promotion_tag_comes_forward_only_when_the_photo_reaches_its_letters(pho
             assert tags[0].z_index < tags[1].z_index
 
 
+def test_the_older_theme_also_keeps_the_tag_in_front_of_wide_photos(photo):
+    for layout in memory._memory()["hora-da-gelada"]["layouts"]:
+        document = GraphicsDocument(pages=[GraphicsPage()])
+        session = GraphicsSession(document)
+        for index, slot in enumerate(memory.build_learned_page(session, "hora-da-gelada", layout["id"], city="", date="")):
+            assert ref.bind_reference_product(session, slot.id, {"id": str(index), "name": NAME, "price": 3.29, "club_price": 2.99,
+                                                                 "unit": "UN", "image_path": photo(420, 260)})
+            page, image = session.page, _part(session.page, slot, "image")
+            tags = [page.node(node_id) for node_id in slot.metadata["reference_geometry"]["promo_nodes"]]
+            words = [_box(page.node(node_id)) for key, node_id in slot.metadata["reference_extra"].items() if key.startswith("promo_")]
+            reached = any(min(word.right, image.rect.right) > max(word.x, image.rect.x) and min(word.bottom, image.rect.bottom) > max(word.y, image.rect.y)
+                          for word in words)
+            assert all((tag.z_index > image.z_index) == reached for tag in tags), layout["id"]
+            caps = [node.z_index for node in _shown(page, slot) if node.metadata.get("art") and node not in tags]
+            assert not tags or max(tag.z_index for tag in tags) < min(caps), layout["id"]
+
+
 def test_limit_and_shadow_follow_the_photo(photo):
     gaps = []
     for shape in ((140, 270), (80, 300), (420, 260)):

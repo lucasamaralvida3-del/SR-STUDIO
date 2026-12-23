@@ -30,28 +30,25 @@ def follow_photo(page: GraphicsPage, slot: SmartSlot) -> None:
         return
     scale = min(root.transform.width / max(geometry["root"][2], 1e-6), root.transform.height / max(geometry["root"][3], 1e-6))
     extra = slot.metadata.get("reference_extra") or {}
-    tags = []
-    for node_id in slot.metadata.get("decorative_nodes") or []:
-        node = page.node(str(node_id))
-        if node is None:
-            continue
+    parts = [node for node_id in slot.metadata.get("decorative_nodes") or [] if (node := page.node(str(node_id))) is not None]
+    for node in parts:
         if SHADOW in node.metadata:
             node.transform.y = photo.transform.y + photo.transform.height + node.metadata[SHADOW] * scale
-        if TAG in node.metadata:
-            tags.append(node)
-    if tags:
-        _show_tag(photo, tags, [node for key, node_id in extra.items() if key.startswith("promo_") and (node := page.node(str(node_id)))])
+    if tags := [node for node in parts if TAG in node.metadata]:
+        words = [node for key, node_id in extra.items() if key.startswith("promo_") and (node := page.node(str(node_id)))]
+        front = min((node.z_index for node in parts if TAG not in node.metadata and node.z_index > photo.z_index), default=10 ** 6)
+        _show_tag(photo, tags, words, front)
     gap = ((geometry.get("spec") or {}).get("limit") or {}).get("beside")
     if gap is not None and (node := page.node(str(extra.get("limit") or ""))) is not None:
         _stand_beside(photo, node, float(gap) * scale)
 
 
-def _show_tag(photo: GraphicsNode, tags: list[GraphicsNode], words: list[GraphicsNode]) -> None:
-    """A etiqueta sai de trás do produto; se ele chega às letras dela, ela passa para a frente."""
+def _show_tag(photo: GraphicsNode, tags: list[GraphicsNode], words: list[GraphicsNode], front: int) -> None:
+    """A etiqueta sai de trás do produto; se ele chega às letras dela, ela passa para a frente (nunca do preço)."""
     from .photo_clearance import text_ink
     box = photo.rect
     hidden = any(min(box.right, ink.right) > max(box.x, ink.x) and min(box.bottom, ink.bottom) > max(box.y, ink.y)
-                 for node in words if node.visible and node.text for ink in (text_ink(node),))
+                 for node in words if node.visible and node.text for ink in (text_ink(node),)) and photo.z_index + len(tags) < front
     for order, node in enumerate(sorted(tags, key=lambda item: item.metadata[TAG]), 1):
         node.z_index = photo.z_index + (order if hidden else node.metadata[TAG])
 
