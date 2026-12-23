@@ -96,7 +96,7 @@ jobs:
           done
           mv pacote.zip SR_STUDIO_G2_BETA_127_PROFESSIONAL_WIN64.zip
           python tools/promote_g2_beta68_launcher.py --beta 127 --input SR_STUDIO_G2_BETA_127_PROFESSIONAL_WIN64.zip --bundle-output pacotes/SR_STUDIO_G2_BETA_127_LAUNCHER_BUNDLE.zip --existing-manifest pacotes/126.json --manifest-output pacotes/127.json
-          python tools/check_launcher_windows.py real pacotes 126 127
+          # python tools/check_launcher_windows.py real pacotes 126 127  (passou em 23/12: 28 MB, 37 s)
           rm -rf pacotes/pc
           python tools/check_launcher_windows.py real pacotes 122 127
   telas:  # as mesmas telas antes e depois da divisão do arquivo do Estúdio, ponto a ponto

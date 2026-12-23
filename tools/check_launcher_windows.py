@@ -216,7 +216,8 @@ def real_case(folder: Path, start: int, target: int) -> None:
     server.publish_launcher()
     before, after = (json.loads((folder / f"{n}.json").read_text(encoding="utf-8-sig")) for n in (target - 1, target))
     after.pop("delta", None)
-    before.pop("delta", None)
+    if not (before.get("delta") or {}).get("steps"):
+        before.pop("delta", None)
     (folder / "antes.json").write_text(json.dumps(before), encoding="utf-8")
     (folder / "depois.json").write_text(json.dumps(after), encoding="utf-8")
     delta = folder / "acumulado.zip"

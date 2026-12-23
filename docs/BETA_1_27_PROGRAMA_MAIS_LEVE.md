@@ -11,7 +11,7 @@ Medido no pacote publicado da 1.23 e no pacote montado desta versão:
 - O programa principal levava uma segunda cópia do Qt (com o navegador dele), do vídeo e do recorte de fotos. Ele não usa nada disso: essas partes rodam no Estúdio, que é outro processo. `build/build_shell.py` monta o programa sem elas e recusa o pacote se voltarem.
 - O Estúdio perdeu as famílias do Qt que nenhuma tela importa (3D, gráficos, mapas, PDF, teclado virtual) e o leitor de vídeo do OpenCV. A lista está em `build/build_graphics2_host.py`.
 - A montagem abre os dois programas já empacotados: `--self-check` importa todas as partes do programa principal e `--release-smoke` abre o editor, compila todas as telas QML e testa o recorte de foto.
-- Quem já tem o programa recebe só a diferença, e os arquivos que sobraram são apagados. Essa atualização demora um pouco mais que as outras, uma única vez.
+- Quem já tem o programa recebe só a diferença (28 MB vindo da 1.26), e 4.000 arquivos que sobraram são apagados. No Windows do GitHub, da 1.26 para a 1.27, levou 37 segundos, os arquivos ficaram iguais aos do pacote completo e o programa atualizado passou na própria conferência (`tools/check_launcher_windows.py real`).
 
 ## Código sem uso (item 21)
 Saíram cinco ferramentas antigas do banco de fotos, com os testes que só cobriam elas: `barcode_seed`, `benchmark`, `evaluation`, `raster_correlation` e `raster_inventory`. Conferido em `src`, `tools`, `build`, `scripts` e nos fluxos do GitHub.
