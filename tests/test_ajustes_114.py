@@ -92,7 +92,7 @@ def test_pixels_work_on_old_and_new_pillow():
     assert pixel_list(image) == [7] * 6
     rgb = Image.new("RGB", (2, 1), (1, 2, 3))
     assert pixel_list(rgb) == [(1, 2, 3), (1, 2, 3)]
-    for path in ("images/library.py", "graphics2/mobile_job.py"):
+    for path in ("images/corpus_inventory.py", "images/library.py", "graphics2/mobile_job.py"):
         assert ".getdata()" not in (SRC / path).read_text(encoding="utf-8")
     assert "image.mirrored(" not in (SRC / "graphics2" / "qt_renderer.py").read_text(encoding="utf-8").split("def _flipped")[0]
 

@@ -14,10 +14,11 @@ Medido no pacote publicado da 1.23 e no pacote montado desta versão:
 - Quem já tem o programa recebe só a diferença, e os arquivos que sobraram são apagados. Essa atualização demora um pouco mais que as outras, uma única vez.
 
 ## Código sem uso (item 21)
-Saíram dez ferramentas antigas do banco de fotos, com os testes que só cobriam elas: `barcode_seed`, `batch_training`, `benchmark`, `corpus_inventory`, `evaluation`, `library_audit`, `product_priority`, `raster_correlation`, `raster_inventory` e `review_contact_sheet`.
+Saíram cinco ferramentas antigas do banco de fotos, com os testes que só cobriam elas: `barcode_seed`, `benchmark`, `evaluation`, `raster_correlation` e `raster_inventory`. Conferido em `src`, `tools`, `build`, `scripts` e nos fluxos do GitHub.
 
 Ficaram, mesmo sem ser chamadas pelo programa:
 - `departments`, `department_coverage` e `standalone_*`: são a base do quadro de fotos por setor (item 30), deixado para depois.
+- `library_audit`, `product_priority`, `review_contact_sheet`, `batch_training` e `corpus_inventory`: são chamadas pelos programas de `scripts/ci`.
 - `corpus_training`, `precision_training`, `safe_library`, `lookup` e vizinhas: montam o banco de fotos que vai no pacote.
 - `fidelity_*`, `golden_master`, `reference_suite` e `slot_corpus_*`: conferem se o desenho continua igual às artes originais.
 - `host_install` e `updater.manifest`: usadas pelos programas de montagem.
