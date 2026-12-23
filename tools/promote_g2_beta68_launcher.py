@@ -92,6 +92,7 @@ RELEASES = {
     125: ("Beta 1.25 - Dia a dia", "Situação dos pedidos no celular, cópia de segurança por dia, Estúdio mais rápido e leitura segura de arquivos"),
     126: ("Beta 1.26 - Planilhas e custos", "Planilhas guardadas para usar de novo e aviso de oferta abaixo do custo"),
     127: ("Beta 1.27 - Programa mais leve", "Instalação bem menor, partes sem uso retiradas e tela do Estúdio dividida em arquivos menores"),
+    128: ("Beta 1.28 - Hora da Gelada Natal", "Tema novo: Hora da Gelada de Natal, igual ao PPTX e com página pronta de 1 a 10 produtos. Preço com dois ou mais dígitos cabe inteiro na tampinha, e a etiqueta PROMOÇÃO não some mais atrás de foto larga."),
 }
 
 

@@ -61,10 +61,10 @@ def main() -> int:
         return session
 
     def one(layout: dict, rows, name: str) -> None:
-        document = GraphicsDocument()
-        document.add_page(GraphicsPage())
+        document = GraphicsDocument(pages=[GraphicsPage()])
         session = GraphicsSession(document)
         slots = memory.build_learned_page(session, NATAL, layout["id"], city="santa-juliana", date="23 A 24/12/2026")
+        assert len(document.pages) == 1
         for index, slot in enumerate(slots):
             assert bind_reference_product(session, slot.id, product(index, rows[index % len(rows)]))
         render_png(document, root / f"gelada-128-{name}.png", target_width=1080)
