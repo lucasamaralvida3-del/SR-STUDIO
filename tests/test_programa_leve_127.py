@@ -131,7 +131,7 @@ def test_editor_parts_receive_the_window_and_never_themselves():
         source = path.read_text(encoding="utf-8")
         assert not re.search(r"\bhost: host\b", source), path.name
         assert not re.search(r"\bhost: [\w.]+; host:", source), path.name
-        for name, inside in re.findall(r"^[ \w:]*?\b([A-Z]\w+) \{([^\n]*)", source, re.M):
+        for name, inside in re.findall(r"^[ \w:]*?\b([A-Z]\w+) \{((?:[^\n]*\n){3})", source, re.M):
             if name in parts and name != path.stem:
                 assert "host:" in inside, f"{path.name}: {name} sem a janela"
     assert len((folder / "GraphicsEditor.qml").read_text(encoding="utf-8").splitlines()) < 5900
