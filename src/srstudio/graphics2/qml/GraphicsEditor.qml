@@ -5108,7 +5108,8 @@ ApplicationWindow {
                     readonly property bool isText: !!anchorNode && anchorNode.kind === "text"
                     readonly property bool isPhoto: !!anchorNode && anchorNode.kind === "image"
                     // O fundo saiu aqui no SR Studio e a foto original está guardada.
-                    readonly property bool wasCut: isPhoto && !!anchorNode.asset_id && sceneBridge.photoHasBackgroundCopy(String(anchorNode.id))
+                    readonly property bool wasCut: isPhoto && !!anchorNode.asset_id && typeof sceneBridge.photoHasBackgroundCopy === "function"
+                        && sceneBridge.photoHasBackgroundCopy(String(anchorNode.id))
                     readonly property bool isLocked: !!anchorNode && effectiveLocked(anchorNode)
                     // O dia a dia primeiro; camada, espelhar, duplicar e medidas ficam em "Mais…".
                     property bool opened: false
