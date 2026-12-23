@@ -46,6 +46,9 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
                           "tag_name": "#714A33"},
     "fim-de-semana-natal": {"label": "Fim de Semana · Natal de Ofertas", "color": "#A20011", "strip_name": WHITE,
                             "tag_name": "#105594"},
+    # Na página de um produto, nome e preço ficam soltos em cima da arte, sem plaqueta.
+    "ofertas-acougue-natal": {"label": "Ofertas do Açougue · Natal", "color": "#7B0807", "strip_name": WHITE,
+                              "loose_name": "#FFF3B3"},
     "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
     "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
     # Linha nova dos PPTX originais: mesma estrutura de caixas, com fundo, selo e cor próprios.
@@ -98,7 +101,7 @@ def reference_campaign_assets() -> tuple[dict, ...]:
             "id": record["id"], "campaign_id": record["campaign_id"], "kind": record["kind"],
             "name": record["name"], "path": str(image), "preview_url": thumb.as_uri(),
             "source": "reference", "rect": list(record["rect"]), "sha256": record["sha256"],
-            **{key: record[key] for key in ("zones", "place") if key in record},
+            **{key: record[key] for key in ("zones", "place", "date") if key in record},
         })
     return tuple(rows)
 
@@ -745,6 +748,8 @@ def set_reference_date(page: GraphicsPage, text: str) -> None:
         return
     node = _page_text(page, "campaign_date_node", "Data da promoção", 110)
     sx = page.width / PAGE_W
+    own = next((asset["date"] for asset in reference_campaign_assets()
+                if asset["id"] == page.metadata.get("campaign_background_asset") and "date" in asset), {})
     node.text = str(text or "")
     node.transform.x, node.transform.y = 106 * sx, 354.2 * sx
     node.transform.width, node.transform.height = 170 * sx, 18 * sx
@@ -754,7 +759,11 @@ def set_reference_date(page: GraphicsPage, text: str) -> None:
                        "single_line": True, "fit_inside_box": False})
     node.metadata["campaign_date"] = True
     from .date_plate import show_date
-    show_date(page, node, node.text, key=str(page.metadata.get("campaign_id") or ""), cx=191.0, cy=363.2)
+    if own:  # fundo com a validade em outro lugar
+        show_date(page, node, node.text, key=f"{page.metadata['campaign_background_asset']}", cx=own["cx"], cy=own["cy"],
+                  rotation=own["rot"], color=own["color"])
+    else:
+        show_date(page, node, node.text, key=str(page.metadata.get("campaign_id") or ""), cx=191.0, cy=363.2)
     page.metadata["campaign_date_display"] = node.text
 
 
@@ -775,11 +784,13 @@ def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "",
     scale = page.width / PAGE_W
     if figure and _campaign_asset(campaign_id, "figure") is None:
         figure = ""
+    # Personagem de corpo inteiro: a página de um produto usa sempre o fundo feito para ele.
+    front = figure == "single" and (_campaign_asset(campaign_id, "figure-single") or {}).get("place") == "front"
     # Com personagem, selo e personagem ficam atrás das ofertas, como no original.
     labels = {"background": "Fundo", "seal": "Selo", "figure": "Personagem"}
     for kind, z in (("background", -950), ("seal", -80 if figure else 20), *((("figure", -70),) if figure else ())):
         record = _campaign_asset(campaign_id, kind)
-        if kind == "background" and (multi or figure == "cover"):
+        if kind == "background" and (multi and not front or figure == "cover"):
             record = _campaign_asset(campaign_id, "background-figure" if figure == "cover" else "background-multi") or record
         if kind == "figure" and figure == "single":
             record = _campaign_asset(campaign_id, "figure-single") or record
@@ -893,10 +904,39 @@ CORNER_LAYOUTS: dict[int, ReferenceLayout] = {
 }
 
 
+# Personagem espiando na beirada direita (Açougue de Natal): os cartões vão até quase a borda.
+EDGE_LAYOUTS: dict[int, ReferenceLayout] = {
+    2: ReferenceLayout(cards=((40.0, 552.0, 345.0), (400.0, 920.0, 345.0)), source="derivado"),
+    3: ReferenceLayout(cards=((150.0, 548.0, 400.0), (40.0, 982.0, 290.0), (478.0, 982.0, 290.0)), source="derivado"),
+    4: ReferenceLayout(cards=tuple((x, y, 305.0) for y in (580.0, 935.0) for x in (40.0, 470.0)), source="derivado"),
+    5: ReferenceLayout(cards=((40.0, 605.0, 305.0), (470.0, 605.0, 305.0)), strip=3, source="derivado"),
+    6: ReferenceLayout(cards=((63.0, 556.0, 400.0), (609.0, 545.0, 210.0), (609.0, 768.0, 210.0)), strip=3, source="derivado"),
+    7: ReferenceLayout(cards=((63.0, 556.0, 400.0), (609.0, 545.0, 210.0), (609.0, 768.0, 210.0)), strip=4, source="derivado"),
+    8: ReferenceLayout(cards=((63.0, 572.0, 400.0), (610.0, 553.0, 214.0), (608.0, 781.0, 214.0)), strip=5, source="original"),
+    9: ReferenceLayout(cards=tuple((x, y, 214.0) for y in (553.0, 781.0) for x in (110.0, 540.0)), strip=5, source="derivado"),
+    10: FIGURE_LAYOUTS[10],
+    11: FIGURE_LAYOUTS[11],
+}
+# Personagem de corpo inteiro atrás da oferta: só a página de um produto, com o preço embaixo dele.
+FRONT_LAYOUTS: dict[int, ReferenceLayout] = {
+    1: ReferenceLayout(tags=((62.0, 1019.0, 290.0, (408.0, 850.0, 610.0, 400.0)),), source="original"),
+}
+
+
 def page_layouts(page: GraphicsPage) -> dict[int, ReferenceLayout]:
     """Medidas do padrão SR que valem para a página: com personagem, as que deixam o lugar dele livre."""
     from .flyer_figures import figure_place
-    return {"": LAYOUTS, "side": FIGURE_LAYOUTS, "corner": CORNER_LAYOUTS}[figure_place(page)]
+    return {"": LAYOUTS, "side": FIGURE_LAYOUTS, "corner": CORNER_LAYOUTS, "edge": EDGE_LAYOUTS,
+            "front": FRONT_LAYOUTS}[figure_place(page)]
+
+
+def _loosen(page: GraphicsPage, slot: SmartSlot, name_color: str) -> None:
+    """Nome e preço direto sobre a arte: as plaquetas continuam no lugar, transparentes."""
+    for node_id in slot.metadata["decorative_nodes"]:
+        node = page.node(node_id)
+        if node is not None and node.name in {"Etiqueta branca", "Plaqueta de preço"}:
+            node.opacity = 0.0
+    page.node(slot.node_by_role[BindingRole.NAME.value]).style["color"] = name_color
 
 
 def build_reference_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
@@ -906,6 +946,8 @@ def build_reference_slots(session, count: int, campaign_id: str) -> list[SmartSl
     slots: list[SmartSlot] = []
     for index, (x, y, width, image) in enumerate(layout.tags):
         slots.append(create_tag(session, x, y, width, color, Rect(*image), image_z=10 + index))
+        if layout is FRONT_LAYOUTS.get(1):
+            _loosen(session.page, slots[-1], str(style.get("loose_name") or WHITE))
     for x, y, side in layout.cards:
         slots.append(create_card(session, x, y, side, color))
     if layout.strip:
@@ -956,6 +998,8 @@ def hinted_campaign(text: object) -> str:
     words = set(_tokens(text))
     if "gelada" in words and words & {"natal", "natalina"}:
         return "hora-da-gelada-natal"
+    if "natal" in words and words & {"acougue", "churrasco", "carnes", "file"}:
+        return "ofertas-acougue-natal"
     if "natal" in words and words & {"quarta", "cafe"}:
         return "quarta-cafe-natal"
     if "natal" in words and (words & {"semana", "fds", "sabado", "domingo"} or "ofertas" in words and "economia" not in words):

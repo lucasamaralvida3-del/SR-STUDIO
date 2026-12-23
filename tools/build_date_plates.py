@@ -103,8 +103,13 @@ def main() -> None:
     result: dict[str, list[dict]] = {}
     for record in ref.reference_campaign_assets():
         if record["kind"] == "background":
+            own = record.get("date")
+            if own:  # validade em outro lugar: a medida deste fundo fica com o nome dele
+                result[record["id"]] = [measure(flat(record["path"]), own["cx"], own["cy"], own["rot"], own["width"], 15.0, [])]
+            usual = next((item for item in ref.reference_campaign_assets() if own and item["campaign_id"] == record["campaign_id"]
+                          and item["kind"] == "background-multi"), record)
             result[record["campaign_id"]] = [
-                measure(flat(record["path"]), 191.0, 363.2, 0.0, 170.0, 9.0, [])]
+                measure(flat(usual["path"]), 191.0, 363.2, 0.0, 170.0, 9.0, [])]
     art = memory.memory_root() / "art"
     for campaign in memory._memory().values():
         for layout in campaign["layouts"]:

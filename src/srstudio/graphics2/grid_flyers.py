@@ -427,6 +427,10 @@ def place_grid_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
 def build_grid_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
     style = CAMPAIGN_STYLE[campaign_id]
     if count == 1:
+        from .flyer_figures import figure_place
+        if figure_place(session.page) == "front":  # a arte já tem o lugar do preço
+            from .reference_flyers import build_reference_slots
+            return build_reference_slots(session, 1, campaign_id)
         return [create_grid_single(session, style["color"])]
     cells, strip = page_cells(session.page, count)
     slots = [create_grid_card(session, cell, size, style["color"]) for cell, size in cells]

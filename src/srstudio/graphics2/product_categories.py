@@ -214,7 +214,7 @@ def plan_by_category(groups: list[dict[str, Any]], featured: set[str], planner: 
 
 
 COVER_PRODUCTS = 8
-COVER_ORIGINAL = {"side": 8, "corner": 3}  # quantas ofertas tem a capa com personagem no PPTX original
+COVER_ORIGINAL = {"side": 8, "edge": 8, "corner": 3}  # quantas ofertas tem a capa com personagem no PPTX original
 
 
 def original_pages(ordinary: list[str], featured: list[str] = (), *, cover: str = "", more: bool = False) -> list[dict[str, Any]]:
@@ -233,7 +233,7 @@ def original_pages(ordinary: list[str], featured: list[str] = (), *, cover: str 
     left = len(ordinary) - first
     if first and left > 0:
         # Ao lado do personagem cabem 9 ou 10 sem aperto; no canto, passar de 3 só quando não há outra página.
-        together = left < 3 if cover == "side" else len(ordinary) <= COVER_PRODUCTS and not featured and not more
+        together = left < 3 if cover in ("side", "edge") else len(ordinary) <= COVER_PRODUCTS and not featured and not more
         if not together:
             sizes = [first, *_page_sizes(left)]
     for size in sizes:

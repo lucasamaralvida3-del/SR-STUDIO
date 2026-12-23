@@ -60,7 +60,9 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
     if any(not ref.is_reference_slot(slot) for page in pages for slot in _filled(page)):
         raise ValueError("Estas páginas não foram montadas pelo estúdio.")
     active = document.active_page_id
-    cover = next((page.id for page in document.pages if page.metadata.get("reference_flyer")), "")
+    # A capa é a primeira página de vários produtos: a de um produto só, com estrela, não toma o lugar dela.
+    built = [page for page in document.pages if page.metadata.get("reference_flyer")]
+    cover = next((page.id for page in built if len(_filled(page)) > 1), built[0].id if built else "")
     extra = 0
     with session.transaction("Trocar campanha"):
         for page in pages:

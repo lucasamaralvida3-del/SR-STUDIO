@@ -93,6 +93,7 @@ RELEASES = {
     126: ("Beta 1.26 - Planilhas e custos", "Planilhas guardadas para usar de novo e aviso de oferta abaixo do custo"),
     127: ("Beta 1.27 - Programa mais leve", "Instalação bem menor, partes sem uso retiradas e tela do Estúdio dividida em arquivos menores"),
     128: ("Beta 1.28 - Hora da Gelada Natal", "Tema novo: Hora da Gelada de Natal, igual ao PPTX e com página pronta de 1 a 10 produtos. Preço com dois ou mais dígitos cabe inteiro na tampinha, e a etiqueta PROMOÇÃO não some mais atrás de foto larga."),
+    129: ("Beta 1.29 - Açougue de Natal", "Tema novo: Ofertas do Açougue de Natal, igual ao PPTX, com o Papai Noel na capa e outro na página de produto único."),
 }
 
 

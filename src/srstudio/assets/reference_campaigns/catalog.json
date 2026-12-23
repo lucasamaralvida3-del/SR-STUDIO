@@ -796,6 +796,205 @@
      0.125
     ]
    ]
+  },
+  {
+   "id": "ref:ofertas-acougue-natal:background",
+   "campaign_id": "ofertas-acougue-natal",
+   "kind": "background",
+   "name": "Ofertas do Açougue · Natal · produto único",
+   "path": "ofertas-acougue-natal-background.webp",
+   "thumbnail": "thumb-ofertas-acougue-natal-background.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "e37b51938404158e31bfaf410854760e56f78951e572b7068e452d6a88e47cbf",
+   "date": {
+    "cx": 1049.4,
+    "cy": 367.0,
+    "rot": -90,
+    "color": "#D18C66",
+    "width": 134
+   }
+  },
+  {
+   "id": "ref:ofertas-acougue-natal:background-multi",
+   "campaign_id": "ofertas-acougue-natal",
+   "kind": "background-multi",
+   "name": "Ofertas do Açougue · Natal · vários produtos",
+   "path": "ofertas-acougue-natal-background-multi.webp",
+   "thumbnail": "thumb-ofertas-acougue-natal-background-multi.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "a119a5e837c10cd6d3e5eb645f55a26d637d66e6bf0bb62423dbd67b5f33a103"
+  },
+  {
+   "id": "ref:ofertas-acougue-natal:background-figure",
+   "campaign_id": "ofertas-acougue-natal",
+   "kind": "background-figure",
+   "name": "Ofertas do Açougue · Natal · capa",
+   "path": "ofertas-acougue-natal-background-figure.webp",
+   "thumbnail": "thumb-ofertas-acougue-natal-background-figure.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "0d9e2be62828c6fc235916671151d8e70024455931b75fbeb42e60804d2fc894"
+  },
+  {
+   "id": "ref:ofertas-acougue-natal:seal",
+   "campaign_id": "ofertas-acougue-natal",
+   "kind": "seal",
+   "name": "Ofertas do Açougue · Natal · original",
+   "path": "ofertas-acougue-natal-seal.webp",
+   "thumbnail": "thumb-ofertas-acougue-natal-seal.webp",
+   "rect": [
+    408.33,
+    68.89,
+    597.22,
+    461.11
+   ],
+   "sha256": "f8713257b53d28a34c41128bd2b95a467ca4c7859da665ee948de7be2a09fb7d"
+  },
+  {
+   "id": "ref:ofertas-acougue-natal:figure",
+   "campaign_id": "ofertas-acougue-natal",
+   "kind": "figure",
+   "name": "Ofertas do Açougue · Natal · Papai Noel da capa",
+   "path": "ofertas-acougue-natal-figure.webp",
+   "thumbnail": "thumb-ofertas-acougue-natal-figure.webp",
+   "rect": [
+    876.32,
+    412.11,
+    203.68,
+    635.79
+   ],
+   "sha256": "87ef74928f2b9d3ffbf695ba0fc0c124351de7d8618e6538537355bae8126cf7",
+   "place": "edge",
+   "zones": [
+    [
+     0.8424,
+     0.0,
+     0.1576,
+     0.125
+    ],
+    [
+     0.1085,
+     0.125,
+     0.8915,
+     0.125
+    ],
+    [
+     0.0517,
+     0.25,
+     0.9483,
+     0.125
+    ],
+    [
+     0.0672,
+     0.375,
+     0.9328,
+     0.125
+    ],
+    [
+     0.0775,
+     0.5,
+     0.9225,
+     0.125
+    ],
+    [
+     0.0103,
+     0.625,
+     0.9897,
+     0.125
+    ],
+    [
+     0.0026,
+     0.75,
+     0.9974,
+     0.125
+    ],
+    [
+     0.3566,
+     0.875,
+     0.6434,
+     0.125
+    ]
+   ]
+  },
+  {
+   "id": "ref:ofertas-acougue-natal:figure-single",
+   "campaign_id": "ofertas-acougue-natal",
+   "kind": "figure-single",
+   "name": "Ofertas do Açougue · Natal · Papai Noel do produto único",
+   "path": "ofertas-acougue-natal-figure-single.webp",
+   "thumbnail": "thumb-ofertas-acougue-natal-figure-single.webp",
+   "rect": [
+    0.0,
+    276.88,
+    636.25,
+    655.0
+   ],
+   "sha256": "2cf781ac9ae39d4a08ce782abab75bd57398fa78b52f82dadf5814ba04982c20",
+   "place": "front",
+   "zones": [
+    [
+     0.1798,
+     0.0,
+     0.3988,
+     0.125
+    ],
+    [
+     0.1346,
+     0.125,
+     0.5177,
+     0.125
+    ],
+    [
+     0.0481,
+     0.25,
+     0.6582,
+     0.125
+    ],
+    [
+     0.002,
+     0.375,
+     0.9637,
+     0.125
+    ],
+    [
+     0.0,
+     0.5,
+     0.9902,
+     0.125
+    ],
+    [
+     0.0,
+     0.625,
+     0.9794,
+     0.125
+    ],
+    [
+     0.0,
+     0.75,
+     0.999,
+     0.125
+    ],
+    [
+     0.0,
+     0.875,
+     0.9862,
+     0.125
+    ]
+   ]
   }
  ]
 }
