@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 14,
-  "versionName": "2.0-beta11",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-14/SR-Studio-Mobile.apk",
+  "versionCode": 15,
+  "versionName": "2.0-beta12",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-15/SR-Studio-Mobile.apk",
   "size": 2235635,
-  "sha256": "a7b32083a208db4a443693cddeadd6a8573566be45cecd540dfe6278990c4b9d",
-  "notes": "Criar encarte pelo celular: mande a planilha e o PC da loja monta. Gestor aprova ou devolve com recado. Foto do produto tirada no celular vai para o banco, sem o fundo."
+  "sha256": "7155e104a233db4bfdadb8b1039fd7b24b8a5eb18263ac5f4e397c252afd91d4",
+  "notes": "Meus pedidos mostra o que virou cada cartaz: na fila, aprovado, impresso ou recusado, com o motivo. Atualiza sozinho."
 }
