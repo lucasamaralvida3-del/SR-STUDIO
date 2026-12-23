@@ -323,7 +323,7 @@ def _image_node(session, name: str, art: str, rect, z: int, parent: str | None =
     x, y, w, h = (float(v) for v in rect)
     node = GraphicsNode(kind=NodeKind.IMAGE, name=name, z_index=z, locked=True, asset_id=_asset(session.document, art),
                         transform=Transform(x=x, y=y, width=w, height=h), style={"fit": "fill"},
-                        metadata={"reference_flyer": True, "layout_memory": True, **metadata})
+                        metadata={"reference_flyer": True, "layout_memory": True, "art": art, **metadata})
     session.page.add_node(node, parent_id=parent)
     return node
 

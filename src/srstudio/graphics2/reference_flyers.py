@@ -37,7 +37,7 @@ STYLE_KEY = "reference_style"
 REVISION = 79
 
 CITIES = {"nova-ponte": "NOVA PONTE", "santa-juliana": "SANTA JULIANA"}
-CAMPAIGN_STYLE = {
+CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da campanha não dá para ler
     "terca-verde": {"label": "Terça Verde", "color": "#0A6004", "strip_name": "#0A6004"},
     "quarta-cafe": {"label": "Quarta Café com Pão", "color": "#714A33", "strip_name": "#714A33"},
     # Capa com Papai Noel. No PPTX os nomes da barra são marrons sobre o vermelho; em branco dá para ler.
@@ -53,14 +53,14 @@ CAMPAIGN_STYLE = {
     "ofertas-fim-de-semana": {"label": "Ofertas Fim de Semana", "color": "#105594", "strip_name": "#105594"},
     "ofertas-churrasco": {"label": "Ofertas de Churrasco", "color": "#470000", "strip_name": WHITE},
     "ofertas-acougue": {"label": "Ofertas do Açougue", "color": "#470000", "strip_name": WHITE},
-    "ofertas-bebidas": {"label": "Oferta de Bebidas", "color": "#F6B106", "strip_name": "#F6B106", "footer": WHITE},
-    "hora-gelada-nova": {"label": "Hora da Gelada · chope", "color": "#F6B106", "strip_name": "#F6B106",
-                         "footer": WHITE},
-    "ofertas-baby": {"label": "Ofertas Baby", "color": "#38B6FF", "strip_name": "#38B6FF", "footer": WHITE},
+    "ofertas-bebidas": {"label": "Oferta de Bebidas", "color": "#F6B106", "strip_name": "#946A04", "footer": "#4A3502"},
+    "hora-gelada-nova": {"label": "Hora da Gelada · chope", "color": "#F6B106", "strip_name": "#946A04",
+                         "footer": "#4A3502"},
+    "ofertas-baby": {"label": "Ofertas Baby", "color": "#38B6FF", "strip_name": "#2476A6", "footer": "#0E2E40"},
     "aniversario": {"label": "Ofertas de Aniversário", "color": "#105594", "strip_name": "#105594"},
     "rodeio": {"label": "Rodeio de Ofertas", "color": "#703B14", "strip_name": "#703B14", "footer": "#F6B106"},
     "selecao-ofertas": {"label": "Seleção de Ofertas", "color": "#1B7D0D", "strip_name": "#082B47"},
-    "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": WHITE},
+    "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": "#402700"},
 }
 
 
@@ -436,7 +436,14 @@ def reference_prices(product: dict[str, Any], mode: str = "auto") -> tuple[Any, 
 
 
 def layout_reference_slot(page: GraphicsPage, slot: SmartSlot) -> None:
-    """Recalcula letra e posição de todos os textos do slot."""
+    """Recalcula letra, posição e cor de todos os textos do slot."""
+    from .slot_inks import fit, release
+    release(page, slot)
+    _layout_slot(page, slot)
+    fit(page, slot)
+
+
+def _layout_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     style = str(slot.metadata.get(STYLE_KEY) or "")
     root_node = page.node(str(slot.metadata.get("root_node_id") or ""))
     if not style or root_node is None:

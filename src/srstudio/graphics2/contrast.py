@@ -4,6 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 READABLE = 4.5  # contraste mínimo da WCAG para texto
+LEAST = 3.0  # e para letra grande, como preço e data
 
 
 def rgb(color: str) -> tuple[int, int, int]:
@@ -35,3 +36,11 @@ def readable(ink: str, ground: str, least: float = READABLE) -> str:
         if contrast(shade, ground) >= least:
             return shade
     return away
+
+
+@lru_cache(maxsize=512)
+def ink_on(ground: str, wanted: str) -> str:
+    """A cor da arte quando dá para ler (escurecida, se faltar pouco); em etiqueta clara, um tom escuro dela mesma."""
+    if contrast("#FFFFFF", ground) >= LEAST:
+        return wanted if contrast(wanted, ground) >= LEAST else "#FFFFFF"
+    return readable(wanted, ground) if contrast(wanted, "#FFFFFF") > 1.3 else readable(ground, ground, 6.0)

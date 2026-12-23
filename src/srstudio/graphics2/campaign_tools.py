@@ -13,6 +13,7 @@ import mimetypes
 import re
 import unicodedata
 
+from . import slot_inks
 from .model import AssetRef, GraphicsNode, NodeKind, Transform
 
 BLUE = "#105594"
@@ -411,6 +412,7 @@ def apply_slot_theme(session, theme, slot_ids=None, *, entire_page=False):
             page.metadata["slot_theme_color"] = target
         recolored = set()
         for slot in slots:
+            slot_inks.release(page, slot)
             # Only the generic page-sized backing is transparent. Source
             # white panels are part of the artwork, not campaign background.
             for nid in page.descendants(str(slot.metadata.get("root_node_id") or "")):
@@ -460,6 +462,9 @@ def apply_slot_theme(session, theme, slot_ids=None, *, entire_page=False):
                     if isinstance(color, str) and color.upper() in palette:
                         node.style[key] = target
                         recolored.add(node_id)
+        for slot in slots:
+            if slot.metadata.get("reference_style"):
+                slot_inks.fit(page, slot)
     return len(slots)
 
 

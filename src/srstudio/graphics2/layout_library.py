@@ -153,7 +153,7 @@ def add_library_slot(session, slot_id: str, *, x: float | None = None, y: float 
             slot = memory.create_learned_slot(session, spec, campaign["color"], photo_area=area)
             root = page.node(slot.metadata["root_node_id"])
             session._scale_tree(root.id, root.rect, Rect(left, top, width, height))
-            memory.layout_learned_slot(page, slot)
+            ref.layout_reference_slot(page, slot)
             slots = [slot]
         for slot in slots:
             slot.metadata["library_slot"] = slot_id

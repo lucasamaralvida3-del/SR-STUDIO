@@ -12,12 +12,11 @@ from functools import lru_cache
 from typing import Any
 
 from .model import GraphicsNode, GraphicsPage, NodeKind, Transform
-from .contrast import contrast, readable
+from .contrast import ink_on
 
 TALL = 40.0  # altura da etiqueta, em px na página de 1080
 LETTER = .60  # quanto da etiqueta a letra ocupa
 LOOSE = 24.0  # altura da letra quando a data fica solta, sem etiqueta atrás
-LEAST = 3.0  # contraste mínimo de letra grande; abaixo disso troca a cor
 SPACING = .035
 PLATE = "campaign_date_plate_node"
 
@@ -34,13 +33,6 @@ def _measures() -> dict[str, list[dict[str, Any]]]:
 def measure_for(key: str, index: int = 0) -> dict[str, Any] | None:
     rows = _measures().get(key) or []
     return rows[index] if index < len(rows) else None
-
-
-def ink_on(ground: str, wanted: str) -> str:
-    """A cor da arte quando dá para ler (escurecida, se faltar pouco); em etiqueta clara, um tom escuro dela mesma."""
-    if contrast("#FFFFFF", ground) >= LEAST:
-        return wanted if contrast(wanted, ground) >= LEAST else "#FFFFFF"
-    return readable(wanted, ground) if contrast(wanted, "#FFFFFF") > 1.3 else readable(ground, ground, 6.0)
 
 
 def _plate(page: GraphicsPage, index: int) -> GraphicsNode:
