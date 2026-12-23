@@ -5,6 +5,7 @@ import re
 import secrets
 import sqlite3
 import threading
+import time
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -100,6 +101,7 @@ class CloudSync:
         self._confirmed = ""
         self.jobs = None  # quem faz os pedidos de encarte e foto do celular (mobile.jobs.JobWorker)
         self._failures: dict[str, str] = {}
+        self._tell_again = 0.0
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -215,8 +217,25 @@ class CloudSync:
         except (OSError, ValueError):
             pass
 
+    def _tell_outcomes(self, connection: RelayConnection, instance: str, told: dict[str, tuple[str, str]]) -> None:
+        """Conta ao celular o que foi aprovado, recusado ou impresso. Servidor antigo não conhece: tenta de novo mais tarde."""
+        if time.monotonic() < self._tell_again:
+            return
+        news = [(key, value) for key, value in self.store.outcomes().items() if told.get(key, ("pending", "")) != value]
+        for start in range(0, len(news), 100):
+            part = news[start:start + 100]
+            try:
+                connection.call("POST", "orders", {"orders": [{"id": key, "status": status, "note": note} for key, (status, note) in part]}, instance)
+            except ValueError as exc:
+                if isinstance(exc, RelayOffline):
+                    raise
+                self._tell_again = time.monotonic() + 1800
+                return
+            told.update(part)
+
     def _run(self) -> None:
         upload_digest = None
+        told: dict[str, tuple[str, str]] = {}
         last_code = ""
         while not self._stop.is_set():
             self._wake.clear()
@@ -257,6 +276,7 @@ class CloudSync:
                     self._failures = failures
                 if received:
                     connection.call("POST", "ack", {"ids": received}, instance)
+                self._tell_outcomes(connection, instance, told)
                 self._send_notes(connection, instance)
                 if self.jobs is not None:
                     self.jobs.poll(connection, instance)

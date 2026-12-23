@@ -486,14 +486,25 @@ class MobileRequestsWindow(tk.Toplevel):
             return
         self.receiver.store.approve(request_id)
         self._note("poster_approved", request_id)
+        self._tell_phone()
         self._refresh_now()
 
     def _reject(self) -> None:
         request_id = self._selection()
-        if request_id and messagebox.askyesno("Recusar solicitação", "Recusar o cartaz selecionado?", parent=self):
-            self.receiver.store.reject(request_id)
-            self._note("poster_rejected", request_id)
-            self._refresh_now()
+        if not request_id:
+            return
+        reason = simpledialog.askstring("Recusar solicitação", "Por que recusar? Quem pediu lê isto no celular.\n(Pode deixar em branco.)", parent=self)
+        if reason is None:
+            return
+        self.receiver.store.reject(request_id, reason)
+        self._note("poster_rejected", request_id)
+        self._tell_phone()
+        self._refresh_now()
+
+    def _tell_phone(self) -> None:
+        """A situação nova chega ao celular agora, sem esperar a próxima sincronização."""
+        if self.cloud is not None:
+            self.cloud.refresh()
 
     def _note(self, action: str, request_id: str) -> None:
         # O nome do produto vem do pedido guardado, não da lista na tela.
@@ -570,6 +581,7 @@ class MobileRequestsWindow(tk.Toplevel):
         else:
             store.finish_print(request_id, sent=True)
             self._note("poster_printed", request_id)
+            self._tell_phone()
         self._refresh_now()
 
     def _reconcile(self) -> None:
@@ -582,4 +594,5 @@ class MobileRequestsWindow(tk.Toplevel):
         )
         if answer is not None:
             self.receiver.store.finish_print(request_id, sent=answer)
+            self._tell_phone()
             self._refresh_now()

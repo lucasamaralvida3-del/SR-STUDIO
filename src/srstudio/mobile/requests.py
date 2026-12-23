@@ -5,7 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -270,6 +270,13 @@ class RequestStore:
                     found.append((row["created_at"], row["id"], str(form.get("name") or ""), str(form.get("requester") or "")))
         return [item[1:] for item in sorted(found)]
 
+    def outcomes(self, *, days: int = 30) -> dict[str, tuple[str, str]]:
+        """Situação de cada pedido recente, para contar ao celular: protocolo -> (situação, recado)."""
+        since = (datetime.now().astimezone() - timedelta(days=days)).isoformat(timespec="seconds")
+        with closing(self._connect()) as db:
+            return {row["id"]: (row["status"], str(row["note"] or "")[:200] if row["status"] == "rejected" else "") for table in REQUEST_TABLES
+                    for row in db.execute(f"SELECT id, status, note FROM {table} WHERE created_at >= ?", (since,))}
+
     def clear(self, *, everything: bool = False) -> int:
         """Tira da fila os pedidos já resolvidos; com ``everything``, também os que ainda esperavam.
 
@@ -294,8 +301,9 @@ class RequestStore:
     def approve(self, request_id: str) -> bool:
         return self._transition(request_id, "pending", "approved")
 
-    def reject(self, request_id: str) -> bool:
-        return self._transition_from(request_id, ("pending", "approved"), "rejected")
+    def reject(self, request_id: str, note: str = "") -> bool:
+        """``note``: o motivo, que aparece no celular de quem pediu."""
+        return self._transition_from(request_id, ("pending", "approved"), "rejected", " ".join(note.split())[:200])
 
     def reserve_print(self, request_id: str) -> bool:
         return self._transition(request_id, "approved", "printing")

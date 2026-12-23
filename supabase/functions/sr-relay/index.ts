@@ -7,9 +7,11 @@ const operations: Record<string, string> = {
   "GET poster-catalog/promotions": "catalog_promotions",
   "GET poster-catalog/wholesale": "catalog_wholesale",
   "POST poster-requests": "submit",
+  "GET poster-requests": "my_orders",
   "PUT desktop/pairing": "desktop_pair",
   "POST desktop/sync": "desktop_sync",
   "POST desktop/ack": "desktop_ack",
+  "POST desktop/orders": "desktop_order_status",
   "GET desktop/users": "desktop_users",
   "POST desktop/users": "desktop_user_upsert",
   "POST desktop/users/disable": "desktop_user_disable",
@@ -41,7 +43,7 @@ const ROLES = ["operator", "publisher", "designer", "manager", "owner"];
 const GRANTS = ["posters", "flyers_view", "flyers_make", "prices", "approve", "log", "users"];
 // O que cada pedido do aplicativo exige. Quem decide é o servidor; esconder o botão no celular é só conforto.
 const NEEDS: Record<string, string> = {
-  submit: "posters", catalog_promotions: "posters", catalog_wholesale: "posters", flyers: "flyers_view",
+  submit: "posters", my_orders: "posters", catalog_promotions: "posters", catalog_wholesale: "posters", flyers: "flyers_view",
 };
 const FLYER_BUCKET = "encartes";
 const FLYER_PAGE_BYTES = 15 * 1024 * 1024;
@@ -473,6 +475,15 @@ Deno.serve(async (req) => {
         if (!UUID.test(id)) throw new Error("Identificador do encarte inválido.");
         data = { id };
       }
+      if (op === "desktop_order_status") {
+        if (!Array.isArray(body.orders) || !body.orders.length || body.orders.length > 100) throw new Error("Situação dos pedidos inválida.");
+        data = { orders: body.orders.map((raw) => {
+          const item = record(raw);
+          const id = text(item.id, 36, "pedido", true).toLowerCase();
+          if (!UUID.test(id)) throw new Error("Identificador do pedido inválido.");
+          return { id, status: text(item.status, 10, "situação", true), note: text(item.note ?? "", 200, "recado") };
+        }) };
+      }
       if (op === "desktop_ack") {
         if (!Array.isArray(body.ids) || body.ids.length > 50 || body.ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
           throw new Error("Confirmações inválidas.");
@@ -510,7 +521,7 @@ Deno.serve(async (req) => {
     const sessionToken = req.headers.get("x-sr-session");
     const outside = !op.startsWith("desktop_");
     // Os encartes só aparecem para quem entrou com a conta da loja.
-    if ((op === "flyers" || op === "log" || JOB_OPS.includes(op)) && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
+    if ((op === "flyers" || op === "log" || op === "my_orders" || JOB_OPS.includes(op)) && !sessionToken) return reply(401, { error: "Entre com a conta da loja." });
     if (outside && !sessionToken) {
       // Aplicativo antigo, sem conta: só passa enquanto a loja deixar.
       const door = await rpc("door", {});
@@ -536,11 +547,19 @@ Deno.serve(async (req) => {
       if (NEEDS[op] && session.data.permissions && !session.data.permissions[NEEDS[op]]) {
         return reply(403, { error: "Seu acesso não inclui esta parte. Fale com quem cuida das contas da loja." });
       }
+      if (op === "my_orders") {
+        const result = await rpc(op, { token_hash: await hash(sessionToken) }, "sr_relay_order_call");
+        return reply(result.status, result.data);
+      }
       if (op === "submit") data = { ...data, username: session.data.username,
         requester: session.data.display_name };
     }
     if (op === "desktop_jobs" || op === "desktop_job_update" || op === "desktop_job_alive") {
       const result = await jobs(op, secret, (name, body) => rpc(name, body, "sr_relay_job_call"), data);
+      return reply(result.status, result.data);
+    }
+    if (op === "desktop_order_status") {
+      const result = await rpc(op, data, "sr_relay_order_call");
       return reply(result.status, result.data);
     }
     if (op === "flyers" || op.startsWith("desktop_flyer_")) {

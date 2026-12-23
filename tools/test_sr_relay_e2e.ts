@@ -72,6 +72,17 @@ for (const name of ["dono", "gestor", "arte", "social", "caixa"]) {
 }
 const order = (id: number) => ({ id: `70000000-0000-0000-0000-00000000000${id}`, requester: "x", kind: "club", unit: "UN", name: "Café 500 g", price: "9,90" });
 check((await call("POST", "poster-requests", order(1), tokens.caixa)).status === 201, "Operador pede cartaz");
+check((await call("GET", "poster-requests")).status === 401 && (await call("GET", "poster-requests", undefined, tokens.dono)).data.orders.length === 0, "cada pessoa vê só os pedidos dela");
+const mine = async () => (await call("GET", "poster-requests", undefined, tokens.caixa)).data.orders[0];
+check((await mine()).status === "pending" && (await mine()).name === "Café 500 g" && (await mine()).copies === 1, "o pedido aparece na lista de quem pediu", await mine());
+await call("POST", "desktop/ack", { ids: [order(1).id] });
+check((await mine()).status === "delivered", "chegou ao PC");
+check((await call("POST", "desktop/orders", { orders: [{ id: order(1).id, status: "rejected", note: "Preço errado" }] })).status === 200 && (await mine()).status === "rejected" && (await mine()).note === "Preço errado", "a recusa chega com o motivo");
+await call("POST", "desktop/orders", { orders: [{ id: order(1).id, status: "sent" }, { id: order(9).id, status: "sent" }, { id: order(1).id, status: "sent" }] });
+check((await mine()).status === "sent" && (await mine()).note === "" && (await mine()).status_at, "e a impressão também");
+for (const bad of [[], [{ id: "x", status: "sent" }], "x"]) check((await call("POST", "desktop/orders", { orders: bad })).status === 400, "recusa aviso estragado");
+await call("POST", "desktop/orders", { orders: [{ id: order(1).id, status: "inventado" }] });
+check((await mine()).status === "sent", "situação desconhecida não muda nada");
 check((await call("GET", "flyers", undefined, tokens.caixa)).status === 403, "Operador não vê encarte");
 check((await call("GET", "flyers", undefined, tokens.social)).status === 200, "Divulgação vê encarte");
 let r = await call("POST", "desktop/users", { username: "caixa", display_name: "Caixa", role: "operator", grants: { flyers_view: true, posters: false } });
