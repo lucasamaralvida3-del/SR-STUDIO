@@ -111,7 +111,7 @@ jobs:
               for k in range(0, len(text), 8000):
                   print(f'IMG:{f.stem}:{text[k:k + 8000]}')
   visual:
-    if: ${{ !contains(github.event.head_commit.message, '[pacote]') && !contains(github.event.head_commit.message, '[telas]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[telas]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -183,7 +183,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run python -m pytest -q; else python -m pytest -q; fi
   servidor:
-    if: ${{ !contains(github.event.head_commit.message, '[pacote]') && !contains(github.event.head_commit.message, '[telas]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[telas]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
