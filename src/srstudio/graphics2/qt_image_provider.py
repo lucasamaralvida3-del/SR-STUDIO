@@ -22,6 +22,8 @@ from types import SimpleNamespace
 from typing import Any
 from urllib.parse import unquote, urlparse
 import json
+
+from srstudio.diagnostics.error_log import note_error
 import re
 
 from .image_crop import crop_pixel_box
@@ -204,8 +206,8 @@ def create_live_scene_image_provider():
                 try:
                     size.setWidth(image.width())
                     size.setHeight(image.height())
-                except Exception:
-                    pass
+                except Exception:  # noqa: BLE001 - o Qt mede a própria imagem
+                    note_error("Medida da foto do encarte")
                 return image
             style = dict(spec.get("style") or {})
             image = _apply_crop(image, dict(style.get("crop") or {}), QtCore)
@@ -222,8 +224,8 @@ def create_live_scene_image_provider():
             try:
                 size.setWidth(composed.width())
                 size.setHeight(composed.height())
-            except Exception:
-                pass
+            except Exception:  # noqa: BLE001 - o Qt mede a própria imagem
+                note_error("Medida da foto do encarte")
             return composed
 
     return LiveSceneImageProvider()

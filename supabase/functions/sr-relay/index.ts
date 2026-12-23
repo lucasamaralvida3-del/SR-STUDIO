@@ -14,6 +14,7 @@ const operations: Record<string, string> = {
   "POST desktop/users": "desktop_user_upsert",
   "POST desktop/users/disable": "desktop_user_disable",
   "POST desktop/login": "desktop_login",
+  "POST desktop/pin": "desktop_pin",
   "POST desktop/settings": "desktop_settings",
   "POST desktop/log": "desktop_log",
   "POST desktop/log/list": "desktop_log_list",
@@ -418,6 +419,15 @@ Deno.serve(async (req) => {
       if (op === "desktop_login") {
         data = { username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true) };
       }
+      if (op === "desktop_pin") {
+        data = { username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true) };
+        if (body.keep === true) data = { ...data, keep: true };
+        else {
+          const made = text(body.new_password, 128, "senha nova", true);
+          if (!/^[0-9]{4,72}$/.test(made)) throw new Error("A senha nova precisa ter de 4 a 72 números.");
+          data = { ...data, new_password: made };
+        }
+      }
       if (op === "desktop_settings") {
         if (typeof body.require_account !== "boolean") throw new Error("Ajuste inválido.");
         data = { require_account: body.require_account, actor: text(body.actor ?? "", 40, "autor") };
@@ -491,7 +501,7 @@ Deno.serve(async (req) => {
       const result = await rpc(op, { token_hash: await hash(sessionToken) });
       return reply(result.status, result.data);
     }
-    if (["login", "desktop_login", "desktop_users", "desktop_user_upsert", "desktop_user_disable", "desktop_settings",
+    if (["login", "desktop_login", "desktop_pin", "desktop_users", "desktop_user_upsert", "desktop_user_disable", "desktop_settings",
       "desktop_log", "desktop_log_list"].includes(op)) {
       const result = await rpc(op, data);
       return reply(result.status, op === "login" && result.status === 200

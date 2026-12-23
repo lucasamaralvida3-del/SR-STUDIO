@@ -415,6 +415,7 @@ class Cast:
 
     def giant(self, screen: int, place: int, note: str = "", mode: str = "solta") -> Giant:
         def make() -> Giant:
+            from PIL import Image
             stage, texts = self.stage, self.texts(screen, place)
             k = stage.ky
             middle = HEIGHT / 2
@@ -423,7 +424,11 @@ class Cast:
             plate = promo_plate(texts, 170 * k, mix(self.color(screen), "#FFFFFF", .12), "#FFFFFF", edge="#FFFFFF", radius=.22)
             info = info_pill(texts, 58 * k, mix(self.color(screen), "#FFFFFF", .12), "#FFFFFF", edge="#FFFFFF", width=(PLATE[2] - 160) * k, one_line=True)
             price = price_block(texts, (PLATE[2] - 150) * k, (360 if plate or info else 500) * k, "#FFFFFF")
-            digits = _centered(stage, _beside(price, plate, info, 22 * k), k, PLATE[0] + PLATE[2] / 2, middle + 20)
+            whole = _beside(price, plate, info, 22 * k)
+            room = min(1.0, (PLATE[3] - 110) * k / whole.height, (PLATE[2] - 110) * k / whole.width) if plate or info else 1.0
+            if room < 1.0:  # a plaquinha da promoção não encosta na borda do painel
+                whole = whole.resize((max(1, round(whole.width * room)), max(1, round(whole.height * room))), Image.Resampling.LANCZOS)
+            digits = _centered(stage, whole, k, PLATE[0] + PLATE[2] / 2, middle + (0 if plate or info else 20))
             # A validade vai sempre em uma placa própria; a frase da pessoa fica logo acima dela.
             plate_line = seal(self.until(screen), 88 * k, widest=(TV - 300) * k)
             said = line_of(note.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf") if note else None
@@ -459,7 +464,10 @@ class Cast:
             places = cart_places(len(rows))
             ink = price_ink(self.color(picks[0][0]), accent)
             wide = [TV / max(1, sum(int(x // TV) == int(place // TV) for x in places)) for place in places]
-            ready = [make_pick(self.stage, self.cutout(*at), self.texts(*at)["name"], price_block(self.texts(*at), 620 * k, 176 * k, ink), place, width, accent, turn)
+            tone = Kit(k, self.color(picks[0][0]))
+            ready = [make_pick(self.stage, self.cutout(*at), self.texts(*at)["name"], price_block(self.texts(*at), 620 * k, 176 * k, ink), place, width, accent, turn,
+                               tags=[tone.plate(self.texts(*at), 132, tone.accent, tone.digits),
+                                     tone.info(self.texts(*at), 44, tone.accent, tone.digits, w=width * .8, one_line=True)])
                      for turn, (at, place, width) in enumerate(zip(rows, places, wide, strict=True))]
             return make_cart(self.stage, [pick for pick in ready if pick is not None], self.color(picks[0][0]), self.until(picks[0][0]))
         return self.bank.get("cart", (*(self._item_key(*at) for at in picks), self._page(picks[0][0])[1], accent), make)

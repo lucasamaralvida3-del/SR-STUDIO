@@ -822,8 +822,10 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
             )
         if not path:
             return 0
+        self._read_poster_source(kind, Path(path), report_only=report_only, parent=parent)
+        return 0
 
-        source = Path(path)
+    def _read_poster_source(self, kind: PosterKind, source: Path, *, report_only: bool = False, parent=None) -> None:
         self._import_generation += 1
         generation = self._import_generation
         self._import_active = True
@@ -855,7 +857,6 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 self._import_events.put(("error", generation, kind, source, str(exc), parent))
 
         threading.Thread(target=worker, name="sr-poster-import", daemon=True).start()
-        return 0
 
     def _ensure_import_poll(self) -> None:
         if self._import_poll_after is None:
@@ -893,6 +894,11 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
         if imported.errors:
             if hasattr(self._active_poster_view, "set_import_progress"):
                 self._active_poster_view.set_import_progress(100, "arquivo precisa de correção")
+            if kind == PosterKind.PROMOTION and getattr(imported, "unknown", None) is not None:
+                from srstudio.app.columns_window import ColumnsWindow
+                ColumnsWindow(parent or self, imported.unknown, lambda: self._read_poster_source(kind, source, parent=parent))
+                self._apply_ui_theme()
+                return
             messagebox.showerror(
                 "Importação de cartazes",
                 "A planilha/relatório não passou na validação:\n\n" + "\n".join(imported.errors[:15]), parent=parent or self,

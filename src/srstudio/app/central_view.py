@@ -12,6 +12,7 @@ from srstudio.app.look import icon_label
 from srstudio.app.manual_poster_view import open_file
 from srstudio.diagnostics.day_panel import day_items, errors_today, plural, queue, search_prices
 from srstudio.diagnostics.error_log import NAME as ERROR_LOG
+from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import made, manual, printing
 
 SHOWN_ITEMS = 6
@@ -101,7 +102,7 @@ class CentralView(tk.Frame):
                 states = [item["status"] for item in receiver.store.list()]
                 pending, approved = states.count("pending"), states.count("approved")
             except Exception:  # noqa: BLE001 - a fila ocupada não pode derrubar a Central
-                pass
+                note_error("Central: pedidos do celular")
         trouble = ""
         if cloud is not None and cloud.settings.get("connection") and not str(cloud.state).startswith("Conect"):
             trouble = str(cloud.state)

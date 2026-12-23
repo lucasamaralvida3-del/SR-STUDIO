@@ -1,6 +1,7 @@
 """Registro de erros que, no programa instalado, sumiam sem deixar rastro."""
 from __future__ import annotations
 
+import sys
 import threading
 import traceback
 from datetime import datetime
@@ -26,8 +27,22 @@ def log_error(directory: str | Path, where: str, exc_type, exc, trace) -> Path |
         return None
 
 
+_noted: set[tuple[str, str]] = set()
+_home: list[Path] = []
+
+
+def note_error(where: str) -> None:
+    """Chame dentro do ``except`` quando o programa segue sem avisar: a falha fica no registro, uma vez por abertura."""
+    exc_type, exc, trace = sys.exc_info()
+    if exc_type is None or (where, exc_type.__name__) in _noted:
+        return
+    _noted.add((where, exc_type.__name__))
+    log_error(_home[0] if _home else Path.home() / ".srstudio5" / "logs", where, exc_type, exc, trace)
+
+
 def watch_threads(directory: str | Path) -> None:
     """Uma tarefa em segundo plano que falha também fica registrada."""
+    _home[:] = [Path(directory)]
     previous = threading.excepthook
 
     def hook(args) -> None:

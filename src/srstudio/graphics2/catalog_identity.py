@@ -15,7 +15,6 @@ from srstudio.images.association import normalize_product_name, strip_accents
 
 _CITIES = (("santa-juliana", ("SANTA JULIANA", "SANJU", "STA JULIANA")), ("nova-ponte", ("NOVA PONTE", "N PONTE")))
 _RANDOM_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
-_DATE = r"\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?"
 
 
 def stabilize_product_ids(products: list[dict[str, Any]]) -> None:
@@ -42,7 +41,7 @@ def stabilize_product_ids(products: list[dict[str, Any]]) -> None:
 
 def sheet_context(title: str, filename: str = "") -> dict[str, str]:
     """Data, período e cidade escritos no título da planilha ou no nome do arquivo."""
-    from .campaign_tools import parse_promo_date
+    from srstudio.core.promo_dates import find_period
     result = {"date": "", "period": "", "city": ""}
     for text in (title, Path(str(filename or "")).stem):
         plain = " ".join(strip_accents(str(text or "")).upper().replace("_", " ").split())
@@ -53,21 +52,10 @@ def sheet_context(title: str, filename: str = "") -> dict[str, str]:
                 result["city"] = hits[0]
         if result["date"] or result["period"]:
             continue
-        period = re.search(rf"\b((?:\d{{1,2}}|{_DATE}))\s*(A|E|ATE)\s*({_DATE})\b", plain)
-        if period:
-            first, joiner, last = (part.replace(".", "/").replace("-", "/") for part in period.groups())
-            result["period"] = f"{first} {'ATÉ' if joiner == 'ATE' else joiner} {last}"
-            continue
-        dates = {value for raw in re.findall(r"\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b", plain)
-                 if (value := _full_date(raw.replace(".", "/").replace("-", "/"), parse_promo_date))}
-        if len(dates) == 1:
-            result["date"] = dates.pop()
+        found = find_period(text)
+        if found is not None:
+            result["date" if found.start == found.end else "period"] = found.text
     return result
-
-
-def _full_date(raw: str, parse) -> str:
-    day, month, year = raw.split("/")
-    return parse(f"{int(day):02d}/{int(month):02d}/{year}") if year else ""
 
 
 def catalog_extras(path: str | Path) -> tuple[dict[str, str], dict[str, list[str]]]:

@@ -989,7 +989,10 @@ def sheet_validity(document) -> str:
         return ""
     text = values.pop()
     period = r"\d{1,2}(/\d{1,2}(/\d{2,4})?)?"
-    return text if re.fullmatch(rf"({period} (A|E|ATÉ) )?\d{{1,2}}/\d{{1,2}}(/\d{{2,4}})?", text) else ""
+    if re.fullmatch(rf"({period} (A|E|ATÉ) )?\d{{1,2}}/\d{{1,2}}(/\d{{2,4}})?", text):
+        return text
+    from srstudio.core.promo_dates import read_period  # vários dias, mês por extenso, ponto no lugar da barra
+    return read_period(text)
 
 
 def apply_reference_promotion(session, proposal, products: list[dict], *, campaign_id: str = "", city: str = "",

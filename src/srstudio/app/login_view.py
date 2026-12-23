@@ -109,12 +109,14 @@ class LoginScreen(tk.Toplevel):
 
     def __init__(self, parent: tk.Misc, door: access.Door, ask: Callable[[dict[str, Any]], dict[str, Any]], done: Callable[[access.Person], None], *,
                  closed: Callable[[], None] | None = None, connected: Callable[[], bool] | None = None,
-                 connect: Callable[[str], None] | None = None, version: str = "", now: datetime | None = None) -> None:
+                 connect: Callable[[str], None] | None = None, version: str = "", now: datetime | None = None,
+                 first_use: Callable[[access.Person, str], None] | None = None) -> None:
         super().__init__(parent)
         self.withdraw()  # só aparece pronta: sem o instante em branco enquanto monta
         self._sr_theme_keep = True  # mesma cara no tema claro e no escuro
         self.door, self.ask, self.done, self.closed = door, ask, done, closed
         self.connected, self.connect = connected or (lambda: True), connect
+        self.first_use = first_use  # senha criada por outra pessoa: oferece a troca
         self.title("SR Studio — Entrar")
         self.configure(bg=LIGHT)
         self.protocol("WM_DELETE_WINDOW", self._close)
@@ -356,6 +358,8 @@ class LoginScreen(tk.Toplevel):
             self._closed = True
             self.destroy()
             self.done(person)
+            if person.given_pin and self.first_use is not None:
+                self.first_use(person, pin)
         run_background(self, lambda: self.door.enter(username, pin, self.ask), entered, failed, name="sr-login")
 
     def _close(self) -> None:

@@ -12,6 +12,7 @@ from PIL import Image, ImageTk
 import srstudio.app.professional_posters as base
 from srstudio.app.professional import _show_splash
 from srstudio.posters import PosterKind
+from srstudio.diagnostics.error_log import note_error
 from srstudio.posters.staging import PosterStagingService
 
 
@@ -48,8 +49,8 @@ class _StagedPosterViewMixin:
             self._preview_photo = ImageTk.PhotoImage(image, master=self.preview)
             self.preview.configure(image=self._preview_photo, text="")
             self.template_status.configure(text=f"AUTO · {label} · PRONTO")
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001 - a prévia volta na próxima seleção
+            note_error("Prévia do cartaz pronto")
 
     def _generate_pdf(self) -> None:
         if not self._staging_is_applicable():

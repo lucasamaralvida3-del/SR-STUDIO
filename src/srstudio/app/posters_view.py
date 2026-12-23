@@ -10,6 +10,7 @@ from PIL import ImageTk
 
 from srstudio.app.design import COLORS, FONT
 from srstudio.core.models import StudioProject
+from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import (
     PosterKind,
     PosterTemplate,
@@ -365,7 +366,8 @@ class PosterGeneratorView(tk.Frame):
                 continue
             try:
                 template = self.analyzer.inspect(path, self.kind)
-            except Exception:
+            except Exception:  # noqa: BLE001 - um modelo estragado não impede os outros
+                note_error(f"Modelo de cartaz {path.name}")
                 continue
             if not any(existing.source_pptx == template.source_pptx for existing in self.templates):
                 self.templates.append(template)

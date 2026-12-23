@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from queue import Queue
 from threading import Thread
+
+from srstudio.diagnostics.error_log import note_error
 from typing import Any
 
 from . import reference_flyers as ref
@@ -310,7 +312,7 @@ class Mp4Writer:
         try:
             self._container.close()
         except Exception:  # noqa: BLE001 - já falhou; o arquivo incompleto será apagado
-            pass
+            note_error("Fechar o vídeo interrompido")
 
 
 def _packed(image) -> bytes:
@@ -324,7 +326,7 @@ def _packed(image) -> bytes:
         if status == 1 and len(data) == size:
             return data
     except Exception:  # noqa: BLE001 - peça interna do Pillow: se mudar, vale o caminho comum
-        pass
+        note_error("Caminho rápido do vídeo")
     return image.tobytes()
 
 

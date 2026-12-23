@@ -34,7 +34,7 @@ ACTIONS = {
     "login": "Entrou", "poster_request": "Pediu cartaz", "poster_approved": "Aprovou cartaz", "poster_rejected": "Recusou cartaz", "poster_printed": "Imprimiu cartaz",
     "price_changed": "Mudou preço", "sheet_imported": "Importou planilha", "flyer_exported": "Exportou encarte", "flyer_shared": "Mandou encarte para o app",
     "flyer_approved": "Aprovou encarte", "flyer_returned": "Devolveu encarte", "flyer_requested": "Pediu encarte", "user_created": "Criou conta",
-    "user_changed": "Mudou conta", "user_disabled": "Desativou conta", "settings": "Mudou ajuste", "photo_sent": "Mandou foto de produto",
+    "user_changed": "Mudou conta", "pin_changed": "Trocou a própria senha", "user_disabled": "Desativou conta", "settings": "Mudou ajuste", "photo_sent": "Mandou foto de produto",
 }
 PERSON_ENV = "SR_STUDIO_PERSON"
 _KEPT_NOTES = 500
@@ -54,6 +54,7 @@ class Person:
     display_name: str
     role: str
     permissions: dict[str, bool] = field(default_factory=dict)
+    given_pin: bool = False  # ainda usa a senha que outra pessoa criou (Beta 1.23)
 
     @property
     def level(self) -> str:
@@ -64,7 +65,7 @@ class Person:
         role = str(data.get("role") or "")
         given = data.get("permissions")
         return cls(str(data["username"]), str(data.get("display_name") or data["username"]), role,
-                   {key: bool(given.get(key)) for key in PERMISSIONS} if isinstance(given, dict) else permissions_of(role))
+                   {key: bool(given.get(key)) for key in PERMISSIONS} if isinstance(given, dict) else permissions_of(role), data.get("given_pin") is True)
 
 
 # --------------------------------------------------------------------------
@@ -160,6 +161,17 @@ class Door:
         self.data["last"] = username
         self._save()
         return Person.from_answer({**kept, "username": username})
+
+    def change_pin(self, person: Person, current_pin: str, new_pin: str, again: str, ask) -> None:
+        """Troca a senha no servidor da loja e atualiza a conferência deste PC (para entrar sem internet)."""
+        if not (new_pin.isascii() and new_pin.isdecimal() and 4 <= len(new_pin) <= 72):
+            raise ValueError("Use só números, com 4 ou mais.")
+        if new_pin != again:
+            raise ValueError("As duas senhas novas estão diferentes.")
+        if new_pin == current_pin:
+            raise ValueError("Escolha uma senha diferente da atual.")
+        ask({"username": person.username, "password": current_pin, "new_password": new_pin})
+        self.remember(person, new_pin)
 
     def enter(self, username: str, pin: str, ask) -> Person:
         """``ask(dados)`` fala com o servidor: levanta ``ValueError`` se ele recusar e ``ConnectionError`` se não responder."""

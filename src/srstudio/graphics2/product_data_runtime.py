@@ -161,7 +161,7 @@ def _install_session_methods(session_type: Any) -> None:
             products = []
         products = [deepcopy(item) for item in products if isinstance(item, dict)]
         if not products:
-            raise ValueError("A planilha não produziu nenhum produto reconhecido.")
+            raise ValueError(_why_empty(path))
 
         from .catalog_identity import catalog_extras, stabilize_product_ids
         stabilize_product_ids(products)
@@ -169,6 +169,7 @@ def _install_session_methods(session_type: Any) -> None:
             context, other_names = catalog_extras(path)
         except Exception:  # título e abas de apoio são opcionais; nunca impedem a importação
             context, other_names = {"date": "", "period": "", "city": ""}, {}
+        unread = _unread_prices(path)
         for product in products:
             names = other_names.get(str(product.get("code") or ""))
             if names:
@@ -218,6 +219,7 @@ def _install_session_methods(session_type: Any) -> None:
         return {
             "changed": previous != products,
             "products": len(products),
+            "unread_prices": unread,
             "missing_price": sum(
                 1 for item in products
                 if all(item.get(key) in (None, "") for key in ("price", "app_price", "retail_price", "wholesale_price"))),
@@ -271,6 +273,29 @@ def _install_session_methods(session_type: Any) -> None:
     session_type.import_template_source = import_template_source
 
 
+def _parsed_sheet(path: Path):
+    """A leitura guardada da planilha; ``None`` se ela não puder ser lida de novo."""
+    from srstudio.importers.excel.reader import ExcelImporter
+    try:
+        return ExcelImporter().import_file(path)
+    except Exception:  # só enriquece o recado: nunca impede a importação
+        return None
+
+
+def _unread_prices(path: Path) -> list[str]:
+    parsed = _parsed_sheet(path)
+    return [issue.message.split(". Ficou")[0] for issue in parsed.issues if ". Ficou sem" in issue.message] if parsed else []
+
+
+def _why_empty(path: Path) -> str:
+    from srstudio.importers.columns import explain
+    parsed = _parsed_sheet(path)
+    if parsed is None or parsed.column_map.get("name") is not None:
+        return "A planilha não produziu nenhum produto reconhecido."
+    return "Nenhum produto foi reconhecido. " + explain(parsed.unknown) + (
+        " Abra esta planilha uma vez em Promoções, no SR Studio, e aponte as colunas." if parsed.unknown else "")
+
+
 def _install_commands(command_module: Any) -> None:
     router_type = command_module.GraphicsCommandRouter
     if bool(getattr(router_type, "_sr_product_data_commands_installed", False)):
@@ -297,6 +322,9 @@ def _install_commands(command_module: Any) -> None:
                     f"Planilha carregada · {result['products']} produto(s) disponíveis no mesmo projeto."
                     + (f" ATENÇÃO: {result['missing_price']} sem preço; confira o título da coluna de preço."
                        if result.get("missing_price") else "")
+                    + (f" ATENÇÃO: não li {'; '.join(result['unread_prices'][:3])}"
+                       + (f" e mais {len(result['unread_prices']) - 3}." if len(result["unread_prices"]) > 3 else ".")
+                       if result.get("unread_prices") else "")
                     + (f" ATENÇÃO: {result['promo_missing']} com a PROMOÇÃO em branco; está valendo o preço de VENDA."
                        if result.get("promo_missing") else ""),
                     result,

@@ -10,29 +10,16 @@ from hashlib import sha256
 
 from srstudio.core.models import Product, StudioProject
 from srstudio.posters import PosterKind
-from srstudio.posters.importers import PromotionWorkbookImporter
+from srstudio.core.promo_dates import find_period
 
 
 ARCHIVED_PROMOTIONS = "android_previous_promotions"
-_DATE = re.compile(r"(?P<day>\d{1,2})(?:/(?P<month>\d{1,2})(?:/(?P<year>\d{4}))?)?")
 PRINT_METADATA = ("promotion_type", "cost", "custo", "sale_poster", "cartaz_venda")
 
 
 def validity_bounds(value: str) -> tuple[date, date] | None:
-    period = PromotionWorkbookImporter.period_from(value)
-    if not period:
-        return None
-    parts = period.split(" A ")
-    try:
-        dates = [_DATE.fullmatch(part).groupdict() for part in parts]
-        end = date(*(int(dates[-1][key]) for key in ("year", "month", "day")))
-        first = dates[0]
-        month = int(first["month"] or end.month)
-        year = int(first["year"] or end.year - (month > end.month))
-        start = date(year, month, int(first["day"]))
-    except ValueError:
-        return None
-    return (start, end) if start <= end else None
+    period = find_period(value)
+    return (period.start, period.end) if period else None
 
 
 def queue_products(project: StudioProject, kind: PosterKind) -> list[Product]:

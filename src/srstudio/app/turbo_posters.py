@@ -14,7 +14,7 @@ import srstudio.app.cartazes_productivity as cartazes_productivity
 import srstudio.app.responsive_posters as responsive
 from srstudio import access
 from srstudio import __version__, __version_name__
-from srstudio.app.access_view import LogWindow, UsersWindow, _relay
+from srstudio.app.access_view import LogWindow, PinWindow, UsersWindow, _relay
 from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.diagnostics.cache_care import prune_posters
@@ -153,7 +153,21 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
         self.withdraw()  # só a tela de login aparece
         self._sign_in = LoginScreen(self, self._door, ask, entered, closed=left, connected=connected, connect=connect,
-                                    version=__version_name__ or f"v{__version__}")
+                                    version=__version_name__ or f"v{__version__}", first_use=lambda person, pin: self._change_pin(pin))
+
+    def _change_pin(self, typed: str = "") -> None:
+        """A própria pessoa troca a senha. ``typed``: acabou de entrar com a senha que recebeu."""
+        person = access.current()
+        if person is None or not self._ready_cloud("Sua senha"):
+            return
+
+        def ask(data):
+            relay, instance = _relay(self._mobile_cloud)
+            return relay.call("POST", "pin", data, instance, explain=True)
+
+        PinWindow(self, self._door, person, ask, typed=typed,
+                  done=lambda _pin: self.toast.show("Senha trocada. No celular, entre de novo com a senha nova.", "success", 6000))
+        self._apply_ui_theme()
 
     def _paint_person(self) -> None:
         person = access.current()
@@ -172,6 +186,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             options.append(ProfileOption("paginas", "Registro do que foi feito", self._open_log))
         if access.can("users"):
             options.append(ProfileOption("usuarios", "Gerenciar usuários", self._open_users))
+        if access.current() is not None:
+            options.append(ProfileOption("conferir", "Trocar minha senha", self._change_pin))
         options.append(ProfileOption("inicio", "Trocar de usuário", self._switch_person))
         return options
 

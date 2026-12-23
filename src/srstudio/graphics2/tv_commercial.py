@@ -48,6 +48,7 @@ class Pick:
     words: Sprite
     x: float
     y: float
+    tags: Sprite | None = None  # preço da promoção, Clube SR e limite, em pé no balcão
 
 
 @dataclass(slots=True)
@@ -164,7 +165,7 @@ def _cast(image, reach: float, strength: float):
 # --------------------------------------------------------------------------
 # Ofertas
 # --------------------------------------------------------------------------
-def make_pick(stage: Stage, cut, name: str, price, x: float, wide: float, accent: str, turn: int = 0) -> Pick | None:
+def make_pick(stage: Stage, cut, name: str, price, x: float, wide: float, accent: str, turn: int = 0, tags: list | None = None) -> Pick | None:
     from PIL import Image, ImageDraw, ImageFilter
     if cut is None:
         return None
@@ -186,7 +187,23 @@ def make_pick(stage: Stage, cut, name: str, price, x: float, wide: float, accent
     small = small.rotate(Random(turn * 7 + 3).uniform(-7, 7), Image.Resampling.BICUBIC, expand=True)
     seated = stage.sprite(small, 0, 0, source=k, trim=False)
     words = _label(stage, name, price, x, wide)
-    return None if photo is None or shade is None or seated is None or words is None else Pick(photo, seated, shade, words, x, STAND - image.height / k / 2)
+    return None if photo is None or shade is None or seated is None or words is None else Pick(
+        photo, seated, shade, words, x, STAND - image.height / k / 2,
+        _tags(stage, [tag for tag in tags or [] if tag is not None], min(x + wide / 2 - 12, x + image.width / k / 2 + 60)))
+
+
+def _tags(stage: Stage, tags: list, right: float) -> Sprite | None:
+    """A plaquinha da promoção em pé no balcão e, em cima dela, o selo do Clube e do limite, como no layout Balcão."""
+    from PIL import Image
+    if not tags:
+        return None
+    k, gap = stage.ky, 6
+    board = Image.new("RGBA", (max(tag.width for tag in tags), sum(tag.height for tag in tags) + round(gap * k) * (len(tags) - 1)))
+    bottom = board.height
+    for tag in tags:
+        board.alpha_composite(tag, (board.width - tag.width, bottom - tag.height))
+        bottom -= tag.height + round(gap * k)
+    return stage.sprite(board, right - board.width / k, STAND - board.height / k, source=k, trim=False)
 
 
 def _lit(image, dark: float):
@@ -267,6 +284,8 @@ def cart(look: Look, show: Cart, t: float):
         took = (t - lands[number] + HOP) / .5  # na saída do carrinho, a etiqueta da oferta responde
         stage.draw(frame, pick.shade)
         stage.draw(frame, pick.photo, 1 + .035 * wave(took))
+        if pick.tags is not None:
+            stage.draw(frame, pick.tags, (.90 + .10 * spring(come)) * (1 + .04 * wave(took)), ease_out(come))
         stage.draw(frame, pick.words, (.90 + .10 * spring(come)) * (1 + .07 * wave(took)), ease_out(come), dy=34 * (1 - ease_out(come)))
     x = _place(t)
     rolling = START < t < STOP

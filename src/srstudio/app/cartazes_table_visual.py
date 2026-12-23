@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from tkinter import ttk
 
+from srstudio.diagnostics.error_log import note_error
 from srstudio.app import cartazes_pro as cartazes
 from srstudio.app.design import FONT
 from srstudio.posters.commercial import PosterCommercialValidator
@@ -482,8 +483,8 @@ class _CartazesTableVisualMixin:
                 self._refresh_promotion_copy_summary()
         try:
             widget.destroy()
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001 - o campo já saiu junto com a tabela
+            note_error("Campo da quantidade de cartazes")
         self._poster_copies_editor = None
         self._poster_copies_product_id = ""
 

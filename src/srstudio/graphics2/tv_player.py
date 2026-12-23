@@ -16,6 +16,8 @@ import time
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
+
+from srstudio.diagnostics.error_log import note_error
 from typing import Any
 
 from .model import GraphicsDocument
@@ -271,6 +273,7 @@ class Player:
                     job()
                     time.sleep(.002)  # dá a vez para a linha que está tocando
             except Exception:  # noqa: BLE001 - quem toca vai tentar de novo e avisar
+                note_error("Adiantar a tela da TV")
                 continue
 
     # ---- Miniaturas ----------------------------------------------------------------

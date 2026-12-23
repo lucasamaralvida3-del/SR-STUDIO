@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -11,6 +11,8 @@ from srstudio.core.office import load_workbook
 from srstudio.core.office import PdfReader
 
 from srstudio.core.models import Product, to_decimal
+from srstudio.core.promo_dates import find_period, looks_like_date, plain
+from srstudio.importers.columns import UnknownColumns, explain, field_of, is_total_row, learned, price_problem, unknown_columns
 
 
 @dataclass(slots=True)
@@ -19,7 +21,9 @@ class PosterImportResult:
     campaigns: list[dict[str, object]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    left_out: list[str] = field(default_factory=list)  # tem código ou venda, mas nenhum preço de promoção
     metadata: dict[str, object] = field(default_factory=dict)
+    unknown: UnknownColumns | None = None  # cabeçalho que não foi entendido, para a pessoa apontar
 
 
 class PromotionWorkbookImporter:
@@ -31,17 +35,26 @@ class PromotionWorkbookImporter:
         result = PosterImportResult(metadata={"source_file": str(source)})
         file_dates = self.extract_date_tokens(source.stem)
 
-        for worksheet in workbook.worksheets:
-            header_rows = self.detect_header_rows(worksheet)
+        found = [(worksheet, self.detect_header_rows(worksheet)) for worksheet in workbook.worksheets]
+        taught = learned()
+        wide = not any(rows for _worksheet, rows in found)
+        if wide:
+            # Nenhuma aba no formato de sempre: aceita os outros nomes que o Estúdio já entende, só na primeira aba que servir.
+            for worksheet in workbook.worksheets:
+                rows = self.other_header_rows(worksheet, taught)
+                if rows:
+                    found = [(worksheet, rows)]
+                    break
+        for worksheet, header_rows in found:
             for section_index, header_row in enumerate(header_rows):
                 title = self.find_title_for_header(worksheet, header_row)
                 campaign = self.clean_campaign_title(title)
                 validity = self.period_from(title) or (file_dates[0] if file_dates else "")
                 internal_dates = self.extract_date_tokens(title)
                 if internal_dates and file_dates:
-                    internal = internal_dates[0].replace("-", "/")
+                    internal = validity or internal_dates[0].replace("-", "/")
                     file_date = file_dates[0].replace("-", "/")
-                    if internal != file_date:
+                    if self.dates_differ(internal, file_date):
                         result.errors.append(
                             f"Data divergente em '{campaign}': enunciado='{internal}' / arquivo='{file_date}'."
                         )
@@ -51,26 +64,35 @@ class PromotionWorkbookImporter:
                     key = self.norm(worksheet.cell(header_row, column).value)
                     if key:
                         headers[key] = column
-                product_col = headers.get("PRODUTO") or headers.get("PRODUTOS")
+                others: dict[str, int] = {}
+                for column in range(1, worksheet.max_column + 1):
+                    name_of = self.field_of_header(worksheet.cell(header_row, column).value, taught) if wide or taught else ""
+                    if name_of:
+                        others.setdefault(name_of, column)
+                product_col = headers.get("PRODUTO") or headers.get("PRODUTOS") or others.get("name")
                 if not product_col:
                     continue
-                code_col = headers.get("EAN") or headers.get("CODIGO") or headers.get("CODIGOS") or headers.get("COD")
+                code_col = headers.get("EAN") or headers.get("CODIGO") or headers.get("CODIGOS") or headers.get("COD") or others.get("ean") or others.get("code")
                 retail_col = (
                     headers.get("VENDA")
                     or headers.get("PRECO_VENDA")
                     or headers.get("VAREJO")
                     or headers.get("PRECO_VAREJO")
+                    or others.get("retail_price")
                 )
-                promo_col = headers.get("PROMOCAO") or headers.get("PRECO_PROMOCAO")
-                club_col = headers.get("CLUBE") or headers.get("APP") or headers.get("PRECO_CLUBE")
-                entry_col = headers.get("ENTRADA") or headers.get("ENT") or headers.get("UNIDADE")
-                validity_col = headers.get("VALIDADE")
+                promo_col = headers.get("PROMOCAO") or headers.get("PRECO_PROMOCAO") or others.get("promo_price")
+                club_col = headers.get("CLUBE") or headers.get("APP") or headers.get("PRECO_CLUBE") or others.get("app_price")
+                entry_col = headers.get("ENTRADA") or headers.get("ENT") or headers.get("UNIDADE") or others.get("unit")
+                validity_col = headers.get("VALIDADE") or others.get("validity")
                 limit_col = (
                     headers.get("LIMITE")
                     or headers.get("LIMIT")
                     or headers.get("LIMITE_CPF")
                     or headers.get("LIMITE_CLIENTE")
+                    or others.get("limit")
                 )
+                if not validity and not validity_col and looks_like_date(title):
+                    result.warnings.append(f"{worksheet.title} linha {header_row}: não entendi a data de “{title.strip()}”. Confira a validade antes de imprimir.")
                 next_header = (
                     header_rows[section_index + 1]
                     if section_index + 1 < len(header_rows)
@@ -97,6 +119,14 @@ class PromotionWorkbookImporter:
 
                     promo = worksheet.cell(row, promo_col).value if promo_col else None
                     club = worksheet.cell(row, club_col).value if club_col else None
+                    code_text = str(worksheet.cell(row, code_col).value or "").strip() if code_col else ""
+                    if is_total_row(name, code_text):
+                        continue
+                    for label, value in (("a PROMOÇÃO", promo), ("o preço do CLUBE", club)):
+                        problem = price_problem(value)
+                        if problem:
+                            result.warnings.append(f"{worksheet.title} linha {row}: {name}: {label} {problem}.")
+                    promo, club = (None if price_problem(value) else value for value in (promo, club))
                     promo_present = promo is not None and str(promo).strip() != ""
                     club_present = club is not None and str(club).strip() != ""
                     if promo_present and not club_present:
@@ -117,6 +147,10 @@ class PromotionWorkbookImporter:
                         main_price = club
                         club_price = None
                     else:
+                        # Linha só com o nome é título de bloco; com código, venda ou unidade, é produto que ficaria de fora calado.
+                        others_filled = [worksheet.cell(row, column).value for column in (code_col, retail_col, entry_col) if column]
+                        if any(value is not None and str(value).strip() for value in others_filled):
+                            result.left_out.append(f"{worksheet.title} linha {row}: {name}")
                         continue
 
                     entry = worksheet.cell(row, entry_col).value if entry_col else None
@@ -140,6 +174,8 @@ class PromotionWorkbookImporter:
                     if not row_validity and validity_col:
                         value = worksheet.cell(row, validity_col).value
                         row_validity = value.strftime("%d/%m/%Y") if isinstance(value, date) else self.period_from(value)
+                        if not row_validity and value is not None and str(value).strip():
+                            result.warnings.append(f"{worksheet.title} linha {row}: não entendi a validade “{value}” de {name}.")
                     product = Product(
                         code=code,
                         original_name=name,
@@ -182,11 +218,51 @@ class PromotionWorkbookImporter:
                             "sheet": worksheet.title,
                         }
                     )
+        if result.left_out:
+            count = len(result.left_out)
+            result.warnings.insert(0, (f"{count} produtos ficaram FORA dos cartazes" if count > 1 else "1 produto ficou FORA dos cartazes")
+                                   + ", sem preço de PROMOÇÃO nem de CLUBE: " + "; ".join(result.left_out[:8])
+                                   + (f"; e mais {count - 8}." if count > 8 else "."))
         if not result.products and not result.errors:
-            result.errors.append(
-                "Nenhuma seção de promoção foi reconhecida. A planilha precisa ter PRODUTO(S) e PROMOÇÃO ou CLUBE."
-            )
+            if result.left_out:
+                result.errors.append("Nenhum produto da planilha tem preço de PROMOÇÃO ou de CLUBE.")
+            else:
+                for worksheet in workbook.worksheets:
+                    result.unknown = unknown_columns(worksheet.title, worksheet.iter_rows(min_row=1, max_row=20, values_only=True), self.aliases())
+                    if result.unknown is not None:
+                        break
+                result.errors.append(
+                    "Nenhuma seção de promoção foi reconhecida. A planilha precisa ter PRODUTO(S) e PROMOÇÃO ou CLUBE. "
+                    + explain(result.unknown))
         return result
+
+    @staticmethod
+    def aliases() -> dict[str, set[str]]:
+        from srstudio.importers.excel.reader import ALIASES
+
+        return ALIASES
+
+    @classmethod
+    def field_of_header(cls, value, taught: dict[str, str]) -> str:
+        return field_of(value, cls.aliases(), taught) if isinstance(value, str) else ""
+
+    @classmethod
+    def other_header_rows(cls, worksheet, taught: dict[str, str]) -> list[int]:
+        """Cabeçalhos com outros nomes ("DESCRIÇÃO" e "PREÇO"), os mesmos do Estúdio e os que a pessoa apontou."""
+        rows = []
+        for row in range(1, worksheet.max_row + 1):
+            fields = {cls.field_of_header(worksheet.cell(row, column).value, taught) for column in range(1, min(worksheet.max_column, 20) + 1)}
+            if "name" in fields and fields & {"promo_price", "app_price"}:
+                rows.append(row)
+        return rows
+
+    @staticmethod
+    def dates_differ(first: str, second: str) -> bool:
+        """O arquivo diz um dia que não cabe no enunciado."""
+        if first == second:
+            return False
+        one, two = find_period(first), find_period(second)
+        return one is None or two is None or not (one.start <= two.start and two.end <= one.end)
 
     @classmethod
     def detect_header_rows(cls, worksheet) -> list[int]:
@@ -223,19 +299,11 @@ class PromotionWorkbookImporter:
     @classmethod
     def clean_campaign_title(cls, text: str) -> str:
         value = " ".join(str(text or "").split())
-        value = re.sub(
-            r"\b\d{1,2}[/-]\d{1,2}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}\b.*$",
-            "",
-            value,
-            flags=re.I,
-        ).strip()
-        value = re.sub(
-            r"\b\d{1,2}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}\b.*$",
-            "",
-            value,
-            flags=re.I,
-        ).strip()
-        value = re.sub(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b.*$", "", value, flags=re.I).strip()
+        period = find_period(value)
+        if period is not None:
+            value = value[:period.left]
+            value = value[:len(re.sub(r"(?:\s+(?:DE|DIAS?|ATE))+\s*$", "", plain(value)))]
+            value = value.strip()
         value = re.sub(r"\bSANJU\b|\bSANTA\s+JULIANA\b", "", value, flags=re.I)
         value = " ".join(value.split()).strip(" -–—:") or "OFERTA"
         if cls.norm(value) == "BEBDAS":
@@ -244,45 +312,13 @@ class PromotionWorkbookImporter:
 
     @staticmethod
     def period_from(text: str) -> str:
-        value = str(text or "")
-        full_range = re.search(
-            r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})\s*A\s*(\d{1,2})[/-](\d{1,2})[/-](\d{4})",
-            value, re.I,
-        )
-        if full_range:
-            d1, m1, y1, d2, m2, y2 = map(int, full_range.groups())
-            return f"{d1:02d}/{m1:02d}/{y1} A {d2:02d}/{m2:02d}/{y2}"
-        match = re.search(
-            r"(\d{1,2})[/-](\d{1,2})\s*A\s*(\d{1,2})[/-](\d{1,2})[/-](\d{4})",
-            value,
-            re.I,
-        )
-        if match:
-            return (
-                f"{int(match.group(1)):02d}/{int(match.group(2)):02d} A "
-                f"{int(match.group(3)):02d}/{int(match.group(4)):02d}/{match.group(5)}"
-            )
-        match = re.search(r"(\d{1,2})\s*A\s*(\d{1,2})[/-](\d{1,2})[/-](\d{4})", value, re.I)
-        if match:
-            return f"{int(match.group(1)):02d} A {int(match.group(2)):02d}/{int(match.group(3)):02d}/{match.group(4)}"
-        match = re.search(r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})", value)
-        if match:
-            return f"{int(match.group(1)):02d}/{int(match.group(2)):02d}/{match.group(3)}"
-        return ""
+        found = find_period(text.strftime("%d/%m/%Y") if isinstance(text, (date, datetime)) else text)
+        return found.text if found else ""
 
     @classmethod
     def extract_date_tokens(cls, text: str) -> list[str]:
-        patterns = [
-            r"\d{1,2}[/-]\d{1,2}[/-]\d{4}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}",
-            r"\d{1,2}[/-]\d{1,2}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}",
-            r"\d{1,2}\s*A\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}",
-            r"\d{1,2}[/-]\d{1,2}[/-]\d{4}",
-        ]
-        hits: list[str] = []
-        for pattern in patterns:
-            for match in re.findall(pattern, str(text or ""), flags=re.I):
-                hits.append(re.sub(r"\s+", " ", match.strip()).replace("-", "/").upper())
-        return hits
+        found = find_period(text)
+        return [found.text] if found else []
 
     @classmethod
     def is_probable_title(cls, text: str) -> bool:

@@ -94,6 +94,111 @@ class SignIn(tk.Toplevel):
         run_background(self, lambda: self.door.enter(username, pin, ask), entered, failed, name="sr-sign-in")
 
 
+class PinWindow(tk.Toplevel):
+    """Trocar a própria senha. No primeiro uso começa pela pergunta; pelo menu do perfil, vai direto aos campos."""
+
+    WIDTH = 400
+
+    def __init__(self, parent, door: access.Door, person: access.Person, ask: Callable[[dict[str, Any]], object], *, typed: str = "",
+                 done: Callable[[str], None] | None = None) -> None:
+        super().__init__(parent)
+        self.door, self.person, self.ask, self.typed, self.done = door, person, ask, typed, done
+        self.owner, self.busy = parent, False
+        self.title("SR Studio · Sua senha")
+        self.transient(parent)
+        self.resizable(False, False)
+        self.configure(bg=COLORS.surface)
+        self.body = tk.Frame(self, bg=COLORS.surface, padx=34, pady=28)
+        self.body.pack()
+        self.current, self.new, self.again, self.status = (tk.StringVar() for _ in range(4))
+        self.bind("<Escape>", lambda _event: self.destroy())
+        if typed:
+            self._question()
+        else:
+            self._form()
+        try:
+            self.grab_set()
+        except tk.TclError:  # a janela ainda não apareceu: continua por cima, sem travar o resto
+            pass
+        self.lift()
+
+    def _clear(self) -> None:
+        for child in self.body.winfo_children():
+            child.destroy()
+
+    def _text(self, text: str, *, size: int = 10, color: str = "", weight: str = "normal", pady=(0, 0)) -> tk.Label:
+        label = tk.Label(self.body, text=text, bg=COLORS.surface, fg=color or COLORS.text, font=(FONT["family"], size, weight), wraplength=self.WIDTH, justify="left", anchor="w")
+        label.pack(fill="x", pady=pady)
+        return label
+
+    def _question(self) -> None:
+        self._clear()
+        self._text(f"Olá, {self.person.display_name}!", size=18, weight="bold")
+        self._text("É a sua primeira vez aqui, e a senha que você usou foi criada por quem cuida das contas. Quer trocar por uma só sua?",
+                   size=11, pady=(8, 20))
+        row = tk.Frame(self.body, bg=COLORS.surface)
+        row.pack(fill="x")
+        self.yes = ttk.Button(row, text="Trocar minha senha", style="Primary.TButton", command=self._form)
+        self.yes.pack(side="left")
+        self.no = ttk.Button(row, text="Agora não", command=self._keep)
+        self.no.pack(side="left", padx=10)
+        self._text("Dá para trocar depois: clique no seu nome, no canto de cima.", size=9, color=COLORS.text_muted, pady=(18, 0))
+        _center(self, self.owner)
+        self.yes.focus_set()
+
+    def _form(self) -> None:
+        self._clear()
+        self._text("Trocar minha senha", size=18, weight="bold", pady=(0, 14))
+        self.entries: list[ttk.Entry] = []
+        rows = [("Senha nova (só números, 4 ou mais)", self.new), ("Repita a senha nova", self.again)]
+        if not self.typed:
+            rows.insert(0, ("Senha atual", self.current))
+        for label, variable in rows:
+            self._text(label, size=9, weight="bold")
+            entry = ttk.Entry(self.body, textvariable=variable, show="•", width=44)
+            entry.pack(fill="x", pady=(4, 12))
+            entry.bind("<Return>", lambda _event: self._save())
+            self.entries.append(entry)
+        tk.Label(self.body, textvariable=self.status, bg=COLORS.surface, fg=COLORS.danger, font=(FONT["family"], 9, "bold"),
+                 wraplength=self.WIDTH, justify="left", anchor="w").pack(fill="x")
+        row = tk.Frame(self.body, bg=COLORS.surface)
+        row.pack(fill="x", pady=(8, 0))
+        self.save = ttk.Button(row, text="Salvar senha", style="Primary.TButton", command=self._save)
+        self.save.pack(side="left")
+        ttk.Button(row, text="Cancelar", command=self.destroy).pack(side="left", padx=10)
+        self._text("Vale também no aplicativo do celular, que vai pedir a senha nova. Se esquecer, quem cuida das contas cria outra para você.",
+                   size=9, color=COLORS.text_muted, pady=(16, 0))
+        _center(self, self.owner)
+        self.entries[0].focus_set()
+
+    def _keep(self) -> None:
+        """Fica com a senha recebida e não pergunta de novo. Sem internet, pergunta na próxima entrada."""
+        data = {"username": self.person.username, "password": self.typed, "keep": True}
+        owner, ask = self.owner, self.ask
+        self.destroy()
+        run_background(owner, lambda: ask(data), lambda _result: None, lambda _error: None, name="sr-keep-pin")
+
+    def _save(self) -> None:
+        if self.busy:
+            return
+        old, new, again = self.typed or self.current.get(), self.new.get(), self.again.get()
+        self.busy = True
+        self.save.configure(state="disabled")
+        self.status.set("")
+
+        def failed(error: Exception) -> None:
+            self.busy = False
+            self.save.configure(state="normal")
+            self.status.set("Sem internet agora. A senha não mudou; tente de novo daqui a pouco." if isinstance(error, ConnectionError)
+                            else str(error) or "Não foi possível trocar a senha.")
+
+        def saved(_result) -> None:
+            self.destroy()
+            if self.done is not None:
+                self.done(new)
+        run_background(self, lambda: self.door.change_pin(self.person, old, new, again, self.ask), saved, failed, name="sr-change-pin")
+
+
 class UsersWindow(tk.Toplevel):
     """Contas da loja: nível, exceções por pessoa, PIN e os dois ajustes de segurança."""
 
@@ -137,8 +242,9 @@ class UsersWindow(tk.Toplevel):
         ttk.Label(form, textvariable=self.heading, font=(FONT["family"], 13, "bold")).pack(anchor="w", pady=(0, 8))
         self.display_name, self.username, self.pin = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self.entries = {}
-        for key, label, variable in (("name", "Nome", self.display_name), ("username", "Usuário (sem espaço)", self.username), ("pin", "PIN de 4 números ou mais", self.pin)):
-            ttk.Label(form, text=label).pack(anchor="w")
+        self.pin_label = tk.StringVar(value="PIN de 4 números ou mais")
+        for key, label, variable in (("name", "Nome", self.display_name), ("username", "Usuário (sem espaço)", self.username), ("pin", "", self.pin)):
+            ttk.Label(form, **({"textvariable": self.pin_label} if key == "pin" else {"text": label})).pack(anchor="w")
             self.entries[key] = ttk.Entry(form, textvariable=variable, show="•" if key == "pin" else "")
             self.entries[key].pack(fill="x", pady=(3, 8))
         ttk.Label(form, text="Nível").pack(anchor="w")
@@ -244,6 +350,7 @@ class UsersWindow(tk.Toplevel):
         self.level.set(access.LEVELS["operator"][0])
         self._level_changed()
         self.heading.set("Conta nova")
+        self.pin_label.set("PIN de 4 números ou mais")
         self.save.configure(text="Criar conta")
         self.entries["name"].focus_set()
 
@@ -257,6 +364,9 @@ class UsersWindow(tk.Toplevel):
         self.username.set(chosen[0])
         self.entries["username"].configure(state="disabled")
         self.pin.set("")
+        self.pin_label.set("PIN novo, se a pessoa perdeu a senha")
+        if user.get("given_pin"):
+            self.status.set(f"{user['display_name']} ainda usa a senha que você criou.")
         role = user["role"] if user.get("role") in access.LEVELS else "operator"
         self.level.set(access.LEVELS[role][0])
         self._level_changed()
@@ -393,4 +503,4 @@ class LogWindow(tk.Toplevel):
         self.status.set(f"{shown} de {len(self.rows)} anotações carregadas." if self.rows else "Nada anotado ainda.")
 
 
-__all__ = ["LogWindow", "SignIn", "UsersWindow"]
+__all__ = ["LogWindow", "PinWindow", "SignIn", "UsersWindow"]

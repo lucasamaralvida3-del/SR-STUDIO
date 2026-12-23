@@ -312,12 +312,22 @@ def _hero(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sheet.put(sheet.card, kit.lift(tape, 8, .5), r.x + r.width / 2, r.y + 46)
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, 64, "#FFFFFF", lines=1, biggest=76, shadow=False), r.x + r.width / 2, r.y + 46)
     sheet.product(offer, Rect(r.x + 6, r.y + 104, r.width - 12, r.height - 112))
-    _pill(sheet, offer, r.right + 4, r.bottom + 4, 400, 186)
+    _pill(sheet, offer, r.right + 4, r.bottom + 4, 400, 186, limit=r.x - 6)
 
 
-def _pill(sheet: Sheet, offer: Offer, right: float, bottom: float, w: float, h: float, *, fill: str = "", ink: str = "") -> None:
-    """Etiqueta de preço cheia, presa pelo canto de baixo à direita."""
+def _pill(sheet: Sheet, offer: Offer, right: float, bottom: float, w: float, h: float, *, fill: str = "", ink: str = "", limit: float | None = None) -> float:
+    """Etiqueta de preço cheia, presa pelo canto de baixo à direita. Devolve onde ela começa, em cima.
+
+    ``limit``: onde a plaquinha da promoção pode chegar à esquerda; sem lugar, o conjunto encolhe por igual.
+    """
     kit = sheet.kit
+    if limit is not None:
+        room = max(1.0, right - limit)
+        for _ in range(3):  # a letra anda de ponto em ponto: a segunda medida acerta a sobra
+            need = _group_width(kit, offer, w, h)
+            if need <= room:
+                break
+            w, h = w * room / need * .995, h * room / need * .995
     digits = kit.price(offer.texts, w - h * .30, h * .70, ink or kit.digits)
     wide = digits.width / kit.k + h * .30
     sheet.put(sheet.price, kit.lift(kit.round(wide, h, h * .20, fill or kit.accent), 9, .55), right - wide / 2, bottom - h / 2)
@@ -325,7 +335,14 @@ def _pill(sheet: Sheet, offer: Offer, right: float, bottom: float, w: float, h: 
     # Como no encarte: a plaquinha da promoção colada ao lado e o selo do Clube e do limite logo acima.
     paint, text = fill or kit.accent, ink or kit.digits
     sheet.add(kit.plate(offer.texts, h * .74, paint, text), right - wide + 6, bottom, ax=1.0, ay=1.0)
-    sheet.add(kit.info(offer.texts, h * .27, paint, text, w=wide * 1.35), right, bottom - h - 6, ax=1.0, ay=1.0)
+    info = sheet.add(kit.info(offer.texts, h * .27, paint, text, w=wide * 1.35), right, bottom - h - 6, ax=1.0, ay=1.0)
+    return info.y if info is not None else bottom - h
+
+
+def _group_width(kit: Kit, offer: Offer, w: float, h: float) -> float:
+    """Largura do preço com a plaquinha da promoção ao lado."""
+    plate = kit.plate(offer.texts, h * .74, kit.accent, kit.digits)
+    return _pill_width(kit, offer, w, h) + (plate.width / kit.k - 6 if plate is not None else 0)
 
 
 def _big(sheet: Sheet, spot: Spot, offer: Offer, *, start: float = 24) -> None:
@@ -350,7 +367,7 @@ def draw_free(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sway = 0 if tall else (-9 if spot.turn % 2 else 9)
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 30, head * .86, lines=2 if tall else 1, biggest=96 if tall else 72), r.x + r.width / 2, r.y + head / 2 + sway)
     sheet.product(offer, Rect(r.x + 4, r.y + head + sway, r.width - (8 if tall else 120), r.height - head - (150 if tall else 0) - sway))
-    _pill(sheet, offer, r.right - 4, r.bottom + 4, 620 if tall else 430, 250 if tall else 176)
+    _pill(sheet, offer, r.right - 4, r.bottom + 4, 620 if tall else 430, 250 if tall else 176, limit=r.x + 4)
     return None
 
 
@@ -488,7 +505,8 @@ def draw_table(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     middle, narrow = r.y + r.height / 2, r.width < 1200
     strip = kit.round(r.width, r.height - 14, 22, kit.color if spot.turn % 2 else kit.bright)
     sheet.put(sheet.card, strip, r.x + r.width / 2, middle)
-    photo = min(r.height * 1.5, r.width * (.46 if narrow else .30))
+    crowded = bool(offer.texts.get("promo")) and not narrow  # dois preços na linha: a foto cede lugar para o nome
+    photo = min(r.height * (1.2 if crowded else 1.5), r.width * (.46 if narrow else .30))
     sheet.product(offer, Rect(r.x + 14, r.y - 2, photo, r.height + 4), shadow=.45)
     if narrow:  # ao lado da arte falta largura: o nome fica em cima do preço
         left = r.x + photo + 36
@@ -500,12 +518,16 @@ def draw_table(sheet: Sheet, spot: Spot, offer: Offer) -> None:
         at = sheet.add(kit.plate(offer.texts, r.height * .40, kit.accent, kit.color), r.x + 14 + photo, r.bottom - 6, ax=1.0, ay=1.0)
         sheet.add(kit.info(offer.texts, r.height * .17, kit.accent, kit.color, w=photo), r.x + 14 + photo / 2, (at.y - 4) if at else r.bottom - 6, ay=1.0)
         return None
-    digits = kit.price(offer.texts, r.width * .31, r.height * .56, kit.accent)
-    plate = sheet.add(kit.plate(offer.texts, r.height * .62, kit.accent, kit.color), r.right - 30 - digits.width / kit.k - 18, middle, ax=1.0)
-    info = sheet.add(kit.info(offer.texts, r.height * .21, kit.accent, kit.color, w=r.width * .24), (plate.x if plate else r.right - 30 - digits.width / kit.k) - 16, middle, ax=1.0)
-    used = r.right - (info.x if info else plate.x if plate else r.right)
-    space = r.width - photo - (used if (info or plate) else digits.width / kit.k + 30) - 70
-    sheet.put(sheet.card, kit.name(offer.texts["name"], space, r.height * .58, "#FFFFFF", lines=2, align="left", biggest=104, shadow=False), r.x + photo + 34, middle, ax=0)
+    digits = kit.price(offer.texts, r.width * (.28 if crowded else .31), r.height * .56, kit.accent)
+    plate = sheet.add(kit.plate(offer.texts, r.height * (.54 if crowded else .62), kit.accent, kit.color), r.right - 30 - digits.width / kit.k - 18, middle, ax=1.0)
+    space = r.width - photo - (r.right - plate.x if plate else digits.width / kit.k + 30) - 70
+    left = r.x + photo + 34
+    # O selo do Clube e do limite fica embaixo do nome: ao lado dele, com dois preços, o nome sumia.
+    info = kit.info(offer.texts, r.height * .19, kit.accent, kit.color, w=space, one_line=True)
+    tall = info.height / kit.k if info is not None else 0.0
+    name = kit.name(offer.texts["name"], space, r.height * (.44 if info is not None else .58), "#FFFFFF", lines=3 if crowded else 2, align="left", biggest=104, shadow=False)
+    sheet.put(sheet.card, name, left, middle - (tall / 2 + 4 if info is not None else 0), ax=0)
+    sheet.add(info, left - 6, middle + name.height / kit.k / 2 + 4, ax=0)
     sheet.put(sheet.price, digits, r.right - 30, middle, ax=1)
     return None
 
@@ -524,7 +546,7 @@ def draw_block(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     sheet.product(offer, Rect(r.x + 18, r.y + head + 6, r.width - 36, r.height - head - (150 if big else 26)))
     sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 60, head * .80, ink, lines=2 if big else 1, align="left", biggest=110 if big else 72, shadow=False), r.x + 30, r.y + head / 2 + 8, ax=0)
     fill, text = (kit.color, "#FFFFFF") if light else (kit.accent, kit.digits)
-    _pill(sheet, offer, r.right - 22, r.bottom - 20, 620 if big else 400, 236 if big else 160, fill=fill, ink=text)
+    _pill(sheet, offer, r.right - 22, r.bottom - 20, 620 if big else 400, 236 if big else 160, fill=fill, ink=text, limit=r.x + 14)
     return None
 
 
@@ -752,15 +774,20 @@ def draw_glass(sheet: Sheet, spot: Spot, offer: Offer) -> None:
     dark.alpha_composite(edge)
     sheet.put(sheet.card, dark, middle, r.y + r.height / 2)
     if tall:
-        sheet.product(offer, Rect(r.x + 34, r.y + 34, r.width - 68, r.height - 440), shadow=.6)
-        sheet.put(sheet.card, kit.name(offer.texts["name"], r.width - 90, 118, "#FFFFFF", lines=2, biggest=92), middle, r.bottom - 318)
-        _pill(sheet, offer, middle + _pill_width(kit, offer, r.width - 90, 200) / 2, r.bottom - 34, r.width - 90, 200)
+        w = r.width - 90
+        fit = min(1.0, w / _group_width(kit, offer, w, 200))
+        top = _pill(sheet, offer, middle + _group_width(kit, offer, w * fit, 200 * fit) / 2, r.bottom - 34, w * fit, 200 * fit, limit=r.x + 45)
+        below = max(318.0, r.bottom - top + 74)  # o nome fica acima do selo do Clube e do limite
+        sheet.product(offer, Rect(r.x + 34, r.y + 34, r.width - 68, r.height - below - 122), shadow=.6)
+        sheet.put(sheet.card, kit.name(offer.texts["name"], w, 118, "#FFFFFF", lines=2, biggest=92), middle, r.bottom - below)
         return None
     photo = r.width * .46
     sheet.product(offer, Rect(r.x + 26, r.y + 26, photo - 20, r.height - 52), shadow=.6)
     left, room = r.x + photo + 26, r.width - photo - 56
-    sheet.put(sheet.card, kit.name(offer.texts["name"], room, 190, "#FFFFFF", lines=3, align="left", biggest=78), left, r.y + r.height * .30, ax=0)
-    _pill(sheet, offer, left + _pill_width(kit, offer, room, 168), r.bottom - 40, room, 168)
+    top = _pill(sheet, offer, left + _pill_width(kit, offer, room, 168), r.bottom - 40, room, 168, limit=r.x + 20)
+    head = min(190.0, top - r.y - 44)
+    sheet.put(sheet.card, kit.name(offer.texts["name"], room, head, "#FFFFFF", lines=3, align="left", biggest=78), left,
+              min(r.y + r.height * .30, top - 18 - head / 2), ax=0)
     return None
 
 

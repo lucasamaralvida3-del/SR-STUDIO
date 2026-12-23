@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 import json
+
+from srstudio.diagnostics.error_log import note_error
 import sys
 
 from .command_router import GraphicsCommandRouter
@@ -308,8 +310,8 @@ def _resolved_api_from_window(root: object, QQuickWindow):
     if isinstance(root, QQuickWindow):
         try:
             return root.rendererInterface().graphicsApi()
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001 - vale o que o Qt informar abaixo
+            note_error("Placa de vídeo do Estúdio")
     return QQuickWindow.graphicsApi()
 
 

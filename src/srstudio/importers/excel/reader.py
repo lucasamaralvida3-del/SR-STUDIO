@@ -8,19 +8,23 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from srstudio.core.office import load_workbook
+from srstudio.importers.columns import UnknownColumns, explain, field_of, is_total_row, learned, price_problem, unknown_columns
 
 
 ALIASES = {
     "code": {"CODIGO", "CODIGOS", "COD", "CODS", "COD INTERNO", "CODIGO INTERNO", "ID", "COD PRODUTO", "CODIGO PRODUTO"},
     "ean": {"EAN", "COD BARRAS", "CODIGO BARRAS", "CODBARRAS", "GTIN"},
-    "name": {"PRODUTO", "PRODUTOS", "ITEM", "DESCRICAO", "NOME", "DESCRICAO PRODUTO"},
+    "name": {"PRODUTO", "PRODUTOS", "ITEM", "DESCRICAO", "NOME", "DESCRICAO PRODUTO", "MERCADORIA", "MERCADORIAS",
+             "DESCRICAO DO PRODUTO", "DESCRICAO DO ITEM", "NOME DO PRODUTO"},
     "promo_price": {
         "PROMOCAO", "PRECO PROMOCAO", "PRECO PROMO", "PRECO", "OFERTA", "PRECO OFERTA", "PRECO DE OFERTA",
         "PRECO PROMOCIONAL", "PRECO POR", "POR", "VALOR", "VALOR PROMOCAO", "VALOR OFERTA",
+        "PROMO", "PRECO DA PROMOCAO", "PRECO DA OFERTA", "VALOR PROMOCIONAL",
     },
     "app_price": {"APP", "PRECO APP", "CLUBE", "PRECO CLUBE", "CLUBE SR", "PRECO CLUBE SR", "PRECO NO CLUBE"},
     "retail_price": {
         "VAREJO", "PRECO VAREJO", "VENDA", "PRECO VENDA", "PRECO DE VENDA", "PRECO NORMAL", "PRECO DE", "VALOR VENDA",
+        "VALOR DE VENDA",
     },
     "wholesale_price": {"ATACADO", "PRECO ATACADO"},
     "quantity": {
@@ -32,11 +36,12 @@ ALIASES = {
         "MINIMO ATACADO",
         "QUANTIDADE MINIMA",
     },
-    "unit": {"UNIDADE", "UN", "ENTRADA", "TIPO VENDA"},
+    "unit": {"UNIDADE", "UN", "UND", "UNID", "ENTRADA", "TIPO VENDA", "EMBALAGEM"},
     "limit": {"LIMITE", "LIMITE CPF", "LIMITE POR CPF"},
     "category": {"CATEGORIA", "SETOR", "DEPARTAMENTO", "SECAO"},
     "validity": {"VALIDADE", "VALIDO ATE", "FIM PROMOCAO"},
 }
+PRICE_FIELDS = {"promo_price": "o preço da promoção", "app_price": "o preço do Clube", "retail_price": "o preço de venda", "wholesale_price": "o preço de atacado"}
 
 
 @dataclass(slots=True)
@@ -56,6 +61,7 @@ class ExcelImportResult:
     header_row: int = 0
     title: str = ""
     other_names: dict[str, list[str]] = field(default_factory=dict)
+    unknown: UnknownColumns | None = None  # cabeçalho que não foi entendido, para a pessoa apontar
 
 
 class ExcelImporter:
@@ -67,7 +73,7 @@ class ExcelImporter:
     def import_file(self, path: str | Path, sheet: str | None = None) -> ExcelImportResult:
         file_path = Path(path)
         stat = file_path.stat()
-        key = (str(file_path.resolve()), stat.st_mtime_ns, stat.st_size, sheet)
+        key = (str(file_path.resolve()), stat.st_mtime_ns, stat.st_size, sheet, tuple(sorted(learned().items())))
         found = self._recent.get(key)
         if found is None:
             found = self._read(file_path, sheet)
@@ -96,10 +102,11 @@ class ExcelImporter:
         result.title = self._title(ws, header_row)
         result.other_names = self._other_names(wb, ws.title)
         if "name" not in mapping:
-            result.issues.append(
-                ImportIssue(header_row, "name", "Não foi possível identificar a coluna de produto.", "critical")
-            )
+            result.unknown = unknown_columns(ws.title, ws.iter_rows(min_row=1, max_row=20, values_only=True), ALIASES)
+            result.issues.append(ImportIssue(header_row, "name", "Não foi possível identificar a coluna de produto. " + explain(result.unknown), "critical"))
             return result
+        if not any(key in mapping for key in PRICE_FIELDS):
+            result.unknown = unknown_columns(ws.title, ws.iter_rows(min_row=1, max_row=20, values_only=True), ALIASES)
 
         seen: set[str] = set()
         rows = list(ws.iter_rows(min_row=header_row + 1, values_only=True))
@@ -121,6 +128,15 @@ class ExcelImporter:
             if not name:
                 continue
             code = self._text(values.get("code"))
+            if is_total_row(name, code):
+                continue
+            for key in PRICE_FIELDS:
+                problem = price_problem(values.get(key))
+                if problem:
+                    result.issues.append(ImportIssue(row_index, "price", f"{name}: {PRICE_FIELDS[key]} {problem}. Ficou sem esse preço."))
+                    values[key] = None
+            if hasattr(values.get("validity"), "strftime"):
+                values["validity"] = values["validity"].strftime("%d/%m/%Y")  # célula de data do Excel
             ean = self._text(values.get("ean"))
             if not ean and re.fullmatch(r"\d{13}", code):
                 ean = code  # código de barras digitado na coluna do código interno
@@ -163,12 +179,11 @@ class ExcelImporter:
     @classmethod
     def _map_header(cls, row) -> dict[str, int]:
         mapping: dict[str, int] = {}
+        taught = learned()
         for index, value in enumerate(row):
-            normalized = cls._norm(value) if isinstance(value, str) else ""
-            for name, aliases in ALIASES.items():
-                if normalized and normalized in aliases and name not in mapping:
-                    mapping[name] = index
-                    break
+            name = field_of(value, ALIASES, taught) if isinstance(value, str) else ""
+            if name and name not in mapping:
+                mapping[name] = index
         return mapping
 
     def _block_title(self, row, following, name_column: int) -> str:
@@ -246,19 +261,16 @@ class ExcelImporter:
         best_row = 1
         best_mapping: dict[str, int] = {}
         best_score = -1
+        taught = learned()
         for row_index, row in enumerate(
             ws.iter_rows(min_row=1, max_row=min(ws.max_row, 20), values_only=True),
             start=1,
         ):
             mapping: dict[str, int] = {}
             for idx, value in enumerate(row):
-                normalized = self._norm(value)
-                if not normalized:
-                    continue
-                for field, aliases in ALIASES.items():
-                    if normalized in aliases and field not in mapping:
-                        mapping[field] = idx
-                        break
+                field = field_of(value, ALIASES, taught)
+                if field and field not in mapping:
+                    mapping[field] = idx
             score = len(mapping) + (3 if "name" in mapping else 0) + (
                 2 if any(k in mapping for k in ("promo_price", "retail_price", "app_price")) else 0
             )

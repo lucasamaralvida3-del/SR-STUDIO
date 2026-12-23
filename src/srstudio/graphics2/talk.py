@@ -223,6 +223,9 @@ def _understand(step: Step, text: str, flyer: _Flyer, document) -> None:
             raise _Ask("Qual cidade: Santa Juliana ou Nova Ponte?")
         return do("set_reference_city", city=city)
     if re.search(r"\b(data|validade|valido ate|vale ate|valida)\b", text):
+        from srstudio.core.promo_dates import read_period
+        if value := read_period(text):
+            return do("set_flyer_date", value=value)
         found = re.search(r"\b(\d{1,2})[/ -](?:de )?(\d{1,2})(?:[/ -](\d{2,4}))?\b", text)
         if not found:
             raise _Ask("Diga a data com dia e mês, por exemplo: data 17/12.")
@@ -298,6 +301,17 @@ def _understand(step: Step, text: str, flyer: _Flyer, document) -> None:
 OWN_COMMANDS = {"set_offer_price", "scale_offer_photo", "replace_offer", "swap_offers", "next_page_layout", "change_campaign", "set_flyer_date"}
 
 
+def checked_date(value: object) -> str:
+    """O que a pessoa escreveu, se for uma data que existe (ou uma frase sem número, como "SOMENTE HOJE")."""
+    from srstudio.core.promo_dates import find_period
+    text = " ".join(str(value or "").split())
+    if not text:
+        raise ValueError("Escreva a data, por exemplo 31/12/2026 ou 30 E 31/12/2026.")
+    if any(char.isdigit() for char in text) and find_period(text) is None:
+        raise ValueError(f"“{text}” não é uma data que existe. Escreva como 31/12/2026, 16 A 18/12/2026 ou 30 E 31/12/2026.")
+    return text
+
+
 def run_own(session, command: dict[str, Any]) -> str:
     """Executa e devolve a frase do que foi feito."""
     from . import flyer_check as check
@@ -310,6 +324,7 @@ def run_own(session, command: dict[str, Any]) -> str:
         more = f" Precisou de mais {found['extra_pages']} página(s) para caber tudo." if found["extra_pages"] else ""
         return f"Fundo trocado para {found['label']}.{more}"
     if name == "set_flyer_date":
+        command = {**command, "value": checked_date(command.get("value"))}
         with session.transaction("Mudar a validade"):
             for page in document.pages:
                 if page.metadata.get("reference_flyer"):
