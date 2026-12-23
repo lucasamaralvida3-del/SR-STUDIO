@@ -7,7 +7,10 @@ RowLayout {
     id: strip
     required property var host
     readonly property var slot: host.selectedSmartSlot()
-    readonly property string root: slot && slot.metadata ? String(slot.metadata.multi_parent_id || "") : ""
+    readonly property var node: host.anchorNode
+    // Vale com um produto da faixa escolhido ou com a faixa inteira.
+    readonly property string root: slot && slot.metadata && slot.metadata.multi_parent_id ? String(slot.metadata.multi_parent_id)
+                                 : node && node.metadata && node.metadata.multi_slot_beta44 ? String(node.id) : ""
     readonly property int count: root === "" ? 0 : host.slots().filter(function(item) {
         return item.metadata && String(item.metadata.multi_parent_id || "") === strip.root
     }).length
@@ -17,12 +20,7 @@ RowLayout {
     spacing: 2
 
     function resize(wanted) {
-        var first = host.slots().filter(function(item) {
-            return item.metadata && String(item.metadata.multi_parent_id || "") === strip.root
-        })[0]
-        var result = host.run({"name": "set_multi_item_count", "root_node_id": root, "count": wanted})
-        if (result.ok && wanted < count + 1 && first)
-            host.selectedSlotId = String(first.id)
+        host.run({"name": "set_multi_item_count", "root_node_id": root, "count": wanted})
     }
 
     ToolSeparator {}
