@@ -17,6 +17,7 @@ from threading import local
 from typing import Any
 
 from .reference_flyers import _assets_root
+from .contrast import mix, rgb
 from .video_export import _clamp, ease_out, spring
 from .wall_export import ART_W, GAP, HEIGHT, MARGIN, TV, WIDTH
 
@@ -43,14 +44,6 @@ def bounce(t: float) -> float:
         if t < edge:
             return 7.5625 * (t - span) ** 2 + base
     return 1.0
-
-
-def rgb(color: str) -> tuple[int, int, int]:
-    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))  # type: ignore[return-value]
-
-
-def mix(a: str, b: str, share: float) -> str:
-    return "#{:02X}{:02X}{:02X}".format(*(round(x * (1 - share) + y * share) for x, y in zip(rgb(a), rgb(b), strict=True)))
 
 
 def light_of(color: str) -> float:

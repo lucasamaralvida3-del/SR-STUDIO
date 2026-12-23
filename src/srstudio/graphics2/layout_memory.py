@@ -18,6 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
+from .date_plate import show_date
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
 from .product_categories import page_name
 from .reference_flyers import (
@@ -779,8 +780,11 @@ def set_learned_date(page: GraphicsPage, text: str) -> None:
     shown = " ".join(str(text or "").upper().split())
     k = page.width / PAGE_W
     for role in ("date", "footer"):
-        for node in _page_texts(page, role):
+        for index, node in enumerate(_page_texts(page, role)):
             spec = dict(node.metadata["layout_memory_spec"])
+            if role == "date" and show_date(page, node, shown, key=str(page.metadata["layout_memory"]), cx=spec["cx"], cy=spec["cy"],
+                                            rotation=float(spec.get("rot") or 0.0), color=str(spec.get("color") or "#FFFFFF"), index=index):
+                continue
             value = shown if role == "date" else (
                 f"Ofertas válidas {shown}, ou enquanto durarem os estoques." if shown else "")
             # A fonte da data só tem algarismos e maiúsculas do calendário.

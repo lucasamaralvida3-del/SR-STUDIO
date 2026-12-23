@@ -742,6 +742,8 @@ def set_reference_date(page: GraphicsPage, text: str) -> None:
                        "color": WHITE, "align": "center", "v_align": "center", "nowrap": True,
                        "single_line": True, "fit_inside_box": False})
     node.metadata["campaign_date"] = True
+    from .date_plate import show_date
+    show_date(page, node, node.text, key=str(page.metadata.get("campaign_id") or ""), cx=191.0, cy=363.2)
     page.metadata["campaign_date_display"] = node.text
 
 

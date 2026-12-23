@@ -9,35 +9,12 @@ import re
 from datetime import date
 from functools import lru_cache
 
+from .contrast import READABLE, contrast, readable
 from .tv_motion import _round_mask, font, mix, rgb
 
 DARK, LIGHT, EDGE = "#15110D", "#FFD23F", "#FFFFFF"
 LABEL = "OFERTA VÁLIDA"
 DAYS = ("SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO", "DOMINGO")
-READABLE = 4.5  # contraste mínimo da WCAG para texto
-
-
-def _shine(color: str) -> float:
-    parts = [value / 255 for value in rgb(color)]
-    r, g, b = (value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4 for value in parts)
-    return .2126 * r + .7152 * g + .0722 * b
-
-
-def contrast(one: str, two: str) -> float:
-    """De 1 (iguais) a 21 (preto no branco)."""
-    a, b = sorted((_shine(one), _shine(two)), reverse=True)
-    return (a + .05) / (b + .05)
-
-
-@lru_cache(maxsize=256)
-def readable(ink: str, ground: str, least: float = READABLE) -> str:
-    """A mesma cor, escurecida ou clareada só até dar para ler em cima de ``ground``."""
-    away = "#000000" if _shine(ground) > .18 else "#FFFFFF"
-    for step in range(21):
-        shade = mix(ink, away, step / 20)
-        if contrast(shade, ground) >= least:
-            return shade
-    return away
 
 
 def when(text: str) -> str:
