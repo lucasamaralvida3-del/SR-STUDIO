@@ -117,7 +117,11 @@ def take(folder: Path, source: Path) -> int:
     timer.setInterval(500)
     timer.timeout.connect(tick)
     timer.start()
-    launch_qt_quick_editor(session.document, graphics_api="software")
+    try:
+        launch_qt_quick_editor(session.document, graphics_api="software")
+    except RuntimeError:
+        print("\n".join(warnings[:30]))
+        raise
     (root / "avisos.txt").write_text("\n".join(warnings) + "\n", encoding="utf-8")
     print("fotos", len(list(root.glob("*.png"))), "avisos", len(warnings))
     return 0

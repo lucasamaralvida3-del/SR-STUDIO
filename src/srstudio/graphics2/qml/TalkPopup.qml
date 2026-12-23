@@ -69,7 +69,7 @@ Popup {
                 ToolTip.visible: hovered; ToolTip.text: "Abre o ditado do Windows"
                 onClicked: { talkField.forceActiveFocus(); sceneBridge.startDictation() }
             }
-            LifeButton { host: talkPopup.host; host: host; implicitHeight: 40; label: "Fazer"; tone: "#DB2777"; toneEnd: "#9333EA"; onClicked: host.sendTalk(talkField.text, {}) }
+            LifeButton { host: talkPopup.host; implicitHeight: 40; label: "Fazer"; tone: "#DB2777"; toneEnd: "#9333EA"; onClicked: host.sendTalk(talkField.text, {}) }
         }
         Flow {
             Layout.fillWidth: true

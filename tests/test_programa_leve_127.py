@@ -89,3 +89,49 @@ def test_program_checks_itself_without_the_studio_libraries(tmp_path):
     assert report["respostas"]["campanhas"] >= 40 and report["modulos"] > 100
     assert self_check.main([str(tmp_path / "programa.json")]) == 0
     assert '"ok": true' in (tmp_path / "programa.json").read_text(encoding="utf-8")
+
+
+def test_a_refused_phone_always_hears_the_reason(tmp_path):
+    """O celular manda o pedido em duas partes; a recusa não pode sair com dados ainda por ler."""
+    import socket
+    from threading import Thread
+
+    from srstudio.mobile.receiver import REQUEST_PATH, RequestServer
+    from srstudio.mobile.requests import RequestStore
+
+    server = RequestServer(("127.0.0.1", 0), RequestStore(tmp_path / "pedidos.sqlite3"), "codigo-certo")
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        for path, code, expected in ((REQUEST_PATH, "errado", b" 401 "), (REQUEST_PATH + "/x", "codigo-certo", b" 404 ")):
+            with socket.create_connection(server.server_address, timeout=5) as phone:
+                head = f"POST {path} HTTP/1.1\r\nHost: pc\r\nAuthorization: Bearer {code}\r\nContent-Type: application/json\r\nContent-Length: 4000\r\n\r\n"
+                phone.sendall(head.encode())
+                phone.settimeout(.3)
+                try:
+                    early = phone.recv(10)
+                except TimeoutError:
+                    early = b""
+                assert early == b""  # ainda falta a segunda parte
+                phone.settimeout(5)
+                phone.sendall(b"x" * 4000)
+                assert expected in phone.recv(4000).split(b"\r\n")[0] + b" "
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+def test_editor_parts_receive_the_window_and_never_themselves():
+    """`host: host` dentro de uma parte aponta para ela mesma, e propriedade repetida impede a tela de abrir."""
+    folder = SRC / "srstudio/graphics2/qml"
+    parts = {path.stem for path in folder.glob("*.qml") if "required property var host" in path.read_text(encoding="utf-8")}
+    assert {"ExportDialog", "CheckPanel", "LifeButton", "TalkPopup"} <= parts
+    for path in folder.glob("*.qml"):
+        source = path.read_text(encoding="utf-8")
+        assert not re.search(r"\bhost: host\b", source), path.name
+        assert not re.search(r"\bhost: [\w.]+; host:", source), path.name
+        for name, inside in re.findall(r"^[ \w:]*?\b([A-Z]\w+) \{([^\n]*)", source, re.M):
+            if name in parts and name != path.stem:
+                assert "host:" in inside, f"{path.name}: {name} sem a janela"
+    assert len((folder / "GraphicsEditor.qml").read_text(encoding="utf-8").splitlines()) < 5900

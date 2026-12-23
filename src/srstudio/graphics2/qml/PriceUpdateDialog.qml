@@ -110,7 +110,7 @@ Dialog {
                 text: priceUpdateDialog.waiting ? "Deixar como está" : "Cancelar"
                 onClicked: priceUpdateDialog.waiting ? host.keepFlyerAsIs() : priceUpdateDialog.close()
             }
-            LifeButton { host: priceUpdateDialog.host; host: host
+            LifeButton { host: priceUpdateDialog.host
                 objectName: "confirmPriceUpdate"
                 visible: priceUpdateDialog.found.matched > 0
                 icon: "precos"; tone: "#0F9D63"

@@ -94,7 +94,7 @@ Rectangle {
                         Label { visible: checkRow.modelData.page > 0; text: "Pág. " + checkRow.modelData.page; font.pixelSize: 10; color: host.uiColor("#64748B", "auto"); Layout.alignment: Qt.AlignTop }
                     }
                     Label { Layout.fillWidth: true; text: checkRow.modelData.detail; wrapMode: Text.WordWrap; font.pixelSize: 11; color: host.uiColor("#425072", "auto") }
-                    QuickButton { host: checkPanel.host; host: host
+                    QuickButton { host: checkPanel.host
                         visible: checkRow.modelData.fix
                         label: "Usar o da planilha"
                         strong: true
@@ -103,7 +103,7 @@ Rectangle {
                 }
             }
         }
-        LifeButton { host: checkPanel.host; host: host
+        LifeButton { host: checkPanel.host
             objectName: "fixAllButton"
             Layout.fillWidth: true
             implicitHeight: 36
@@ -112,7 +112,7 @@ Rectangle {
             label: "Corrigir os " + Number(host.flyerCheck.fixable || 0) + " pela planilha"
             onClicked: host.fixCheck(null)
         }
-        LifeButton { host: checkPanel.host; host: host
+        LifeButton { host: checkPanel.host
             objectName: "exportAnywayButton"
             Layout.fillWidth: true
             implicitHeight: 36

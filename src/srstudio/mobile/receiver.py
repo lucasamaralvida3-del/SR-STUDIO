@@ -62,8 +62,18 @@ class RequestHandler(BaseHTTPRequestHandler):
         authorization = self.headers.get("Authorization", "").encode("utf-8")
         if secrets.compare_digest(authorization, f"Bearer {self.server.code}".encode("ascii")):
             return True
+        self._discard_body()
         self._reply(HTTPStatus.UNAUTHORIZED, error="Código de conexão inválido ou expirado.")
         return False
+
+    def _discard_body(self) -> None:
+        """Lê o que o celular mandou antes de recusar. Sem isso o Windows corta a conexão e o motivo não chega."""
+        length = self.headers.get("Content-Length", "")
+        if length.isascii() and length.isdecimal() and len(length) <= 6 and int(length) <= MAX_REQUEST:
+            try:
+                self.rfile.read(int(length))
+            except OSError:  # inclui o tempo esgotado
+                pass
 
     def do_GET(self) -> None:
         if self.path == CAPABILITIES_PATH:
@@ -78,11 +88,13 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self.path != REQUEST_PATH:
+            self._discard_body()
             self._reply(HTTPStatus.NOT_FOUND, error="Endereço de solicitação inválido.")
             return
         if not self._authorized():
             return
         if self.headers.get_content_type() != "application/json":
+            self._discard_body()
             self._reply(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, error="Formato da solicitação inválido.")
             return
         lengths = self.headers.get_all("Content-Length", [])

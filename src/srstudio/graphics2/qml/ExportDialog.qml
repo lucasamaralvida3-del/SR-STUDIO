@@ -25,26 +25,26 @@ Dialog {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp"; chosen: host.exportFormat === "jpg"; onClicked: host.exportFormat = "jpg" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: host.exportFormat === "png"; onClicked: host.exportFormat = "png" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: host.exportFormat === "pdf"; onClicked: host.exportFormat = "pdf" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportTvChoice"; title: "TV"; detail: "Painel da loja"; chosen: host.exportFormat === "tv"; onClicked: host.exportFormat = "tv" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportVideoChoice"; title: "Vídeo"; detail: "Encarte animado"; tone: "#DB2777"; chosen: host.exportFormat === "video"; onClicked: host.exportFormat = "video" }
+            ChoiceCard { host: exportDialog.host; objectName: "exportJpg"; title: "JPG"; detail: "Leve, para WhatsApp"; chosen: host.exportFormat === "jpg"; onClicked: host.exportFormat = "jpg" }
+            ChoiceCard { host: exportDialog.host; objectName: "exportPngChoice"; title: "PNG"; detail: "Sem perda nenhuma"; chosen: host.exportFormat === "png"; onClicked: host.exportFormat = "png" }
+            ChoiceCard { host: exportDialog.host; objectName: "exportPdfChoice"; title: "PDF"; detail: "Para imprimir"; chosen: host.exportFormat === "pdf"; onClicked: host.exportFormat = "pdf" }
+            ChoiceCard { host: exportDialog.host; objectName: "exportTvChoice"; title: "TV"; detail: "Painel da loja"; chosen: host.exportFormat === "tv"; onClicked: host.exportFormat = "tv" }
+            ChoiceCard { host: exportDialog.host; objectName: "exportVideoChoice"; title: "Vídeo"; detail: "Encarte animado"; tone: "#DB2777"; chosen: host.exportFormat === "video"; onClicked: host.exportFormat = "video" }
         }
         RowLayout {
             Layout.fillWidth: true
             visible: host.exportFormat === "video"
             spacing: 8
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "videoStatus"; title: "Status e Reels"; detail: "Em pé, tela cheia no celular"; tone: "#DB2777"; chosen: host.videoFormat === "status"; onClicked: host.videoFormat = "status" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "videoFeed"; title: "Feed e grupos"; detail: "No formato do encarte"; tone: "#DB2777"; chosen: host.videoFormat === "feed"; onClicked: host.videoFormat = "feed" }
+            ChoiceCard { host: exportDialog.host; objectName: "videoStatus"; title: "Status e Reels"; detail: "Em pé, tela cheia no celular"; tone: "#DB2777"; chosen: host.videoFormat === "status"; onClicked: host.videoFormat = "status" }
+            ChoiceCard { host: exportDialog.host; objectName: "videoFeed"; title: "Feed e grupos"; detail: "No formato do encarte"; tone: "#DB2777"; chosen: host.videoFormat === "feed"; onClicked: host.videoFormat = "feed" }
         }
         RowLayout {
             Layout.fillWidth: true
             visible: host.exportFormat === "tv"
             spacing: 8
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "tvWall"; title: "Painel normal"; detail: "3 TVs, imagem parada"; chosen: host.tvMode === "painel"; onClicked: host.tvMode = "painel" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "tvWallVideo"; title: "Painel animado"; detail: "3 TVs, vídeo"; tone: "#DB2777"; chosen: host.tvMode === "animado"; onClicked: host.tvMode = "animado" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "tvSingle"; title: "Uma TV"; detail: "Telas que trocam sozinhas"; chosen: host.tvMode === "uma"; onClicked: host.tvMode = "uma" }
+            ChoiceCard { host: exportDialog.host; objectName: "tvWall"; title: "Painel normal"; detail: "3 TVs, imagem parada"; chosen: host.tvMode === "painel"; onClicked: host.tvMode = "painel" }
+            ChoiceCard { host: exportDialog.host; objectName: "tvWallVideo"; title: "Painel animado"; detail: "3 TVs, vídeo"; tone: "#DB2777"; chosen: host.tvMode === "animado"; onClicked: host.tvMode = "animado" }
+            ChoiceCard { host: exportDialog.host; objectName: "tvSingle"; title: "Uma TV"; detail: "Telas que trocam sozinhas"; chosen: host.tvMode === "uma"; onClicked: host.tvMode = "uma" }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -58,7 +58,7 @@ Dialog {
                 text: !host.wallLayoutName ? "Layout, destaques e animação são escolhidos na aba TV."
                       : "Layout: " + host.wallLayoutName + (host.tvMode === "animado" ? ". Animação: " + host.wallStyleName : "")
             }
-            LifeButton { host: exportDialog.host; host: host
+            LifeButton { host: exportDialog.host
                 objectName: "openTvStudio"
                 icon: "tv"; tone: "#DC2626"; toneEnd: "#F97316"
                 label: host.tvMode === "animado" ? "Ver e trocar a animação" : "Montar na aba TV"
@@ -70,17 +70,17 @@ Dialog {
             Layout.fillWidth: true
             visible: exportDialog.imagePages
             spacing: 8
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportAllChoice"; title: exportDialog.pageCount === 1 ? "Todas (1 página)" : "Todas (" + exportDialog.pageCount + " páginas)"; detail: "Um arquivo por página, em uma pasta nova"; chosen: host.exportAll; onClicked: host.exportAll = true }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportOneChoice"; title: "Só a página aberta"; detail: "Você escolhe o nome"; chosen: !host.exportAll; onClicked: host.exportAll = false }
+            ChoiceCard { host: exportDialog.host; objectName: "exportAllChoice"; title: exportDialog.pageCount === 1 ? "Todas (1 página)" : "Todas (" + exportDialog.pageCount + " páginas)"; detail: "Um arquivo por página, em uma pasta nova"; chosen: host.exportAll; onClicked: host.exportAll = true }
+            ChoiceCard { host: exportDialog.host; objectName: "exportOneChoice"; title: "Só a página aberta"; detail: "Você escolhe o nome"; chosen: !host.exportAll; onClicked: host.exportAll = false }
         }
         Label { visible: exportDialog.imagePages; text: "Qualidade"; font.bold: true; font.pixelSize: 12; color: host.uiColor("#425072", "auto") }
         RowLayout {
             Layout.fillWidth: true
             visible: exportDialog.imagePages
             spacing: 8
-            ChoiceCard { host: exportDialog.host; host: host; title: "Redes sociais"; detail: "Arquivo pequeno"; chosen: host.exportQuality === "social"; onClicked: host.exportQuality = "social" }
-            ChoiceCard { host: exportDialog.host; host: host; title: "Alta"; detail: "Recomendada"; chosen: host.exportQuality === "alta"; onClicked: host.exportQuality = "alta" }
-            ChoiceCard { host: exportDialog.host; host: host; objectName: "exportMaxChoice"; title: "Máxima"; detail: "Cartaz e impressão grande"; chosen: host.exportQuality === "maxima"; onClicked: host.exportQuality = "maxima" }
+            ChoiceCard { host: exportDialog.host; title: "Redes sociais"; detail: "Arquivo pequeno"; chosen: host.exportQuality === "social"; onClicked: host.exportQuality = "social" }
+            ChoiceCard { host: exportDialog.host; title: "Alta"; detail: "Recomendada"; chosen: host.exportQuality === "alta"; onClicked: host.exportQuality = "alta" }
+            ChoiceCard { host: exportDialog.host; objectName: "exportMaxChoice"; title: "Máxima"; detail: "Cartaz e impressão grande"; chosen: host.exportQuality === "maxima"; onClicked: host.exportQuality = "maxima" }
         }
         Label {
             Layout.fillWidth: true
@@ -94,7 +94,7 @@ Dialog {
                   : host.exportFormat === "tv" ? "Cada tela leva até 5 produtos, com letra grande. Sai em imagens, para o pen drive, e em uma apresentação que troca sozinha."
                   : "Cada página sai com " + host.exportSize() + (host.exportQuality === "maxima" ? ". Demora mais para gerar." : ".")
         }
-        LifeButton { host: exportDialog.host; host: host
+        LifeButton { host: exportDialog.host
             objectName: "exportGoButton"
             Layout.fillWidth: true
             implicitHeight: 40
@@ -109,7 +109,7 @@ Dialog {
             }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: host.uiColor("#E2E8F5", "border") }
-        LifeButton { host: exportDialog.host; host: host
+        LifeButton { host: exportDialog.host
             objectName: "shareAppButton"
             Layout.fillWidth: true
             implicitHeight: 40
