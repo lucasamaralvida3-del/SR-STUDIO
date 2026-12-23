@@ -20,6 +20,8 @@ from typing import Any, Iterable
 
 from .date_plate import show_date
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
+from .photo_parts import follow_photo, marks
+from .price_group import arrange
 from .product_categories import page_name
 from .short_names import LEGIBLE, fit_legible
 from .reference_flyers import (
@@ -366,11 +368,7 @@ def _text(session, name: str, spec: dict[str, Any], z: int, parent: str | None =
 
 def _bounds(spec: dict[str, Any]) -> Rect:
     boxes = [tuple(spec["image"])] + [tuple(plate["rect"]) for plate in spec["plates"]]
-    for key in ("name", "integer", "cents", "currency", "unit", "club", "limit"):
-        if key in spec:
-            item = spec[key]
-            height = item["px"] * (0.9 + item["adv"] * (item["lines"] - 1))
-            boxes.append((item["cx"] - item["w"] / 2, item["cy"] - height / 2, item["w"], height))
+    boxes += [(box.x, box.y, box.width, box.height) for key in _TEXT_KEYS if key in spec for box in (_spec_rect(spec[key]),)]
     left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
     right, bottom = max(b[0] + b[2] for b in boxes), max(b[1] + b[3] for b in boxes)
     return Rect(left, top, right - left, bottom - top)
@@ -380,8 +378,10 @@ _EXTRA_Z = 2500
 
 
 def _spec_rect(item: dict[str, Any]) -> Rect:
-    height = item["px"] * (0.9 + item["adv"] * (item["lines"] - 1))
-    return Rect(item["cx"] - item["w"] / 2, item["cy"] - height / 2, item["w"], height)
+    width, height = item["w"], item["px"] * (0.9 + item["adv"] * (item["lines"] - 1))
+    if abs(float(item.get("rot") or 0)) == 90:  # texto em pé ao lado da foto
+        width, height = height, width
+    return Rect(item["cx"] - width / 2, item["cy"] - height / 2, width, height)
 
 
 _TEXT_KEYS = ("name", "integer", "cents", "currency", "unit", "club", "limit")
@@ -391,6 +391,10 @@ def spec_photo_area(spec: dict[str, Any], others: Iterable[dict[str, Any]] = (),
                     *, inside: Rect | None = None) -> Rect:
     """Área livre da foto, considerando os textos da oferta, as vizinhas e os textos da página."""
     from .photo_clearance import free_photo_area
+    if "photo_area" in spec:  # medida na arte
+        area, limit = Rect(*spec["photo_area"]), inside or Rect(0, 0, PAGE_W, PAGE_H)
+        left, top = max(area.x, limit.x), max(area.y, limit.y)
+        return Rect(left, top, min(area.right, limit.right) - left, min(area.bottom, limit.bottom) - top)
     plates = [Rect(*plate["rect"]) for plate in spec["plates"]]
     photo = Rect(*spec["image"])
     obstacles = [_spec_rect(spec[key]) for key in _TEXT_KEYS if key in spec]
@@ -416,6 +420,7 @@ def create_learned_slot(session, spec: dict[str, Any], color: str, *, photo_area
     plates, promo_nodes = [], []
     for plate in spec["plates"]:
         node = _plate_node(session, plate, root.id)
+        node.metadata.update(marks(plate, spec))
         plates.append(node.id)
         if plate.get("when") == "promo":
             promo_nodes.append(node.id)
@@ -476,7 +481,7 @@ def create_learned_slot(session, spec: dict[str, Any], color: str, *, photo_area
 def _geometry(spec: dict[str, Any]) -> dict[str, Any]:
     """Só o que o relayout usa; o resto já está nos nós."""
     keep = {key: json.loads(json.dumps(value)) for key, value in spec.items()
-            if key in {"name", "currency", "integer", "cents", "unit", "promo", "club", "limit"}}
+            if key in {"name", "currency", "integer", "cents", "unit", "promo", "club", "limit", "lean", "behind"}}
     keep["image"] = list(spec["image"])
     name = spec["name"]
     # Plaqueta que contém o nome e o preço: define a área útil do texto.
@@ -523,6 +528,11 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     def price(parts: dict[str, dict[str, Any]], nodes: dict[str, str], texts: dict[str, str]) -> None:
         """R$ e centavos ficam no lugar; os reais usam o vão entre eles."""
         integer, cents = parts["integer"], parts["cents"]
+        if "box" in integer:
+            for key, (cx, cy, size) in arrange(parts, texts, lambda text, item: _width(
+                    text, str(item.get("font") or FONT), float(item.get("ls") or 0))).items():
+                put(nodes.get(key, ""), [texts[key]], parts[key], cx, cy, size)
+            return
         family, spacing = str(integer.get("font") or FONT), float(integer.get("ls") or 0)
         right = cents["cx"] - cents["w"] / 2
         own_left, own_right = integer["cx"] - integer["w"] / 2, integer["cx"] + integer["w"] / 2
@@ -595,6 +605,7 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         lines, size = _fit(value or " ", item, item["w"] * 1.1, item["px"] * (.9 + item["adv"] * (rows - 1)) + 1,
                            max_lines=rows)
         put(node.id, lines, item, item["cx"], item["cy"], size, item["adv"] if len(lines) == rows else 1.06)
+    follow_photo(page, slot)
 
     name = dict(spec["name"])
     raw = " ".join(str(product.get("display_name") or product.get("name") or product.get("original_name")
@@ -762,15 +773,16 @@ def place_learned_image(document, page: GraphicsPage, slot: SmartSlot) -> None:
         if h < visible * 1.15:
             base = min(base, box.y + max(visible, h))
     node.transform.width, node.transform.height = w, h
-    node.transform.x = min(max(box.x + (box.width - w) / 2, free.x), max(free.x, free.right - w))
+    node.transform.x = min(max(box.x + (box.width - w) * float(geometry["spec"].get("lean", .5)), free.x), max(free.x, free.right - w))
     node.transform.y = max(min(base, free.bottom) - h, min(free.y, box.y))
     # Preço e nome são impressos por cima; se o produto sumir atrás deles, ele sobe ou diminui.
-    from .photo_clearance import clear_of_texts, photo_silhouette
+    from .photo_clearance import SOFT_LIMIT, clear_of_texts, photo_silhouette
     silhouette = photo_silhouette(document, node)
     if silhouette:
-        photo = clear_of_texts(silhouette, page, slot, node.rect, free)
+        photo = clear_of_texts(silhouette, page, slot, node.rect, free, limit=float(spec.get("behind", SOFT_LIMIT)))
         node.transform.x, node.transform.y = photo.x, photo.y
         node.transform.width, node.transform.height = photo.width, photo.height
+    follow_photo(page, slot)
 
 
 # --------------------------------------------------------------------------

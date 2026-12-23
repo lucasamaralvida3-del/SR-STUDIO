@@ -105,6 +105,11 @@ def _learned(layout_id: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
     return None
 
 
+def _ground(layout: dict[str, Any]) -> str:
+    """O que há atrás das ofertas. ``ground`` marca fundos iguais nessa parte: a posição de um serve no outro."""
+    return str(layout.get("ground") or layout["background"])
+
+
 def _offer_bounds(spec: dict[str, Any]) -> Rect:
     """Espaço da oferta sem os enfeites do fundo (respingos, chamas) guardados junto com ela."""
     texts = [(spec[key]["cx"], spec[key]["cy"]) for key in ("name", "integer") if key in spec]
@@ -226,9 +231,12 @@ def layout_options(page: GraphicsPage, count: int | None = None) -> dict[str, An
     if _is_learned_page(page):
         # Outras páginas da mesma campanha entram com o desenho original.
         own = _learned(str(page.metadata.get("layout_memory") or ""))
-        for layout in own[0]["layouts"] if own else ():
+        family = [layout for layout in own[0]["layouts"] if _ground(layout) == _ground(own[1])] if own else []
+        # Família completa (uma página para cada quantidade): não precisa oferecer as que deixariam vaga vazia.
+        complete = bool(own and own[1].get("ground")) and any(len(layout["slots"]) == count for layout in family)
+        for layout in family:
             spare = len(layout["slots"]) - count
-            if layout["background"] == own[1]["background"] and 0 <= spare <= memory.MAX_EMPTY and count > spare:
+            if 0 <= spare <= (0 if complete else memory.MAX_EMPTY) and count > spare:
                 rows.append({"id": f"pptx:{layout['id']}", "label": "Original da campanha", "count": count, "spare": spare,
                              "cells": [{"k": "card", **_numbers(memory._bounds(spec))} for spec in layout["slots"][:count]]})
     elif count in ref.page_layouts(page) and str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE:

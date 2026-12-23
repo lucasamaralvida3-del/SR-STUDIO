@@ -157,20 +157,24 @@ def text_ink(node) -> Rect:
                 max(1.0, node.transform.width - size * .4), max(1.0, height))
 
 
-def clear_of_texts(silhouette, page: GraphicsPage, slot: SmartSlot, current: Rect, area: Rect) -> Rect:
-    """Modelos aprendidos: mantém a posição original, a não ser que o texto esconda o produto."""
+def clear_of_texts(silhouette, page: GraphicsPage, slot: SmartSlot, current: Rect, area: Rect, *,
+                   limit: float = SOFT_LIMIT) -> Rect:
+    """Modelos aprendidos: mantém a posição original, a não ser que o texto esconda o produto.
+
+    ``limit``: parte do produto que a própria arte já deixa atrás do preço.
+    """
     ids = [slot.node_by_role.get(role.value) for role in (
         BindingRole.NAME, BindingRole.CURRENCY, BindingRole.PRICE_REAIS, BindingRole.PRICE_CENTS, BindingRole.UNIT)]
     texts = [text_ink(node) for node in (page.node(str(i or "")) for i in ids) if node is not None and node.text]
     _ratio, table = silhouette
     hidden = sum(_covered(table, current, text) for text in texts)
-    if hidden <= SOFT_LIMIT:
+    if hidden <= limit:
         return current
     # Continua alinhada com o próprio preço: sobe ou diminui, sem fugir para o lado.
     center = current.x + current.width / 2
     half = max(current.width / 2, min(center - area.x, area.right - center))
     bottom = min(area.bottom, current.bottom)
-    best = best_photo_rect(silhouette, Rect(center - half, area.y, half * 2, max(1.0, bottom - area.y)), texts, sway=.13)
+    best = best_photo_rect(silhouette, Rect(center - half, area.y, half * 2, max(1.0, bottom - area.y)), texts, limit, sway=.13)
     if best.width < current.width * .55 or sum(_covered(table, best, text) for text in texts) > hidden * .5:
         return current
     return best
