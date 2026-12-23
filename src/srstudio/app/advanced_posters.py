@@ -971,9 +971,12 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
             rises = len(self.project.settings.get("dearer_offers") or [])
             if rises:
                 message += f" {rises} mais cara{'s' if rises > 1 else ''} que da última vez (veja na Central)."
+        if access.can("prices") and (below := len(self.costs.losses(imported.products))):
+            message += f" ATENÇÃO: {below} abaixo do custo (veja na Central)."
         if history_summary is not None:
             message += f" Atacado: {history_summary.new} novo(s), {history_summary.changed} alterado(s)."
         self.toast.show(message, "success", 5200)
+        self.keep_sheet(source, kind.value, imported.products)
         if imported.warnings:
             messagebox.showwarning("Importação concluída com avisos", "\n".join(imported.warnings[:15]), parent=parent or self)
 

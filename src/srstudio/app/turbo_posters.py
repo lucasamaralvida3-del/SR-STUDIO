@@ -721,15 +721,20 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if not path:
             return "break"
         source = Path(path)
+        self.import_campaign(source)
+        return "break"
+
+    def import_campaign(self, source: Path) -> None:
         if source.suffix.lower() == ".pptx":
             self._launch_graphics2_source(source)
-            return "break"
+            return
         # A planilha é lida fora da janela; a espera impede mexer no projeto enquanto ele recebe os produtos.
         wait = self._wait_dialog("Importando campanha", f"Lendo {source.name}...")
 
         def finish(result) -> None:
             wait.destroy()
             self._importing_source = False
+            self.keep_sheet(source, "flyer", list(self.project.products))
             messagebox.showinfo("Importação", result.message, parent=self)
             self._refresh_dirty()
             self.navigate("Encartes Studio")
@@ -740,8 +745,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             messagebox.showerror("Importação", f"Falha na importação.\n\n{error}", parent=self)
 
         self._importing_source = True
-        run_background(self, lambda: self.workflow.import_source(path), finish, failed, name="sr-import-campaign")
-        return "break"
+        run_background(self, lambda: self.workflow.import_source(source), finish, failed, name="sr-import-campaign")
 
     def _wait_dialog(self, title: str, text: str) -> tk.Toplevel:
         dialog = tk.Toplevel(self)

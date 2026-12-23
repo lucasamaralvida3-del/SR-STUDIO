@@ -1,23 +1,29 @@
 from __future__ import annotations
 
 import queue
+from datetime import datetime
 import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from srstudio import __version__, __version_name__
+from srstudio import access
+from srstudio.app.background import run_background
 from srstudio.app.brand import icon_path
 from srstudio.app.commands import StudioCommand
 from srstudio.app.components import action_tile, card, metric_card, page_header, pill
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
 from srstudio.app.image_bank_view import ImageBankView
 from srstudio.app.look import AREAS, tile_photo
+from srstudio.app.shelf_view import ShelfView
 from srstudio.app.ui_kit import ToastManager, Tooltip
 from srstudio.app.notices import Bell, NoticeBook
 from srstudio.app.week_agenda import WeekAgenda
 from srstudio.app.workspace import SRStudioWorkspace
+from srstudio.diagnostics.day_panel import queue as queue_products
 from srstudio.images.library import ImageLibrary
+from srstudio.products.costs import read_report
 from srstudio.templates.corpus import LayoutCorpus
 from srstudio.workflows.professional import ProfessionalWorkflow
 
@@ -198,7 +204,19 @@ class SRStudioProfessional(SRStudioWorkspace):
             icon="✦",
             command=self.train_canva_library,
             tone="success",
-        ).grid(row=0, column=2, sticky="nsew", padx=(6, 0))
+        ).grid(row=0, column=2, sticky="nsew", padx=6)
+        if access.can("prices"):
+            actions.columnconfigure(3, weight=1)
+            last = f"{len(self.costs)} produtos, de {datetime.fromisoformat(self.costs.report_at):%d/%m/%Y}." if len(self.costs) else "Avisa quando uma oferta sai abaixo do custo."
+            action_tile(
+                actions,
+                title="Importar custos (CISS 208)",
+                detail=f"{last} Fica só neste computador.",
+                icon="◈",
+                command=self.import_costs,
+                tone="warning",
+            ).grid(row=0, column=3, sticky="nsew", padx=(6, 0))
+        ShelfView(root, self, self.sheet_shelf).pack(fill="both", expand=True, pady=(0, 14))
 
         stats = self.image_library.stats()
         layouts = self.layout_corpus.stats()
@@ -226,6 +244,27 @@ class SRStudioProfessional(SRStudioWorkspace):
             wraplength=1050,
             justify="left",
         ).pack(anchor="w", padx=16, pady=(0, 16))
+
+    def import_costs(self) -> None:
+        """Relatório 208 do CISSPoder: custo, varejo e atacado de cada produto."""
+        path = filedialog.askopenfilename(parent=self, title="Relatório 208 do CISSPoder", filetypes=[("Relatório 208 (PDF)", "*.pdf")])
+        if not path:
+            return
+        self.toast.show("Lendo o relatório 208. Pode continuar usando o SR Studio.", "info", 4000)
+
+        def work() -> tuple[int, int, int]:
+            report = read_report(path)
+            return (len(report.rows), *self.costs.apply(report))
+
+        def done(result) -> None:
+            total, new, changed = result
+            below = len(self.costs.losses(queue_products(self.project, "promotion")))
+            self.toast.show(f"Custos de {total} produtos guardados: {new} novos, {changed} com mudança."
+                            + (f" {below} oferta(s) aberta(s) abaixo do custo: veja na Central." if below else ""), "warning" if below else "success", 7000)
+            if self._active_nav == "Biblioteca":
+                self.navigate("Biblioteca")
+
+        run_background(self, work, done, lambda error: messagebox.showwarning("Relatório 208", str(error), parent=self), name="sr-custos")
 
     def save_project(self, _event=None) -> str:
         path = self.session.state.project_path

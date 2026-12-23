@@ -6,6 +6,7 @@ import tkinter as tk
 from datetime import date, datetime
 from tkinter import messagebox, ttk
 
+from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.components import TONE_COLORS, card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT
@@ -19,7 +20,7 @@ from srstudio.products.offers import history_line, past_offers
 
 SHOWN_ITEMS = 6
 ICONS = {"phone_requests": "◈", "ended": "!", "ending": "!", "unpriced": "!", "no_promotions": "▦", "report": "▦", "photos": "◇", "phone": "!", "printer": "!",
-         "errors": "!", "dearer": "◈"}
+         "errors": "!", "dearer": "◈", "losses": "!"}
 
 
 class CentralView(tk.Frame):
@@ -119,7 +120,7 @@ class CentralView(tk.Frame):
             promotions=queue(app.project, "promotion"), wholesale=queue(app.project, "wholesale"), today=date.today(), pending=pending, approved=approved,
             report_ready=None if report is None else report.ready, report_reason="" if report is None else report.reason, missing_photos=self.missing,
             phone=trouble, printer=self.printer, errors=errors_today(app.data_dir / "logs" / ERROR_LOG, date.today()),
-            dearer=app.project.settings.get("dearer_offers"))
+            dearer=app.project.settings.get("dearer_offers"), losses=self._losses())
 
     def _show_today(self) -> None:
         for child in self.today.winfo_children():
@@ -238,6 +239,8 @@ class CentralView(tk.Frame):
             text = " · ".join(part for part in (f"Código {row.product.code}" if row.product.code else "", f"por {row.product.unit}", row.condition) if part)
             before = self._before(row)
             text += f"\n{before}" if before else ""
+            cost = self._cost(row)
+            text += f"\n{cost}" if cost else ""
         elif self.rows:
             text = f"{plural(len(self.rows), 'produto encontrado', 'produtos encontrados')}. Escolha um para ver a validade e o limite."
         elif len(self.query.get().strip()) >= 2:
@@ -263,6 +266,25 @@ class CentralView(tk.Frame):
         except (OSError, sqlite3.Error):
             note_error("Histórico de preços")
             return ""
+
+    def _cost(self, row) -> str:
+        """Só para quem pode mudar preços."""
+        if not access.can("prices"):
+            return ""
+        try:
+            return self.app.costs.line(row.product)
+        except (OSError, sqlite3.Error):
+            note_error("Custo do produto")
+            return ""
+
+    def _losses(self) -> list:
+        if not access.can("prices"):
+            return []
+        try:
+            return self.app.costs.losses([*queue(self.app.project, "promotion"), *queue(self.app.project, "wholesale")])
+        except (OSError, sqlite3.Error):
+            note_error("Ofertas abaixo do custo")
+            return []
 
     def _make_poster(self) -> None:
         row = self._chosen()

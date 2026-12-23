@@ -31,7 +31,9 @@ from srstudio.diagnostics.crash_guard import CrashGuard
 from srstudio.diagnostics.day_panel import plural, queue
 from srstudio.diagnostics.error_log import log_error, watch_threads
 from srstudio.images.quality import ImageQualityAnalyzer
+from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
+from srstudio.products.costs import CostBook
 from srstudio.products.database import ProductDatabase
 from srstudio.projects.package import ProjectPackage
 from srstudio.projects.recent import RecentProjectsStore
@@ -74,6 +76,8 @@ class SRStudioWorkspace(tk.Tk):
         self.recent = RecentProjectsStore(self.data_dir / "recent-projects.json")
         self.assets = AssetCatalog(self.data_dir / "assets")
         self.product_db = ProductDatabase(self.data_dir / "products.sqlite3")
+        self.sheet_shelf = SheetShelf(self.data_dir / "planilhas")
+        self.costs = CostBook(self.data_dir / "products.sqlite3")
         self.crash_guard = CrashGuard(self.data_dir / "crashes", __version__)
         self.crash_guard.install(lambda: self.session.state.project_path if hasattr(self, "session") else "")
         self.audit = ProjectAudit()
@@ -891,6 +895,12 @@ class SRStudioWorkspace(tk.Tk):
         """Guarda e aplica na hora."""
         self._ui_theme_settings = self._ui_theme_store.update(**changes)
         self.apply_settings()
+
+    def keep_sheet(self, source: Path, kind: str, products: list) -> None:
+        """Guarda a planilha importada na estante, fora da janela. Falhar aqui não atrapalha a importação."""
+        titles, validity = describe(products)
+        run_background(self, lambda: self.sheet_shelf.keep(source, kind=kind, titles=titles, validity=validity, products=len(products)),
+                       lambda _sheet: None, lambda _error: None, name="sr-guardar-planilha")
 
     def run_backup(self, ended: Callable[[], object] | None = None, *, quiet: bool = False) -> None:
         """Copia agora, fora da janela. ``quiet``: a cópia do dia só avisa quando algo deu errado."""

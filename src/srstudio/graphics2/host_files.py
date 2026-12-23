@@ -13,6 +13,23 @@ from .host_common import _snapshot_document, _document_digest, import_into_open_
 from .model import GraphicsDocument
 
 
+def _keep_sheet(path: Path, products: list) -> None:
+    """A planilha aberta no Estúdio também vai para a estante do SR Studio. Falhar aqui não atrapalha a importação."""
+    from types import SimpleNamespace
+
+    from srstudio.importers.shelf import SheetShelf, describe
+    rows = [SimpleNamespace(campaign=str((row.get("metadata") or {}).get("section") or row.get("campaign") or ""), validity=str(row.get("validity") or ""))
+            for row in products if isinstance(row, dict)]
+    titles, validity = describe(rows)
+
+    def work() -> None:
+        try:
+            SheetShelf().keep(path, kind="flyer", titles=titles, validity=validity, products=len(rows))
+        except (OSError, ValueError):
+            pass
+    threading.Thread(target=work, name="sr-guardar-planilha", daemon=True).start()
+
+
 def file_slots(Base, host):
     from PySide6.QtCore import Slot, QUrl
     from .product_image_library import apply_stored_product_links
@@ -122,6 +139,7 @@ def file_slots(Base, host):
                 if path.suffix.lower() in (".xlsx", ".xlsm"):
                     from srstudio.access import note
                     note("sheet_imported", path.name)
+                    _keep_sheet(path, session.document.metadata.get("products") or [])
                 apply_stored_product_links(session.document)
                 hydrate_legacy_bank(session.document)
                 if path.suffix.lower() == ".pptx":

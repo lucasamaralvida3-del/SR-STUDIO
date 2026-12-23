@@ -59,7 +59,7 @@ def errors_today(log: Path, today: date) -> int:
 def day_items(*, promotions: Iterable[Product], wholesale: Iterable[Product], today: date, pending: int = 0, approved: int = 0,
               report_ready: bool | None = None, report_reason: str = "", missing_photos: list[str] | None = None,
               phone: str = "", printer: str | None = None, errors: int = 0,
-              dearer: list[dict] | None = None) -> list[DayItem]:
+              dearer: list[dict] | None = None, losses: list | None = None) -> list[DayItem]:
     """Só o que está acontecendo de verdade neste computador; nada de enfeite."""
     promotions, wholesale = list(promotions), list(wholesale)
     items: list[DayItem] = []
@@ -101,6 +101,10 @@ def day_items(*, promotions: Iterable[Product], wholesale: Iterable[Product], to
         shown = ", ".join(f"{row['name']} (de {_reais(row['before'])} para {_reais(row['now'])})" for row in dearer[:3])
         items.append(DayItem("dearer", "info", plural(len(dearer), "oferta mais cara que da última vez", "ofertas mais caras que da última vez"),
                              shown + (f" e mais {len(dearer) - 3}." if len(dearer) > 3 else "."), "Abrir Promoções"))
+    if losses:
+        shown = ", ".join(f"{row.name} (vende a {_reais(row.price)}, custa {_reais(row.cost)})" for row in losses[:3])
+        items.append(DayItem("losses", "danger", plural(len(losses), "oferta abaixo do custo", "ofertas abaixo do custo"),
+                             shown + (f" e mais {len(losses) - 3}." if len(losses) > 3 else "."), "Abrir Promoções"))
     if printer == "":
         items.append(DayItem("printer", "warning", "Nenhuma impressora encontrada", "O botão Imprimir precisa de uma impressora instalada no Windows.", "Configurações"))
     if errors:
