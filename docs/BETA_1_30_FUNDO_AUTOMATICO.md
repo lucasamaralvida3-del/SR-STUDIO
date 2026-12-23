@@ -11,6 +11,8 @@ branco, cor lisa, mesa, prateleira ou cenário. Funciona sem internet.
 | Escolher ou colar a foto de um produto na lista | `host_photos.attachProductImage` |
 | Lote do banco de imagens | `host_photos.attachProductImagesBatch` |
 | Planilha ou PPTX aberto no Estúdio (fotos dos produtos que ainda têm fundo) | `_cut_catalog` |
+| Encarte novo aberto pelo SR Studio | `studio_bridge` marca, `qt_host` chama `_cut_catalog` |
+| Foto que chega da biblioteca com o encarte aberto | `host_bridge._scene_payload` |
 | Foto do celular e encarte pedido pelo celular | `mobile_job.cut_out` |
 | Biblioteca e Banco de Imagens do SR Studio | `app/photo_cutout.py`, que chama o Estúdio sem janela |
 

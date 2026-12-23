@@ -223,8 +223,12 @@ def bridge_core(Base, host):
             preview_provider.sync_document(session.document)
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.
+            products = [item for item in session.document.metadata.get("products") or [] if isinstance(item, dict)]
+            before = {str(item.get("image_path") or "") for item in products}
             if photo_sync.run(session.document):
                 session.fresh = None
+                # Foto que acabou de chegar da biblioteca ou do banco para este encarte.
+                self._cut_catalog({str(item.get("image_path") or "") for item in products} - before)
             payload = inject_preview_image_urls(router.payload(), session.document)
             editor = payload.setdefault("editor", {})
             if diagnostics:  # a janela não mostra o diagnóstico: conferir o encarte todo a cada movimento era à toa

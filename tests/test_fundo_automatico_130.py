@@ -191,6 +191,26 @@ def test_product_photo_is_cut_on_every_page_and_in_the_list(photo, recognizer) -
     assert str(photo.resolve()) not in photos_with_background(session.document)
 
 
+def test_flyer_born_in_the_main_program_asks_for_the_cut_once(tmp_path) -> None:
+    from srstudio.core.models import Product, StudioProject
+    from srstudio.graphics2.package import load_package
+    from srstudio.graphics2.studio_bridge import prepare_studio_project
+    project = StudioProject(name="Quinta")
+    project.products.append(Product(original_name="CAFÉ 500G", price=9.9))
+    made = prepare_studio_project(project, tmp_path)
+    assert load_package(made.package_path, extract_assets_to=tmp_path / "x").metadata[cutout_queue.NEW_PHOTOS_KEY] is True
+    text = (Path(product_cutout.__file__).parent / "qt_host.py").read_text(encoding="utf-8")
+    assert "metadata.pop(NEW_PHOTOS_KEY, False)" in text
+
+
+def test_only_the_photos_that_arrived_are_checked(photo, tmp_path) -> None:
+    other = draw(tmp_path / "antiga.jpg")
+    document = GraphicsDocument(pages=[GraphicsPage()])
+    document.metadata["products"] = [{"id": "1", "image_path": str(photo)}, {"id": "2", "image_path": str(other)}, {"id": "3"}]
+    assert photos_with_background(document, {str(photo)}) == [str(photo)]
+    assert photos_with_background(document) == [str(photo), str(other)]
+
+
 # ---- A fila --------------------------------------------------------------------------------------------------
 def test_queue_does_one_at_a_time_and_the_placed_photo_goes_first(tmp_path, recognizer, monkeypatch) -> None:
     gate, done, finished = threading.Event(), [], threading.Event()
@@ -233,7 +253,8 @@ def test_every_door_of_the_studio_goes_through_the_cut() -> None:
     host = host_source()
     assert 'name in {"replace_image", "add_image"}' in host and "self._cut_imported(" in host
     assert host.count("imported_photo(_local(") == 2  # foto do produto (escolhida ou colada) e lote do banco
-    assert host.count("self._cut_catalog()") == 1  # planilha ou PPTX aberto dentro do Estúdio
+    assert host.count("self._cut_catalog()") == 2  # planilha ou PPTX aberto dentro do Estúdio, e planilha atualizada
+    assert "self._cut_catalog({" in host  # foto que chega da biblioteca com o encarte aberto
     launcher = (Path(product_cutout.__file__).parent / "qt_host.py").read_text(encoding="utf-8")
     assert "bridge._cut_catalog()" in launcher
     for name in ("removeBackgroundButton", "restoreBackgroundButton"):

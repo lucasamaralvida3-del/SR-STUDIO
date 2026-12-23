@@ -28,9 +28,10 @@ jobs:
         env:
           SR_STUDIO_RECORTE: ${{ github.workspace }}/modelos-recorte
       - run: python -m ruff check src tests
-      - run: python -m pytest -q tests/test_fundo_automatico_130.py tests/test_photo_studio_104.py tests/test_mobile_jobs_107.py tests/test_direct_edit.py tests/test_graphics2_withoutbg_and_slot_perf.py
+      - run: python -m pytest -q tests/test_fundo_automatico_130.py
         env:
           SR_STUDIO_RECORTE: ${{ github.workspace }}/modelos-recorte
+      - run: python -m pytest -q tests/test_photo_studio_104.py tests/test_mobile_jobs_107.py tests/test_direct_edit.py tests/test_graphics2_withoutbg_and_slot_perf.py
       - if: always()
         shell: python
         run: |

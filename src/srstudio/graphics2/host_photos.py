@@ -307,17 +307,18 @@ def photo_slots(Base, host):
                 self._status = "Imagem no encarte. Procurando o produto para tirar o fundo…"
                 self.statusChanged.emit()
 
-        def _cut_catalog(self) -> None:
+        def _cut_catalog(self, only: set[str] | None = None) -> None:
             """Planilha ou PPTX que entrou: as fotos dos produtos que ainda têm fundo são recortadas, uma a uma."""
             from . import product_cutout
-            if not (product_cutout.wanted() and product_cutout.available()):
+            if (only is not None and not only - {""}) or not (product_cutout.wanted() and product_cutout.available()):
                 return
             source = session.document.to_dict()
 
             def worker():
                 from .cutout_queue import photos_with_background
                 from .model import GraphicsDocument
-                self.cutoutFound.emit(json.dumps(photos_with_background(GraphicsDocument.from_dict(source)), ensure_ascii=False))
+                found = photos_with_background(GraphicsDocument.from_dict(source), only)
+                self.cutoutFound.emit(json.dumps(found, ensure_ascii=False))
             threading.Thread(target=worker, name="sr-fotos-com-fundo", daemon=True).start()
 
         @Slot(str)

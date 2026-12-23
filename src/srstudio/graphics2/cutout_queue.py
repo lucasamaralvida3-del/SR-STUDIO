@@ -11,6 +11,9 @@ from typing import Any
 from . import product_cutout
 
 
+NEW_PHOTOS_KEY = "photos_just_arrived"  # o encarte acabou de nascer de uma planilha
+
+
 @dataclass(frozen=True, slots=True)
 class Task:
     source: str
@@ -88,8 +91,8 @@ class CutoutQueue:
         return answer
 
 
-def photos_with_background(document) -> list[str]:
-    """As fotos dos produtos do encarte que ainda têm fundo. Lê cada arquivo: chame fora da tela."""
+def photos_with_background(document, only: set[str] | None = None) -> list[str]:
+    """As fotos dos produtos do encarte que ainda têm fundo (``only``: só entre estas). Lê cada arquivo: chame fora da tela."""
     from PIL import Image
 
     from .image_autofit import fitted_product_source, source_path
@@ -101,7 +104,7 @@ def photos_with_background(document) -> list[str]:
                 found.append(fitted_product_source(document, node))
     result = []
     for source in dict.fromkeys(found):
-        if not source or source.startswith(("http://", "https://")):
+        if not source or source.startswith(("http://", "https://")) or (only is not None and source not in only):
             continue
         path: Path = source_path(source)
         try:
@@ -113,4 +116,4 @@ def photos_with_background(document) -> list[str]:
     return result
 
 
-__all__ = ["CutoutQueue", "Task", "photos_with_background", "stored_cut"]
+__all__ = ["NEW_PHOTOS_KEY", "CutoutQueue", "Task", "photos_with_background", "stored_cut"]

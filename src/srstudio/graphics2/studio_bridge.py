@@ -21,6 +21,7 @@ from srstudio.core.models import StudioProject
 from srstudio.settings.features import FeatureFlagStore
 
 from .compat import from_studio_project
+from .cutout_queue import NEW_PHOTOS_KEY
 from .host_runtime import RUNTIME_MANIFEST_NAME, validate_runtime_host
 from .legacy_merge import LEGACY_SOURCE_SNAPSHOT_KEY, LegacyMergeReport, merge_graphics_to_studio_non_conflicting
 from .legacy_sync import LegacySyncReport, fingerprint_studio_project, sync_graphics_to_studio
@@ -131,6 +132,7 @@ def prepare_studio_project(
     # teria um estado comum para separar mudanças Studio de mudanças G2.
     document.metadata["legacy_source_fingerprint"] = source_fingerprint
     document.metadata[LEGACY_SOURCE_SNAPSHOT_KEY] = copy.deepcopy(project.to_dict())
+    document.metadata[NEW_PHOTOS_KEY] = True  # o Estúdio tira o fundo das fotos dos produtos ao abrir
     gate = inspect_production_gate(document, require_visual_fidelity=False)
     # O snapshot é local e persistente por projeto. Assets que pertencem ao SR
     # Scene são empacotados; image_path legado continua apontando ao Banco SR.
