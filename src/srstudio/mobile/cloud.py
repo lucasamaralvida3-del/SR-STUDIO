@@ -73,6 +73,8 @@ class RelayConnection:
                     except (OSError, ValueError, AttributeError):
                         said = ""
                     raise ValueError(said or "O servidor da loja recusou os dados.") from exc
+                if explain and exc.code == 404:  # o PC atualiza antes do servidor: diz isso, sem parecer defeito
+                    raise ValueError("Esta função ainda não foi ligada no servidor da loja. Nada mudou.") from exc
                 if exc.code == 401:
                     raise ValueError("A hospedagem recusou o código do PC.") from exc
                 if exc.code == 409:

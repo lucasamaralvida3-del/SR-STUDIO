@@ -241,6 +241,23 @@ def test_changing_the_password_checks_before_asking_the_server(tmp_path) -> None
     assert "5678" not in json.loads(kept)["known"]["ana"]["seal"][:4] and '"5678"' not in kept
 
 
+def test_server_not_updated_yet_says_so(monkeypatch) -> None:
+    """O PC pode atualizar antes do servidor da loja: a recusa explica isso em vez de parecer defeito."""
+    import io
+    from urllib.error import HTTPError
+
+    from srstudio.mobile import cloud
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            raise HTTPError("x", 404, "x", {}, io.BytesIO(b"{}"))
+
+    monkeypatch.setattr(cloud, "build_opener", lambda *_: Opener())
+    relay = cloud.RelayConnection("https://loja.example", "a" * 24, "b" * 43)
+    with pytest.raises(ValueError, match="ainda não foi ligada no servidor da loja"):
+        relay.call("POST", "pin", {}, "pc", explain=True)
+
+
 def test_refused_change_keeps_the_old_password(tmp_path) -> None:
     door = access.Door(tmp_path / "acesso.json")
     person = access.Person("ana", "Ana", "operator")
