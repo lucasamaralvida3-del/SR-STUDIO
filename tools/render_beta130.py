@@ -53,7 +53,7 @@ def main() -> int:
     photos = sorted((assets / "product_bank" / "images").glob("*.webp"))
     random.Random(8).shuffle(photos)
     scenes = sorted((assets / "flyer_gallery").glob("background*.webp"))
-    grounds = [(255, 255, 255), (246, 246, 246), (225, 40, 44), (250, 205, 30), scenes[0], scenes[5], scenes[9], scenes[14], (255, 255, 255), scenes[3], (40, 120, 200), scenes[7]]
+    grounds = [(255, 255, 255), (246, 246, 246), (225, 40, 44), (250, 205, 30), *(scenes[n % len(scenes)] for n in (0, 5, 9, 14)), (255, 255, 255), scenes[3 % len(scenes)], (40, 120, 200), scenes[7 % len(scenes)]]
     before, after, spent = [], [], []
     for index, ground in enumerate(grounds):  # folha de prova: com fundo em cima, sem fundo embaixo
         source = with_background(photos[index], ground, root / f"entrada-{index}.jpg")
