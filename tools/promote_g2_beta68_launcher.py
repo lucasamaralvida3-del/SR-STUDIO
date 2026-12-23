@@ -91,6 +91,7 @@ RELEASES = {
     124: ("Beta 1.24 - Datas e cores", "Data grande em todos os temas, preços com cor que dá para ler, páginas sem vazio e TV certa com uma ou duas ofertas"),
     125: ("Beta 1.25 - Dia a dia", "Situação dos pedidos no celular, cópia de segurança por dia, Estúdio mais rápido e leitura segura de arquivos"),
     126: ("Beta 1.26 - Planilhas e custos", "Planilhas guardadas para usar de novo e aviso de oferta abaixo do custo"),
+    127: ("Beta 1.27 - Programa mais leve", "Instalação bem menor, partes sem uso retiradas e tela do Estúdio dividida em arquivos menores"),
 }
 
 

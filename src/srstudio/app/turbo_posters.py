@@ -26,6 +26,7 @@ from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
 from srstudio.app.look import icon_photo
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
+from srstudio.app import self_check
 from srstudio.app.professional import _show_splash
 from srstudio.app.profile_view import ProfileOption
 from srstudio.app.window import show_maximized
@@ -892,6 +893,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
 
 def run() -> None:
+    if self_check.FLAG in sys.argv:  # a montagem do pacote confere o programa pronto, sem abrir janela
+        raise SystemExit(self_check.main(sys.argv[sys.argv.index(self_check.FLAG) + 1:]))
     advanced.base.PromotionPosterModule = cartazes_productivity.CartazesProductivityPromotionPosterModule
     advanced.base.WholesalePosterModule = cartazes_productivity.CartazesProductivityWholesalePosterModule
     app = SRStudioTurboPosters()

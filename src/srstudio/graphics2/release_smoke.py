@@ -52,6 +52,36 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def check_screens(qml_dir: Path) -> list[str]:
+    """Compila cada tela sozinha: um módulo do Qt que ficou fora do pacote aparece aqui com o nome."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtQml import QQmlComponent, QQmlEngine
+
+    engine = QQmlEngine()
+    screens = sorted(qml_dir.rglob("*.qml"))
+    broken = []
+    for screen in screens:
+        component = QQmlComponent(engine, QUrl.fromLocalFile(str(screen)))
+        if not component.isReady():
+            broken.append(f"{screen.name}: " + "; ".join(error.toString() for error in component.errors()))
+    if broken:
+        raise RuntimeError("Telas que não abrem: " + " | ".join(broken))
+    return [screen.name for screen in screens]
+
+
+def check_cutout() -> None:
+    """O recorte de fotos usa bibliotecas que só abrem na hora. Aqui elas são abertas, sem baixar o modelo."""
+    import cv2
+    import numpy
+    import onnxruntime
+    import withoutbg
+
+    mask = numpy.zeros((8, 8), numpy.uint8)
+    mask[2:6, 2:6] = 1
+    if int(cv2.dilate(mask, numpy.ones((3, 3), numpy.uint8)).sum()) != 36 or not onnxruntime.get_available_providers() or not hasattr(withoutbg, "WithoutBG"):
+        raise RuntimeError("As bibliotecas de recorte de foto abriram, mas não responderam certo.")
+
+
 def run_release_smoke(output_dir: str | Path) -> dict[str, object]:
     try:
         import PySide6
@@ -119,6 +149,10 @@ def run_release_smoke(output_dir: str | Path) -> dict[str, object]:
     if editor_exit_code != 0:
         raise RuntimeError(f"Editor Qt Quick encerrou o release smoke com código {editor_exit_code}.")
 
+    screens = check_screens(qml_dir)
+    if getattr(sys, "frozen", False):  # no código-fonte essas bibliotecas são opcionais
+        check_cutout()
+
     artifacts = {}
     for path in (project_path, png.output, pdf.output):
         artifacts[path.name] = {
@@ -140,6 +174,7 @@ def run_release_smoke(output_dir: str | Path) -> dict[str, object]:
         "graphics_api_resolved": probe.resolved,
         "editor_qml_startup": True,
         "editor_exit_code": editor_exit_code,
+        "screens": screens,
         "qml_dir": str(qml_dir.resolve()),
         "qt_plugins": str(plugin_path.resolve()),
         "qt_qml_imports": str(qml_import_path.resolve()),
@@ -163,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         result = run_release_smoke(args.output_dir)
     except Exception as exc:
         print(f"SR Graphics2 release smoke: ERRO: {type(exc).__name__}: {exc}", file=sys.stderr)
+        args.output_dir.mkdir(parents=True, exist_ok=True)  # o Estúdio empacotado não tem console: a causa fica num arquivo
+        (args.output_dir / "erro.txt").write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
         return 2
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return 0

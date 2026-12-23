@@ -34,6 +34,16 @@ QT_EXCLUDED_MODULES = (
     "PySide6.QtWebEngineQuick",
     "PySide6.QtWebEngineWidgets",
 )
+# Partes do Qt que nenhuma tela do Estúdio importa. Os nomes valem para DLL (Qt6Nome*), módulo Python (QtNome*)
+# e pasta QML; o teste ``--screens-probe`` abre todas as telas do pacote pronto e barra a publicação se faltar algo.
+QT_UNUSED_FAMILIES = (
+    "3D", "Quick3D", "Charts", "DataVisualization", "Graphs", "Location", "Positioning", "Pdf", "VirtualKeyboard",
+    "RemoteObjects", "Scxml", "Sensors", "SpatialAudio", "TextToSpeech", "WebChannel", "WebSockets", "WebView",
+    "SerialPort", "SerialBus", "Bluetooth", "Nfc", "HttpServer", "LabsStyleKit", "QuickTest",
+)
+QT_UNUSED_PLUGINS = ("assetimporters", "geometryloaders", "geoservices", "position", "renderers", "renderplugins", "sceneparsers", "sensors", "texttospeech")
+# O OpenCV só recorta fotos aqui; ler e gravar vídeo é com o PyAV.
+UNUSED_LIBRARIES = ("opencv_videoio_ffmpeg*.dll",)
 QT_BUILD_ARTIFACT_PREFIXES = (
     "objects-Debug",
     "objects-RelWithDebInfo",
@@ -191,6 +201,41 @@ def prune_unused_qt_components(bundle_dir: str | Path) -> tuple[Path, ...]:
     return tuple(removed)
 
 
+def _unused_qt_name(name: str) -> bool:
+    """``Qt6Charts.dll``, ``Qt6ChartsQml.dll``, ``QtCharts.pyd``, ``Qt63DCore.dll`` e pastas ``QtCharts``."""
+
+    stem = name.split(".")[0]
+    for prefix in ("Qt6", "Qt"):
+        if stem.startswith(prefix):
+            return any(stem[len(prefix):].startswith(family) for family in QT_UNUSED_FAMILIES)
+    return False
+
+
+def prune_unused_parts(bundle_dir: str | Path) -> tuple[tuple[str, int], ...]:
+    """Tira do pacote as famílias do Qt e as bibliotecas sem uso. Devolve o que saiu e o tamanho."""
+
+    root = Path(bundle_dir).resolve()
+    if not root.is_dir():
+        raise NotADirectoryError(root)
+    doomed: set[Path] = set()
+    for qt in (path for path in root.rglob("PySide6") if path.is_dir()):
+        doomed |= {path for path in qt.iterdir() if path.is_file() and _unused_qt_name(path.name)}
+        for qml in (path for path in qt.rglob("qml") if path.is_dir()):
+            doomed |= {path for path in qml.iterdir() if path.is_dir() and _unused_qt_name(path.name)}
+            doomed |= {qml / "QtQuick" / name for name in ("VirtualKeyboard", "Pdf", "Scene2D", "Scene3D") if (qml / "QtQuick" / name).is_dir()}
+        for plugins in (path for path in qt.rglob("plugins") if path.is_dir()):
+            doomed |= {plugins / name for name in QT_UNUSED_PLUGINS if (plugins / name).is_dir()}
+            doomed |= set(plugins.glob("platforminputcontexts/*virtualkeyboard*")) | set(plugins.glob("imageformats/qpdf*"))
+    for pattern in UNUSED_LIBRARIES:
+        doomed |= set(root.rglob(pattern))
+    removed: list[tuple[str, int]] = []
+    for path in sorted(doomed):
+        size = path.stat().st_size if path.is_file() else sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+        removed.append((path.relative_to(root).as_posix(), size))
+    return tuple(removed)
+
+
 def reject_unexpected_qt_payload(bundle_dir: str | Path) -> None:
     """Falha se qualquer payload WebEngine sobreviver à poda do host G2."""
 
@@ -264,6 +309,8 @@ def build(
     if unused_components:
         print(f"Qt WebEngine não utilizado removido: {len(unused_components)} item(ns)")
     reject_unexpected_qt_payload(bundle)
+    unused = prune_unused_parts(bundle)
+    print(f"Partes sem uso removidas: {len(unused)} item(ns), {sum(size for _, size in unused) / 1e6:.1f} MB")
 
     # O manifesto de runtime vive dentro do próprio bundle e cataloga todas as
     # DLLs/plugins/QML APÓS a poda. O manifesto externo referencia esse catálogo.
