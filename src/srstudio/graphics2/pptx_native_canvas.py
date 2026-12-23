@@ -20,6 +20,8 @@ from xml.etree import ElementTree as ET
 import re
 import zipfile
 
+from srstudio.core import safe_xml
+
 DC_NS = "http://purl.org/dc/elements/1.1/"
 CP_NS = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
 DCTERMS_NS = "http://purl.org/dc/terms/"
@@ -192,7 +194,7 @@ def _fingerprint_evidence(core: ET.Element, app: ET.Element) -> list[str]:
 
 
 def _xml(archive: zipfile.ZipFile, name: str) -> ET.Element:
-    return ET.fromstring(archive.read(name))
+    return safe_xml.fromstring(archive.read(name))
 
 
 def _text(root: ET.Element, tag: str) -> str:

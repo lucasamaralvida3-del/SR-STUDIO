@@ -10,6 +10,8 @@ import tempfile
 import zipfile
 from lxml import etree
 
+from srstudio.core import safe_xml
+
 P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 NS = {"p": P, "a": A}
@@ -19,9 +21,9 @@ FIELDS = {"SR_ATACADO_" + x for x in ("NOME", "VAREJO", "PRECO", "TOTAL", "QUANT
 
 def transform_model(source: Path, target: Path) -> None:
     with zipfile.ZipFile(source) as original:
-        pres = etree.fromstring(original.read("ppt/presentation.xml"))
+        pres = safe_xml.lxml_fromstring(original.read("ppt/presentation.xml"))
         height = int(pres.find("p:sldSz", NS).get("cy"))
-        slide = etree.fromstring(original.read("ppt/slides/slide1.xml"))
+        slide = safe_xml.lxml_fromstring(original.read("ppt/slides/slide1.xml"))
         tree = slide.find(".//p:spTree", NS)
         entries = []
         for shape in list(tree):

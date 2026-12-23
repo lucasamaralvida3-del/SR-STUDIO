@@ -15,6 +15,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind, Transform
@@ -83,7 +84,7 @@ def recover_pptx_shape_visuals(
             for slide, slide_path in enumerate(ordered_slide_paths(archive), start=1):
                 if slide > len(document.pages):
                     break
-                root = ET.fromstring(archive.read(slide_path))
+                root = safe_xml.fromstring(archive.read(slide_path))
                 page = document.pages[slide - 1]
                 scale_x = page.width / max(1.0, slide_width)
                 scale_y = page.height / max(1.0, slide_height)
@@ -409,7 +410,7 @@ def _shape_name(shape: ET.Element) -> str:
 
 def _presentation_size(archive: zipfile.ZipFile) -> tuple[float, float]:
     try:
-        root = ET.fromstring(archive.read("ppt/presentation.xml"))
+        root = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
         node = root.find(f".//{{{P_NS}}}sldSz")
         if node is not None:
             width = float(node.get("cx") or 12192000.0)

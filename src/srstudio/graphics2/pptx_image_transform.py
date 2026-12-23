@@ -19,6 +19,7 @@ from xml.etree import ElementTree as ET
 import math
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind
@@ -255,7 +256,7 @@ def _read_contracts(path: Path) -> tuple[list[PptxImageTransformContract], float
     with zipfile.ZipFile(path) as archive:
         slide_width, slide_height = _presentation_size(archive)
         for slide, name in enumerate(ordered_slide_paths(archive), start=1):
-            root = ET.fromstring(archive.read(name))
+            root = safe_xml.fromstring(archive.read(name))
             sp_tree = root.find(f".//{{{P_NS}}}spTree")
             if sp_tree is None:
                 continue
@@ -499,7 +500,7 @@ def _xfrm_orientation_non_identity(node: ET.Element | None) -> bool:
 
 def _presentation_size(archive: zipfile.ZipFile) -> tuple[float, float]:
     try:
-        root = ET.fromstring(archive.read("ppt/presentation.xml"))
+        root = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
         node = root.find(f".//{{{P_NS}}}sldSz")
         if node is not None:
             width = _float_attr(node, "cx", _DEFAULT_SLIDE_WIDTH)

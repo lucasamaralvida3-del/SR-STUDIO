@@ -30,6 +30,8 @@ import zipfile
 
 from xml.etree import ElementTree as ET
 
+from srstudio.core import safe_xml
+
 _A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 _P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 _NS = {"a": _A, "p": _P}
@@ -184,7 +186,7 @@ def audit_pptx_effects(source: str | Path) -> PptxEffectAudit:
         slide_entries = sorted(_slide_entries(archive.namelist()), key=lambda item: item[0])
         for slide_number, entry in slide_entries:
             try:
-                root = ET.fromstring(archive.read(entry))
+                root = safe_xml.fromstring(archive.read(entry))
             except ET.ParseError as exc:
                 raise ValueError(f"OOXML inválido em {entry}: {exc}") from exc
             counts = {key: len(root.findall(xpath, _NS)) for key, xpath in _EFFECT_PATHS.items()}

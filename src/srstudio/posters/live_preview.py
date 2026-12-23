@@ -18,6 +18,8 @@ from pathlib import Path
 from lxml import etree
 from PIL import Image, ImageDraw, ImageFont
 
+from srstudio.core import safe_xml
+
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -58,7 +60,7 @@ def _theme(archive: zipfile.ZipFile) -> dict[str, str]:
     colors = {"dk1": "#000000", "lt1": "#FFFFFF"}
     name = next((item for item in archive.namelist() if re.fullmatch(r"ppt/theme/theme1\.xml", item)), "")
     if name:
-        scheme = etree.fromstring(archive.read(name)).find(f".//{A}clrScheme")
+        scheme = safe_xml.lxml_fromstring(archive.read(name)).find(f".//{A}clrScheme")
         for entry in (scheme if scheme is not None else ()):
             if len(entry):
                 value = entry[0].get("val") if entry[0].tag == f"{A}srgbClr" else entry[0].get("lastClr")
@@ -83,7 +85,7 @@ def _relations(archive: zipfile.ZipFile) -> dict[str, str]:
     path = "ppt/slides/_rels/slide1.xml.rels"
     if path not in archive.namelist():
         return {}
-    root = etree.fromstring(archive.read(path))
+    root = safe_xml.lxml_fromstring(archive.read(path))
     return {item.get("Id"): posixpath.normpath(posixpath.join("ppt/slides", item.get("Target", "")))
             for item in root if item.get("TargetMode") != "External"}
 
@@ -182,9 +184,9 @@ def _walk(parent, archive, theme, relations, outer, found: list[Piece]) -> None:
 @lru_cache(maxsize=24)
 def _read(path: str, _stamp: int, _size: int) -> Slide:
     with zipfile.ZipFile(path) as archive:
-        size = etree.fromstring(archive.read("ppt/presentation.xml")).find(f"{P}sldSz")
+        size = safe_xml.lxml_fromstring(archive.read("ppt/presentation.xml")).find(f"{P}sldSz")
         theme, relations = _theme(archive), _relations(archive)
-        tree = etree.fromstring(archive.read("ppt/slides/slide1.xml")).find(f".//{P}spTree")
+        tree = safe_xml.lxml_fromstring(archive.read("ppt/slides/slide1.xml")).find(f".//{P}spTree")
         pieces: list[Piece] = []
         _walk(tree, archive, theme, relations, (1.0, 1.0, 0.0, 0.0), pieces)
     width, height = int(size.get("cx")), int(size.get("cy"))

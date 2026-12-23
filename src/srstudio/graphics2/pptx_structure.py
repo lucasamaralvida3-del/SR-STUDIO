@@ -19,6 +19,7 @@ import re
 import sys
 import zipfile
 
+from srstudio.core import safe_xml
 from .image_fill import has_drawingml_fill_rect, normalize_fill_rect
 from .model import GraphicsDocument, NodeKind
 
@@ -358,7 +359,7 @@ def inspect_pptx_structure(source: str | Path) -> PptxStructureReport:
             for slide_path in slides:
                 slide_no = _slide_number(slide_path)
                 try:
-                    root = ET.fromstring(archive.read(slide_path))
+                    root = safe_xml.fromstring(archive.read(slide_path))
                 except (KeyError, ET.ParseError) as exc:
                     report.warnings.append(f"{slide_path}: XML inválido ({exc}).")
                     continue
@@ -620,7 +621,7 @@ def _custom_geometry_requires_clip(custom: ET.Element | None) -> bool:
 
 def _presentation_size(archive: zipfile.ZipFile) -> tuple[int, int]:
     try:
-        root = ET.fromstring(archive.read("ppt/presentation.xml"))
+        root = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
     except (KeyError, ET.ParseError):
         return 0, 0
     size = root.find(f"{{{P_NS}}}sldSz")

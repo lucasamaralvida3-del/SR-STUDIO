@@ -160,14 +160,15 @@ def bridge_core(Base, host):
                     self._status = f"Prévias dos Smart Slots: {type(exc).__name__}: {exc}"
             return self._slot_previews_json
 
-        def _publish_scene(self) -> None:
+        def _publish_scene(self, update: str = "") -> None:
             """Limpa antes de avisar: o QML recebe o sinal antes de qualquer função Python ligada a ele.
 
             Com a aba TV aberta o encarte está escondido atrás dela. Redesenhá-lo a cada escolha
             travava a tela; ele é atualizado uma vez só, quando a pessoa sai da aba.
+            ``update``: o que mudou, quando quem chama já sabe; senão a tela pede e a diferença é calculada.
             """
             self._scene_json_cache = None
-            self._scene_update_cache = None
+            self._scene_update_cache = update or None
             if self._tv_open:
                 session.fresh = None
                 self._scene_stale = True
@@ -181,16 +182,13 @@ def bridge_core(Base, host):
 
             Refazer e reler o encarte inteiro a cada clique era o que deixava a seleção pesada.
             """
-            if self._tv_open or not ok or changed or name not in {"select", "clear_selection", "select_page"}:
-                self._publish_scene()
+            if name == "select_page" and ok and not changed and not self._tv_open:
+                # Trocar de página também não: as peças de todas elas já estão na tela.
+                self._publish_scene(scene_updates.turn_page(session.document.active_page_id, {
+                    "selection": [], "anchor_id": "", "campaign": dict(session.page.metadata)}))
                 return
-            if name == "select_page":
-                turned = scene_updates.turn_page(session.document.active_page_id, {"selection": [], "anchor_id": "", "campaign": dict(session.page.metadata)})
-                if turned:
-                    self._scene_json_cache, self._scene_update_cache = None, turned
-                    self.sceneChanged.emit()
-                else:
-                    self._publish_scene()
+            if self._tv_open or not ok or changed or name not in {"select", "clear_selection"}:
+                self._publish_scene()
                 return
             self._scene_update_cache = None
             self._scene_json_cache = None  # quem pedir a cena depois recebe com a seleção certa

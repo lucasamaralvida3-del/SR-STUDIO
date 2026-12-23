@@ -13,6 +13,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind, Rect, Transform
@@ -56,7 +57,7 @@ def rebuild_pptx_groups(source: str | Path, document: GraphicsDocument) -> PptxG
                     break
                 report.slides_scanned += 1
                 try:
-                    root = ET.fromstring(archive.read(slide_path))
+                    root = safe_xml.fromstring(archive.read(slide_path))
                 except (KeyError, ET.ParseError) as exc:
                     report.warnings.append(f"{slide_path}: XML inválido ao reconstruir grupos ({exc}).")
                     continue

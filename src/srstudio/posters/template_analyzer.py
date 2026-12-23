@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+from srstudio.core import safe_xml
 from srstudio.posters.core import EMU_PER_MM, NS, PosterKind, PosterTemplate, PosterTemplateAnalyzer
 
 
@@ -12,13 +13,13 @@ class SRPosterTemplateAnalyzer(PosterTemplateAnalyzer):
 
     def _inspect(self, source: Path, kind: PosterKind) -> PosterTemplate:
         with zipfile.ZipFile(source) as archive:
-            presentation = ET.fromstring(archive.read("ppt/presentation.xml"))
+            presentation = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
             slide_size = presentation.find("p:sldSz", NS)
             width_emu = int(slide_size.get("cx", "5400000")) if slide_size is not None else 5_400_000
             height_emu = int(slide_size.get("cy", "7560000")) if slide_size is not None else 7_560_000
             slide_xml = archive.read("ppt/slides/slide1.xml")
 
-        root = ET.fromstring(slide_xml)
+        root = safe_xml.fromstring(slide_xml)
         all_shapes = self._read_shapes(root)
         width_mm = width_emu / EMU_PER_MM
         height_mm = height_emu / EMU_PER_MM

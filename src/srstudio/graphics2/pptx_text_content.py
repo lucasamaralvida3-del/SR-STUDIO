@@ -18,6 +18,7 @@ from typing import Any, Iterable
 from xml.etree import ElementTree as ET
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind
@@ -161,7 +162,7 @@ def _read_contracts(path: Path) -> list[PptxTextContentContract]:
     contracts: list[PptxTextContentContract] = []
     with zipfile.ZipFile(path) as archive:
         for slide, name in enumerate(ordered_slide_paths(archive), start=1):
-            root = ET.fromstring(archive.read(name))
+            root = safe_xml.fromstring(archive.read(name))
             sp_tree = root.find(".//p:spTree", _NS)
             if sp_tree is None:
                 continue

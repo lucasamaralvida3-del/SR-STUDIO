@@ -17,6 +17,7 @@ import posixpath
 import struct
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind
@@ -106,7 +107,7 @@ def enhance_pptx_document(
                 if page_index >= len(document.pages):
                     break
                 try:
-                    root = ET.fromstring(archive.read(slide_path))
+                    root = safe_xml.fromstring(archive.read(slide_path))
                 except (KeyError, ET.ParseError) as exc:
                     report.warnings.append(f"{slide_path}: XML inválido ({exc}).")
                     continue
@@ -130,7 +131,7 @@ def _extract_embedded_fonts(
     report: PptxFidelityReport,
 ) -> list[EmbeddedPptxFont]:
     try:
-        presentation = ET.fromstring(archive.read("ppt/presentation.xml"))
+        presentation = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
     except (KeyError, ET.ParseError):
         return []
     relationships = _presentation_relationships(archive)
@@ -559,7 +560,7 @@ def _path_is_axis_aligned_rect(spec: dict[str, Any]) -> bool:
 def _presentation_relationships(archive: zipfile.ZipFile) -> dict[str, str]:
     path = "ppt/_rels/presentation.xml.rels"
     try:
-        root = ET.fromstring(archive.read(path))
+        root = safe_xml.fromstring(archive.read(path))
     except (KeyError, ET.ParseError):
         return {}
     mapping: dict[str, str] = {}
@@ -632,7 +633,7 @@ def _sfnt_fs_type(payload: bytes) -> int:
 
 def _presentation_size(archive: zipfile.ZipFile) -> tuple[int, int]:
     try:
-        root = ET.fromstring(archive.read("ppt/presentation.xml"))
+        root = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
         node = root.find(f".//{{{P_NS}}}sldSz")
         if node is not None:
             return int(node.get("cx", 12192000)), int(node.get("cy", 6858000))

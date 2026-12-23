@@ -286,3 +286,31 @@ def test_turning_the_page_sends_no_pieces() -> None:
     real = router.payload()
     assert scene["active_page_id"] == target.id and scene["pages"] == real["pages"]
     assert updates.turn_page("não existe", {}) == ""
+
+
+# ---- PowerPoint e Excel de fora ---------------------------------------------------
+@pytest.mark.parametrize("data", (
+    b'<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/passwd">]><a>&x;</a>',
+    b'<!doctype a><a/>',
+    '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE a [<!ENTITY x "y">]><a>&x;</a>'.encode("utf-16"),
+    b"<a>" + b" " * (81 * 1024 * 1024) + b"</a>"), ids=("arquivo do computador", "doctype", "utf-16", "gigante"))
+def test_dangerous_xml_is_refused_like_a_damaged_file(data) -> None:
+    from xml.etree import ElementTree
+
+    from srstudio.core import safe_xml
+    for read in (safe_xml.fromstring, safe_xml.lxml_fromstring):
+        with pytest.raises(ElementTree.ParseError):
+            read(data)
+
+
+def test_normal_office_xml_is_read_and_nothing_escapes_the_check() -> None:
+    from pathlib import Path
+
+    from srstudio.core import safe_xml
+    text = '<?xml version="1.0" encoding="UTF-8"?><a><b n="1">CAFÉ &amp; PÃO &lt;DOCTYPE&gt;</b></a>'
+    for read in (safe_xml.fromstring, safe_xml.lxml_fromstring):
+        assert read(text.encode())[0].text == "CAFÉ & PÃO <DOCTYPE>"
+    root = Path(safe_xml.__file__).parents[1]
+    loose = [str(path.relative_to(root)) for path in root.rglob("*.py") if path.name != "safe_xml.py"
+             and any(call in path.read_text(encoding="utf-8") for call in ("ET.fromstring(", "etree.fromstring(", "ET.parse(", "etree.parse(", "minidom"))]
+    assert not loose

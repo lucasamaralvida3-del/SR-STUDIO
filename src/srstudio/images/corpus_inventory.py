@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 
 from PIL import Image
 
+from srstudio.core import safe_xml
 from srstudio.images.association import is_product_text_candidate, normalize_product_name
 from srstudio.images.pixels import pixel_list
 from srstudio.images.visual_dedup import (
@@ -212,7 +213,7 @@ class PptxCorpusInventory:
 
             for slide_name in slide_names:
                 slide_index = int(_SLIDE_RE.match(slide_name).group(1))
-                root = ET.fromstring(archive.read(slide_name))
+                root = safe_xml.fromstring(archive.read(slide_name))
                 shape_texts = _shape_texts(root)
                 for text in shape_texts:
                     if is_product_text_candidate(text):
@@ -423,7 +424,7 @@ def _slide_relationships(archive: zipfile.ZipFile, slide_name: str, names: set[s
     rels_name = str(slide.parent / "_rels" / f"{slide.name}.rels")
     if rels_name not in names:
         return {}
-    root = ET.fromstring(archive.read(rels_name))
+    root = safe_xml.fromstring(archive.read(rels_name))
     result: dict[str, str] = {}
     for relation in root.findall("pr:Relationship", _NS):
         rid = relation.attrib.get("Id", "")

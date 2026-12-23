@@ -20,6 +20,7 @@ from xml.etree import ElementTree as ET
 import math
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .image_fill import has_drawingml_fill_rect, normalize_fill_rect
@@ -235,7 +236,7 @@ def _read_contracts(path: Path) -> list[PptxFillRectContract]:
     contracts: list[PptxFillRectContract] = []
     with zipfile.ZipFile(path) as archive:
         for slide, name in enumerate(ordered_slide_paths(archive), start=1):
-            root = ET.fromstring(archive.read(name))
+            root = safe_xml.fromstring(archive.read(name))
             for shape in root.findall(f".//{{{P_NS}}}sp"):
                 if shape.find(f".//{{{A_NS}}}blip") is None:
                     continue

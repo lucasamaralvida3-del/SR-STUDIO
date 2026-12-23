@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from srstudio.core import safe_xml
 from srstudio.assets.font_fallbacks import preferred_windows_display_family
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 from srstudio.importers.pptx.shape_geometry import shape_geometry_metadata
@@ -102,7 +103,7 @@ class PptxImporter:
         slide_height: int,
         media_map: dict[str, str],
     ) -> PptxSlide:
-        root = ET.fromstring(zf.read(slide_path))
+        root = safe_xml.fromstring(zf.read(slide_path))
         rels = self._relationships(zf, slide_path)
         slide = PptxSlide(
             index=index,
@@ -234,7 +235,7 @@ class PptxImporter:
         rel_path = posixpath.join(directory, "_rels", filename + ".rels")
         if rel_path not in zf.namelist():
             return {}
-        root = ET.fromstring(zf.read(rel_path))
+        root = safe_xml.fromstring(zf.read(rel_path))
         rels: dict[str, str] = {}
         for rel in root.findall(f"{{{PKG_REL_NS}}}Relationship"):
             target = rel.get("Target", "")
@@ -244,7 +245,7 @@ class PptxImporter:
     @staticmethod
     def _presentation_size(zf: zipfile.ZipFile) -> tuple[int, int]:
         try:
-            root = ET.fromstring(zf.read("ppt/presentation.xml"))
+            root = safe_xml.fromstring(zf.read("ppt/presentation.xml"))
             node = root.find(f".//{{{P_NS}}}sldSz")
             if node is not None:
                 return int(node.get("cx", 12192000)), int(node.get("cy", 6858000))

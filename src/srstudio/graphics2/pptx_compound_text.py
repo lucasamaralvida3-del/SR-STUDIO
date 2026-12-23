@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 import math
 import zipfile
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind, Transform
@@ -77,7 +78,7 @@ def recover_pptx_compound_text(
             for slide, slide_path in enumerate(ordered_slide_paths(archive), start=1):
                 if slide > len(document.pages):
                     break
-                root = ET.fromstring(archive.read(slide_path))
+                root = safe_xml.fromstring(archive.read(slide_path))
                 page = document.pages[slide - 1]
                 for shape in root.findall(f".//{{{P_NS}}}sp"):
                     if shape.find(f".//{{{A_NS}}}blip") is None:
@@ -331,7 +332,7 @@ def _emu_attr(node: ET.Element, key: str) -> float:
 
 def _presentation_size(archive: zipfile.ZipFile) -> tuple[float, float]:
     try:
-        root = ET.fromstring(archive.read("ppt/presentation.xml"))
+        root = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
         node = root.find(f".//{{{P_NS}}}sldSz")
         if node is not None:
             width = float(node.get("cx") or 12192000.0)

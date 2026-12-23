@@ -30,6 +30,7 @@ import zipfile
 
 from xml.etree import ElementTree as ET
 
+from srstudio.core import safe_xml
 from srstudio.importers.pptx.package_order import ordered_slide_paths
 
 from .model import GraphicsDocument, GraphicsNode, NodeKind
@@ -225,7 +226,7 @@ def _read_contracts(path: Path) -> list[_ShapeSpacing]:
     contracts: list[_ShapeSpacing] = []
     with zipfile.ZipFile(path) as archive:
         for slide, name in enumerate(ordered_slide_paths(archive), start=1):
-            root = ET.fromstring(archive.read(name))
+            root = safe_xml.fromstring(archive.read(name))
             for shape in root.findall(".//p:sp", _NS):
                 tx_body = shape.find("./p:txBody", _NS)
                 if tx_body is None:

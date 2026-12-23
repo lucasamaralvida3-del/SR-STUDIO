@@ -17,6 +17,8 @@ import re
 import zipfile
 from xml.etree import ElementTree as ET
 
+from srstudio.core import safe_xml
+
 P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -41,8 +43,8 @@ def ordered_slide_paths(archive: zipfile.ZipFile) -> list[str]:
         return []
 
     try:
-        presentation = ET.fromstring(archive.read(_PRESENTATION))
-        relationships = ET.fromstring(archive.read(_PRESENTATION_RELS))
+        presentation = safe_xml.fromstring(archive.read(_PRESENTATION))
+        relationships = safe_xml.fromstring(archive.read(_PRESENTATION_RELS))
     except (KeyError, ET.ParseError):
         return numeric
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Iterable
 from xml.etree import ElementTree as ET
 
+from srstudio.core import safe_xml
 from srstudio.images.association import is_product_text_candidate, normalize_product_name
 
 
@@ -185,7 +186,7 @@ def _structured_product_occurrences(blob: bytes) -> list[list[str]]:
                 index = int(stem.removeprefix("slide"))
             except ValueError:
                 continue
-            root = ET.fromstring(presentation.read(name))
+            root = safe_xml.fromstring(presentation.read(name))
             products: list[str] = []
             for shape in root.findall(f".//{{{_P_NS}}}sp"):
                 text = " ".join(

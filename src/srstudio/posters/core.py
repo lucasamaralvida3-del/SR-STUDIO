@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Iterable
 
 from PIL import Image, ImageDraw, ImageFont
+from srstudio.core import safe_xml
 from srstudio.core.office import PdfReader, PdfWriter
 
 from srstudio.core.models import Product, to_decimal
@@ -317,12 +318,12 @@ class PosterTemplateAnalyzer:
 
     def _inspect(self, source: Path, kind: PosterKind) -> PosterTemplate:
         with zipfile.ZipFile(source) as archive:
-            presentation = ET.fromstring(archive.read("ppt/presentation.xml"))
+            presentation = safe_xml.fromstring(archive.read("ppt/presentation.xml"))
             sld_sz = presentation.find("p:sldSz", NS)
             width_emu = int(sld_sz.get("cx", "5400000")) if sld_sz is not None else 5_400_000
             height_emu = int(sld_sz.get("cy", "7560000")) if sld_sz is not None else 7_560_000
             slide_xml = archive.read("ppt/slides/slide1.xml")
-        root = ET.fromstring(slide_xml)
+        root = safe_xml.fromstring(slide_xml)
         shapes = self._read_shapes(root)
         roles = self._infer_roles(shapes, kind, height_emu)
         template = PosterTemplate(
@@ -469,7 +470,7 @@ class PosterTemplateAnalyzer:
         roles_by_id: dict[int, str],
         values: dict[str, str],
     ) -> bytes:
-        root = ET.fromstring(payload)
+        root = safe_xml.fromstring(payload)
         for shape in root.findall(".//p:sp", NS):
             c_nv_pr = shape.find("./p:nvSpPr/p:cNvPr", NS)
             if c_nv_pr is None:
