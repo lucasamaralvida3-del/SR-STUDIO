@@ -88,19 +88,24 @@ class Computer:
 
     def open(self) -> dict:
         # O PowerShell 7 do GitHub deixa os módulos dele no ambiente e o 5.1 não consegue usá-los.
+        said = self.home / "powershell.txt"
         env = {**{k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}, "LOCALAPPDATA": str(self.local)}
         done = subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(self.bootstrap),
-                                 "-NoLaunch"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                 "-NoLaunch"], env=env, stdout=said.open("w"), stderr=subprocess.STDOUT)
         end = time.monotonic() + 1500
         while done.poll() is None and time.monotonic() < end:
-            time.sleep(.3)
+            # Ler o registro bem na hora em que o PowerShell escreve nele derruba o atualizador. Espera e olha pouco.
+            for _ in range(40):
+                if done.poll() is not None:
+                    break
+                time.sleep(.25)
             # Em erro o atualizador mostra uma janela e fica esperando um clique.
             if (self.home / "Logs" / "launcher.log").is_file() and "] ERROR: " in self.log():
                 break
         if done.poll() is None:
             done.kill()
         if done.wait() != 0:
-            raise SystemExit("O atualizador falhou:\n" + self.log("bootstrap")[-1500:] + self.log()[-3000:])
+            raise SystemExit("O atualizador falhou:\n" + self.log("bootstrap")[-1500:] + self.log()[-3000:] + said.read_text(errors="replace")[-1500:])
         return json.loads((self.config / "installed.json").read_text(encoding="utf-8-sig"))
 
     def files(self) -> dict[str, str]:
