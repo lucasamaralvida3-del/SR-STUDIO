@@ -13,6 +13,7 @@ from srstudio.app.components import card, divider
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.manual_poster_view import open_file
 from srstudio.app.sounds import LABELS as SOUND_LABELS
+from srstudio.diagnostics import backup
 from srstudio.diagnostics.cache_care import FOLDERS, poster_cache_size, prune_posters
 from srstudio.diagnostics.error_log import NAME as ERROR_LOG
 
@@ -151,6 +152,58 @@ def files(app, body: tk.Frame) -> None:
         button(errors, "Abrir", lambda: open_file(log) or _where(app, log))
 
 
+def safety(app, body: tk.Frame) -> None:
+    """Cópia de segurança: onde fica, quando foi a última e como voltar."""
+    settings = app._ui_theme_settings
+    place = row(body, "Pasta da cópia", settings.backup_folder or "Escolha um pendrive, outro disco ou uma pasta de nuvem", line=False)
+    state = row(body, "Uma cópia por dia", "", line=True)
+
+    def told() -> None:
+        now = app._ui_theme_settings
+        place.detail.configure(text=now.backup_folder or "Escolha um pendrive, outro disco ou uma pasta de nuvem")
+        last = f"Última em {datetime.fromisoformat(now.backup_last):%d/%m/%Y}." if now.backup_last else "Nenhuma ainda."
+        state.detail.configure(text=f"{last} Leva produtos, histórico, modelos, ajustes e fotos. A senha e a conexão da loja não vão." if now.backup_folder
+                               else "Desligada: escolha a pasta para começar.")
+        copy.configure(state="normal" if now.backup_folder else "disabled")
+        back.configure(state="normal" if now.backup_folder and backup.copies(now.backup_folder) else "disabled")
+
+    def make() -> None:
+        copy.configure(state="disabled", text="Copiando...")
+
+        def ended() -> None:
+            copy.configure(text="Copiar agora")
+            told()
+
+        app.run_backup(ended)
+
+    def pick() -> None:
+        chosen = filedialog.askdirectory(parent=app, title="Pasta da cópia de segurança", initialdir=settings.backup_folder or None, mustexist=True)
+        if chosen:
+            app.set_setting(backup_folder=str(Path(chosen)), backup_last="")
+            make()
+
+    def restore() -> None:
+        now = app._ui_theme_settings.backup_folder
+        chosen = filedialog.askopenfilename(parent=app, title="Qual cópia voltar", filetypes=[("Cópia do SR Studio", "*.zip")],
+                                            initialdir=str(backup.copies(now)[0].parent) if backup.copies(now) else now)
+        if not chosen:
+            return
+        try:
+            about = backup.describe(chosen)
+        except ValueError as exc:
+            messagebox.showwarning("Voltar uma cópia", str(exc), parent=app)
+            return
+        if messagebox.askyesno("Voltar uma cópia", f"Cópia de {about}.\n\nOs dados de agora são trocados pelos dela. Antes, o SR Studio guarda como está hoje, "
+                               "para dar para desfazer.\n\nA troca acontece na próxima vez que você abrir o SR Studio. Continuar?", parent=app, default="no"):
+            backup.ask_to_restore(chosen)
+            messagebox.showinfo("Voltar uma cópia", "Pronto. Feche o SR Studio e o Estúdio e abra de novo.", parent=app)
+
+    button(place, "Escolher", pick)
+    copy = button(state, "Copiar agora", make)
+    back = button(state, "Voltar uma cópia", restore)
+    told()
+
+
 def about(body: tk.Frame) -> None:
     channel = "Beta" if __version_name__.lower().startswith("beta") else "Estável" if __version_name__ else "Em desenvolvimento"
     for index, (title, value, detail) in enumerate((("Versão", __version_name__ or __release_label__, "Instalada neste computador"),
@@ -163,4 +216,4 @@ def _where(app, path: Path) -> None:
     messagebox.showinfo("SR Studio", str(path), parent=app)
 
 
-__all__ = ["AUTOSAVE", "FOLDERS", "START_PAGES", "STAY", "about", "files", "look_and_notices", "megabytes", "posters", "section"]
+__all__ = ["AUTOSAVE", "FOLDERS", "START_PAGES", "STAY", "about", "files", "look_and_notices", "megabytes", "posters", "safety", "section"]

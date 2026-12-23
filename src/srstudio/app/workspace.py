@@ -3,6 +3,8 @@ from __future__ import annotations
 import gc
 import sys
 import tkinter as tk
+from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -23,6 +25,7 @@ from srstudio.app.sounds import Sounder
 from srstudio.app.window import show_maximized
 from srstudio.assets.catalog import AssetCatalog
 from srstudio.core.models import StudioProject
+from srstudio.diagnostics import backup
 from srstudio.diagnostics.audit import ProjectAudit
 from srstudio.diagnostics.crash_guard import CrashGuard
 from srstudio.diagnostics.day_panel import plural, queue
@@ -58,6 +61,7 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_styles: set[str] = set()
         self._ui_theme_refresh_queued = False
         self._polish_queued = False
+        self._backing_up = False
         self.title(f"SR Studio {__version_name__ or __version__} Professional")
         self.geometry("1580x960")
         self.minsize(1280, 800)
@@ -876,6 +880,7 @@ class SRStudioWorkspace(tk.Tk):
         self._printer_setting(body)
         settings_view.posters(self, body)
         settings_view.files(self, settings_view.section(sides[1], "Arquivos"))
+        settings_view.safety(self, settings_view.section(sides[0], "Cópia de segurança"))
 
     # ---- Preferências --------------------------------------------------------
     @staticmethod
@@ -886,6 +891,39 @@ class SRStudioWorkspace(tk.Tk):
         """Guarda e aplica na hora."""
         self._ui_theme_settings = self._ui_theme_store.update(**changes)
         self.apply_settings()
+
+    def run_backup(self, ended: Callable[[], object] | None = None, *, quiet: bool = False) -> None:
+        """Copia agora, fora da janela. ``quiet``: a cópia do dia só avisa quando algo deu errado."""
+        folder = self._ui_theme_settings.backup_folder
+        if not folder or self._backing_up:
+            return
+        self._backing_up = True
+
+        def finish() -> None:
+            self._backing_up = False
+            if ended is not None:
+                ended()
+
+        def done(report) -> None:
+            self.set_setting(backup_last=f"{date.today():%Y-%m-%d}")
+            if report.skipped:
+                self.toast.show(f"Cópia feita, mas {len(report.skipped)} arquivo(s) em uso ficaram de fora. Tente de novo mais tarde.", "warning", 6000)
+            elif not quiet:
+                self.toast.show(f"Cópia de segurança pronta: {report.files} arquivos de dados e {report.photos} foto(s) nova(s).", "success", 5000)
+            finish()
+
+        def failed(error: Exception) -> None:
+            self.toast.show(f"A cópia de segurança não foi feita. {error}", "warning", 8000)
+            finish()
+
+        run_background(self, lambda: backup.make(folder), done, failed, name="sr-copia")
+
+    def _daily_backup(self) -> None:
+        """Confere de hora em hora: o programa costuma ficar aberto de um dia para o outro."""
+        self.after(3600000, self._daily_backup)
+        settings = self._ui_theme_store.load()
+        if backup.due(settings.backup_folder, settings.backup_last):
+            self.run_backup(quiet=True)
 
     def apply_settings(self) -> None:
         settings = self._ui_theme_settings

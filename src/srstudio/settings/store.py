@@ -26,6 +26,9 @@ class StudioSettings:
     opening_animation: bool = True
     pdf_folder: str = ""
     manual_campaign: str = "OFERTA ESPECIAL"
+    # Beta 1.25: cópia de segurança por dia. ``backup_last`` é a data da última que deu certo.
+    backup_folder: str = ""
+    backup_last: str = ""
 
 
 class SettingsStore:

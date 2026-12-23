@@ -1,11 +1,16 @@
 """Beta 1.25: o celular vê o que virou cada pedido, cópia de segurança e o Estúdio mais rápido."""
 from __future__ import annotations
 
+import json
+import sqlite3
+import zipfile
+from datetime import date
 from uuid import uuid4
 
 import pytest
 
 import srstudio.mobile.cloud as cloud
+from srstudio.diagnostics import backup
 from srstudio.mobile.cloud import CloudSync, RelayOffline
 from srstudio.mobile.requests import RequestStore
 
@@ -86,3 +91,129 @@ def test_many_changes_go_in_parts(shop) -> None:
         store.approve(store.receive_synced(order(str(uuid4()))))
     sync._tell_outcomes(connection, "pc", {})
     assert [len(data["orders"]) for _method, _path, data in calls] == [100, 30]
+
+
+# ---- Cópia de segurança -----------------------------------------------------------
+@pytest.fixture
+def pc(tmp_path, monkeypatch):
+    """Um computador com dados do SR Studio nas quatro pastas."""
+    return _pc(tmp_path / "pc", monkeypatch)
+
+
+def _pc(root, monkeypatch, *, filled: bool = True):
+    home, roaming, local = root / "maria", root / "maria" / "Roaming", root / "maria" / "Local"
+    for folder in (home, roaming, local):
+        folder.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(backup.Path, "home", staticmethod(lambda: home))
+    monkeypatch.setenv("APPDATA", str(roaming))
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    data = home / ".srstudio5"
+    data.mkdir(exist_ok=True)
+    if filled:
+        with sqlite3.connect(data / "products.sqlite3") as db:
+            db.execute("create table produto (nome text)")
+            db.execute("insert into produto values ('CAFÉ')")
+        db.close()
+        photo = data / "images" / "assets" / "cafe.png"
+        photo.parent.mkdir(parents=True)
+        photo.write_bytes(b"foto do cafe")
+        (data / "images" / "index.json").write_text(json.dumps({"assets": {"1": {"path": str(photo)}}}), encoding="utf-8")
+        (data / "colunas.json").write_text('{"ARTIGO": "name"}', encoding="utf-8")
+        (data / "acesso.json").write_text('{"segredo": 1}', encoding="utf-8")
+        (data / "android-requests").mkdir()
+        (data / "android-requests" / "cloud.json").write_text('{"connection": "chave"}', encoding="utf-8")
+        (data / "cache").mkdir()
+        (data / "cache" / "cartaz.png").write_bytes(b"x")
+        (local / "SR Studio 5").mkdir()
+        (local / "SR Studio 5" / "settings.json").write_text('{"theme": "dark"}', encoding="utf-8")
+    return home
+
+
+def _inside(folder) -> set[str]:
+    return {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()}
+
+
+def test_copy_takes_the_work_and_leaves_the_keys(pc, tmp_path) -> None:
+    pen = tmp_path / "pendrive"
+    pen.mkdir()
+    report = backup.make(pen, today=date(2026, 12, 23))
+    assert report.archive.name == "2026-12-23.zip" and report.photos == 1 and not report.skipped
+    with zipfile.ZipFile(report.archive) as pack:
+        names = set(pack.namelist())
+        assert names == {"copia.json", "programa/products.sqlite3", "programa/images/index.json", "programa/colunas.json", "ajustes/settings.json"}
+        assert not any(b"chave" in pack.read(name) or b"segredo" in pack.read(name) for name in names)
+    assert _inside(pen / backup.FOLDER / "fotos") == {"programa/images/assets/cafe.png"}
+    assert backup.make(pen, today=date(2026, 12, 23)).photos == 0  # foto que já está lá não é copiada de novo
+    assert not [name for name in _inside(pen) if name.endswith(".parte")]
+
+
+def test_only_the_last_copies_stay(pc, tmp_path) -> None:
+    pen = tmp_path / "pendrive"
+    pen.mkdir()
+    (pen / backup.FOLDER / "dados").mkdir(parents=True)
+    (pen / backup.FOLDER / "dados" / "meu arquivo.zip").write_bytes(b"da pessoa")
+    for day in range(1, 20):
+        backup.make(pen, today=date(2026, 12, day))
+    found = backup.copies(pen)
+    assert len(found) == backup.KEEP and found[0].stem == "2026-12-19" and (pen / backup.FOLDER / "dados" / "meu arquivo.zip").exists()
+
+
+def test_missing_folder_or_folder_inside_the_program_is_refused(pc, tmp_path) -> None:
+    with pytest.raises(FileNotFoundError):
+        backup.make(tmp_path / "pendrive tirado")
+    with pytest.raises(ValueError, match="fora dos dados"):
+        backup.make(pc / ".srstudio5")
+    assert backup.due("D:/copia", "2026-12-22", today=date(2026, 12, 23)) and not backup.due("D:/copia", "2026-12-23", today=date(2026, 12, 23))
+    assert not backup.due("", "")
+
+
+def test_copy_comes_back_on_a_new_computer(pc, tmp_path, monkeypatch) -> None:
+    pen = tmp_path / "pendrive"
+    pen.mkdir()
+    archive = backup.make(pen, today=date(2026, 12, 23)).archive
+    new = _pc(tmp_path / "outro pc", monkeypatch, filled=False)
+    data = new / ".srstudio5"
+    (data / "android-requests").mkdir()
+    (data / "android-requests" / "cloud.json").write_text("a conexão deste pc", encoding="utf-8")
+    assert "4 arquivos de dados" in backup.describe(archive)
+    backup.ask_to_restore(archive)
+    assert "5 arquivos" in backup.restore_pending()
+    with sqlite3.connect(data / "products.sqlite3") as db:
+        assert db.execute("select nome from produto").fetchone() == ("CAFÉ",)
+    db.close()
+    where = json.loads((data / "images" / "index.json").read_text(encoding="utf-8"))["assets"]["1"]["path"]
+    assert where == str(data / "images" / "assets" / "cafe.png") and (data / "images" / "assets" / "cafe.png").read_bytes() == b"foto do cafe"
+    assert (data / "android-requests" / "cloud.json").read_text(encoding="utf-8") == "a conexão deste pc"
+    assert backup.restore_pending() == ""  # só uma vez
+
+
+def test_restoring_keeps_how_it_was_and_undoes_everything_when_it_fails(pc, tmp_path, monkeypatch) -> None:
+    pen = tmp_path / "pendrive"
+    pen.mkdir()
+    archive = backup.make(pen, today=date(2026, 12, 23)).archive
+    columns, settings = pc / ".srstudio5" / "colunas.json", pc / "Local" / "SR Studio 5" / "settings.json"
+    columns.write_text('{"ARTIGO": "code"}', encoding="utf-8")
+    settings.write_text('{"theme": "light"}', encoding="utf-8")
+    real = backup.shutil.copy2
+    monkeypatch.setattr(backup.shutil, "copy2", lambda a, b, **k: (_ for _ in ()).throw(PermissionError("em uso")) if str(b).endswith("settings.json.parte") else real(a, b, **k))
+    backup.ask_to_restore(archive)
+    assert backup.restore_pending().startswith("A cópia não voltou")
+    assert columns.read_text(encoding="utf-8") == '{"ARTIGO": "code"}' and settings.read_text(encoding="utf-8") == '{"theme": "light"}'
+    monkeypatch.setattr(backup.shutil, "copy2", real)
+    assert backup.restore(archive) == 4
+    assert columns.read_text(encoding="utf-8") == '{"ARTIGO": "name"}'
+    with zipfile.ZipFile(archive.with_name("antes-de-voltar.zip")) as pack:
+        assert pack.read("programa/colunas.json") == b'{"ARTIGO": "code"}'
+
+
+@pytest.mark.parametrize("name", ("programa/../../fora.txt", "programa/android-requests/cloud.json", "outra/coisa.txt", "programa/cache/x", "programa\\x", "C:/x"))
+def test_foreign_or_tampered_archive_is_refused(pc, tmp_path, name) -> None:
+    bad = tmp_path / "2026-12-01.zip"
+    with zipfile.ZipFile(bad, "w") as pack:
+        pack.writestr("copia.json", json.dumps({"format": "SR_COPIA_1", "made_at": "2026-12-01T10:00:00-03:00", "roots": {}}))
+        pack.writestr(name, "x")
+    with pytest.raises(ValueError):
+        backup.ask_to_restore(bad)
+    (tmp_path / "solto.zip").write_bytes(b"nada")
+    with pytest.raises(ValueError, match="não é uma cópia"):
+        backup.describe(tmp_path / "solto.zip")

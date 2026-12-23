@@ -17,6 +17,7 @@ from srstudio import __version__, __version_name__
 from srstudio.app.access_view import LogWindow, PinWindow, UsersWindow, _relay
 from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
+from srstudio.diagnostics.backup import restore_pending
 from srstudio.diagnostics.cache_care import prune_posters
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
@@ -71,7 +72,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._door = access.Door()
         self._sign_in = None
         access.use(None)
+        restored = restore_pending()  # antes de qualquer arquivo ser aberto
         super().__init__()
+        if restored:
+            self.after(4000, lambda: self.toast.show(restored, "warning" if restored.startswith("A cópia não") else "success", 9000))
         directory = self.data_dir / "android-requests"
         if (directory / "cloud.json").exists():
             try:
@@ -89,6 +93,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self.after(200, self._ask_who)
         self.after(15000, self._refresh_beta_access)
         self.after(60000, self._prune_poster_cache)
+        self.after(120000, self._daily_backup)
 
     # ---- Quem está usando ------------------------------------------------------
     def _refresh_beta_access(self) -> None:
