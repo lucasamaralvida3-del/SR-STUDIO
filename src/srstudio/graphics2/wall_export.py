@@ -25,6 +25,7 @@ ART_W = 864  # a página 4:5 na altura da TV
 MARGIN, GAP = 40.0, 28.0
 SCALE = 1.8  # a página é montada menor, na escala de letra dos cartões em grade
 HERO = Rect(22, 432, 820, 578)
+SEAL = 86.0  # faixa da validade em cima do destaque, com a folga até ele
 # Cartões em cada TV, conforme a quantidade além do destaque.
 SHARE = {0: (0, 0, 0), 1: (0, 1, 0), 2: (0, 1, 1), 3: (1, 1, 1), 4: (2, 1, 1), 5: (1, 2, 2), 6: (2, 2, 2), 7: (1, 3, 3),
          8: (2, 3, 3), 9: (1, 4, 4), 10: (2, 4, 4)}
@@ -49,6 +50,7 @@ class Scene:
     color: str = "#000000"
     size: float = 1.0  # tamanho do desenho em relação ao painel; a prévia usa menos
     header: Any = None  # topo da arte, na largura de uma TV, para a abertura
+    until: str = ""
 
 
 def cells(count: int) -> list[Rect]:
@@ -83,6 +85,13 @@ def art_places(count: int) -> list[int]:
 def date_of(page: GraphicsPage) -> str:
     node = page.node(str(page.metadata.get("campaign_date_node") or ""))
     return " ".join(str(node.text or "").split()) if node is not None and node.visible else ""
+
+
+def until_of(page: GraphicsPage) -> str:
+    """A validade que vai para a TV: a escrita na arte ou, se a arte não tem data, a do encarte."""
+    if page.node(str(page.metadata.get("campaign_date_node") or "")) is not None:
+        return date_of(page)
+    return " ".join(str(page.metadata.get("campaign_date_display") or "").split())
 
 
 def _learned_art(session, page: GraphicsPage) -> Rect:
@@ -133,6 +142,8 @@ def wall_document(document: GraphicsDocument, wall: Wall) -> GraphicsDocument:
     color = _colors(page)[0]
     _rebuild(session, page.id, [], "")
     hero = _learned_art(session, page) if _is_learned_page(page) else HERO
+    if until_of(page):  # abre lugar para a validade, que na TV vai numa placa própria
+        hero = Rect(hero.x, hero.y + SEAL, hero.width, hero.height - SEAL)
     board = GraphicsPage(name="Painel", width=WIDTH / SCALE, height=HEIGHT / SCALE, background="#FFFFFF")
     session.document.pages.append(board)
     session.document.active_page_id = board.id
@@ -180,10 +191,15 @@ def wall_top(made: GraphicsDocument) -> float:
 def build_ground(made: GraphicsDocument, folder: Path, *, size: float = 1.0) -> tuple[Scene, Any]:
     """Fundo da tela, sem oferta nenhuma, e a página da campanha na altura da TV."""
     from PIL import Image
+    from .tv_seal import seal
     large = _render(made, 0, round(TV * min(1.0, size * 1.2)), folder)
+    k = large.width / ART_W
+    plate = seal(until_of(made.pages[0]), (SEAL - 12) * k, width=HERO.width * k)
+    if plate is not None:
+        large.paste(plate, (round((large.width - plate.width) / 2), round((wall_top(made) - SEAL) * k)), plate)
     art = large.resize((round(ART_W * size), round(HEIGHT * size)), Image.Resampling.LANCZOS)
     scene = Scene(_backdrop(art, (round(WIDTH * size), round(HEIGHT * size))), None, color=_colors(made.pages[0])[0], size=size)
-    scene.backdrop = scene.base.copy()
+    scene.backdrop, scene.until = scene.base.copy(), until_of(made.pages[0])
     scene.header = large.crop((0, 0, large.width, round(large.width * wall_top(made) / ART_W)))
     return scene, art
 

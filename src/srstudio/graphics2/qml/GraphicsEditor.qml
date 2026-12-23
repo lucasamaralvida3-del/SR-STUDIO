@@ -121,7 +121,7 @@ ApplicationWindow {
             "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
             "city":window.autoCity, "date":autoDateField.text.trim(),
             "model":window.autoModel, "auto_highlight":window.autoHighlight,
-            "by_category":window.splitByCategory}
+            "by_category":window.splitByCategory, "replace_pages":replacePagesChoice.visible && replacePagesChoice.checked}
         if (autoSections.length) {
             command.by_section = true
             command.sections = autoSections.map(function(section) {
@@ -346,6 +346,14 @@ ApplicationWindow {
                     else window.chooseByCategory(checked)
                     checked = Qt.binding(function() { return window.splitByCategory })
                 }
+            }
+            CheckBox {
+                id: replacePagesChoice
+                objectName: "replacePagesChoice"
+                visible: !window.flyerEmpty
+                text: (scene.pages || []).length > 1 ? "Apagar as " + (scene.pages || []).length + " páginas que já existem" : "Apagar a página que já existe"
+                ToolTip.visible: hovered
+                ToolTip.text: "Sem marcar, as páginas novas entram depois das que já estão no encarte"
             }
             Button {
                 objectName: "autoCopyStyle"
@@ -917,6 +925,20 @@ ApplicationWindow {
         ToolTip.visible: hint !== "" && lifeMouse.containsMouse
         ToolTip.delay: 500
         ToolTip.text: hint
+    }
+    component RailLink: Rectangle {
+        id: link
+        property string label: ""
+        property string hint: ""
+        property bool on: false
+        signal clicked()
+        Layout.alignment: Qt.AlignHCenter
+        Layout.preferredWidth: 59; Layout.preferredHeight: 30
+        radius: 8
+        color: linkMouse.containsMouse ? window.uiColor("#E8EEFF", "auto") : on ? window.uiColor("#EEF1FF", "auto") : "transparent"
+        Label { anchors.centerIn: parent; text: link.label; font.pixelSize: 11; font.bold: true; color: window.uiColor("#2954F9", "auto") }
+        MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: link.clicked() }
+        ToolTip.visible: linkMouse.containsMouse; ToolTip.delay: 400; ToolTip.text: hint
     }
     component IconTool: ToolButton {
         property string glyph: ""
@@ -1556,7 +1578,121 @@ ApplicationWindow {
         }
     }
     property bool showGrid: false
-    property bool showRulers: true
+    // Modo simples: Slots, Camadas, réguas, grade e ajuste de vagas só aparecem para quem ligar.
+    property bool advancedTools: sceneBridge.advancedTools === true
+    property bool showRulers: advancedTools
+    function setAdvancedTools(value) {
+        advancedTools = value
+        showRulers = value
+        if (!value) {
+            showGrid = false; showAdvancedPanel = false
+            smartSlotEditMode = false; smartSlotInspectionMode = false
+            if (studioSection === 1 || studioSection === 7) studioSection = 0
+        }
+        sceneBridge.saveAdvancedTools(value)
+    }
+
+    // ---- Excluir página ou o encarte inteiro (sempre com desfazer) ----------
+    function pageIsEmpty(item) {
+        return !item || (!Object.keys(item.nodes || {}).length && !Object.keys(item.slots || {}).length)
+    }
+    readonly property bool flyerEmpty: (scene.pages || []).length <= 1 && pageIsEmpty((scene.pages || [])[0])
+    function removePage(pageId) {
+        finishPhotoScale()
+        selectedSlotId = ""
+        return run({"name": "delete_page", "page_id": String(pageId), "blank": true})
+    }
+    function removeAllPages() {
+        finishPhotoScale()
+        selectedSlotId = ""
+        return run({"name": "delete_all_pages"})
+    }
+    function duplicatePage(pageId) {
+        run({"name": "select_page", "page_id": String(pageId)})
+        run({"name": "duplicate_page"})
+    }
+    function movePage(pageId, step) {
+        run({"name": "select_page", "page_id": String(pageId)})
+        moveActivePage(step)
+    }
+    Menu {
+        id: pageMenu
+        objectName: "pageMenu"
+        property string pageId: ""
+        readonly property int number: window.pageNumber(pageId)
+        readonly property int total: (scene.pages || []).length
+        MenuItem { text: "Trocar layout"; enabled: window.offerCount(pageMenu.pageId) > 0; onTriggered: window.openPageLayouts(pageMenu.pageId) }
+        MenuItem { text: "Duplicar página"; onTriggered: window.duplicatePage(pageMenu.pageId) }
+        MenuItem { text: "Mover para a esquerda"; enabled: pageMenu.number > 1; onTriggered: window.movePage(pageMenu.pageId, -1) }
+        MenuItem { text: "Mover para a direita"; enabled: pageMenu.number < pageMenu.total; onTriggered: window.movePage(pageMenu.pageId, 1) }
+        MenuSeparator {}
+        MenuItem { text: "Excluir página " + pageMenu.number; enabled: !window.flyerEmpty; onTriggered: window.removePage(pageMenu.pageId) }
+        MenuItem { text: "Excluir todas as páginas"; enabled: !window.flyerEmpty; onTriggered: deleteAllDialog.open() }
+    }
+    Dialog {
+        id: deleteAllDialog
+        objectName: "deleteAllDialog"
+        modal: true
+        anchors.centerIn: parent
+        width: 420
+        padding: 20
+        background: Rectangle { radius: 14; color: window.uiColor("#FFFFFF", "auto"); border.color: window.uiColor("#CFD9EA", "border") }
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                font.pixelSize: 18; font.bold: true; color: window.uiColor("#152033", "auto")
+                text: (scene.pages || []).length > 1 ? "Excluir as " + (scene.pages || []).length + " páginas?" : "Excluir esta página?"
+            }
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13
+                color: window.uiColor("#425072", "auto")
+                text: "O encarte volta a ficar em branco. Os produtos da planilha continuam na lista, e dá para desfazer."
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 9
+                Button { text: "Cancelar"; onClicked: deleteAllDialog.close() }
+                LifeButton {
+                    objectName: "deleteAllConfirm"
+                    label: "Excluir tudo"
+                    tone: "#DC2626"
+                    onClicked: { deleteAllDialog.close(); window.removeAllPages() }
+                }
+            }
+        }
+    }
+    StudioHelp {
+        id: studioHelp
+        host: window
+        onChosen: function(step) {
+            if (step === "sheet") sourceImportDialog.open()
+            else if (step === "build") window.previewAutoPromotion()
+            else if (step === "adjust") window.openPageLayouts(String(scene.active_page_id || ""))
+            else if (step === "check") window.openCheck()
+            else if (step === "export") window.openExport()
+        }
+    }
+    component MiniChip: Rectangle {
+        // Botão pequeno com palavra: quem abre pela primeira vez sabe o que ele faz.
+        id: chip
+        property string label: ""
+        property string hint: ""
+        property bool on: false
+        property color tone: "#2C4BFA"
+        signal clicked()
+        implicitWidth: chipText.implicitWidth + 16
+        implicitHeight: 25
+        radius: 7
+        opacity: enabled ? 1 : .45
+        color: on ? tone : chipMouse.containsMouse ? Qt.rgba(tone.r, tone.g, tone.b, .20) : Qt.rgba(tone.r, tone.g, tone.b, .10)
+        Label { id: chipText; anchors.centerIn: parent; text: chip.label; font.pixelSize: 11; font.bold: true
+                color: chip.on ? "white" : window.darkMode ? Qt.lighter(chip.tone, 1.5) : chip.tone }
+        MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.clicked() }
+        ToolTip.visible: hint !== "" && chipMouse.containsMouse
+        ToolTip.delay: 500
+        ToolTip.text: hint
+    }
     property real gridStep: 50
     property string selectedSlotId: ""
     property var campaignIds: ["terca-verde", "quarta-cafe", "quinta-file", "churrasco"]
@@ -2016,6 +2152,10 @@ ApplicationWindow {
         return Math.max(limit * .1, Math.min(limit * .9, value))
     }
 
+    readonly property var readyTexts: typeof sceneBridge.readyTextsJson === "function" ? JSON.parse(sceneBridge.readyTextsJson() || "[]") : []
+    function addReadyText(id) {
+        return run({"name": "add_ready_text", "text_id": id, "x": viewCenter("x"), "y": viewCenter("y")})
+    }
     function addTextHere() {
         var result = run({"name": "add_text", "text": "Seu texto", "x": viewCenter("x") - 170, "y": viewCenter("y") - 40,
                           "width": 340, "height": 80})
@@ -2978,30 +3118,38 @@ ApplicationWindow {
                         color: window.uiColor("#FBFCFF", "auto")
                         border.color: window.uiColor("#EEF1F8", "border")
                         ColumnLayout {
+                            id: rail
                             anchors.fill: parent
                             anchors.topMargin: 11
-                            spacing: 7
+                            anchors.bottomMargin: 6
+                            spacing: 5
+                            // Janela baixa: os ícones encolhem e a TV nunca fica cortada.
+                            readonly property real cell: Math.max(50, Math.min(70, (height - 104) / railItems.count - spacing))
                             Repeater {
+                                id: railItems
+                                // Formas ficou junto de Texto; Slots e Camadas são de quem ajusta modelos.
                                 model: [
-                                    { icon:"produtos", title:"Produtos", section:0 }, { icon:"slots", title:"Slots", section:1 },
+                                    { icon:"produtos", title:"Produtos", section:0 },
                                     { icon:"layouts", title:"Layouts", section:2 },
-                                    { icon:"texto", title:"Texto", section:4 }, { icon:"formas", title:"Formas", section:5 },
-                                    { icon:"fundos", title:"Fundos", section:6 }, { icon:"camadas", title:"Camadas", section:7 },
-                                    { icon:"projeto", title:"Projeto", section:8 }, { icon:"tv", title:"TV", section:9 }
-                                ]
+                                    { icon:"fundos", title:"Fundos", section:6 },
+                                    { icon:"texto", title:"Texto", section:4 },
+                                    { icon:"projeto", title:"Projeto", section:8 }, { icon:"tv", title:"TV", section:9 },
+                                    { icon:"slots", title:"Slots", section:1, extra:true }, { icon:"camadas", title:"Camadas", section:7, extra:true }
+                                ].filter(function(item) { return window.advancedTools || !item.extra })
                                 delegate: Item {
                                     id: railItem
                                     required property var modelData
-                                    readonly property bool current: studioSection === modelData.section
+                                    readonly property bool current: studioSection === modelData.section || (modelData.section === 4 && studioSection === 5)
                                     readonly property color tone: window.sectionColors[modelData.section]
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 70
+                                    Layout.preferredHeight: rail.cell
+                                    objectName: "rail_" + modelData.section
                                     ColumnLayout {
                                         anchors.centerIn: parent
                                         spacing: 4
                                         Rectangle {
                                             Layout.alignment: Qt.AlignHCenter
-                                            Layout.preferredWidth: 42; Layout.preferredHeight: 42
+                                            Layout.preferredWidth: Math.min(42, rail.cell - 18); Layout.preferredHeight: Math.min(42, rail.cell - 18)
                                             radius: 12
                                             color: railItem.current ? railItem.tone : Qt.rgba(railItem.tone.r, railItem.tone.g, railItem.tone.b,
                                                                                               railMouse.containsMouse ? .20 : window.darkMode ? .16 : .09)
@@ -3032,6 +3180,10 @@ ApplicationWindow {
                                 }
                             }
                             Item { Layout.fillHeight: true }
+                            RailLink { objectName: "helpButton"; label: "Ajuda"; hint: "Como fazer um encarte, passo a passo"; onClicked: studioHelp.open() }
+                            RailLink { objectName: "advancedToggle"; label: window.advancedTools ? "Simples" : "Avançado"; on: window.advancedTools
+                                       hint: window.advancedTools ? "Esconder Slots, Camadas, réguas e grade" : "Mostrar Slots, Camadas, réguas e grade"
+                                       onClicked: window.setAdvancedTools(!window.advancedTools) }
                         }
                     }
                     ColumnLayout {
@@ -3045,18 +3197,14 @@ ApplicationWindow {
                             Rectangle { Layout.preferredWidth: 5; Layout.preferredHeight: 20; radius: 2.5; color: window.sectionColor }
                             Label {
                                 text: (studioSection === 0 && showProductImageReview) ? "Banco SR · Produtos" :
-                                      ["Produtos","Slots","Layouts de Promoção","","Texto","Formas","Fundos","Camadas","Projeto","TV"][studioSection]
+                                      ["Produtos","Slots","Layouts de Promoção","","Texto e Formas","Texto e Formas","Fundos e validade","Camadas","Projeto","TV"][studioSection]
                                 color: window.uiColor("#111B38", "auto"); font.pixelSize: 17; font.bold: true
                             }
                             Item { Layout.fillWidth: true }
                             ToolButton {
-                                text: showProductImageReview ? "← Produtos" : "⌄"
-                                onClicked: {
-                                    if (showProductImageReview)
-                                        showProductImageReview = false
-                                    else
-                                        studioSection = 0
-                                }
+                                visible: studioSection === 0 && showProductImageReview
+                                text: "← Produtos"
+                                onClicked: showProductImageReview = false
                             }
                         }
                         ColumnLayout {
@@ -3105,7 +3253,6 @@ ApplicationWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 TextField { Layout.fillWidth: true; placeholderText: "⌕  Buscar produtos..."; text: productQuery; onTextChanged: productQuery = text; font.pixelSize: 11 }
-                                ToolButton { text: "▽"; onClicked: productFilter = productFilter === "Sem imagem disponível" ? "Todos os produtos" : "Sem imagem disponível" }
                             }
                             ComboBox {
                                 Layout.fillWidth: true
@@ -3137,9 +3284,10 @@ ApplicationWindow {
                                     onClicked: window.openImageReviewFor(window.inspectorProduct)
                                 }
                             }
-                            Label { text: "Destino do produto"; font.pixelSize: 10; color: window.uiColor("#79849A", "auto") }
+                            Label { visible: window.advancedTools; text: "Destino do produto"; font.pixelSize: 10; color: window.uiColor("#79849A", "auto") }
                             ComboBox {
                                 id: slotCombo
+                                visible: window.advancedTools
                                 Layout.fillWidth: true
                                 model: slots()
                                 textRole: "name"
@@ -3316,53 +3464,35 @@ ApplicationWindow {
                                                 }
                                             }
                                             Item { Layout.fillWidth: true }
-                                            ColumnLayout {
-                                                spacing: 1
-                                                Layout.preferredWidth: 29
-                                                ToolButton {
-                                                    text: "+"
-                                                    font.pixelSize: 17
-                                                    Layout.preferredWidth: 29
-                                                    Layout.preferredHeight: 27
-                                                    ToolTip.visible: hovered
-                                                    ToolTip.text: productCard.inactive ? "Reativar produto" : "Adicionar a esta página (o layout se ajusta)"
-                                                    onClicked: {
-                                                        window.inspectorProduct = productCard.productData
-                                                        if (productCard.inactive)
-                                                            sceneBridge.dispatch(JSON.stringify({"name":"set_product_active", "active":true,
-                                                                "product_id":String(productCard.productData.id || productCard.productData.product_id || "")}))
-                                                        else
-                                                            window.addProductHere(productCard.productData)
-                                                    }
-                                                }
-                                                ToolButton {
-                                                    text: "−"
-                                                    font.pixelSize: 18
-                                                    enabled: !productCard.inactive
-                                                    Layout.preferredWidth: 29
-                                                    Layout.preferredHeight: 27
-                                                    ToolTip.visible: hovered
-                                                    ToolTip.text: "Inativar para esta montagem, inclusive automática"
-                                                    onClicked: sceneBridge.dispatch(JSON.stringify({"name":"set_product_active", "active":false,
-                                                        "product_id":String(productCard.productData.id || productCard.productData.product_id || "")}))
+                                            MiniChip {
+                                                visible: productCard.inactive || !productCard.placed || productCard.width > 330
+                                                label: productCard.inactive ? "Usar" : "Pôr"
+                                                tone: "#0F9D63"
+                                                hint: productCard.inactive ? "Reativar produto" : "Adicionar a esta página (o layout se ajusta)"
+                                                onClicked: {
+                                                    window.inspectorProduct = productCard.productData
+                                                    if (productCard.inactive)
+                                                        sceneBridge.dispatch(JSON.stringify({"name":"set_product_active", "active":true,
+                                                            "product_id":String(productCard.productData.id || productCard.productData.product_id || "")}))
+                                                    else
+                                                        window.addProductHere(productCard.productData)
                                                 }
                                             }
-                                            ToolButton {
-                                                text: window.highlightedProduct(productCard.productData) ? "★" : "☆"
-                                                z: 4
+                                            MiniChip {
                                                 enabled: !productCard.inactive
-                                                Layout.preferredWidth: 35
-                                                Layout.preferredHeight: 35
-                                                contentItem: Text {
-                                                    text: parent.text
-                                                    color: window.highlightedProduct(productCard.productData) ? "#E6A500" : window.uiColor("#566785", "auto")
-                                                    font.pixelSize: 24
-                                                    font.bold: true
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                    verticalAlignment: Text.AlignVCenter
-                                                }
-                                                ToolTip.visible: hovered
+                                                label: "Não usar"
+                                                tone: "#64748B"
+                                                hint: "Inativar para esta montagem, inclusive automática"
+                                                onClicked: sceneBridge.dispatch(JSON.stringify({"name":"set_product_active", "active":false,
+                                                    "product_id":String(productCard.productData.id || productCard.productData.product_id || "")}))
+                                            }
+                                            MiniChip {
+                                                visible: !productCard.inactive
+                                                label: on ? "★ Só dele" : "☆ Só dele"
+                                                on: window.highlightedProduct(productCard.productData)
+                                                tone: window.highlightedProduct(productCard.productData) ? "#E6A500" : "#C77700"
                                                 ToolTip.text: "Criar um encarte exclusivo com este produto"
+                                                hint: ToolTip.text
                                                 onClicked: sceneBridge.dispatch(JSON.stringify({
                                                     "name":"toggle_product_highlight",
                                                     "product_id":String(productCard.productData.id || productCard.productData.product_id || "")
@@ -3448,10 +3578,23 @@ ApplicationWindow {
                                         }
                                     }
                                 }
+                                Column {
+                                    // Lista vazia: diz o que fazer e já leva até lá.
+                                    objectName: "emptyProducts"
+                                    anchors.centerIn: parent
+                                    visible: window.products().length === 0
+                                    spacing: 12
+                                    Label { width: productList.width - 30; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+                                            text: "Comece pela planilha"; font.pixelSize: 16; font.bold: true; color: window.uiColor("#152033", "auto") }
+                                    Label { width: productList.width - 30; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+                                            text: "Os produtos aparecem aqui, já com preço e foto. Depois é só montar."; font.pixelSize: 12; color: window.uiColor("#5B6E96", "auto") }
+                                    LifeButton { anchors.horizontalCenter: parent.horizontalCenter; objectName: "emptyImport"; label: "Escolher planilha"; onClicked: sourceImportDialog.open() }
+                                    MiniChip { anchors.horizontalCenter: parent.horizontalCenter; label: "Ver o passo a passo"; onClicked: studioHelp.open() }
+                                }
                                 Label {
                                     anchors.centerIn: parent
-                                    visible: productList.count === 0
-                                    text: "Importe uma planilha para carregar produtos."
+                                    visible: productList.count === 0 && window.products().length > 0
+                                    text: "Nenhum produto com este filtro."
                                     width: productList.width - 30
                                     wrapMode: Text.WordWrap
                                     horizontalAlignment: Text.AlignHCenter
@@ -3976,15 +4119,9 @@ ApplicationWindow {
                             visible: studioSection === 8
                             clip: true
                             ColumnLayout {
-                                width: 235
+                                width: Math.max(235, parent ? parent.width - 14 : 235)
                                 spacing: 7
-                                Label { text: "Ações do projeto"; font.bold: true; color: window.uiColor("#263D71", "auto") }
-                                Button { text: "+ Slot Único"; Layout.fillWidth: true; onClicked: createBlueSlot() }
-                                Button { text: "Ajustar Smart Slots"; Layout.fillWidth: true; checkable: true; checked: smartSlotEditMode; onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked } }
-                                Button { text: "Copiar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"copy"}') }
-                                Button { text: "Colar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"paste"}') }
-                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: saveProjectDialog.open() }
-                                Button { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest() }
+                                Label { text: "Arquivo"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Button {
                                     text: "Importar PPTX / Planilha"
                                     Layout.fillWidth: true
@@ -3992,13 +4129,32 @@ ApplicationWindow {
                                     ToolTip.visible: hovered
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
+                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: saveProjectDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
+                                Button { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
+                                Label { Layout.topMargin: 8; text: "Página aberta"; font.bold: true; color: window.uiColor("#263D71", "auto") }
+                                Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Button { text: "← Mover"; Layout.fillWidth: true; onClicked: window.moveActivePage(-1); ToolTip.visible: hovered; ToolTip.text: "Mover página para esquerda" }
+                                    Button { text: "Mover →"; Layout.fillWidth: true; onClicked: window.moveActivePage(1); ToolTip.visible: hovered; ToolTip.text: "Mover página para direita" }
+                                }
+                                Button { objectName: "projectDeletePage"; text: "Excluir esta página"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: window.removePage(String(scene.active_page_id || "")) }
+                                Button { objectName: "projectDeleteAll"; text: "Excluir todas as páginas"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: deleteAllDialog.open() }
+                                Label { Layout.topMargin: 8; text: "Photoshop"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Button { text: "Abrir PSD (Photoshop)"; Layout.fillWidth: true; onClicked: psdDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Entra em uma página nova, com as camadas separadas" }
                                 Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: psdSaveDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
-                                Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
-                                Button { text: "PNG"; Layout.fillWidth: true; onClicked: { window.exportFormat = "png"; window.startExport("png") } }
-                                Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
-                                Button { text: "Mover página para esquerda"; Layout.fillWidth: true; onClicked: window.moveActivePage(-1) }
-                                Button { text: "Mover página para direita"; Layout.fillWidth: true; onClicked: window.moveActivePage(1) }
+                                ColumnLayout {
+                                    visible: window.advancedTools
+                                    Layout.fillWidth: true
+                                    spacing: 7
+                                    Label { Layout.topMargin: 8; text: "Avançado"; font.bold: true; color: window.uiColor("#263D71", "auto") }
+                                    Button { text: "+ Slot Único"; Layout.fillWidth: true; onClicked: createBlueSlot() }
+                                    Button { text: "Ajustar Smart Slots"; Layout.fillWidth: true; checkable: true; checked: smartSlotEditMode; onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked } }
+                                    Button { text: "Copiar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"copy"}') }
+                                    Button { text: "Colar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"paste"}') }
+                                    Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
+                                    Button { text: "PNG"; Layout.fillWidth: true; onClicked: { window.exportFormat = "png"; window.startExport("png") } }
+                                }
                             }
                         }
                         ColumnLayout {
@@ -4118,25 +4274,47 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillHeight: true; Layout.fillWidth: true
                             visible: studioSection === 4 || studioSection === 5; spacing: 11
-                            Button { Layout.fillWidth: true; visible: studioSection === 4; text: "+ Texto"; onClicked: window.addTextHere() }
+                            GridLayout {
+                                objectName: "readyTexts"
+                                Layout.fillWidth: true
+                                columns: 2; rowSpacing: 7; columnSpacing: 7
+                                Repeater {
+                                    model: window.readyTexts
+                                    delegate: Rectangle {
+                                        id: ready
+                                        required property var modelData
+                                        objectName: "readyText_" + modelData.id
+                                        Layout.fillWidth: true; Layout.preferredWidth: 10
+                                        implicitHeight: 50; radius: 9
+                                        color: modelData.ground
+                                        border.color: readyMouse.containsMouse ? "#2C4BFA" : window.uiColor("#CFD9EA", "border")
+                                        border.width: readyMouse.containsMouse ? 2 : 1
+                                        Text {
+                                            anchors.fill: parent; anchors.margins: 7
+                                            text: ready.modelData.text; color: ready.modelData.color
+                                            font.family: "SR Anton"; font.pixelSize: 19; fontSizeMode: Text.Fit; minimumPixelSize: 8
+                                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                        }
+                                        MouseArea { id: readyMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.addReadyText(ready.modelData.id) }
+                                        ToolTip.visible: readyMouse.containsMouse; ToolTip.delay: 500
+                                        ToolTip.text: ready.modelData.label
+                                    }
+                                }
+                            }
                             Label {
-                                visible: studioSection === 4
-                                Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 12
+                                Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 11
                                 color: window.uiColor("#64748B", "auto")
-                                text: "Com o texto selecionado, abra Efeitos para pôr contorno, sombra, volume 3D, degradê ou curvar em arco."
+                                text: "Clique para pôr na página. Duplo clique no texto troca a frase; Efeitos muda sombra, contorno e volume 3D."
                             }
                             RowLayout {
-                                visible: studioSection === 5
                                 Layout.fillWidth: true
-                                Button { objectName: "penButton"; Layout.fillWidth: true; highlighted: true; text: "Caneta"; onClicked: pen.start()
+                                Label { Layout.fillWidth: true; text: "Formas"; font.bold: true; font.pixelSize: 13; color: window.uiColor("#152033", "auto") }
+                                Button { objectName: "penButton"; highlighted: true; text: "Caneta"; onClicked: pen.start()
                                          ToolTip.visible: hovered; ToolTip.text: "Desenhe a sua própria forma, ponto a ponto (P)" }
-                                Button { Layout.fillWidth: true; text: "Abrir PSD"; onClicked: psdDialog.open()
-                                         ToolTip.visible: hovered; ToolTip.text: "Arquivo do Photoshop, com as camadas separadas, em uma página nova" }
                             }
                             GridView {
                                 id: shapeGrid
                                 objectName: "shapeGrid"
-                                visible: studioSection === 5
                                 Layout.fillWidth: true; Layout.fillHeight: true
                                 clip: true
                                 cellWidth: Math.floor(width / 3); cellHeight: 92
@@ -4170,109 +4348,124 @@ ApplicationWindow {
                                     }
                                 }
                             }
-                            Item { visible: studioSection === 4; Layout.fillHeight: true }
                         }
                         ScrollView {
                             Layout.fillHeight: true; Layout.fillWidth: true
+                            id: groundScroll
                             visible: studioSection === 6; clip: true
+                            ScrollBar.vertical: SlimBar { parent: groundScroll; anchors.right: parent.right; height: groundScroll.height }
                             ColumnLayout {
-                                width: 235; spacing: 12
-                                Label { text: "Campanha"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                ComboBox {
-                                    id: campaignCampaignChoice
+                                width: Math.max(235, groundScroll.availableWidth - 12); spacing: 12
+                                CampaignGallery {
+                                    id: campaignGallery
+                                    host: window
                                     Layout.fillWidth: true
-                                    model: ["Terça Verde", "Quarta Café com Pão", "Quinta Filé", "Churrasco / Açougue"]
+                                    Connections { target: window; function onStudioSectionChanged() { if (studioSection === 6) campaignGallery.load() } }
                                 }
-                                Label {
-                                    Layout.fillWidth: true; wrapMode: Text.WordWrap
-                                    color: window.uiColor("#64748B", "auto")
-                                    text: "Escolha uma miniatura. O fundo ocupa toda a página e o selo correspondente é colocado automaticamente. Sem importar arquivos."
-                                }
-                                Label { text: "Fundos Promocionais"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                GridLayout {
+                                Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#E5EAF4", "auto") }
+                                ColumnLayout {
+                                    // Acervo antigo por campanha: só no modo avançado.
+                                    visible: window.advancedTools
                                     Layout.fillWidth: true
-                                    columns: 2
-                                    rowSpacing: 8; columnSpacing: 7
-                                    Repeater {
-                                        model: window.campaignArtworkList("background")
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            required property int index
-                                            Layout.preferredWidth: 109
-                                            Layout.preferredHeight: 158
-                                            color: window.uiColor("#F8FAFC", "auto")
-                                            radius: 7; border.width: 1
-                                            border.color: page && page.metadata && page.metadata.campaign_background_asset === modelData.id
-                                                ? window.uiColor("#1673C5", "auto") : window.uiColor("#DDE5F0", "auto")
-                                            Image {
-                                                anchors.left: parent.left; anchors.right: parent.right
-                                                anchors.top: parent.top; anchors.margins: 5
-                                                height: 125; asynchronous: true
-                                                source: modelData.preview_url || ""
-                                                fillMode: Image.PreserveAspectFit
-                                                sourceSize.width: 148
+                                    spacing: 12
+                                    Label { text: "Campanha"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
+                                    ComboBox {
+                                        id: campaignCampaignChoice
+                                        Layout.fillWidth: true
+                                        model: ["Terça Verde", "Quarta Café com Pão", "Quinta Filé", "Churrasco / Açougue"]
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                        color: window.uiColor("#64748B", "auto")
+                                        text: "Escolha uma miniatura. O fundo ocupa toda a página e o selo correspondente é colocado automaticamente. Sem importar arquivos."
+                                    }
+                                    Label { text: "Fundos Promocionais"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 2
+                                        rowSpacing: 8; columnSpacing: 7
+                                        Repeater {
+                                            model: window.campaignArtworkList("background")
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                required property int index
+                                                Layout.preferredWidth: 109
+                                                Layout.preferredHeight: 158
+                                                color: window.uiColor("#F8FAFC", "auto")
+                                                radius: 7; border.width: 1
+                                                border.color: page && page.metadata && page.metadata.campaign_background_asset === modelData.id
+                                                    ? window.uiColor("#1673C5", "auto") : window.uiColor("#DDE5F0", "auto")
+                                                Image {
+                                                    anchors.left: parent.left; anchors.right: parent.right
+                                                    anchors.top: parent.top; anchors.margins: 5
+                                                    height: 125; asynchronous: true
+                                                    source: modelData.preview_url || ""
+                                                    fillMode: Image.PreserveAspectFit
+                                                    sourceSize.width: 148
+                                                }
+                                                Label {
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.left: parent.left; anchors.right: parent.right
+                                                    height: 20; horizontalAlignment: Text.AlignHCenter
+                                                    font.pixelSize: 10; elide: Text.ElideRight
+                                                    text: modelData.name || "Fundo"
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: window.applyInstalledCampaignArt("background", index)
+                                                }
                                             }
-                                            Label {
-                                                anchors.bottom: parent.bottom
-                                                anchors.left: parent.left; anchors.right: parent.right
-                                                height: 20; horizontalAlignment: Text.AlignHCenter
-                                                font.pixelSize: 10; elide: Text.ElideRight
-                                                text: modelData.name || "Fundo"
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                                onClicked: window.applyInstalledCampaignArt("background", index)
+                                        }
+                                    }
+                                    Label { text: "Logos e Selos Promocionais"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
+                                    Label {
+                                        Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                        color: window.uiColor("#64748B", "auto")
+                                        text: "O logo padrão acompanha o fundo; toque em outra miniatura para trocar somente o logo."
+                                    }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: 2
+                                        rowSpacing: 8; columnSpacing: 7
+                                        Repeater {
+                                            model: window.campaignArtworkList("seal")
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                required property int index
+                                                Layout.preferredWidth: 109
+                                                Layout.preferredHeight: 112
+                                                color: window.uiColor("#F8FAFC", "auto"); radius: 7; border.width: 1
+                                                border.color: page && page.metadata && page.metadata.campaign_seal_asset === modelData.id
+                                                    ? window.uiColor("#1673C5", "auto") : window.uiColor("#DDE5F0", "auto")
+                                                Image {
+                                                    anchors.left: parent.left; anchors.right: parent.right
+                                                    anchors.top: parent.top; anchors.margins: 4
+                                                    height: 85; asynchronous: true
+                                                    source: modelData.preview_url || ""
+                                                    fillMode: Image.PreserveAspectFit
+                                                    sourceSize.width: 148
+                                                }
+                                                Label {
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.left: parent.left; anchors.right: parent.right
+                                                    height: 20; horizontalAlignment: Text.AlignHCenter
+                                                    font.pixelSize: 10; elide: Text.ElideRight
+                                                    text: modelData.name || "Selo"
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: window.applyInstalledCampaignArt("seal", index)
+                                                }
                                             }
                                         }
                                     }
                                 }
-                                Label { text: "Logos e Selos Promocionais"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                Label {
-                                    Layout.fillWidth: true; wrapMode: Text.WordWrap
-                                    color: window.uiColor("#64748B", "auto")
-                                    text: "O logo padrão acompanha o fundo; toque em outra miniatura para trocar somente o logo."
-                                }
-                                GridLayout {
-                                    Layout.fillWidth: true
-                                    columns: 2
-                                    rowSpacing: 8; columnSpacing: 7
-                                    Repeater {
-                                        model: window.campaignArtworkList("seal")
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            required property int index
-                                            Layout.preferredWidth: 109
-                                            Layout.preferredHeight: 112
-                                            color: window.uiColor("#F8FAFC", "auto"); radius: 7; border.width: 1
-                                            border.color: page && page.metadata && page.metadata.campaign_seal_asset === modelData.id
-                                                ? window.uiColor("#1673C5", "auto") : window.uiColor("#DDE5F0", "auto")
-                                            Image {
-                                                anchors.left: parent.left; anchors.right: parent.right
-                                                anchors.top: parent.top; anchors.margins: 4
-                                                height: 85; asynchronous: true
-                                                source: modelData.preview_url || ""
-                                                fillMode: Image.PreserveAspectFit
-                                                sourceSize.width: 148
-                                            }
-                                            Label {
-                                                anchors.bottom: parent.bottom
-                                                anchors.left: parent.left; anchors.right: parent.right
-                                                height: 20; horizontalAlignment: Text.AlignHCenter
-                                                font.pixelSize: 10; elide: Text.ElideRight
-                                                text: modelData.name || "Selo"
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                                onClicked: window.applyInstalledCampaignArt("seal", index)
-                                            }
-                                        }
-                                    }
-                                }
-                                Label { text: "Artes dos Encartes SR"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
+                                Label { text: "Logos, personagens e enfeites"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
                                 ComboBox {
                                     id: flyerGalleryKind
                                     Layout.fillWidth: true
                                     model: ["Fundos", "Logos de promoção", "Personagens e enfeites"]
+                                    currentIndex: 2
                                 }
                                 Label {
                                     Layout.fillWidth: true; wrapMode: Text.WordWrap
@@ -4314,37 +4507,42 @@ ApplicationWindow {
                                         }
                                     }
                                 }
-                                Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#E5EAF4", "auto") }
-                                Label { text: "Data da Promoção"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                ComboBox {
-                                    id: campaignDateMode
+                                ColumnLayout {
+                                    visible: window.advancedTools
                                     Layout.fillWidth: true
-                                    model: ["Automática · planilha", "Manual"]
+                                    spacing: 12
+                                    Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#E5EAF4", "auto") }
+                                    Label { text: "Data da Promoção"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
+                                    ComboBox {
+                                        id: campaignDateMode
+                                        Layout.fillWidth: true
+                                        model: ["Automática · planilha", "Manual"]
+                                    }
+                                    Label {
+                                        text: "Uma data única e válida na planilha é necessária para preenchimento automático."
+                                        Layout.fillWidth: true; wrapMode: Text.WordWrap; color: window.uiColor("#64748B", "auto")
+                                    }
+                                    TextField {
+                                        id: campaignManualDate
+                                        Layout.fillWidth: true; placeholderText: "DD/MM/AAAA"
+                                        visible: campaignDateMode.currentIndex === 1
+                                        inputMask: "99/99/9999"
+                                    }
+                                    Button {
+                                        Layout.fillWidth: true; text: "Aplicar data"
+                                        onClicked: sceneBridge.dispatch(JSON.stringify({
+                                            "name":"set_campaign_date",
+                                            "mode":campaignDateMode.currentIndex === 0 ? "auto" : "manual",
+                                            "value":campaignDateMode.currentIndex === 0 ? null : campaignManualDate.text
+                                        }))
+                                    }
+                                    Label {
+                                        text: "Exibida: " + String((page && page.metadata && page.metadata.campaign_date_display) || "não definida")
+                                        Layout.fillWidth: true; wrapMode: Text.WordWrap; color: window.uiColor("#425072", "auto")
+                                    }
+                                    CheckBox { text: "Mostrar grade"; checked: showGrid; onToggled: showGrid = checked }
+                                    CheckBox { text: "Mostrar réguas"; checked: showRulers; onToggled: showRulers = checked }
                                 }
-                                Label {
-                                    text: "Uma data única e válida na planilha é necessária para preenchimento automático."
-                                    Layout.fillWidth: true; wrapMode: Text.WordWrap; color: window.uiColor("#64748B", "auto")
-                                }
-                                TextField {
-                                    id: campaignManualDate
-                                    Layout.fillWidth: true; placeholderText: "DD/MM/AAAA"
-                                    visible: campaignDateMode.currentIndex === 1
-                                    inputMask: "99/99/9999"
-                                }
-                                Button {
-                                    Layout.fillWidth: true; text: "Aplicar data"
-                                    onClicked: sceneBridge.dispatch(JSON.stringify({
-                                        "name":"set_campaign_date",
-                                        "mode":campaignDateMode.currentIndex === 0 ? "auto" : "manual",
-                                        "value":campaignDateMode.currentIndex === 0 ? null : campaignManualDate.text
-                                    }))
-                                }
-                                Label {
-                                    text: "Exibida: " + String((page && page.metadata && page.metadata.campaign_date_display) || "não definida")
-                                    Layout.fillWidth: true; wrapMode: Text.WordWrap; color: window.uiColor("#425072", "auto")
-                                }
-                                CheckBox { text: "Mostrar grade"; checked: showGrid; onToggled: showGrid = checked }
-                                CheckBox { text: "Mostrar réguas"; checked: showRulers; onToggled: showRulers = checked }
                             }
                         }
                     }
@@ -4376,10 +4574,11 @@ ApplicationWindow {
                         anchors.rightMargin: 10
                         spacing: 3
                         IconTool { glyph: "cursor"; highlighted: !smartSlotEditMode; ToolTip.text: "Seleção"; ToolTip.visible: hovered; onClicked: smartSlotEditMode = false }
-                        IconTool { glyph: "ajustar"; highlighted: smartSlotEditMode; ToolTip.text: "Ajustar Smart Slot"; ToolTip.visible: hovered; onClicked: { smartSlotEditMode = !smartSlotEditMode; smartSlotInspectionMode = smartSlotEditMode } }
+                        IconTool { visible: window.advancedTools || smartSlotEditMode; glyph: "ajustar"; highlighted: smartSlotEditMode; ToolTip.text: "Ajustar Smart Slot"; ToolTip.visible: hovered; onClicked: { smartSlotEditMode = !smartSlotEditMode; smartSlotInspectionMode = smartSlotEditMode } }
 
                         IconTool {
                             glyph: "opcoes"
+                            visible: window.advancedTools
                             ToolTip.text: "Opções do Smart Slot"; ToolTip.visible: hovered
                             onClicked: studioSlotMenu.popup()
                             Menu {
@@ -4434,10 +4633,6 @@ ApplicationWindow {
                             onClicked: window.openExport()
                         }
                         Item { Layout.preferredWidth: 10 }
-                        ToolButton { text: "−"; onClicked: window.zoomStep(-0.1) }
-                        Label { text: Math.round(zoom * 100) + "%"; color: window.uiColor("#1C2B4D", "auto"); font.bold: true; font.pixelSize: 12 }
-                        ToolButton { text: "+"; onClicked: window.zoomStep(0.1) }
-                        ToolButton { text: "✥"; onClicked: showRulers = !showRulers }
                         ToolButton {
                             text: window.darkMode ? "☀" : "☾"
                             ToolTip.text: window.darkMode ? "Desativar modo noturno" : "Ativar modo noturno"
@@ -5614,26 +5809,39 @@ ApplicationWindow {
                     anchors.bottomMargin: 14
                     // Exportou: o aviso fica mais tempo e leva direto à pasta.
                     readonly property bool exported: /(exportad[oa]s? (em|·)|^P(DF|NG) exportado|^JPG exportado|^(Vídeo|Painel animado) pronto|prontas? para (a TV|o painel))/.test(message) && !!sceneBridge.lastExportFolder
-                    width: Math.min(noticeLabel.implicitWidth + 28 + (exported ? openFolder.width + 10 : 0), parent.width - 40)
-                    height: noticeLabel.implicitHeight + (exported ? 24 : 16)
+                    readonly property bool undoable: /^(Página \d+ excluída|\d+ páginas excluídas|Página excluída)/.test(message) && !!scene.editor && scene.editor.can_undo
+                    readonly property real extra: exported ? openFolder.width + 10 : undoable ? noticeUndo.width + 10 : 0
+                    width: Math.min(noticeLabel.implicitWidth + 28 + extra, parent.width - 40)
+                    height: noticeLabel.implicitHeight + (exported || undoable ? 24 : 16)
                     z: 60
                     radius: 9
                     visible: opacity > 0 && message !== ""
                     color: "#F21F2937"
                     Behavior on opacity { NumberAnimation { duration: 250 } }
-                    Timer { id: noticeTimer; interval: notice.exported ? 20000 : notice.message.indexOf("ATENÇÃO") >= 0 ? 12000 : 5000; running: true; onTriggered: notice.opacity = 0 }
+                    Timer { id: noticeTimer; interval: notice.exported ? 20000 : notice.undoable ? 10000 : notice.message.indexOf("ATENÇÃO") >= 0 ? 12000 : 5000; running: true; onTriggered: notice.opacity = 0 }
                     Label {
                         id: noticeLabel
                         anchors.left: parent.left
                         anchors.leftMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, notice.parent.width - 68 - (notice.exported ? openFolder.width + 10 : 0))
+                        width: Math.min(implicitWidth, notice.parent.width - 68 - notice.extra)
                         text: notice.message
                         wrapMode: Text.WordWrap
                         color: "white"
                         font.pixelSize: 12
                     }
                     MouseArea { anchors.fill: parent; onClicked: notice.opacity = 0 }
+                    LifeButton {
+                        id: noticeUndo
+                        objectName: "noticeUndo"
+                        visible: notice.undoable && !notice.exported
+                        anchors.right: parent.right
+                        anchors.rightMargin: 7
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitHeight: 28
+                        label: "Desfazer"
+                        onClicked: { sceneBridge.undo(); notice.opacity = 0 }
+                    }
                     LifeButton {
                         id: openFolder
                         objectName: "openFolderButton"
@@ -5685,6 +5893,11 @@ ApplicationWindow {
                     readonly property bool isText: !!anchorNode && anchorNode.kind === "text"
                     readonly property bool isPhoto: !!anchorNode && anchorNode.kind === "image"
                     readonly property bool isLocked: !!anchorNode && effectiveLocked(anchorNode)
+                    // O dia a dia primeiro; camada, espelhar, duplicar e medidas ficam em "Mais…".
+                    property bool opened: false
+                    readonly property bool more: opened || window.advancedTools
+                    readonly property string itemId: anchorNode ? String(anchorNode.id) : ""
+                    onItemIdChanged: opened = false
                     visible: selectionOverlay.visible && !window.manipulating && !productDragActive && !pen.active
                     z: 50
                     width: quickRow.implicitWidth + 12
@@ -5727,15 +5940,15 @@ ApplicationWindow {
                         QuickButton { objectName: "editPhotoButton"; visible: quickBar.isPhoto; label: "Editar foto"; strong: true; hint: "Apagar defeitos, recortar e ajustar a cor. Duplo clique na foto também abre."; onClicked: window.openPhoto(anchorNode) }
                         QuickButton { visible: quickBar.isPhoto; label: "Trocar"; hint: "Trocar a imagem (ou solte um arquivo em cima dela)"; onClicked: replaceSelectedImageDialog.open() }
                         QuickButton { visible: quickBar.isPhoto; label: "Tirar fundo branco"; onClicked: window.run({"name": "remove_white_background", "node_id": anchorNode.id}) }
-                        QuickButton { visible: quickBar.isPhoto; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }
+                        QuickButton { visible: quickBar.isPhoto && quickBar.more; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }
                         QuickButton { visible: window.isProductPhoto(anchorNode); label: "Autoajustar"; hint: "Volta ao tamanho e à posição automáticos"; onClicked: window.run({"name": "auto_fit_product_image", "node_id": anchorNode.id}) }
                         Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#D5DDEA"; visible: quickBar.isText || quickBar.isPhoto }
                         QuickButton { objectName: "effectsButton"; visible: !!anchorNode; label: "Efeitos"; strong: true; hint: "Sombra, contorno, brilho, volume 3D, relevo, degradê e curva (E)"; onClicked: window.showEffects = !window.showEffects }
                         QuickButton { objectName: "pointsButton"; visible: !!anchorNode && !!anchorNode.metadata && !!anchorNode.metadata.custom_path && anchorNode.kind === "path"; label: "Pontos"; hint: "Mexer nos pontos do desenho"; onClicked: pen.edit(anchorNode) }
                         QuickButton { visible: !!anchorNode && !!anchorNode.metadata && !!anchorNode.metadata.psd_text; label: "Virar texto"; hint: "Troca a imagem desta camada do Photoshop por texto de verdade"; onClicked: window.run({"name": "psd_text", "node_id": anchorNode.id}) }
-                        QuickButton { label: "Frente"; hint: "Passa para cima do próximo elemento (Ctrl + ])"; onClicked: window.run({"name": "layer", "mode": "above"}) }
-                        QuickButton { label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
-                        QuickButton { label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }
+                        QuickButton { visible: quickBar.more; label: "Frente"; hint: "Passa para cima do próximo elemento (Ctrl + ])"; onClicked: window.run({"name": "layer", "mode": "above"}) }
+                        QuickButton { visible: quickBar.more; label: "Trás"; hint: "Enviar para trás (Ctrl + [)"; onClicked: window.run({"name": "layer", "mode": "below"}) }
+                        QuickButton { visible: quickBar.more; label: "Duplicar"; hint: "Ctrl + D, ou Alt + arrastar"; onClicked: window.run({"name": "duplicate"}) }
                         QuickButton { label: "Excluir"; hint: "Delete"; onClicked: window.run({"name": "delete"}) }
                         QuickButton {
                             objectName: "leadButton"
@@ -5772,7 +5985,8 @@ ApplicationWindow {
                             hint: "O produto volta para a lista e o layout fecha o espaço dele"
                             onClicked: window.run({"name": "remove_from_page", "slot_id": window.slotOfNode(String(anchorNode.id)).id})
                         }
-                        QuickButton { label: "Mais…"; hint: "Posição exata, tipografia e cores do slot"; onClicked: window.showAdvancedPanel = !window.showAdvancedPanel }
+                        QuickButton { objectName: "quickMore"; visible: !quickBar.more; label: "Mais…"; hint: "Frente, trás, duplicar, espelhar e medidas"; onClicked: quickBar.opened = true }
+                        QuickButton { visible: quickBar.more; label: "Medidas"; hint: "Posição exata, tipografia e cores do slot"; onClicked: window.showAdvancedPanel = !window.showAdvancedPanel }
                     }
                 }
             }
@@ -5801,7 +6015,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Label { text: "Propriedades"; font.bold: true; font.pixelSize: 14; color: window.uiColor("#16213C", "auto") }
                             Item { Layout.fillWidth: true }
-                            Label { text: anchorNode ? ("ID: " + String(anchorNode.id).slice(0, 8)) : "Nenhum item"; font.pixelSize: 9; color: window.uiColor("#8995AC", "auto") }
+                            Label { visible: !anchorNode; text: "Nenhum item"; font.pixelSize: 9; color: window.uiColor("#8995AC", "auto") }
                             ToolButton { text: "✕"; ToolTip.text: "Fechar"; ToolTip.visible: hovered; onClicked: window.showAdvancedPanel = false }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#EDF0F5", "auto") }
@@ -5852,7 +6066,7 @@ ApplicationWindow {
                             }
                         }
                         GroupBox {
-                            title: "Smart Slot · Formatação"
+                            title: "Letra e preço da oferta"
                             topPadding: 32
                             label: Label {
                                 x: 12
@@ -6039,143 +6253,201 @@ ApplicationWindow {
             border.color: window.uiColor("#E4E9F4", "border")
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: 13
+                anchors.leftMargin: 5; anchors.rightMargin: 13
+                anchors.topMargin: 2; anchors.bottomMargin: 2
                 spacing: 12
-                Repeater {
-                    id: pageStrip
-                    model: (scene.pages || []).length
-                    delegate: Rectangle {
-                        required property int index
-                        readonly property var modelData: (scene.pages || [])[index] || ({})
-                        Layout.preferredWidth: 76
-                        Layout.preferredHeight: 92
-                        radius: 8
-                        readonly property bool receiving: window.dragHoverPage !== "" && window.dragHoverPage === modelData.id
-                        z: receiving ? 5 : 0
-                        scale: receiving ? 1.16 : pageMouse.containsMouse || pageLayoutMouse.containsMouse ? 1.05 : 1
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        readonly property int problems: (window.flyerCheck.rows || []).filter(function(row) { return row.page_id === modelData.id && row.level === "error" }).length
-                        color: window.uiColor("#FDFEFF", "auto")
-                        border.color: receiving ? "#16A34A" : modelData.id === scene.active_page_id ? window.uiColor("#365CFF", "border") : window.uiColor("#E2E7F2", "border")
-                        border.width: receiving ? 3 : modelData.id === scene.active_page_id ? 2 : 1
-                        Rectangle {
-                            visible: parent.receiving
-                            z: 10
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top; anchors.topMargin: 26
-                            width: receivingLabel.implicitWidth + 14; height: 22; radius: 11
-                            color: "#16A34A"
-                            Text { id: receivingLabel; anchors.centerIn: parent; text: "+1 = " + (window.offerCount(modelData.id) + 1); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                Flickable {
+                    // Encarte com muitas páginas: a faixa rola em vez de empurrar os botões para fora.
+                    id: pageFlick
+                    objectName: "pageFlick"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.maximumWidth: contentWidth
+                    contentWidth: pageRow.implicitWidth + 16
+                    contentHeight: height
+                    clip: true
+                    interactive: contentWidth > width + 1 && !productDragActive
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.horizontal: SlimBar {}
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(event) {
+                            var step = event.angleDelta.y || event.angleDelta.x
+                            pageFlick.contentX = Math.max(0, Math.min(pageFlick.contentWidth - pageFlick.width, pageFlick.contentX - step))
                         }
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            spacing: 3
-                            Item {
-                                id: miniature
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                property string raw: window.thumbData[index] || ""
-                                property var art: raw ? JSON.parse(raw) : ({"w": 1080, "h": 1350, "bg": "#FFFFFF", "n": []})
+                    }
+                    function showActive() {
+                        var index = window.pageNumber(String(scene.active_page_id || "")) - 1
+                        var left = index * 88
+                        if (index < 0 || contentWidth <= width) contentX = 0
+                        else if (left < contentX) contentX = left
+                        else if (left + 100 > contentX + width) contentX = Math.min(contentWidth - width, left + 100 - width)
+                    }
+                    readonly property string activeId: String(scene.active_page_id || "")
+                    onActiveIdChanged: Qt.callLater(showActive)
+                    onContentWidthChanged: Qt.callLater(showActive)
+                    RowLayout {
+                        id: pageRow
+                        x: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 12
+                        Repeater {
+                            id: pageStrip
+                            model: (scene.pages || []).length
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property var modelData: (scene.pages || [])[index] || ({})
+                                Layout.preferredWidth: 76
+                                Layout.preferredHeight: 92
+                                radius: 8
+                                readonly property bool receiving: window.dragHoverPage !== "" && window.dragHoverPage === modelData.id
+                                z: receiving ? 5 : 0
+                                scale: receiving ? 1.16 : hot ? 1.05 : 1
+                                readonly property bool hot: pageMouse.containsMouse || pageLayoutMouse.containsMouse || pageDeleteMouse.containsMouse
+                                Behavior on scale { NumberAnimation { duration: 120 } }
+                                readonly property int problems: (window.flyerCheck.rows || []).filter(function(row) { return row.page_id === modelData.id && row.level === "error" }).length
+                                color: window.uiColor("#FDFEFF", "auto")
+                                border.color: receiving ? "#16A34A" : modelData.id === scene.active_page_id ? window.uiColor("#365CFF", "border") : window.uiColor("#E2E7F2", "border")
+                                border.width: receiving ? 3 : modelData.id === scene.active_page_id ? 2 : 1
                                 Rectangle {
-                                    anchors.centerIn: parent
-                                    readonly property real ratio: Math.min(miniature.width / miniature.art.w, miniature.height / miniature.art.h)
-                                    width: Math.max(1, miniature.art.w * ratio)
-                                    height: Math.max(1, miniature.art.h * ratio)
-                                    color: miniature.art.bg
-                                    border.color: window.uiColor("#DCE3EF", "border")
-                                    clip: true
-                                    // Miniatura fiel: o próprio encarte em escala reduzida.
+                                    visible: parent.receiving
+                                    z: 10
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.top: parent.top; anchors.topMargin: 26
+                                    width: receivingLabel.implicitWidth + 14; height: 22; radius: 11
+                                    color: "#16A34A"
+                                    Text { id: receivingLabel; anchors.centerIn: parent; text: "+1 = " + (window.offerCount(modelData.id) + 1); color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
+                                }
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    spacing: 3
                                     Item {
-                                        width: miniature.art.w
-                                        height: miniature.art.h
-                                        scale: parent.ratio
-                                        transformOrigin: Item.TopLeft
-                                        Repeater {
-                                            model: miniature.art.n
-                                            delegate: Item {
-                                                required property var modelData
-                                                x: modelData.x; y: modelData.y
-                                                width: modelData.w; height: modelData.h
-                                                rotation: modelData.a
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: modelData.k === "rect" || modelData.k === "ellipse"
-                                                    color: modelData.c
-                                                    radius: modelData.k === "ellipse" ? width / 2 : modelData.r
-                                                }
-                                                Image {
-                                                    anchors.fill: parent
-                                                    visible: modelData.s !== ""
-                                                    source: modelData.s
-                                                    asynchronous: true
-                                                    fillMode: modelData.m
-                                                    sourceSize.width: Math.max(1, Math.round(modelData.w * 0.2))
-                                                    sourceSize.height: Math.max(1, Math.round(modelData.h * 0.2))
-                                                }
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    visible: modelData.k === "text"
-                                                    text: modelData.t
-                                                    color: modelData.c
-                                                    font.family: modelData.f
-                                                    font.pixelSize: modelData.p
-                                                    horizontalAlignment: Text.AlignHCenter
+                                        id: miniature
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        property string raw: window.thumbData[index] || ""
+                                        property var art: raw ? JSON.parse(raw) : ({"w": 1080, "h": 1350, "bg": "#FFFFFF", "n": []})
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            readonly property real ratio: Math.min(miniature.width / miniature.art.w, miniature.height / miniature.art.h)
+                                            width: Math.max(1, miniature.art.w * ratio)
+                                            height: Math.max(1, miniature.art.h * ratio)
+                                            color: miniature.art.bg
+                                            border.color: window.uiColor("#DCE3EF", "border")
+                                            clip: true
+                                            // Miniatura fiel: o próprio encarte em escala reduzida.
+                                            Item {
+                                                width: miniature.art.w
+                                                height: miniature.art.h
+                                                scale: parent.ratio
+                                                transformOrigin: Item.TopLeft
+                                                Repeater {
+                                                    model: miniature.art.n
+                                                    delegate: Item {
+                                                        required property var modelData
+                                                        x: modelData.x; y: modelData.y
+                                                        width: modelData.w; height: modelData.h
+                                                        rotation: modelData.a
+                                                        Rectangle {
+                                                            anchors.fill: parent
+                                                            visible: modelData.k === "rect" || modelData.k === "ellipse"
+                                                            color: modelData.c
+                                                            radius: modelData.k === "ellipse" ? width / 2 : modelData.r
+                                                        }
+                                                        Image {
+                                                            anchors.fill: parent
+                                                            visible: modelData.s !== ""
+                                                            source: modelData.s
+                                                            asynchronous: true
+                                                            fillMode: modelData.m
+                                                            sourceSize.width: Math.max(1, Math.round(modelData.w * 0.2))
+                                                            sourceSize.height: Math.max(1, Math.round(modelData.h * 0.2))
+                                                        }
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            visible: modelData.k === "text"
+                                                            text: modelData.t
+                                                            color: modelData.c
+                                                            font.family: modelData.f
+                                                            font.pixelSize: modelData.p
+                                                            horizontalAlignment: Text.AlignHCenter
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
                                     }
+                                    Label {
+                                        text: modelData.name && modelData.name.indexOf("Montagem automática") === 0
+                                            ? ((modelData.metadata && modelData.metadata.auto_promotion && modelData.metadata.auto_promotion.featured)
+                                                ? ("★ Pág. " + (index + 1)) : ("Pág. " + (index + 1)))
+                                            : (modelData.name || ("Página " + (index + 1)))
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignHCenter
+                                        horizontalAlignment: Text.AlignHCenter
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 9
+                                        color: modelData.id === scene.active_page_id ? window.uiColor("#2954F9", "auto") : window.uiColor("#79849D", "auto")
+                                    }
                                 }
-                            }
-                            Label {
-                                text: modelData.name && modelData.name.indexOf("Montagem automática") === 0
-                                    ? ((modelData.metadata && modelData.metadata.auto_promotion && modelData.metadata.auto_promotion.featured)
-                                        ? ("★ Pág. " + (index + 1)) : ("Pág. " + (index + 1)))
-                                    : (modelData.name || ("Página " + (index + 1)))
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignHCenter
-                                horizontalAlignment: Text.AlignHCenter
-                                elide: Text.ElideRight
-                                font.pixelSize: 9
-                                color: modelData.id === scene.active_page_id ? window.uiColor("#2954F9", "auto") : window.uiColor("#79849D", "auto")
-                            }
-                        }
-                        MouseArea {
-                            id: pageMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: function(mouse) {
-                                if (mouse.button === Qt.RightButton)
-                                    window.openPageLayouts(modelData.id)
-                                else
-                                    sceneBridge.dispatch(JSON.stringify({"name":"select_page","page_id":modelData.id}))
-                            }
-                        }
-                        Rectangle {
-                            visible: parent.problems > 0
-                            anchors.right: parent.right; anchors.top: parent.top; anchors.margins: -5
-                            width: 18; height: 18; radius: 9
-                            color: "#DC2626"
-                            border.width: 2; border.color: window.uiColor("#FFFFFF", "auto")
-                            Text { anchors.centerIn: parent; text: parent.parent.problems; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
-                        }
-                        Rectangle {
-                            objectName: "pageLayoutButton-" + index
-                            visible: (pageMouse.containsMouse || pageLayoutMouse.containsMouse || modelData.id === scene.active_page_id)
-                                     && Object.keys(modelData.slots || {}).length > 0
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 19
-                            width: 70; height: 18; radius: 9
-                            color: pageLayoutMouse.containsMouse ? "#1D3FD8" : "#365CFF"
-                            Label { anchors.centerIn: parent; text: "Trocar layout"; font.pixelSize: 9; font.bold: true; color: "white" }
-                            MouseArea {
-                                id: pageLayoutMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: window.openPageLayouts(modelData.id)
+                                MouseArea {
+                                    id: pageMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onClicked: function(mouse) {
+                                        if (mouse.button === Qt.RightButton) {
+                                            pageMenu.pageId = String(modelData.id)
+                                            pageMenu.popup()
+                                        } else
+                                            sceneBridge.dispatch(JSON.stringify({"name":"select_page","page_id":modelData.id}))
+                                    }
+                                }
+                                Rectangle {
+                                    visible: parent.problems > 0
+                                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: -5
+                                    width: 18; height: 18; radius: 9
+                                    color: "#DC2626"
+                                    border.width: 2; border.color: window.uiColor("#FFFFFF", "auto")
+                                    Text { anchors.centerIn: parent; text: parent.parent.problems; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
+                                }
+                                Rectangle {
+                                    objectName: "pageDeleteButton-" + index
+                                    visible: (parent.hot || modelData.id === scene.active_page_id) && !window.flyerEmpty && !window.productDragActive
+                                    anchors.left: parent.left; anchors.top: parent.top; anchors.margins: -5
+                                    width: 22; height: 22; radius: 11
+                                    color: pageDeleteMouse.containsMouse ? "#DC2626" : window.uiColor("#FFFFFF", "auto")
+                                    border.width: 1.5; border.color: "#DC2626"
+                                    Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: "×"; font.pixelSize: 17; font.bold: true; color: pageDeleteMouse.containsMouse ? "white" : "#DC2626" }
+                                    MouseArea {
+                                        id: pageDeleteMouse
+                                        anchors.fill: parent; anchors.margins: -2
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.removePage(modelData.id)
+                                    }
+                                    ToolTip.visible: pageDeleteMouse.containsMouse
+                                    ToolTip.text: "Excluir página " + (index + 1)
+                                }
+                                Rectangle {
+                                    objectName: "pageLayoutButton-" + index
+                                    visible: (parent.hot || modelData.id === scene.active_page_id)
+                                             && Object.keys(modelData.slots || {}).length > 0
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 19
+                                    width: 70; height: 18; radius: 9
+                                    color: pageLayoutMouse.containsMouse ? "#1D3FD8" : "#365CFF"
+                                    Label { anchors.centerIn: parent; text: "Trocar layout"; font.pixelSize: 9; font.bold: true; color: "white" }
+                                    MouseArea {
+                                        id: pageLayoutMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.openPageLayouts(modelData.id)
+                                    }
+                                }
                             }
                         }
                     }
@@ -6192,10 +6464,25 @@ ApplicationWindow {
                         Label { text: "+"; Layout.alignment: Qt.AlignHCenter; font.pixelSize: 25; color: window.uiColor("#425276", "auto") }
                         Label { text: "Adicionar página"; Layout.alignment: Qt.AlignHCenter; font.pixelSize: 9; color: window.uiColor("#71809E", "auto") }
                     }
-                    MouseArea { anchors.fill: parent; onClicked: sceneBridge.dispatch('{"name":"add_page"}') }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sceneBridge.dispatch('{"name":"add_page"}') }
+                }
+                Rectangle {
+                    objectName: "deleteAllButton"
+                    visible: !window.flyerEmpty
+                    Layout.preferredWidth: 77
+                    Layout.preferredHeight: 92
+                    radius: 8
+                    color: deleteAllMouse.containsMouse ? window.uiColor("#FEECEC", "auto") : window.uiColor("#FBFCFF", "auto")
+                    border.color: deleteAllMouse.containsMouse ? "#DC2626" : window.uiColor("#CBD7EB", "border")
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        Label { text: "×"; Layout.alignment: Qt.AlignHCenter; font.pixelSize: 25; color: "#DC2626" }
+                        Label { text: "Excluir todas"; Layout.alignment: Qt.AlignHCenter; font.pixelSize: 9; color: window.uiColor("#71809E", "auto") }
+                    }
+                    MouseArea { id: deleteAllMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deleteAllDialog.open() }
                 }
                 Item { Layout.fillWidth: true }
-                ToolButton { text: "▦"; checkable: true; checked: showGrid; onClicked: showGrid = checked; ToolTip.text: "Grade"; ToolTip.visible: hovered }
+                ToolButton { visible: window.advancedTools; text: "▦"; checkable: true; checked: showGrid; onClicked: showGrid = checked; ToolTip.text: "Grade"; ToolTip.visible: hovered }
                 Label {
                     visible: productDragActive
                     text: window.dragHint()
@@ -6203,7 +6490,8 @@ ApplicationWindow {
                     font.pixelSize: 10
                     font.bold: true
                 }
-                ToolButton { text: "◉"; checkable: true; checked: showRulers; onClicked: showRulers = checked; ToolTip.text: "Réguas"; ToolTip.visible: hovered }
+                ToolButton { visible: window.advancedTools; text: "◉"; checkable: true; checked: showRulers; onClicked: showRulers = checked; ToolTip.text: "Réguas"; ToolTip.visible: hovered }
+                ToolButton { text: "−"; onClicked: window.zoomStep(-0.1) }
                 Slider {
                     from: 0.12
                     to: 3.5
@@ -6211,6 +6499,7 @@ ApplicationWindow {
                     Layout.preferredWidth: 120
                     onMoved: window.zoom = value
                 }
+                ToolButton { text: "+"; onClicked: window.zoomStep(0.1) }
                 Label { text: Math.round(window.zoom * 100) + "%"; Layout.preferredWidth: 44; color: window.uiColor("#17213E", "auto"); font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
                 ToolButton {
                     text: "⛶"

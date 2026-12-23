@@ -132,6 +132,17 @@ def edit_slots(Base, host):
                 return json.dumps({"count": 0, "layouts": [], "error": f"{type(exc).__name__}: {exc}"})
 
         @Slot(result=str)
+        def readyTextsJson(self) -> str:
+            from .ready_texts import catalog
+            return json.dumps(catalog(), ensure_ascii=False)
+
+        @Slot(result=str)
+        def campaignGalleryJson(self) -> str:
+            """Todas as campanhas, com miniatura e selo, para trocar o visual do encarte pronto."""
+            from .campaign_change import campaign_gallery
+            return json.dumps(campaign_gallery(), ensure_ascii=False)
+
+        @Slot(result=str)
         def styleListJson(self) -> str:
             """Estilos criados pela pessoa e selos do SR para o topo do encarte."""
             from .style_copy import seals, user_styles

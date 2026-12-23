@@ -204,6 +204,8 @@ def _understand(step: Step, text: str, flyer: _Flyer, document) -> None:
 
     number, rest = _page_in(text)
     # Páginas
+    if re.match(r"(apag\w+|exclu\w+|delet\w+|tir\w+|remov\w+|limp\w+)\s+(todas\s+as\s+paginas|as\s+paginas\s+todas|o\s+encarte\s+(todo|inteiro)|tudo)$", text):
+        return do("delete_all_pages")
     if number and re.match(r"(vai|va|ir|abr\w+|mostr\w+)\b", text):
         return do("select_page", page_id=page_id(number))
     if re.match(r"duplic\w+", text) and "pagina" in text:

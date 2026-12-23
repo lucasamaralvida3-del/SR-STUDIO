@@ -26,6 +26,8 @@ class PageCommands:
     def _cmd_delete_page(self, name: str, command: dict[str, Any]) -> CommandResult:
         document = self.session.document
         if len(document.pages) <= 1:
+            if command.get("blank"):  # a tela pede para a única página virar uma página em branco
+                return self._cmd_delete_all_pages(name, command)
             return CommandResult(False, False, "O projeto precisa manter pelo menos uma página.")
         page_id = str(command.get("page_id") or document.active_page_id or "")
         page_index = next((index for index, page in enumerate(document.pages) if page.id == page_id), -1)
@@ -40,13 +42,29 @@ class PageCommands:
         return CommandResult(
             True,
             True,
-            "Página excluída.",
+            f"Página {page_index + 1} excluída. {len(document.pages)} no encarte.",
             {
                 "page_id": page_id,
                 "active_page_id": document.active_page_id,
                 "page_ids": [page.id for page in document.pages],
             },
         )
+
+    def _cmd_delete_all_pages(self, name: str, command: dict[str, Any]) -> CommandResult:
+        """Recomeça o encarte: fica uma página em branco; os produtos da planilha continuam na lista."""
+        from .model import GraphicsPage
+        document = self.session.document
+        count, first = len(document.pages), document.pages[0]
+        if count == 1 and not first.nodes and not first.slots:
+            return CommandResult(True, False, "O encarte já está vazio.", {"page_ids": [first.id], "removed": 0})
+        with self.session.transaction("Excluir todas as páginas" if count > 1 else "Excluir página"):
+            page = GraphicsPage(width=first.width, height=first.height, name="Página 1")
+            document.pages[:] = [page]
+            document.active_page_id = page.id
+        self.session.clear_selection()
+        message = f"{count} páginas excluídas." if count > 1 else "Página excluída."
+        return CommandResult(True, True, f"{message} Os produtos continuam na lista.",
+                             {"page_ids": [page.id], "active_page_id": page.id, "removed": count})
 
     def _cmd_reorder_page(self, name: str, command: dict[str, Any]) -> CommandResult:
         document = self.session.document
@@ -171,6 +189,7 @@ COMMANDS = {
     "duplicate_page": "_cmd_add_page",
     "select_page": "_cmd_select_page",
     "delete_page": "_cmd_delete_page",
+    "delete_all_pages": "_cmd_delete_all_pages",
     "reorder_page": "_cmd_reorder_page",
     "add_guide": "_cmd_add_guide",
     "remove_guide": "_cmd_remove_guide",

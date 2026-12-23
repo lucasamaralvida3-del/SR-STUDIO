@@ -510,6 +510,14 @@ def t_fade(look: Look, old, new, t: float):
     return Image.blend(old, new, smooth(t))
 
 
+def _film(name: str) -> Any:
+    """Peça de ``tv_film``, que usa as ferramentas daqui: só é buscada quando toca."""
+    def draw(*values: Any) -> Any:
+        from . import tv_film
+        return getattr(tv_film, name)(*values)
+    return draw
+
+
 # nome, desenho, duração e quando a tela nova começa a se mexer
 TRANSITIONS = {
     "risco": ("Risco de luz", t_slash, .95, 0.0), "corte": ("Golpe de faca", t_cut, 1.15, .42), "fogo": ("Fogo", t_burn, 1.25, .45),
@@ -517,6 +525,7 @@ TRANSITIONS = {
     "cortina": ("Cortina", t_curtain, 1.7, .92), "letreiro": ("Letreiro ligando", t_sign, 1.15, .42), "disco": ("Explosão de luz", t_iris, .95, .12),
     "persiana": ("Persiana", t_blinds, 1.15, .40), "mosaico": ("Mosaico", t_mosaic, 1.3, .40), "onda": ("Onda", t_wave, 1.3, .35),
     "portas": ("Portas", t_doors, .9, .18), "mergulho": ("Mergulho", t_zoom, 1.0, .40), "suave": ("Suave", t_fade, .9, .35),
+    "filme": ("Luz de filme", _film("t_leak"), 1.2, .35), "cubo": ("Cubo", _film("t_cube"), 1.15, .30), "rastro": ("Zoom com rastro", _film("t_dash"), .8, .30),
 }
 
 
@@ -789,6 +798,7 @@ ENTRANCES = {
     "pulo": ("Pulo", e_pop), "carimbo": ("Carimbo", e_stamp), "subida": ("Sobem em onda", e_rise), "baralho": ("Baralho", e_deal),
     "cacaniquel": ("Caça-níquel", e_roll), "cruzada": ("Cruzada", e_slide), "domino": ("Dominó", e_flip), "suave": ("Suave", e_soft),
     "neon": ("Moldura de luz", e_neon), "lencol": ("Ondulando", e_wave),
+    "montagem": ("Montagem", _film("e_build")), "foco": ("Entrando em foco", _film("e_focus")),
 }
 
 
@@ -970,6 +980,7 @@ TURNS = {
     "crescer": ("Cresce uma por TV", v_grow), "brilho": ("Brilho passando", v_shine), "luz": ("Luz correndo em volta", v_neon),
     "virar": ("Vira e mostra o preço", v_flip), "batida": ("Preços no compasso", v_beat), "trio": ("Uma oferta inteira por TV", v_trio),
     "holofote": ("Holofotes", v_spot), "crista": ("Onda nos cartões", v_lift),
+    "foco": ("Foco de cinema", _film("v_focus")),
 }
 
 
@@ -1322,6 +1333,7 @@ GIANTS = {
     "classico": ("Nome, foto e preço", g_classic), "estouro": ("Estouro de ofertas", g_burst), "palco": ("Palco com holofotes", g_stage),
     "manchete": ("Nome correndo", g_ticker), "pertinho": ("Bem de perto", g_close), "roleta": ("Preço na roleta", g_spin),
     "neon": ("Letreiro de neon", g_neon), "blocos": ("Blocos de cor", g_blocks),
+    "mercado": ("No balcão do mercado", _film("g_market")), "cinema": ("Cinema", _film("g_cinema")),
 }
 
 __all__ = ["GAP", "MARGIN", "Act", "Card", "Effect", "Giant", "Look", "Sprite", "Stage", "ENTRANCES", "GIANTS", "TRANSITIONS", "TURNS"]

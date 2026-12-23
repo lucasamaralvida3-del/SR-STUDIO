@@ -23,14 +23,16 @@ from .export_center import clean_name, flyer_title
 from .layout_swap import _colors, _restore
 from .model import GraphicsDocument, GraphicsPage, Rect
 from .operations import GraphicsSession
-from .tv_layouts import LAYOUTS, Kit, Offer, Plan, Spot, layout_base, lowered, plan_of, spot_piece
+from .tv_layouts import LAYOUTS, Kit, Offer, Plan, Spot, ground, layout_base, lowered, plan_of, spot_piece
+from .tv_commercial import price_ink
 from .tv_motion import PLATE, Act, Card, Giant, Sprite, Stage, light_of, mix, turns_of
 from .tv_plan import options as plan_options
 from .tv_plan import plan_walls
 from .tv_scenery import living
+from .tv_seal import readable, seal
 from .tv_shows import Brand, Cart, Duel, cart_places, make_brand, make_cart, make_duel, make_pick
 from .tv_styles import FPS, STYLES, Program
-from .tv_type import clear, info_pill, line_of, price_block, promo_plate, slot_texts, text_block
+from .tv_type import clear, info_pill, line_of, price_block, promo_plate, slot_texts, stacked, text_block
 from .video_export import Mp4Writer, Queued, _clamp, drawn_together, ease_out, spring
 from .wall_export import (
     ART_W,
@@ -38,6 +40,7 @@ from .wall_export import (
     HEIGHT,
     MARGIN,
     SCALE,
+    SEAL,
     TV,
     WIDTH,
     Piece,
@@ -49,7 +52,7 @@ from .wall_export import (
     build_scene,
     cells,
     compose,
-    date_of,
+    until_of,
     wall_document,
     wall_top,
 )
@@ -128,7 +131,11 @@ class Cast:
 
     # ---- Dados -------------------------------------------------------------
     def color(self, screen: int) -> str:
-        return _colors(self.walls[screen].page)[0]
+        return readable(_colors(self.walls[screen].page)[0], "#FFFFFF", 3.0)  # nome branco sempre se lê em cima dela
+
+    def until(self, screen: int) -> str:
+        """A validade escrita no encarte desta tela."""
+        return until_of(self.walls[screen].page)
 
     def name(self, screen: int, place: int) -> str:
         product = self.walls[screen].items[place]["product"]
@@ -294,7 +301,7 @@ class Cast:
             full = base.copy()
             for card in cards:
                 stage.draw(full, card.whole)
-        bottom = min((card.box[1] for card, spot in zip(cards, plan.spots, strict=True) if spot.kind == "hero"), default=430)
+        bottom = min((card.box[1] for card, spot in zip(cards, plan.spots, strict=True) if spot.kind == "hero"), default=430 + SEAL) - (SEAL if self.until(screen) else 0)
         air = [(x, x + ART_W, bottom) for x in plan.arts] or [(0, TV, 150), (TV, 2 * TV, 150), (2 * TV, WIDTH, 150)]
         return Act(base, full, ImageEnhance.Brightness(full).enhance(.50), cards, ImageEnhance.Brightness(base).enhance(.50), air=air)
 
@@ -411,15 +418,17 @@ class Cast:
             stage, texts = self.stage, self.texts(screen, place)
             k = stage.ky
             middle = HEIGHT / 2
-            name = _centered(stage, text_block(texts["name"], (TV - 240) * k, 760 * k, "#FFFFFF", biggest=330 * k), k, TV / 2, 490)
+            name = _centered(stage, text_block(texts["name"], (TV - 240) * k, (760 if not note else 700) * k, "#FFFFFF", biggest=330 * k), k, TV / 2, 470 if not note else 440)
             # Como no encarte: plaquinha "NA PROMOÇÃO" e o selo do Clube e do limite embaixo do preço, nas cores do destaque.
             plate = promo_plate(texts, 170 * k, mix(self.color(screen), "#FFFFFF", .12), "#FFFFFF", edge="#FFFFFF", radius=.22)
             info = info_pill(texts, 58 * k, mix(self.color(screen), "#FFFFFF", .12), "#FFFFFF", edge="#FFFFFF", width=(PLATE[2] - 160) * k, one_line=True)
             price = price_block(texts, (PLATE[2] - 150) * k, (360 if plate or info else 500) * k, "#FFFFFF")
             digits = _centered(stage, _beside(price, plate, info, 22 * k), k, PLATE[0] + PLATE[2] / 2, middle + 20)
-            until = date_of(self.walls[screen].page)
-            words = note or (f"OFERTA VÁLIDA {until}" if until else "")
-            line = _centered(stage, line_of(words.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf"), k, TV / 2, 990) if words else None
+            # A validade vai sempre em uma placa própria; a frase da pessoa fica logo acima dela.
+            plate_line = seal(self.until(screen), 88 * k, widest=(TV - 300) * k)
+            said = line_of(note.upper(), 62 * k, "#FFD23F", "SRBarlow-Regular.ttf") if note else None
+            words = stacked(said, plate_line, 18 * k) if said is not None else plate_line
+            line = _centered(stage, words, k, TV / 2, 1006 - words.height / k / 2 + 30) if words is not None else None
             return Giant(name, self._photo(screen, place, mode), digits, line, self._back_of(screen, mode == "solta"), texts["name"], mode)
         return self.bank.get("giant", (*self._item_key(screen, place), note, mode, self._page(screen)[1]), make)
 
@@ -441,17 +450,18 @@ class Cast:
         return [living(self.name(screen, spot.item)) for spot in self.plan(screen).spots]
 
     def duel(self, pair: list[tuple[int, int]], accent: str) -> Duel:
-        key = (*(self._item_key(*at) for at in pair), accent)
-        return self.bank.get("duel", key, lambda: make_duel(self.stage, self.solo(*pair[0]), self.solo(*pair[1]), accent))
+        key = (*(self._item_key(*at) for at in pair), accent, self.until(pair[0][0]))
+        return self.bank.get("duel", key, lambda: make_duel(self.stage, self.solo(*pair[0]), self.solo(*pair[1]), accent, self.until(pair[0][0])))
 
     def cart(self, picks: list[tuple[int, int]], accent: str) -> Cart:
         def make() -> Cart:
             k, rows = self.stage.ky, [at for at in picks if self.cutout(*at) is not None]
             places = cart_places(len(rows))
+            ink = price_ink(self.color(picks[0][0]), accent)
             wide = [TV / max(1, sum(int(x // TV) == int(place // TV) for x in places)) for place in places]
-            ready = [make_pick(self.stage, self.cutout(*at), self.texts(*at)["name"], price_block(self.texts(*at), 560 * k, 138 * k, "#FFD23F"), place, width, accent)
-                     for at, place, width in zip(rows, places, wide, strict=True)]
-            return make_cart(self.stage, [pick for pick in ready if pick is not None], self._back_of(picks[0][0], False), accent)
+            ready = [make_pick(self.stage, self.cutout(*at), self.texts(*at)["name"], price_block(self.texts(*at), 620 * k, 176 * k, ink), place, width, accent, turn)
+                     for turn, (at, place, width) in enumerate(zip(rows, places, wide, strict=True))]
+            return make_cart(self.stage, [pick for pick in ready if pick is not None], self.color(picks[0][0]), self.until(picks[0][0]))
         return self.bank.get("cart", (*(self._item_key(*at) for at in picks), self._page(picks[0][0])[1], accent), make)
 
     def brand(self, words: str) -> Brand:
@@ -637,7 +647,8 @@ class Belt:
             self.tiles.append(stage.fit(tile, size))
         self.total = belt_frames(len(items), pace)
         self.seconds = self.total / FPS
-        self.backs = [stage.fit(scene.backdrop, scene.size) for scene in scenes]
+        # Nome branco solto pede fundo escuro; a grade de cartões tem o seu próprio quadro.
+        self.backs = [stage.fit(scene.backdrop if layout == "cartoes" else ground(scene.backdrop, cast.color(number)), scene.size) for number, scene in enumerate(scenes)]
         self.lefts = []
         for scene in scenes:
             hero, middle = scene.pieces[0], art_places(len(scene.pieces) - 1)[0] if len(scene.pieces) > 3 else (TV - ART_W) // 2

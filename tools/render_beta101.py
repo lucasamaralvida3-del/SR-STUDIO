@@ -72,7 +72,7 @@ def main() -> int:
         document, bank = flyer(campaign, 11).document, wall_video.preview_bank()
         walls = tv_plan.plan_walls(document)
         items = [item for wall in walls for item in wall.items]
-        sheet = Image.new("RGB", (1924, 183 * 6), "white")
+        sheet = Image.new("RGB", (1924, 183 * -(-len(LAYOUTS) // 2)), "white")
         for place, (layout, value) in enumerate(LAYOUTS.items()):
             started = time.time()
             wall = wall_export.Wall(walls[0].page, items[:value.most], layout=layout)
@@ -213,7 +213,7 @@ def main() -> int:
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, listing.mapToScene(QPointF(100, 200)).toPoint())
 
     def layout_seen(window) -> None:
-        check("layout trocado pelo clique", options()["layout"] == "cheia")
+        check("layout trocado pelo clique", options()["layout"] == "mercado")
         shot(window, "layout")
         listing = find(window, "tvLayouts")
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, listing.mapToScene(QPointF(100, 50)).toPoint())
@@ -233,7 +233,7 @@ def main() -> int:
 
     def surprise(window) -> None:
         check("oferta saiu da TV", len(tv_plan.saved(session.document).get("hidden") or []) == 1)
-        check("estilo trocado pelo clique", options()["style"] == "cutelo")
+        check("estilo trocado pelo clique", options()["style"] == "cinema")
         click(window, "tvSurprise")
 
     def opening(window) -> None:

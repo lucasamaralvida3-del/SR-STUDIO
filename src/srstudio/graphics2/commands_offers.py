@@ -168,6 +168,7 @@ class OfferCommands:
         if name == "preview_reference_promotion":
             return CommandResult(True, False, "Prévia da montagem preparada.", payload)
         # Modelo lembrado e páginas formam uma só ação: refazer devolve os dois.
+        before = {page.id for page in document.pages}
         with self.session.transaction("Montar encarte automático"):
             chosen = payload["categories"] if by_category else None
             cover = (payload["cover_pages"].get(campaign) or {}).get("categories" if by_category else "all")
@@ -201,6 +202,8 @@ class OfferCommands:
                     item.metadata["assembly_id"] = assembly
                     if section is not None:
                         item.name = f"{section['label']} · {item.name.removeprefix('Encarte ')}"
+            if command.get("replace_pages") and not command.get("_assembly"):
+                self._drop_pages(before - set(page_ids), page_ids)
             if model in MODELS and not is_learned_campaign(campaign):
                 self.session.document.metadata["reference_model"] = model
             if by_category or "reference_by_category" in self.session.document.metadata:

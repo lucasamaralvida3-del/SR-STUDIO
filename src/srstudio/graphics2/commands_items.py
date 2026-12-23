@@ -153,6 +153,11 @@ class ItemCommands:
         node = self.session.add_text(str(command.get("text") or "Texto"), x=float(command.get("x") or 0), y=float(command.get("y") or 0), width=float(command.get("width") or 220), height=float(command.get("height") or 60), name=str(command.get("name_value") or "Texto"))
         return CommandResult(True, True, "Texto adicionado.", {"node_id": node.id})
 
+    def _cmd_add_ready_text(self, name: str, command: dict[str, Any]) -> CommandResult:
+        from .ready_texts import add
+        node = add(self.session, str(command.get("text_id") or ""), _optional_float(command, "x"), _optional_float(command, "y"))
+        return CommandResult(True, True, f"{node.name} na página. Duplo clique para escrever outra coisa.", {"node_id": node.id})
+
     def _cmd_add_rect(self, name: str, command: dict[str, Any]) -> CommandResult:
         node = GraphicsNode(kind=NodeKind.RECT, name=str(command.get("name_value") or "Retângulo"), transform=Transform(x=float(command.get("x") or 0), y=float(command.get("y") or 0), width=float(command.get("width") or 180), height=float(command.get("height") or 120)), style={"fill": str(command.get("fill") or "#FFFFFF"), "stroke": str(command.get("stroke") or "transparent"), "stroke_width": float(command.get("stroke_width") or 0), "radius": float(command.get("radius") or 0)})
         self.session.add_node(node, label="Adicionar forma")
@@ -361,6 +366,7 @@ COMMANDS = {
     "delete": "_cmd_delete",
     "edit_text": "_cmd_edit_text",
     "add_text": "_cmd_add_text",
+    "add_ready_text": "_cmd_add_ready_text",
     "add_rect": "_cmd_add_rect",
     "crop": "_cmd_crop",
     "replace_image": "_cmd_replace_image",

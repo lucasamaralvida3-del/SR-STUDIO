@@ -36,6 +36,10 @@ class Style:
 
 
 STYLES: dict[str, Style] = {
+    "comercial": Style("Comercial de mercado", "Luz de filme, foco de câmera e o destaque em cima do balcão do mercado", "filme", "montagem", "foco", "mercado", face=7),
+    "cinema": Style("Cinema", "As ofertas entram em foco e a câmera chega devagar no destaque", "suave", "foco", "foco", "cinema", "estrelas", pace=1.12, face=6),
+    "impacto": Style("Impacto", "Cada TV gira como um cubo e os preços batem no lugar", "cubo", "montagem", "batida", "estouro", "brasas", face=2),
+    "rapida": Style("Câmera rápida", "A câmera avança para dentro da tela e para na próxima, com rastro", "rastro", "foco", "brilho", "classico", pace=.90, face=5),
     "risco": Style("Risco de luz", "Uma luz corta as 3 TVs e os cartões entram atrás dela", effect="brasas"),
     "cutelo": Style("Cutelo", "Um golpe de faca parte a tela ao meio e os cartões caem como carimbo", "corte", "carimbo", "brilho", "estouro", "brasas", face=6),
     "brasa": Style("Brasa", "A tela pega fogo e a próxima aparece atrás das chamas", "fogo", "subida", "crescer", "pertinho", "brasas", "#FF8A1F", face=5),

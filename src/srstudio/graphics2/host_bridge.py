@@ -132,6 +132,15 @@ def bridge_core(Base, host):
         def saveAutoByCategory(self, value: bool) -> None:
             QSettings("SRStudio", "GraphicsEditor").setValue("autoByCategory", "true" if value else "false")
 
+        @Property(bool, constant=True)
+        def advancedTools(self) -> bool:
+            """Quem usa todo dia pode deixar Slots, Camadas, réguas e grade à vista."""
+            return str(QSettings("SRStudio", "GraphicsEditor").value("advancedTools", "false")).lower() == "true"
+
+        @Slot(bool)
+        def saveAdvancedTools(self, value: bool) -> None:
+            QSettings("SRStudio", "GraphicsEditor").setValue("advancedTools", "true" if value else "false")
+
         @Property(str, notify=libraryChanged)
         def libraryCatalogJson(self) -> str:
             from .layout_library import layout_catalog, slot_catalog

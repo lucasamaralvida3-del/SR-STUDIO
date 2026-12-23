@@ -19,6 +19,23 @@ def campaign_label(campaign_id: str) -> str:
     return str(found.get("label") or campaign_id)
 
 
+def campaign_gallery() -> list[dict[str, Any]]:
+    """Campanhas para escolher por miniatura; ``seal`` é o selo por cima do fundo, em frações da página."""
+    assets: dict[tuple[str, str], dict] = {}
+    for row in ref.reference_campaign_assets():
+        assets.setdefault((row["campaign_id"], row["kind"]), row)
+    found = []
+    for key, value in ref.CAMPAIGN_STYLE.items():
+        ground, seal = assets.get((key, "background")), assets.get((key, "seal"))
+        x, y, width, height = (seal or {}).get("rect") or (0, 0, 0, 0)
+        found.append({"id": key, "label": value["label"], "preview": (ground or {}).get("preview_url", ""),
+                      "seal": (seal or {}).get("preview_url", ""),
+                      "box": [x / 1080, y / 1350, width / 1080, height / 1350]})
+    found += [{"id": key, "label": value["label"], "preview": memory.learned_preview(key), "seal": "", "box": [0, 0, 0, 0]}
+              for key, value in memory.learned_campaigns().items()]
+    return sorted(found, key=lambda item: item["label"].casefold())
+
+
 def _clear(page: GraphicsPage) -> None:
     """Tira a arte antiga. Texto, forma e foto que a pessoa acrescentou continuam."""
     for node_id in _art_ids(page):

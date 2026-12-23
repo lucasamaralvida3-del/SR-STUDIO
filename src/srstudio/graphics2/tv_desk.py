@@ -22,7 +22,7 @@ SPECIAL_NAMES = {
     "leap": ("Produto que sai da tela", "O destaque vem do fundo de uma caixa e passa por cima da moldura, em 3D"),
     "alive": ("Foto viva", "Brilho passando nas fotos, gotas na bebida gelada e vapor no café e no pão"),
     "duel": ("Duelo de ofertas", "Duas ofertas se enfrentam no fim do vídeo, uma de cada lado"),
-    "cart": ("Carrinho de compras", "Atravessa as três TVs e as ofertas pulam para dentro"),
+    "cart": ("Carrinho de compras", "Como um comercial gravado: o carrinho passa no mercado e as ofertas pulam para dentro"),
     "brand": ("Assinatura da loja", "Abre e fecha o vídeo com o logo do supermercado"),
 }
 LOOKS = ("transition", "entrance", "turns", "giant", "effect", "accent")

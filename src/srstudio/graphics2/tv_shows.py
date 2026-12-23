@@ -11,13 +11,16 @@ from functools import lru_cache
 from random import Random
 from typing import Any
 
+from .tv_commercial import CART, Cart, cart, cart_places, make_cart, make_pick
 from .tv_motion import Giant, Look, Sprite, Stage, _dark, _name, _price, _rays, _rounded, _splash, ease_in, light_of, mix, rgb, smooth, wave
 from .tv_scenery import enliven, sway
+from .tv_seal import seal
 from .tv_type import clear, line_of, text_block
 from .video_export import _clamp, ease_out, spring
 from .wall_export import HEIGHT, TV, WIDTH
 
-DUEL, CART, BRAND = 7.0, 9.0, 3.4
+DUEL, BRAND = 7.0, 3.4
+ASKED = 3.6  # a pergunta do duelo fica este tanto; depois dela vem a validade
 MIDDLE = WIDTH / 2
 WINDOW = (TV + 210, 118, 2 * TV - 210, HEIGHT - 118)  # a caixa no meio de onde o produto sai
 
@@ -117,15 +120,18 @@ class Duel:
     versus: Sprite
     title: Sprite
     ask: Sprite
+    until: Sprite | None = None  # a validade, que troca de lugar com a pergunta no fim
 
 
-def make_duel(stage: Stage, left: Sprite, right: Sprite, accent: str) -> Duel:
+def make_duel(stage: Stage, left: Sprite, right: Sprite, accent: str, until: str = "") -> Duel:
     k = stage.ky
+    plate = seal(until, 108 * k, widest=1300 * k)
 
     def put(image, y: float) -> Sprite:
         return stage.sprite(image, MIDDLE - image.width / k / 2, y - image.height / k / 2, source=k, trim=False)
     return Duel(left, Sprite(right.image, right.x + 2 * TV * stage.kx, right.y), put(_outlined("VS", 470 * k, "#FFFFFF", "#111111", 20 * k), HEIGHT / 2),
-                put(line_of("DUELO DE OFERTAS", 120 * k, accent), 96), put(line_of("QUAL VOCÊ LEVA?", 112 * k, "#FFFFFF"), HEIGHT - 92))
+                put(line_of("DUELO DE OFERTAS", 120 * k, accent), 96), put(line_of("QUAL VOCÊ LEVA?", 112 * k, "#FFFFFF"), HEIGHT - 92),
+                put(plate, HEIGHT - 86) if plate is not None else None)
 
 
 def _outlined(text: str, size: float, color: str, edge: str, width: float):
@@ -180,11 +186,15 @@ def duel(look: Look, show: Duel, other: str, t: float):
         _splash(look, frame, (MIDDLE, HEIGHT / 2), 342 * pop, look.deep if light_of(look.deep) < 90 else "#111111", points=18, depth=.20, turn=t * .16)
         stage.draw(frame, show.versus, 1.9 - .9 * ease_out(hit / .2) + .05 * wave((hit % 1.35) / .3), _clamp(hit / .08), jolt)
         for words, late, away, beat in ((show.title, .25, -170, 0.0), (show.ask, .6, 170, .04 * wave(((hit - .6) % 1.35) / .4))):
+            if words is show.ask and show.until is not None and hit > ASKED + .3:
+                continue
             if hit > late:  # chega de fora já com a plaqueta: nada cruza as letras
                 dy = away * (1 - ease_out((hit - late) / .4))
                 wide, tall = words.image.width / stage.kx + 90, words.image.height / stage.ky + 34
                 _rounded(look, frame, (MIDDLE - wide / 2, words.y / stage.ky - tall / 2, wide, tall), 34, "#111111", dy=dy)
                 stage.draw(frame, words, 1 + beat, 1.0, dy=dy)
+        if show.until is not None and hit > ASKED:
+            stage.draw(frame, show.until, .9 + .1 * spring((hit - ASKED) / .45), 1.0, dy=190 * (1 - ease_out((hit - ASKED) / .35)))
         chance = Random(5)
         sparks = hit / .9
         if sparks < 1:
@@ -195,146 +205,6 @@ def duel(look: Look, show: Duel, other: str, t: float):
                 r = size * (1 - sparks)
                 pen.ellipse(((x - r) * stage.kx, (y - r) * stage.ky, (x + r) * stage.kx, (y + r) * stage.ky), fill=look.accent if size > 13 else "#FFFFFF")
     return frame
-
-
-# --------------------------------------------------------------------------
-# Carrinho
-# --------------------------------------------------------------------------
-@dataclass(slots=True)
-class Pick:
-    """Uma oferta na fila do carrinho: a foto, o nome com preço e onde ela está."""
-
-    photo: Sprite
-    words: Sprite
-    x: float
-    y: float
-
-
-@dataclass(slots=True)
-class Cart:
-    behind: Sprite
-    front: Sprite
-    wheels: list[Any]
-    picks: list[Pick]
-    back: Any
-
-
-BASKET = (640, 330)  # largura e altura do cesto no painel
-FLOOR = HEIGHT - 70
-
-
-def cart_places(count: int) -> list[float]:
-    """Lugares das ofertas, sempre dentro de uma TV."""
-    each = [count // 3 + (n < count % 3) for n in range(3)]
-    return [TV * n + TV * (i + .5) / amount for n, amount in enumerate(each) for i in range(amount)]
-
-
-def make_pick(stage: Stage, cut, name: str, price, x: float, wide: float, accent: str) -> Pick | None:
-    from PIL import Image
-    if cut is None:
-        return None
-    k = stage.ky
-    scale = min(wide * .80 * k / cut.width, 390 * k / cut.height)
-    image = cut.resize((max(1, round(cut.width * scale)), max(1, round(cut.height * scale))), Image.Resampling.LANCZOS)
-    photo = stage.sprite(image, x - image.width / k / 2, 226 - image.height / k / 2, source=k, trim=False)
-    label = text_block(name, wide * .92 * k, 92 * k, "#FFFFFF", biggest=62 * k, lines=2)
-    board = Image.new("RGBA", (round(wide * .94 * k), round(250 * k)))
-    board.alpha_composite(label.crop((0, 0, min(label.width, board.width), min(label.height, board.height))), (max(0, (board.width - label.width) // 2), 0))
-    tag = price.resize((round(price.width * min(1, wide * .84 * k / price.width)), round(price.height * min(1, wide * .84 * k / price.width))))
-    board.alpha_composite(tag.crop((0, 0, min(tag.width, board.width), min(tag.height, board.height - round(100 * k)))), (max(0, (board.width - tag.width) // 2), round(100 * k)))
-    words = stage.sprite(board, x - board.width / k / 2, 432, source=k)
-    return None if photo is None or words is None else Pick(photo, words, x, 226)
-
-
-def make_cart(stage: Stage, picks: list[Pick], back: Any, accent: str) -> Cart:
-    from PIL import Image, ImageDraw
-    k, (w, h) = 2, BASKET
-    size = ((w + 420) * k, (h + 330) * k)
-    behind, front = Image.new("RGBA", size), Image.new("RGBA", size)
-    steel, dark = "#F2F5F8", "#8B97A5"
-    left, top = 260, 70  # o cesto dentro da figura
-
-    def spot(x: float, y: float) -> tuple[float, float]:
-        """x e y de 0 a 1 no cesto, mais estreito embaixo."""
-        pinch = y * .12
-        return ((left + w * (pinch * .9 + x * (1 - pinch * 1.9))) * k, (top + h * y) * k)
-    pen = ImageDraw.Draw(behind)
-    pen.polygon([spot(0, 0), spot(1, 0), spot(1, 1), spot(0, 1)], fill=(20, 24, 30, 150))
-    for step in range(13):
-        pen.line([spot(step / 12, 0), spot(step / 12, 1)], fill=dark, width=3 * k)
-    # Cabo e estrutura: o carrinho anda para a direita, o cabo fica atrás, à esquerda.
-    for sheet, tone, wide in ((behind, dark, 16), (front, steel, 14)):
-        line = ImageDraw.Draw(sheet)
-        line.line([((left - 150) * k, (top - 46) * k), ((left - 96) * k, (top - 46) * k), spot(0, .06)], fill=tone, width=wide * k, joint="curve")
-    pen = ImageDraw.Draw(front)
-    pen.rounded_rectangle(((left - 206) * k, (top - 62) * k, (left - 96) * k, (top - 30) * k), 16 * k, fill=accent)
-    for step in range(13):
-        pen.line([spot(step / 12, 0), spot(step / 12, 1)], fill=steel, width=5 * k)
-    for step in range(1, 5):
-        pen.line([spot(0, step / 5), spot(1, step / 5)], fill=steel, width=5 * k)
-    pen.line([spot(0, 0), spot(1, 0), spot(1, 1), spot(0, 1), spot(0, 0)], fill=accent, width=17 * k, joint="curve")
-    low = (top + h + 92) * k
-    pen.line([spot(.08, 1), ((left + 60) * k, low), ((left + w - 60) * k, low)], fill=steel, width=14 * k, joint="curve")
-    pen.line([spot(.90, 1), ((left + w - 90) * k, low)], fill=steel, width=14 * k)
-    wheel = Image.new("RGBA", (132 * 3, 132 * 3))
-    pen = ImageDraw.Draw(wheel)
-    pen.ellipse((0, 0, 395, 395), fill="#22272E")
-    pen.ellipse((54, 54, 341, 341), fill="#C9D2DB")
-    for spoke in range(5):
-        angle = 2 * math.pi * spoke / 5
-        pen.line([(198, 198), (198 + 140 * math.cos(angle), 198 + 140 * math.sin(angle))], fill="#22272E", width=26)
-    pen.ellipse((160, 160, 236, 236), fill=accent)
-    wheels = [stage.fit(wheel.rotate(-72 * step / 8, Image.Resampling.BICUBIC), 3) for step in range(8)]
-
-    def put(image) -> Sprite:
-        return stage.sprite(image, -left - w / 2, 0, source=k, trim=False)
-    return Cart(put(behind), put(front), wheels, picks, back)
-
-
-def cart(look: Look, show: Cart, t: float):
-    """O carrinho atravessa as três TVs e cada produto pula para dentro quando ele passa."""
-    stage, span = look.stage, CART - 1.0
-    frame = show.back.copy()
-    if look.effect is not None:
-        look.effect.draw(frame, t)
-    share = _clamp((t - .7) / (span - .7))
-    speed = (WIDTH + 1900) / (span - .7)
-    x = -950 + (WIDTH + 1900) * share
-    top = FLOOR - 92 - 66 - BASKET[1]  # borda de cima do cesto
-    bump = 5 * math.sin(t * 17) * (0 < share < 1)
-    for number, pick in enumerate(show.picks):
-        come = ease_out((t - .10 - number * .06) / .4)
-        stage.draw(frame, pick.photo, .8 + .2 * spring((t - .10 - number * .06) / .5), come)
-        stage.draw(frame, pick.words, 1.0, come, dy=40 * (1 - come))
-    inside, flying = [], []
-    for number, pick in enumerate(show.picks):
-        leave = .7 + (pick.x + 950) / speed - .52  # sai um pouco antes de o carrinho chegar embaixo
-        (inside if t >= leave + .52 else flying if t > leave else []).append((number, pick, leave))
-
-    def seat(number: int) -> tuple[float, float]:
-        column, row = number % 4, number // 4
-        return -BASKET[0] * .27 + BASKET[0] * .18 * column + (30 if row % 2 else 0), 150 - 70 * row
-
-    stage.draw(frame, show.behind, dx=x, dy=top - 70 + bump)
-    for number, pick, leave in inside:
-        sx, sy = seat(number)
-        small = .48 - .08 * wave((t - leave - .52) / .25)
-        _at(stage, frame, pick.photo, x + sx, top + sy + bump, small)
-    stage.draw(frame, show.front, dx=x, dy=top - 70 + bump)
-    turn = int((x / 66) / (2 * math.pi / 5) * 8) % 8
-    for wheel in (-BASKET[0] / 2 + 100, BASKET[0] / 2 - 100):
-        stage.draw(frame, Sprite(show.wheels[turn], (x + wheel) * stage.kx, (FLOOR - 66) * stage.ky))
-    for number, pick, leave in flying:
-        go = (t - leave) / .52
-        sx, sy = seat(number)
-        px = pick.x + (x + sx - pick.x) * go
-        py = pick.y + (top + sy - pick.y) * go ** 2 - 90 * wave(go)
-        _at(stage, frame, pick.photo, px, py, 1 - .52 * go)
-    return frame
-
-
-def _at(stage: Stage, frame, sprite: Sprite, x: float, y: float, scale: float) -> None:
-    stage.draw(frame, Sprite(sprite.image, x * stage.kx, y * stage.ky), scale)
 
 
 # --------------------------------------------------------------------------
@@ -410,4 +280,4 @@ def brand(look: Look, show: Brand, t: float, closing: bool = False):
     return frame
 
 
-__all__ = ["BRAND", "CART", "DUEL", "Brand", "Cart", "Duel", "Pick", "brand", "cart", "cart_places", "duel", "g_leap", "make_brand", "make_cart", "make_duel", "make_pick"]
+__all__ = ["BRAND", "CART", "DUEL", "Brand", "Cart", "Duel", "brand", "cart", "cart_places", "duel", "g_leap", "make_brand", "make_cart", "make_duel", "make_pick"]

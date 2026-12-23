@@ -138,6 +138,7 @@ class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotComma
         chosen = {str(item.get("key")): item for item in command.get("sections") or [] if isinstance(item, dict)}
         page_ids: list[str] = []
         missing: list[str] = []
+        before = {page.id for page in self.session.document.pages}
         with self.session.transaction("Montar encarte por enunciado"):
             assembly = uuid4().hex
             for section in sections:
@@ -152,12 +153,23 @@ class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotComma
                     raise ValueError(f"{section['label']}: {part.message}")
             if not page_ids:
                 raise ValueError("Nenhum produto ativo para a montagem automática.")
+            if command.get("replace_pages"):
+                self._drop_pages(before - set(page_ids), page_ids)
             self.session.document.active_page_id = page_ids[0]
             self.session.clear_selection()
         message = f"Encarte montado: {len(page_ids)} páginas em {len(sections)} enunciados."
         if missing:
             message += f" ATENÇÃO: {len(missing)} produto(s) sem preço."
         return CommandResult(True, True, message, {"page_ids": page_ids, "missing_price": missing})
+
+    def _drop_pages(self, old: set[str], new: list[str]) -> None:
+        """Montagem nova no lugar da antiga: as páginas de antes saem na mesma ação, com desfazer."""
+        document = self.session.document
+        if not new:
+            return
+        document.pages[:] = [page for page in document.pages if page.id not in old]
+        if document.page(document.active_page_id) is None:
+            document.active_page_id = new[0]
 
     def _release_other_slots(self, target) -> int:
         """O produto arrastado sai do slot em que estava, dentro do mesmo encarte."""
