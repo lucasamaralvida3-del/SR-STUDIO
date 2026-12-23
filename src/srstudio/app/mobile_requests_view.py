@@ -571,6 +571,8 @@ class MobileRequestsWindow(tk.Toplevel):
             return
         store = self.receiver.store
         if not store.reserve_print(request_id):
+
+    cloud = None  # sem a fila pela internet, a tela funciona só com a rede da loja
             self._refresh_now()
             return
         try:
