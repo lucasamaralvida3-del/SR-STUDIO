@@ -64,7 +64,8 @@ class SceneUpdates:
         sent = self._sent
         if sent is None or not isinstance(sent.get("editor"), dict) or page_id not in {page["id"] for page in sent["pages"]}:
             return ""
-        return self.pack({**sent, "active_page_id": page_id, "editor": {**sent["editor"], **editor}})
+        known = {key: value for key, value in editor.items() if key in sent["editor"]}  # nem toda janela recebe todos os campos
+        return self.pack({**sent, "active_page_id": page_id, "editor": {**sent["editor"], **known}})
 
     def pack(self, scene: dict[str, Any]) -> str:
         """``scene`` passa a ser guardada: quem chama não pode mexer nela depois."""
