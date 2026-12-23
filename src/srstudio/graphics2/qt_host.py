@@ -279,6 +279,8 @@ def launch_qt_quick_editor(
     if bridge._recovery_point is not None:
         details.append("recovery disponível")
     bridge.set_status(" · ".join(details))
+    if context.source is not None and context.source.suffix.lower() in {".xlsx", ".xlsm", ".pptx"}:
+        bridge._cut_catalog()
     return int(app.exec())
 
 

@@ -132,7 +132,8 @@ def cut_out(photo: Path, folder: Path) -> tuple[Path, str]:
     try:
         desk.select_subject()
         mask = desk.state.selection
-        trimmed = table_and_shadow(desk.state.pixels, mask) if mask is not None else None
+        # O reconhecimento novo já separa a mesa e a sombra; esta limpeza é para quando ele não está instalado.
+        trimmed = table_and_shadow(desk.state.pixels, mask) if mask is not None and not desk.recognized else None
         if trimmed is not None:
             desk._select(trimmed, "nova", "Tirar a mesa e a sombra")
             mask = trimmed
@@ -174,6 +175,10 @@ def run(request: dict[str, Any]) -> dict[str, Any]:
         return make_flyer(job, file)
     if job.get("kind") == "photo":
         return keep_photo(job, file)
+    if job.get("kind") == "cutout":  # o programa principal não tem o recorte: ele pede ao Estúdio
+        from .product_cutout import imported_photo
+        made = imported_photo(file)
+        return {"ok": True, "message": made.note, "photo": str(made.path), "cut": made.done}
     raise ValueError("Este PC não conhece este tipo de pedido. Atualize o SR Studio.")
 
 

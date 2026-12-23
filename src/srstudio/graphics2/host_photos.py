@@ -15,6 +15,12 @@ import threading
 from .host_common import _qml_file_path
 
 
+def _local(source: str) -> str:
+    """O arquivo escolhido na janela chega como ``file:///``."""
+    from .image_replace import normalize_local_image_source
+    return str(normalize_local_image_source(source))
+
+
 def photo_slots(Base, host):
     from PySide6.QtCore import Slot, QUrl
     session, router = host.session, host.router
@@ -216,13 +222,15 @@ def photo_slots(Base, host):
                 self._status = "Produto sem código; imagem não vinculada."
                 self.statusChanged.emit()
                 return
-            self._status = "Salvando imagem do produto na biblioteca..."
+            self._status = "Preparando a foto do produto..."
             self.statusChanged.emit()
 
             def worker():
                 try:
+                    from .product_cutout import imported_photo
                     from .product_image_library import store_product_image
-                    entry = store_product_image(product_id, name, source)
+                    made = imported_photo(_local(source))
+                    entry = {**store_product_image(product_id, name, str(made.path)), "note": "Fundo removido." if made.done else made.note}
                     self.productImageDone.emit(True, product_id, json.dumps(entry), "")
                 except Exception as exc:
                     self.productImageDone.emit(False, product_id, "", f"{type(exc).__name__}: {exc}")
@@ -234,7 +242,7 @@ def photo_slots(Base, host):
                 from .product_image_library import attach_image_to_document
                 entry = json.loads(payload)
                 if attach_image_to_document(session.document, product_id, entry):
-                    self._status = "Imagem vinculada ao produto e salva na biblioteca."
+                    self._status = "Imagem vinculada ao produto e salva na biblioteca. " + str(entry.get("note") or "")
                     self._schedule_autosave()
                     self._publish_scene()
                 else:
@@ -262,8 +270,10 @@ def photo_slots(Base, host):
 
             def worker():
                 try:
+                    from .product_cutout import imported_photo
                     from .product_image_library import store_product_images_batch
-                    entries = store_product_images_batch(requests)
+                    entries = store_product_images_batch([{**item, "image_path": str(imported_photo(_local(str(item.get("image_path") or ""))).path)}
+                                                          for item in requests])
                     self.productImagesBatchDone.emit(True, json.dumps(entries), "")
                 except Exception as exc:
                     self.productImagesBatchDone.emit(False, "", f"{type(exc).__name__}: {exc}")
@@ -281,6 +291,90 @@ def photo_slots(Base, host):
                 self._publish_scene()
             else:
                 self._status = "Não foi possível confirmar o lote: " + error
+            self.statusChanged.emit()
+
+        def _node_photo(self, node_id: str) -> str:
+            from .image_autofit import fitted_product_source
+            node = next((page.nodes[node_id] for page in session.document.pages if node_id in page.nodes), None)
+            return fitted_product_source(session.document, node) if node is not None else ""
+
+        def _cut_imported(self, node_id: str) -> None:
+            """A imagem acabou de entrar no encarte: ela já aparece, e o fundo sai logo depois."""
+            from . import product_cutout
+            from .cutout_queue import Task
+            source = self._node_photo(node_id)
+            if source and product_cutout.wanted() and product_cutout.available() and self._cutouts.add(Task(source, node_id)):
+                self._status = "Imagem no encarte. Procurando o produto para tirar o fundo…"
+                self.statusChanged.emit()
+
+        def _cut_catalog(self) -> None:
+            """Planilha ou PPTX que entrou: as fotos dos produtos que ainda têm fundo são recortadas, uma a uma."""
+            from . import product_cutout
+            if not (product_cutout.wanted() and product_cutout.available()):
+                return
+            source = session.document.to_dict()
+
+            def worker():
+                from .cutout_queue import photos_with_background
+                from .model import GraphicsDocument
+                self.cutoutFound.emit(json.dumps(photos_with_background(GraphicsDocument.from_dict(source)), ensure_ascii=False))
+            threading.Thread(target=worker, name="sr-fotos-com-fundo", daemon=True).start()
+
+        @Slot(str)
+        def _queue_cutouts(self, raw: str) -> None:
+            from .cutout_queue import Task
+            for source in json.loads(raw):
+                self._cutouts.add(Task(source))
+
+        @Slot(str)
+        def _finish_cutout(self, raw: str) -> None:
+            answer = json.loads(raw)
+            changed, message = False, str(answer["note"] or "")
+            if answer["cut"]:
+                try:
+                    result = router.dispatch({"name": "apply_cutout", "source": answer["source"], "cut": answer["cut"], "node_id": answer["node_id"]})
+                    changed, message = result.changed, result.message
+                except Exception as exc:  # noqa: BLE001 - a foto original continua no encarte
+                    message = f"Não consegui trocar a foto pela recortada ({type(exc).__name__})."
+            if changed:
+                self._schedule_autosave()
+                if not answer["node_id"]:
+                    left = int(answer["left"])
+                    message = f"Tirando o fundo das fotos dos produtos… {'faltam ' + str(left) if left > 1 else 'falta 1' if left else 'pronto'}."
+                self._publish_scene()
+            if message and (answer["node_id"] or changed):
+                self._status = message
+                self.statusChanged.emit()
+
+        @Slot(str, result=bool)
+        def photoHasBackgroundCopy(self, node_id: str) -> bool:
+            """A foto selecionada foi recortada pelo SR Studio e dá para devolver o fundo."""
+            from .product_cutout import original_of
+            source = self._node_photo(str(node_id or ""))
+            return bool(source) and original_of(source) is not None
+
+        @Slot(str)
+        def restoreBackground(self, node_id: str) -> None:
+            node_id = str(node_id or "")
+            cut = self._node_photo(node_id)
+            try:
+                result = router.dispatch({"name": "restore_background", "node_id": node_id})
+            except ValueError as exc:
+                self.set_status(str(exc))
+                return
+            self._status = result.message
+            if result.ok:
+                original = str((result.payload or {}).get("source") or "")
+
+                def worker():  # a biblioteca também volta: o próximo encarte usa a foto com o fundo
+                    from .image_replace import _same_local_source
+                    from .product_image_library import read_product_links, store_product_image
+                    for key, link in read_product_links().items():
+                        if _same_local_source(link["image_path"], cut):
+                            store_product_image(key, str(link.get("name") or ""), original)
+                threading.Thread(target=worker, name="sr-devolver-fundo", daemon=True).start()
+                self._schedule_autosave()
+                self._publish_scene()
             self.statusChanged.emit()
 
         @Slot(str)
@@ -315,6 +409,13 @@ def photo_slots(Base, host):
             except Exception as exc:
                 self._status = "withoutBG aceita somente imagens locais: " + str(exc)
                 self.statusChanged.emit()
+                return
+            from . import product_cutout
+            if product_cutout.available():
+                from .cutout_queue import Task
+                if self._cutouts.add(Task(source, node.id, True)):
+                    self._status = "Tirando o fundo da foto…"
+                    self.statusChanged.emit()
                 return
             self._bg_running = True
             self._status = "withoutBG: removendo fundo em segundo plano (primeiro uso baixa o modelo ~1,5 GB)..."

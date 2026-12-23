@@ -108,6 +108,9 @@ def pyinstaller_args(
     # Motor de foto: --collect-data não leva bibliotecas em todos os sistemas.
     for library in sorted((SRC / "srstudio" / "graphics2" / "native").glob("*sr_foto*")):
         args.extend(["--add-binary", f"{library}{os.pathsep}srstudio/graphics2/native"])
+    # Modelos que reconhecem o produto na foto (tools/fetch_cutout_model.py). Sem eles o Estúdio abre, mas não recorta.
+    for model in sorted((SRC / "srstudio" / "graphics2" / "native").glob("*.onnx")):
+        args.extend(["--add-data", f"{model}{os.pathsep}srstudio/graphics2/native"])
     for module in QT_RUNTIME_MODULES:
         args.extend(["--hidden-import", module])
     for module in QT_EXCLUDED_MODULES:

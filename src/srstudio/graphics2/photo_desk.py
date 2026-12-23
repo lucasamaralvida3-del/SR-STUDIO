@@ -49,6 +49,7 @@ class PhotoDesk:
             if first.size == self.state.pixels.size:
                 self.state = replace(self.state, base=first)
         self._start = self.state.pixels
+        self.recognized = False  # a última seleção do produto veio do reconhecimento novo
         self.past: list[tuple[str, State]] = []
         self.future: list[tuple[str, State]] = []
 
@@ -128,6 +129,12 @@ class PhotoDesk:
         alpha = self.state.pixels.getchannel("A")
         if alpha.getextrema()[0] < 20 and .04 < sum(alpha.resize((64, 64)).tobytes()) / 255 / 4096 < .96:
             self._select(alpha, "nova", "Selecionar o produto")
+            return
+        from . import product_cutout
+        found = product_cutout.product_mask(self.state.pixels)
+        self.recognized = found is not None
+        if self.recognized:
+            self._select(found, "nova", "Selecionar o produto")
             return
         found = engine.subject(self.state.pixels)
         if found is not None:

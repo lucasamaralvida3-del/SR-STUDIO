@@ -29,6 +29,8 @@ class StudioSettings:
     # Beta 1.25: cópia de segurança por dia. ``backup_last`` é a data da última que deu certo.
     backup_folder: str = ""
     backup_last: str = ""
+    # Beta 1.30: toda foto de produto que entra perde o fundo sozinha.
+    auto_cutout: bool = True
 
 
 class SettingsStore:

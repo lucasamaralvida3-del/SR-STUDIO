@@ -64,3 +64,15 @@ loss of use, data, or profits; or business interruption) however caused
 and on any theory of liability, whether in contract, strict liability,
 or tort (including negligence or otherwise) arising in any way out of
 the use of this software, even if advised of the possibility of such damage.
+
+Reconhecimento do produto nas fotos (recorte-borda.onnx e recorte-forma.onnx)
+============================================================================
+Modelos de recorte publicados pelo projeto rembg (https://github.com/danielgatis/rembg,
+versão v0.0.0, licença MIT) e baixados por tools/fetch_cutout_model.py, com o SHA-256
+conferido. recorte-borda.onnx é o isnet-general-use.onnx com os pesos guardados em 16
+bits; recorte-forma.onnx é o silueta.onnx, sem alteração.
+
+- ISNet, do projeto DIS (https://github.com/xuebinqin/DIS), licença Apache 2.0.
+- Silueta, versão menor da U2-Net (https://github.com/xuebinqin/U-2-Net), licença Apache 2.0.
+
+O texto da licença Apache 2.0 está em https://www.apache.org/licenses/LICENSE-2.0.

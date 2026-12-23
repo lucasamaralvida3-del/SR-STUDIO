@@ -4365,7 +4365,7 @@ ApplicationWindow {
                                                 onTriggered: sceneBridge.dispatch(JSON.stringify({"name":"auto_fit_product_image", "node_id":modelData.id}))
                                             }
                                             MenuItem {
-                                                text: "Remover fundo branco da foto (withoutBG)"
+                                                text: "Tirar o fundo da foto"
                                                 onTriggered: sceneBridge.removeBackground(modelData.id)
                                             }
                                             MenuItem {
@@ -5107,6 +5107,8 @@ ApplicationWindow {
                     objectName: "quickBar"
                     readonly property bool isText: !!anchorNode && anchorNode.kind === "text"
                     readonly property bool isPhoto: !!anchorNode && anchorNode.kind === "image"
+                    // O fundo saiu aqui no SR Studio e a foto original está guardada.
+                    readonly property bool wasCut: isPhoto && !!anchorNode.asset_id && sceneBridge.photoHasBackgroundCopy(String(anchorNode.id))
                     readonly property bool isLocked: !!anchorNode && effectiveLocked(anchorNode)
                     // O dia a dia primeiro; camada, espelhar, duplicar e medidas ficam em "Mais…".
                     property bool opened: false
@@ -5154,7 +5156,8 @@ ApplicationWindow {
                         QuickButton { host: window; visible: quickBar.isText; label: "Cor…"; onClicked: textColorDialog.open() }
                         QuickButton { host: window; objectName: "editPhotoButton"; visible: quickBar.isPhoto; label: "Editar foto"; strong: true; hint: "Apagar defeitos, recortar e ajustar a cor. Duplo clique na foto também abre."; onClicked: window.openPhoto(anchorNode) }
                         QuickButton { host: window; visible: quickBar.isPhoto; label: "Trocar"; hint: "Trocar a imagem (ou solte um arquivo em cima dela)"; onClicked: replaceSelectedImageDialog.open() }
-                        QuickButton { host: window; visible: quickBar.isPhoto; label: "Tirar fundo branco"; onClicked: window.run({"name": "remove_white_background", "node_id": anchorNode.id}) }
+                        QuickButton { host: window; objectName: "removeBackgroundButton"; visible: quickBar.isPhoto && !quickBar.wasCut; label: "Tirar fundo"; hint: "Reconhece o produto e tira o que está atrás dele"; onClicked: sceneBridge.removeBackground(anchorNode.id) }
+                        QuickButton { host: window; objectName: "restoreBackgroundButton"; visible: quickBar.wasCut; label: "Devolver fundo"; hint: "Volta a foto como ela veio. Ela não é mais recortada sozinha."; onClicked: sceneBridge.restoreBackground(anchorNode.id) }
                         QuickButton { host: window; visible: quickBar.isPhoto && quickBar.more; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }
                         QuickButton { host: window; visible: window.isProductPhoto(anchorNode); label: "Autoajustar"; hint: "Volta ao tamanho e à posição automáticos"; onClicked: window.run({"name": "auto_fit_product_image", "node_id": anchorNode.id}) }
                         Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#D5DDEA"; visible: quickBar.isText || quickBar.isPhoto }

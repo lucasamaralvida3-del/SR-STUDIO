@@ -35,6 +35,8 @@ def bridge_core(Base, host):
         productImageDone = Signal(bool, str, str, str)
         productImagesBatchDone = Signal(bool, str, str)
         historicalImageBankDone = Signal(bool, str)
+        cutoutDone = Signal(str)
+        cutoutFound = Signal(str)
         tvFrame = Signal(int, float)
         tvReady = Signal(str)
         tvThumb = Signal(str)
@@ -76,6 +78,10 @@ def bridge_core(Base, host):
             self.productImageDone.connect(self._finish_product_image)
             self.productImagesBatchDone.connect(self._finish_product_images_batch)
             self.historicalImageBankDone.connect(self._finish_historical_bank_import)
+            from .cutout_queue import CutoutQueue
+            self._cutouts = CutoutQueue(lambda answer: self.cutoutDone.emit(json.dumps(answer, ensure_ascii=False)))
+            self.cutoutDone.connect(self._finish_cutout)
+            self.cutoutFound.connect(self._queue_cutouts)
             self._bg_running = False
             self._psd_running = False
             self.psdReady.connect(self._finish_psd)

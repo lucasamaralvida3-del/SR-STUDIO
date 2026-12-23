@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from PIL import Image, ImageTk
 
+from srstudio.app import photo_cutout
 from srstudio.app.background import run_background
 from srstudio.app.components import card, pill
 from srstudio.images import web_search
@@ -362,6 +363,18 @@ class StudioGalleryView(tk.Frame):
         if toast is not None:
             toast.show(message, tone, 4200)
 
+    def _import(self, name: str, photo: str, product_id: str = "") -> None:
+        """Foto que veio de fora: o fundo sai antes de ela ser guardada."""
+        if not photo_cutout.wanted(photo):
+            self._apply(name, photo, product_id)
+            return
+        self._notify(f"{name}: tirando o fundo da foto…", "info")
+
+        def done(made: photo_cutout.Made) -> None:
+            if self._apply(name, made.path, product_id) and made.note:
+                self._notify(f"{name}: {made.note}", "success" if made.cut else "info")
+        run_background(self, lambda: photo_cutout.cut(photo), done, lambda _error: self._apply(name, photo, product_id), name="sr-recorte")
+
     def _apply(self, name: str, photo: str, product_id: str = "") -> bool:
         try:
             choose_photo(name, photo, product_id=product_id)
@@ -380,7 +393,7 @@ class StudioGalleryView(tk.Frame):
             return
         name = simpledialog.askstring("Adicionar foto", "Nome do produto, como aparece na planilha:", parent=self)
         if name and name.strip():
-            self._apply(name.strip(), path)
+            self._import(name.strip(), path)
 
     def _search_web(self, item: GalleryItem) -> None:
         try:
@@ -396,12 +409,12 @@ class StudioGalleryView(tk.Frame):
         except (ValueError, OSError) as error:
             self._notify(str(error), "warning")
             return
-        self._apply(item.name, str(path), item.product_id)
+        self._import(item.name, str(path), item.product_id)
 
     def _replace(self, item: GalleryItem) -> None:
         path = self._ask_photo()
         if path:
-            self._apply(item.name, path, item.product_id)
+            self._import(item.name, path, item.product_id)
 
     def _use_elsewhere(self, item: GalleryItem) -> None:
         name = simpledialog.askstring("Usar em outro produto", "Nome do outro produto, como aparece na planilha:", parent=self)

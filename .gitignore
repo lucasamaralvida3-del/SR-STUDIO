@@ -24,4 +24,5 @@ native/foto/target/
 src/srstudio/graphics2/native/*.dll
 src/srstudio/graphics2/native/*.so
 src/srstudio/graphics2/native/*.dylib
+src/srstudio/graphics2/native/*.onnx
 src/srstudio/graphics2/native/COMPONENTES.txt

@@ -336,6 +336,17 @@ class ItemCommands:
             refit_replaced_photo(self.session, node_id)
         return CommandResult(True, True, "Fundo branco removido.", {"node_id": node_id})
 
+    def _cmd_apply_cutout(self, name: str, command: dict[str, Any]) -> CommandResult:
+        from .direct_edit import apply_cutout
+        count = apply_cutout(self.session, str(command.get("source") or ""), str(command.get("cut") or ""), str(command.get("node_id") or ""))
+        return CommandResult(True, count > 0, "Fundo removido. Ctrl+Z ou \"Devolver fundo\" traz de volta." if count else "A foto já tinha sido trocada.", {"count": count})
+
+    def _cmd_restore_background(self, name: str, command: dict[str, Any]) -> CommandResult:
+        from .direct_edit import restore_background
+        node_id = str(command.get("node_id") or self.session.anchor_id or "")
+        original = restore_background(self.session, node_id)
+        return CommandResult(True, True, "Fundo de volta. Esta foto não é mais recortada sozinha.", {"node_id": node_id, "source": original})
+
     def _cmd_undo(self, name: str, command: dict[str, Any]) -> CommandResult:
         changed = self.session.undo()
         return CommandResult(True, changed, "Desfeito." if changed else "Nada para desfazer.")
@@ -385,6 +396,8 @@ COMMANDS = {
     "apply_photo_edit": "_cmd_apply_photo_edit",
     "add_image": "_cmd_add_image",
     "remove_white_background": "_cmd_remove_white_background",
+    "apply_cutout": "_cmd_apply_cutout",
+    "restore_background": "_cmd_restore_background",
     "undo": "_cmd_undo",
     "redo": "_cmd_redo",
 }

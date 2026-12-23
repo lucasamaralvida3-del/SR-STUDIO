@@ -6,6 +6,8 @@ from tkinter import filedialog, simpledialog, ttk
 
 from PIL import Image, ImageTk
 
+from srstudio.app import photo_cutout
+from srstudio.app.background import run_background
 from srstudio.app.components import card, metric_card, page_header
 from srstudio.app.design import COLORS, FONT
 from srstudio.images.library import ImageAsset, ImageLibrary
@@ -342,22 +344,31 @@ class ImageBankView(tk.Frame):
         )
         if not path:
             return
-        name = asset.product_name or asset.original_name
-        learned = self.library.import_image(
-            path,
-            product_key=self.library.normalize_product_key(name),
-            product_name=name,
-            kind="product",
-            confidence=1.0,
-            review_status="accepted",
-            source_kind="manual",
-            preferred=True,
-            aliases=asset.aliases,
-            tags=("manual", "produto"),
-        )
-        self.library.set_preferred(learned.id, True)
-        self._notify_changed()
-        self._refresh()
+        self._import(path, asset.product_name or asset.original_name, asset.aliases)
+
+    def _import(self, path: str, name: str, aliases: tuple[str, ...] = ()) -> None:
+        """Foto que veio do computador: o fundo sai antes de ela entrar no banco."""
+        def store(made: photo_cutout.Made) -> None:
+            learned = self.library.import_image(
+                made.path,
+                product_key=self.library.normalize_product_key(name),
+                product_name=name,
+                kind="product",
+                confidence=1.0,
+                review_status="accepted",
+                source_kind="manual",
+                preferred=True,
+                aliases=aliases,
+                tags=("manual", "produto"),
+            )
+            self.library.set_preferred(learned.id, True)
+            self._notify_changed()
+            self._refresh()
+
+        if photo_cutout.wanted(path):
+            run_background(self, lambda: photo_cutout.cut(path), store, lambda _error: store(photo_cutout.Made(path)), name="sr-recorte")
+        else:
+            store(photo_cutout.Made(path))
 
     def _add_image(self) -> None:
         path = filedialog.askopenfilename(
@@ -369,21 +380,7 @@ class ImageBankView(tk.Frame):
         name = simpledialog.askstring("Produto", "Qual produto corresponde a esta imagem?", parent=self)
         if not name or not name.strip():
             return
-        name = name.strip()
-        asset = self.library.import_image(
-            path,
-            product_key=self.library.normalize_product_key(name),
-            product_name=name,
-            kind="product",
-            confidence=1.0,
-            review_status="accepted",
-            source_kind="manual",
-            preferred=True,
-            tags=("manual", "produto"),
-        )
-        self.library.set_preferred(asset.id, True)
-        self._notify_changed()
-        self._refresh()
+        self._import(path, name.strip())
 
     def _clear_detail(self) -> None:
         for child in self.detail.winfo_children():

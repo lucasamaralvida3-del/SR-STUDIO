@@ -87,6 +87,8 @@ def look_and_notices(app, body: tk.Frame) -> None:
            settings.start_page, lambda value: app.set_setting(start_page=value), width=20)
     choice(row(body, "Animação de abertura", "Ao abrir o SR Studio e o Estúdio de Encartes"), [(True, "Ligada"), (False, "Desligada")],
            settings.opening_animation, lambda value: app.set_setting(opening_animation=value))
+    choice(row(body, "Fundo das fotos", "Ao importar uma foto de produto, no SR Studio e no Estúdio de Encartes"), [(True, "Tirar sozinho"), (False, "Deixar como veio")],
+           settings.auto_cutout, lambda value: app.set_setting(auto_cutout=value))
 
 
 def posters(app, body: tk.Frame) -> None:

@@ -110,6 +110,8 @@ def edit_slots(Base, host):
                 self._status = "Comando processado"
             self.statusChanged.emit()
             self._publish_result(name, ok, changed)
+            if ok and name in {"replace_image", "add_image"}:  # diálogo, arrastar e soltar, painel: toda imagem que entra passa aqui
+                self._cut_imported(str((result_data.get("payload") or {}).get("node_id") or ""))
             return result_raw
 
         @Slot(result=str)

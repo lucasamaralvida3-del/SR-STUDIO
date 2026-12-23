@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from .model import GraphicsNode, NodeKind, Rect, Transform
+from .model import AssetRef, GraphicsNode, NodeKind, Rect, Transform
 
 _FONT_KEYS = ("font_size", "letter_spacing", "line_spacing_px", "min_font_size")
 
@@ -178,6 +178,98 @@ def apply_photo_edit(session, node_id: str, source: str, original: str = "") -> 
         if reshaped:
             node.style.pop("crop", None)
         refit_replaced_photo(session, node_id)
+
+
+def _use_source(document, node: GraphicsNode, source: str) -> None:
+    from .image_replace import _same_local_source
+    asset = next((item for item in document.assets.values() if _same_local_source(item.source, source)), None)
+    if asset is None:
+        asset = AssetRef(kind="image", source=source, embedded=False, metadata={"source": "recorte"})
+        document.assets[asset.id] = asset
+    node.asset_id = asset.id
+    node.metadata["bound_image_source"] = source
+
+
+def _photo_ratio(path: str) -> float:
+    from PIL import Image
+    try:
+        with Image.open(path) as image:
+            return image.width / max(1, image.height)
+    except (OSError, ValueError):
+        return 0.0
+
+
+def _swap_photo(document, page, node: GraphicsNode, source: str) -> None:
+    """Troca a imagem sem o produto sair do lugar: no slot ela se ajusta; solta, a caixa passa a abraçar o produto."""
+    from types import SimpleNamespace
+
+    from .image_autofit import product_content_crop
+    crop = {side: float((node.style.get("crop") or {}).get(side) or 0) for side in "ltrb"}
+    _use_source(document, node, source)
+    if any(slot.node_by_role.get("image") == node.id for slot in page.slots.values()):
+        node.style.pop("crop", None)
+        refit_replaced_photo(SimpleNamespace(document=document, page=page), node.id)
+        return
+    t = node.transform
+    if t.rotation or node.metadata.get("manual_crop"):
+        return
+    full_w, full_h = t.width / max(.02, 1 - crop["l"] - crop["r"]), t.height / max(.02, 1 - crop["t"] - crop["b"])
+    left, top = t.x - crop["l"] * full_w, t.y - crop["t"] * full_h
+    ratio = _photo_ratio(source)
+    if ratio and abs(full_w / full_h / ratio - 1) > .01:  # foto deitada do celular, que o recorte já endireitou
+        height = full_w / ratio
+        top, full_h = top + (full_h - height) / 2, height
+    crop = {side: float(product_content_crop(source).get(side) or 0) for side in "ltrb"}
+    if any(crop.values()):
+        node.style["crop"] = crop
+    else:
+        node.style.pop("crop", None)
+    t.x, t.y = left + crop["l"] * full_w, top + crop["t"] * full_h
+    t.width, t.height = full_w * (1 - crop["l"] - crop["r"]), full_h * (1 - crop["t"] - crop["b"])
+
+
+def apply_cutout(session, source: str, cut: str, node_id: str = "") -> int:
+    """Põe a foto sem fundo no lugar da original. Sem ``node_id``, em todos os produtos do encarte que usam a foto.
+
+    O recorte termina depois da importação: se a foto já foi trocada ou apagada nesse meio-tempo, nada muda.
+    """
+    from .image_autofit import fitted_product_source, source_path
+    from .image_replace import _same_local_source
+    document, name = session.document, source_path(source).name.casefold()
+
+    def same(value: object) -> bool:  # o nome primeiro: perguntar ao disco por cada peça do encarte seria lento
+        text = str(value or "")
+        return bool(text) and source_path(text).name.casefold() == name and _same_local_source(str(source_path(text)), str(source_path(source)))
+    if node_id:
+        found = [(page, page.nodes[node_id]) for page in document.pages if node_id in page.nodes]
+    else:
+        ids = {(page.id, slot.node_by_role.get("image")) for page in document.pages for slot in page.slots.values()}
+        found = [(page, node) for page in document.pages for node in page.nodes.values() if (page.id, node.id) in ids]
+    found = [(page, node) for page, node in found if node.kind is NodeKind.IMAGE and same(fitted_product_source(document, node))]
+    products = [] if node_id else [item for item in document.metadata.get("products") or []
+                                   if isinstance(item, dict) and same(item.get("image_path") or item.get("image"))]
+    if not found and not products:
+        return 0
+    with session.transaction("Remover o fundo"):
+        for page, node in found:
+            _swap_photo(document, page, node, cut)
+        for item in products:
+            item["image_path"] = item["image"] = cut
+    return len(found) + len(products)
+
+
+def restore_background(session, node_id: str) -> str:
+    """A foto como ela veio."""
+    from .image_autofit import fitted_product_source
+    from .product_cutout import keep_background, original_of
+    node = _editable(session, node_id)
+    original = original_of(fitted_product_source(session.document, node))
+    if original is None:
+        raise ValueError("Esta foto não teve o fundo tirado pelo SR Studio.")
+    keep_background(original)
+    with session.transaction("Devolver o fundo"):
+        _swap_photo(session.document, session.page, node, str(original))
+    return str(original)
 
 
 def refit_replaced_photo(session, node_id: str) -> None:

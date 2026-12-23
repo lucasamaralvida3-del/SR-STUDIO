@@ -81,6 +81,10 @@ def main(argv: list[str] | None = None) -> int:
         from .photo_engine import available
 
         return 0 if available() else 3
+    if raw == ["--cutout-probe"]:  # o pacote confere se o recorte reconhece um produto de verdade
+        from .product_cutout import probe
+
+        return 0 if probe() else 3
     if raw[:1] == ["--mobile-job"]:  # pedido do celular, sem janela
         from .mobile_job import main as mobile_job
 

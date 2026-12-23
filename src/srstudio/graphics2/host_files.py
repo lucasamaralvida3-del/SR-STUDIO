@@ -155,6 +155,7 @@ def file_slots(Base, host):
                 self._status = result.message or f"Importado: {path.name}"
                 self.statusChanged.emit()
                 self._publish_scene()
+                self._cut_catalog()
             except Exception as exc:
                 self._status = f"Erro ao importar: {type(exc).__name__}: {exc}"
                 self.statusChanged.emit()
