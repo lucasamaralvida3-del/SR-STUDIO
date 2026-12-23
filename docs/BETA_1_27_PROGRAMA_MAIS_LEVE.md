@@ -23,4 +23,8 @@ Ficaram, mesmo sem ser chamadas pelo programa:
 - `host_install` e `updater.manifest`: usadas pelos programas de montagem.
 
 ## Tela do Estúdio (item 22)
-`GraphicsEditor.qml` foi dividido em arquivos por parte (janelas, painéis e botões). Cada um recebe a janela em `host`. Nada muda na tela.
+`GraphicsEditor.qml` caiu de 6.572 para 5.789 linhas. Janelas (Exportar, Atualizar preços, Pedir, fotos do banco), painéis (Conferir, Textos) e botões ficaram em arquivos próprios, e cada um recebe a janela em `host`.
+
+`tools/compare_editor_screens.py` fotografa 26 situações do Estúdio nas duas versões do código e compara ponto a ponto, no claro e no escuro. É o que garante que a divisão não mudou a tela.
+
+Os painéis grandes (Produtos, Modelos, Fundo, Avançado, Páginas) continuam no arquivo principal: testes já aprovados procuram o texto deles ali, e mudar esses testes só por organização não compensa.

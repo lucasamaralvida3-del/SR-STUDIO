@@ -824,7 +824,7 @@ ApplicationWindow {
     function openTalk() {
         finishPhotoScale()
         talkPopup.open()
-        talkField.forceActiveFocus()
+        talkPopup.talkField.forceActiveFocus()
     }
     function sendTalk(text, picked) {
         var asked = String(text || "").trim()
@@ -837,8 +837,8 @@ ApplicationWindow {
         talkLines = fresh.concat(talkLines).slice(0, 8)
         talkChoices = found.choices || []
         if (!talkChoices.length)
-            talkField.text = ""
-        talkField.forceActiveFocus()
+            talkPopup.talkField.text = ""
+        talkPopup.talkField.forceActiveFocus()
         if (studioSection === 2)
             refreshLayoutOptions()
         refreshCheck()
@@ -1093,89 +1093,7 @@ ApplicationWindow {
         title: "Escolha onde criar a pasta do encarte"
         onAccepted: sceneBridge.exportAllImages(selectedFolder.toString(), window.exportFormat, window.exportQuality)
     }
-    Popup {
-        id: talkPopup
-        objectName: "talkPopup"
-        width: Math.min(640, window.width - 60)
-        x: (window.width - width) / 2
-        y: window.height - height - 150
-        padding: 16
-        closePolicy: Popup.CloseOnEscape
-        background: Rectangle { radius: 16; color: window.uiColor("#FFFFFF", "auto"); border.width: 1; border.color: window.uiColor("#E3C6E8", "border") }
-        contentItem: ColumnLayout {
-            spacing: 10
-            RowLayout {
-                Layout.fillWidth: true
-                Label { Layout.fillWidth: true; text: "O que você quer mudar?"; font.pixelSize: 16; font.bold: true; color: window.uiColor("#152033", "auto") }
-                ToolButton { text: "✕"; onClicked: talkPopup.close() }
-            }
-            Repeater {
-                model: window.talkLines
-                delegate: RowLayout {
-                    required property var modelData
-                    required property int index
-                    Layout.fillWidth: true
-                    spacing: 8
-                    opacity: index < 3 ? 1 : .55
-                    Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: modelData.ok ? "#0F9D63" : "#D97706" }
-                    Label { Layout.fillWidth: true; text: modelData.text; wrapMode: Text.WordWrap; font.pixelSize: 13; color: window.uiColor("#152033", "auto") }
-                }
-            }
-            Flow {
-                Layout.fillWidth: true
-                visible: window.talkChoices.length > 0
-                spacing: 6
-                Repeater {
-                    model: window.talkChoices
-                    delegate: Button {
-                        required property var modelData
-                        text: modelData.label
-                        onClicked: {
-                            var picked = Object.assign({}, window.talkPicked)
-                            picked[modelData.key] = modelData.id
-                            window.sendTalk(modelData.request, picked)
-                        }
-                    }
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                TextField {
-                    id: talkField
-                    objectName: "talkField"
-                    Layout.fillWidth: true
-                    implicitHeight: 40
-                    font.pixelSize: 14
-                    placeholderText: "Destaca a picanha e muda o fundo para churrasco"
-                    onAccepted: window.sendTalk(text, {})
-                }
-                Button {
-                    visible: sceneBridge.canDictate === true
-                    implicitHeight: 40
-                    text: "Falar"
-                    ToolTip.visible: hovered; ToolTip.text: "Abre o ditado do Windows"
-                    onClicked: { talkField.forceActiveFocus(); sceneBridge.startDictation() }
-                }
-                LifeButton { host: window; implicitHeight: 40; label: "Fazer"; tone: "#DB2777"; toneEnd: "#9333EA"; onClicked: window.sendTalk(talkField.text, {}) }
-            }
-            Flow {
-                Layout.fillWidth: true
-                visible: !window.talkLines.length
-                spacing: 6
-                Repeater {
-                    model: ["tira o fígado", "picanha a 49,90", "troca a costela pela maminha", "muda o fundo para natal", "desfazer"]
-                    delegate: Rectangle {
-                        required property string modelData
-                        width: exampleText.implicitWidth + 20; height: 26; radius: 13
-                        color: window.uiColor("#FBEFF8", "auto")
-                        Label { id: exampleText; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 11; color: window.uiColor("#86198F", "auto") }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { talkField.text = parent.modelData; talkField.forceActiveFocus() } }
-                    }
-                }
-            }
-        }
-    }
+    TalkPopup { id: talkPopup; host: window }
     property string videoFormat: "status"
     FileDialog {
         id: exportVideoDialog
@@ -3789,84 +3707,7 @@ ApplicationWindow {
                                 }))
                             }
                         }
-                        ColumnLayout {
-                            Layout.fillHeight: true; Layout.fillWidth: true
-                            visible: studioSection === 4 || studioSection === 5; spacing: 11
-                            GridLayout {
-                                objectName: "readyTexts"
-                                Layout.fillWidth: true
-                                columns: 2; rowSpacing: 7; columnSpacing: 7
-                                Repeater {
-                                    model: window.readyTexts
-                                    delegate: Rectangle {
-                                        id: ready
-                                        required property var modelData
-                                        objectName: "readyText_" + modelData.id
-                                        Layout.fillWidth: true; Layout.preferredWidth: 10
-                                        implicitHeight: 50; radius: 9
-                                        color: modelData.ground
-                                        border.color: readyMouse.containsMouse ? "#2C4BFA" : window.uiColor("#CFD9EA", "border")
-                                        border.width: readyMouse.containsMouse ? 2 : 1
-                                        Text {
-                                            anchors.fill: parent; anchors.margins: 7
-                                            text: ready.modelData.text; color: ready.modelData.color
-                                            font.family: "SR Anton"; font.pixelSize: 19; fontSizeMode: Text.Fit; minimumPixelSize: 8
-                                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                                        }
-                                        MouseArea { id: readyMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.addReadyText(ready.modelData.id) }
-                                        ToolTip.visible: readyMouse.containsMouse; ToolTip.delay: 500
-                                        ToolTip.text: ready.modelData.label
-                                    }
-                                }
-                            }
-                            Label {
-                                Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 11
-                                color: window.uiColor("#64748B", "auto")
-                                text: "Clique para pôr na página. Duplo clique no texto troca a frase; Efeitos muda sombra, contorno e volume 3D."
-                            }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Label { Layout.fillWidth: true; text: "Formas"; font.bold: true; font.pixelSize: 13; color: window.uiColor("#152033", "auto") }
-                                Button { objectName: "penButton"; highlighted: true; text: "Caneta"; onClicked: pen.start()
-                                         ToolTip.visible: hovered; ToolTip.text: "Desenhe a sua própria forma, ponto a ponto (P)" }
-                            }
-                            GridView {
-                                id: shapeGrid
-                                objectName: "shapeGrid"
-                                Layout.fillWidth: true; Layout.fillHeight: true
-                                clip: true
-                                cellWidth: Math.floor(width / 3); cellHeight: 92
-                                model: window.shapeLibrary
-                                ScrollBar.vertical: SlimBar {}
-                                delegate: Item {
-                                    id: shapeCell
-                                    required property var modelData
-                                    objectName: "shape_" + modelData.id
-                                    width: shapeGrid.cellWidth; height: shapeGrid.cellHeight
-                                    Rectangle {
-                                        anchors.fill: parent; anchors.margins: 3
-                                        radius: 9
-                                        color: shapeMouse.containsMouse ? window.uiColor("#E8EEFF", "auto") : window.uiColor("#F8FAFC", "auto")
-                                        border.color: window.uiColor("#DDE5F0", "border")
-                                        Canvas {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            y: 8 + (48 - height) / 2
-                                            width: 48 * Math.min(1, shapeCell.modelData.ratio); height: 48 / Math.max(1, shapeCell.modelData.ratio)
-                                            onPaint: {
-                                                var ctx = getContext("2d")
-                                                ctx.reset()
-                                                window.paintCommands(ctx, shapeCell.modelData.commands, width / 100, height / 100)
-                                                ctx.fillStyle = "#2C4BFA"
-                                                ctx.fill()
-                                            }
-                                        }
-                                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 6; width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                text: shapeCell.modelData.label; elide: Text.ElideRight; font.pixelSize: 10; color: window.uiColor("#425072", "auto") }
-                                        MouseArea { id: shapeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.addShape(shapeCell.modelData.id) }
-                                    }
-                                }
-                            }
-                        }
+                        ReadyTextsPanel { host: window; penLayer: pen }
                         ScrollView {
                             Layout.fillHeight: true; Layout.fillWidth: true
                             id: groundScroll
