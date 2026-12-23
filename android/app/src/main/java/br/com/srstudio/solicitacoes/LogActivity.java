@@ -142,6 +142,7 @@ public final class LogActivity extends Activity {
             case "user_changed": return "Mudou conta";
             case "user_disabled": return "Desativou conta";
             case "settings": return "Mudou ajuste";
+            case "pin_changed": return "Trocou a própria senha";
             default: return code.replace('_', ' ');
         }
     }

@@ -1,91 +1,154 @@
 package br.com.srstudio.solicitacoes;
 
 import android.app.Activity;
-import android.os.Bundle;
-import android.content.SharedPreferences;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Button;
 import android.widget.Toast;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import java.text.DateFormat;
-import java.util.Date;
 
+import org.json.JSONArray;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/** Meus pedidos: o que virou cada cartaz pedido, com o motivo quando foi recusado. */
 public final class HistoryActivity extends Activity {
-    private static final int BG = PremiumUi.BG;
-    private static final int PANEL = PremiumUi.PANEL;
-    private static final int GOLD = PremiumUi.GOLD;
-    private static final int TEXT = Color.rgb(248,250,252);
-    private static final int MUTED = Color.rgb(170,184,204);
+    private static final long AGAIN = 20000;
+    private static final int GREEN = Color.rgb(110, 214, 140), RED = Color.rgb(255, 138, 128);
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    private final Runnable tick = this::load;
+    private LinearLayout list;
+    private TextView status;
+    private boolean working, visible;
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        if (MobileSession.token.isEmpty()) {
-            startActivity(new android.content.Intent(this, LoginActivity.class));
+        if (!MobileSession.restore(this)) {
+            startActivity(new Intent(this, LoginActivity.class));
             finish();
             return;
         }
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
+        scroll.setBackgroundColor(PremiumUi.BG);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
-            scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            scroll.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars());
-                v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
                 return insets;
             });
         }
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20),dp(16),dp(20),dp(24));
+        int side = PremiumUi.dp(this, 20);
+        page.setPadding(side, side, side, side);
         scroll.addView(page);
         setContentView(scroll);
-        Button back = PremiumUi.tile(this,"Voltar","home",false);
-        back.setText("Voltar"); back.setAllCaps(false); back.setOnClickListener(v -> finish());
+        Button back = PremiumUi.tile(this, "Voltar", "home", false);
+        back.setOnClickListener(view -> finish());
         page.addView(back);
-        page.addView(label("Meus pedidos",28,TEXT,true));
-        page.addView(label("Histórico local de protocolos. O status é o da última confirmação, não o andamento em tempo real.",14,MUTED,false));
-        SharedPreferences prefs = getSharedPreferences("poster_requests",MODE_PRIVATE);
-        JSONArray rows = ReceiptStore.all(prefs);
-        if (rows.length()==0) page.addView(label("Nenhuma solicitação confirmada neste aparelho.",16,MUTED,false));
-        for(int i=0;i<rows.length();i++) {
-            JSONObject row=rows.optJSONObject(i);
-            if(row==null) continue;
-            JSONObject order=row.optJSONObject("order");
-            if(order==null) continue;
-            LinearLayout card=new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(16),dp(14),dp(16),dp(14));
-            GradientDrawable shape=new GradientDrawable();
-            shape.setColor(PANEL); shape.setCornerRadius(dp(18)); card.setBackground(PremiumUi.card(this,PANEL,16));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(12);
-            page.addView(card,lp);
-            JSONArray items=order.optJSONArray("items");
-            int count=0;
-            if(items!=null) for(int n=0;n<items.length();n++) {
-                JSONObject item=items.optJSONObject(n); if(item!=null) count+=item.optInt("copies",0);
-            }
-            card.addView(label(items==null?order.optString("name","Pedido manual"):items.length()+" produto(s) · "+count+" cartaz(es)",17,TEXT,true));
-            card.addView(label(ReceiptStore.label(row.optString("status")),14,GOLD,true));
-            card.addView(label(DateFormat.getDateTimeInstance().format(new Date(row.optLong("time"))),12,MUTED,false));
-            String id=row.optString("id");
-            TextView protocol=label(id,12,MUTED,false); protocol.setTextIsSelectable(true); card.addView(protocol);
-            Button copy=new Button(this); copy.setText("Copiar protocolo"); copy.setAllCaps(false);copy.setTextColor(GOLD);copy.setBackground(PremiumUi.touch(this,PANEL,12));
-            copy.setOnClickListener(v -> {
-                ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                if(clipboard!=null) {clipboard.setPrimaryClip(ClipData.newPlainText("Protocolo SR",id)); Toast.makeText(this,"Protocolo copiado",Toast.LENGTH_SHORT).show();}
+        page.addView(text("Meus pedidos", 28, PremiumUi.TEXT, true, 14));
+        status = text("Conferindo com a loja…", 14, PremiumUi.MUTED, false, 4);
+        page.addView(status);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        page.addView(list);
+        show(null);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        visible = true;
+        if (list != null) load();
+    }
+
+    @Override protected void onPause() {
+        visible = false;
+        clock.removeCallbacks(tick);
+        super.onPause();
+    }
+
+    private TextView text(String value, int size, int color, boolean bold, int top) {
+        TextView view = PremiumUi.text(this, value, size, color, bold);
+        view.setPadding(0, PremiumUi.dp(this, top), 0, 0);
+        return view;
+    }
+
+    private void load() {
+        if (working) return;
+        working = true;
+        String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
+        new Thread(() -> {
+            JSONArray found = null;
+            String problem = "";
+            try { found = new PosterApi(connection).ask("GET", "/v1/poster-requests", null).getJSONArray("orders"); }
+            catch (IllegalArgumentException | IllegalStateException refused) { problem = refused.getMessage(); }
+            catch (Exception offline) { problem = "Sem internet agora."; }
+            JSONArray orders = found;
+            String message = problem;
+            runOnUiThread(() -> {
+                working = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (orders != null) {
+                    show(orders);
+                    status.setText("Atualiza sozinho enquanto esta tela está aberta.");
+                } else {
+                    status.setText(message + " Abaixo, o que este aparelho guardou.");
+                }
+                clock.removeCallbacks(tick);
+                if (visible) clock.postDelayed(tick, AGAIN);
             });
-            card.addView(copy);
+        }, "sr-mobile-orders").start();
+    }
+
+    private void show(JSONArray orders) {
+        List<PosterOrder> rows = PosterOrder.merge(orders, ReceiptStore.all(getSharedPreferences("poster_requests", MODE_PRIVATE)),
+            new PosterOrder.MomentOf() {
+                @Override public String server(String value) { return LogActivity.moment(value, TimeZone.getDefault()); }
+                @Override public String local(long time) { return new SimpleDateFormat("dd/MM HH:mm", Locale.ROOT).format(new Date(time)); }
+            });
+        list.removeAllViews();
+        if (rows.isEmpty()) list.addView(text("Você ainda não pediu nenhum cartaz.", 16, PremiumUi.MUTED, false, 16));
+        for (PosterOrder row : rows) {
+            LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
+            space.topMargin = PremiumUi.dp(this, 10);
+            list.addView(card(row), space);
         }
     }
-    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
-    private TextView label(String value,int size,int color,boolean bold){
-        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
-        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(4),0,dp(4));return t;
+
+    private View card(PosterOrder row) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int side = PremiumUi.dp(this, 14);
+        card.setPadding(side, side, side, side);
+        card.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 16));
+        card.addView(PremiumUi.text(this, row.name, 17, PremiumUi.TEXT, true));
+        int mood = row.mood();
+        card.addView(text(row.live ? row.label() : ReceiptStore.label(row.status), 15,
+            mood == PosterOrder.GOOD ? GREEN : mood == PosterOrder.BAD ? RED : PremiumUi.GOLD, true, 4));
+        if (!row.note.isEmpty()) card.addView(text("Motivo: " + row.note, 14, PremiumUi.TEXT, false, 3));
+        card.addView(text(row.detail, 14, PremiumUi.MUTED, false, 5));
+        card.addView(text(row.moment, 12, PremiumUi.MUTED, false, 4));
+        card.setContentDescription(row.name + ". " + row.label());
+        card.setOnLongClickListener(view -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Protocolo SR", row.id));
+                Toast.makeText(this, "Protocolo copiado", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        });
+        return card;
     }
 }

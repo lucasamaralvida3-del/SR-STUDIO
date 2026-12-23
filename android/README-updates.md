@@ -29,3 +29,7 @@ A tela de login usa uma fotografia original do depósito e a identidade Midnight
 ## Mobile 2.0 Beta 8
 
 A tela Encartes lista os encartes que o PC (G2 Beta 95 ou mais nova) compartilhou nos últimos 15 dias. O usuário escolhe as páginas, compartilha com outro aplicativo ou salva no álbum SR Studio da galeria (Android 10 ou mais novo). Exige a sessão da conta da loja. As imagens vêm por endereços assinados do mesmo servidor e ficam no cache do aplicativo, apagadas quando o encarte sai da lista. A migração `sr_relay_flyers` e a função `sr-relay` versão 5 foram aplicadas antes da publicação. Pacote, certificado e dados locais são mantidos.
+
+## Mobile 2.0 Beta 12
+
+Meus pedidos mostra a situação de cada cartaz pedido (na fila, no PC, aprovado, imprimindo, impresso ou recusado com o motivo) e atualiza sozinho com a tela aberta. Usa `GET /v1/poster-requests`, que depende da migração `sr_relay_order_status` e da função `sr-relay` nova. Com o servidor antigo, a tela avisa e mostra o que o aparelho guardou, como antes. Pacote, certificado e dados locais são mantidos.
