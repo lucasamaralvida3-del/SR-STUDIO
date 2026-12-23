@@ -229,13 +229,21 @@ def real_case(folder: Path, start: int, target: int) -> None:
     assert pc.open()["version"].endswith(f".{start}")
     server.put("beta/manifest.json", json.dumps(after).encode())
     Quiet.seen.clear()
+    began = time.monotonic()
     state = pc.open()
+    took = time.monotonic() - began
     assert state["version"].endswith(f".{target}") and state["distribution"] == "delta", (state, pc.log()[-2000:])
     assert f"/{name(target)}" not in Quiet.seen
     got = pc.files()
     wrong = [path for path, digest in expected.items() if got.get(path) != digest]
     assert not wrong and not set(got) - set(expected), (wrong[:10], sorted(set(got) - set(expected))[:10])
-    print(f"OK  {start} -> {target}: {len(expected)} arquivos iguais aos do pacote completo, baixando {delta.stat().st_size >> 20} MB")
+    print(f"OK  {start} -> {target}: {len(expected)} arquivos iguais aos do pacote completo, baixando {delta.stat().st_size >> 20} MB, em {took:.0f} s")
+    print("Lista de atualização:", len(json.dumps(after, ensure_ascii=False, separators=(",", ":"))) >> 10, "KB;", len(after["delta"]["delete"]), "arquivos saem do PC")
+    if target >= 127:  # o programa que ficou no PC depois da atualização tem de abrir todas as partes
+        report = folder / "programa.json"
+        code = subprocess.run([str(pc.app / ENTRY), "--self-check", str(report)], timeout=300, check=False).returncode
+        assert code == 0, report.read_text(encoding="utf-8") if report.is_file() else code
+        print("OK  programa atualizado passou na própria conferência")
     print(pc.log()[-600:])
 
 

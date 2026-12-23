@@ -8,8 +8,9 @@ jobs:
   pacote:  # monta o pacote do Windows de verdade e abre o programa e o Estúdio empacotados
     if: contains(github.event.head_commit.message, '[pacote]')
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -77,6 +78,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path "dist/SR Studio 5/*" -DestinationPath pacote.zip -Force
           "TAMANHO|download MB|" + [math]::Round((Get-Item pacote.zip).Length / 1e6)
+      - name: Atualizar de verdade, das versoes publicadas para esta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          git fetch --depth 60 origin main:refs/remotes/origin/main
+          mkdir -p pacotes
+          for n in 122 126; do
+            gh release download g2-beta-$n --repo "$GITHUB_REPOSITORY" --pattern "SR_STUDIO_G2_BETA_${n}_LAUNCHER_BUNDLE.zip" --dir pacotes
+            for h in $(git log origin/main --format=%H -- beta/manifest.json); do
+              if git show "$h:beta/manifest.json" | grep -q "\"version\": \"5.0.0-hybrid.g2beta.$n\""; then git show "$h:beta/manifest.json" > pacotes/$n.json; break; fi
+            done
+            test -s pacotes/$n.json
+          done
+          mv pacote.zip SR_STUDIO_G2_BETA_127_PROFESSIONAL_WIN64.zip
+          python tools/promote_g2_beta68_launcher.py --beta 127 --input SR_STUDIO_G2_BETA_127_PROFESSIONAL_WIN64.zip --bundle-output pacotes/SR_STUDIO_G2_BETA_127_LAUNCHER_BUNDLE.zip --existing-manifest pacotes/126.json --manifest-output pacotes/127.json
+          python tools/check_launcher_windows.py real pacotes 126 127
+          rm -rf pacotes/pc
+          python tools/check_launcher_windows.py real pacotes 122 127
   telas:  # as mesmas telas antes e depois da divisão do arquivo do Estúdio, ponto a ponto
     if: contains(github.event.head_commit.message, '[telas]')
     runs-on: windows-latest
@@ -111,7 +133,7 @@ jobs:
               for k in range(0, len(text), 8000):
                   print(f'IMG:{f.stem}:{text[k:k + 8000]}')
   visual:
-    if: ${{ !contains(github.event.head_commit.message, '[telas]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[telas]') && !contains(github.event.head_commit.message, '[pacote]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -183,7 +205,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run python -m pytest -q; else python -m pytest -q; fi
   servidor:
-    if: ${{ !contains(github.event.head_commit.message, '[telas]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[telas]') && !contains(github.event.head_commit.message, '[pacote]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
