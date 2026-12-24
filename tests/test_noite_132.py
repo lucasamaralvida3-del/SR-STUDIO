@@ -529,3 +529,12 @@ def test_who_cannot_change_prices_cannot_do_it_in_batch(monkeypatch) -> None:
     view = SimpleNamespace(_selected_queue_products=lambda: [product], _product_editor=PosterProductEditor(), kind=PosterKind.PROMOTION, is_wholesale=False)
     posters._AdvancedPosterViewMixin._batch_edit(view, "price2", "8,99")
     assert said == ["sem permissão"] and product.app_price is None
+
+
+def test_old_pdf_reports_leave(tmp_path) -> None:
+    from srstudio.diagnostics.cache_care import prune_reports
+    for name, days in (("novo", 10), ("velho", 200)):
+        (tmp_path / f"{name}.json").write_text("{}")
+        _aged(tmp_path / f"{name}.json", days)
+    assert prune_reports(tmp_path) == 1 and [path.name for path in tmp_path.iterdir()] == ["novo.json"]
+    assert prune_reports(tmp_path / "nao existe") == 0

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import re
 import shutil
@@ -12,6 +13,7 @@ from srstudio import __distribution_version__, __release_label__
 from srstudio.app.background import run_background
 from srstudio.app.design import COLORS, FONT
 from srstudio.app import responsive_posters as responsive
+from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import printing
 from srstudio.posters.preflight import PosterBatchPreflight, PosterPreflightReport
 
@@ -342,6 +344,8 @@ class _CartazesProViewMixin:
         close_editor = getattr(self, "_close_cell_editor", None)
         if callable(close_editor):
             close_editor(commit=True)
+            if getattr(self, "_cell_editor", None) is not None:
+                return  # o valor da célula não foi aceito: corrige antes de ir para o papel
 
         report = self._cartazes_preflight.evaluate(products, self.kind)
         allow_errors = bool(self._cartazes_allow_errors_var.get())
@@ -405,11 +409,13 @@ class _CartazesProViewMixin:
         staging_applicable = bool(self._staging_is_applicable())
         staging_service = self._ensure_staging() if staging_applicable else None
         render_service = self.service
-        snapshot = list(products)
+        # Uma foto do lote: mexer na tabela enquanto o PDF é montado não muda o que vai para o papel nem o registro dele.
+        frozen = [copy.deepcopy(product) for product in products]
+        snapshot = list(frozen)
         if self.is_wholesale:
             # Cada cartaz sai na quantidade de cópias escolhida na fila.
             from srstudio.posters.wholesale_management import copies
-            snapshot = [product for product in products for _ in range(copies(product))]
+            snapshot = [product for product in frozen for _ in range(copies(product))]
 
         self._set_final_generation_busy(True)
         if forced_with_errors:
@@ -449,7 +455,7 @@ class _CartazesProViewMixin:
             output, generated, skipped, warnings, audit = result
             if self.is_wholesale and output.is_file() and generated == len(snapshot):
                 # "Imprimir" e o histórico de impressões dependem deste registro.
-                self._remember_wholesale_pdf(products, output)
+                self._remember_wholesale_pdf(frozen, output)
             self._finish_final_generation(output, generated, skipped, warnings, audit, report, forced_with_errors)
             if output.is_file():
                 self._last_pdf_key = batch_key
@@ -657,7 +663,10 @@ class _CartazesProViewMixin:
                 for product in products
             ],
         }
-        audit_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            audit_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:  # o PDF já está pronto: sem espaço para a conferência não é motivo para dizer que falhou
+            note_error("Conferência do PDF")
         return audit_path
 
     def _finish_final_generation(

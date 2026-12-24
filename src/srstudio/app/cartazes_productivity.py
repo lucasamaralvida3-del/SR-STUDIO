@@ -428,6 +428,8 @@ class _CartazesProductivityMixin:
             result = self._product_editor.apply(product, self.kind, "unit", correction)
             if result.changed:
                 changed.append(product)
+                if self.is_wholesale:
+                    wm.remember(self.project, product)
         if not changed:
             messagebox.showinfo(
                 "Correção automática segura",

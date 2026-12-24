@@ -50,6 +50,19 @@ def prune_posters(cache: Path | None = None, *, days: int = KEEP_DAYS, now: floa
     return files, size
 
 
+def prune_reports(folder: Path, *, days: int = 180, now: float | None = None) -> int:
+    """As conferências de cada PDF de cartazes servem para tirar dúvidas dos últimos meses, não para sempre."""
+    limit, removed = (time.time() if now is None else now) - days * 86400, 0
+    for path in folder.glob("*.json") if folder.is_dir() else ():
+        try:
+            if path.stat().st_mtime < limit:
+                path.unlink()
+                removed += 1
+        except OSError:
+            continue
+    return removed
+
+
 def poster_cache_size(cache: Path) -> int:
     """Quanto os cartazes prontos ocupam, em bytes."""
     total = 0
