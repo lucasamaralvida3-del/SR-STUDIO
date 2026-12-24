@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -20,7 +21,7 @@ def main() -> int:
     root.mkdir(parents=True, exist_ok=True)
     os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
-    from PySide6.QtCore import QObject, QTimer
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QTimer
     from PySide6.QtGui import QGuiApplication
 
     from srstudio.graphics2 import autosave, qt_host
@@ -101,6 +102,19 @@ def main() -> int:
             names = {kind: bridge.suggestedFile(kind) for kind in ("pdf", "png", "psd", "video", "wall", "srscene")}
             print("nomes sugeridos:", names, flush=True)
             assert names["srscene"].endswith("guardado%2024.12.srscene") or names["srscene"].endswith("guardado 24.12.srscene"), names
+            made = json.loads(bridge.dispatch('{"name":"add_text","text":"LETRA BRANCA","x":300,"y":700}'))
+            node = (made.get("payload") or {})["node_id"]
+            host.session.page.nodes[node].style["color"] = "#FFFFFF"
+            bridge._publish_scene()
+            for _ in range(10):
+                app.processEvents()
+            QMetaObject.invokeMethod(window(), "startInlineText", Q_ARG("QVariant", {"id": node, "kind": "text", "text": "LETRA BRANCA"}))
+            box = window().findChild(QObject, "inlineText")
+            QMetaObject.invokeMethod(box, "deselect")
+            for _ in range(30):
+                app.processEvents()
+            window().grabWindow().save(str(root.parent / "noite-132-letra.png"))
+            window().setProperty("inlineTextId", "")
             window().findChild(QObject, "openSavedConfirm").open()
             for _ in range(30):
                 app.processEvents()

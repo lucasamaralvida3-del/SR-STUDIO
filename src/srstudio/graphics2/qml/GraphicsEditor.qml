@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Basic as Basic  // o desenho próprio do Windows ignora o fundo pedido: letra branca em caixa branca
 import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Dialogs
@@ -4854,7 +4855,7 @@ ApplicationWindow {
                                     border.color: "#7AA7F0"
                                 }
                             }
-                            TextArea {
+                            Basic.TextArea {
                                 id: inlineText
                                 objectName: "inlineText"
                                 readonly property var node: window.inlineTextId && page && page.nodes[window.inlineTextId]
@@ -5300,7 +5301,7 @@ ApplicationWindow {
                             ToolButton { text: "✕"; ToolTip.text: "Fechar"; ToolTip.visible: hovered; onClicked: window.showAdvancedPanel = false }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#EDF0F5", "auto") }
-                        GroupBox {
+                        Basic.GroupBox {
                             title: "Produto selecionado"
                             topPadding: 32
                             label: Label {
@@ -5346,7 +5347,7 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        GroupBox {
+                        Basic.GroupBox {
                             title: "Letra e preço da oferta"
                             topPadding: 32
                             label: Label {
@@ -5453,7 +5454,7 @@ ApplicationWindow {
                         }
                         Label { text: "Nome do elemento"; color: window.uiColor("#606C84", "auto"); font.pixelSize: 10 }
                         Label { id: inspectorName; text: "Nada selecionado"; color: window.uiColor("#293957", "auto"); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight; padding: 9; background: Rectangle { color: window.uiColor("#FAFBFE", "auto"); radius: 6; border.color: window.uiColor("#DDE4F0", "auto") } }
-                        GroupBox {
+                        Basic.GroupBox {
                             title: "Posição e dimensões"
                             topPadding: 32
                             label: Label {
