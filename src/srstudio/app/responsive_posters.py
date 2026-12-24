@@ -191,8 +191,8 @@ class _ResponsivePosterViewMixin:
             return
         width = max(240, right.winfo_width())
         try:
-            self.info_label.configure(wraplength=max(220, width - 54))
-            self.template_status.configure(wraplength=max(70, min(230, width - 180)))
+            self.info_label.configure(wraplength=max(200, width - 64))
+            self.template_status.configure(wraplength=max(70, min(230, width - 200)))
         except tk.TclError:
             pass
 
