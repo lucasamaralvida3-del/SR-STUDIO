@@ -699,3 +699,19 @@ def test_importing_another_sheet_asks_what_to_do(monkeypatch, tmp_path, answer, 
     shell._flyer_products = lambda: turbo.SRStudioTurboPosters._flyer_products(shell)
     turbo.SRStudioTurboPosters.import_source(shell, chosen=tmp_path / "nova.xlsx")
     assert sorted(product.name for product in project.products) == names
+
+
+def test_same_product_with_two_prices_is_pointed_out() -> None:
+    from srstudio.graphics2.flyer_check import check_flyer
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+
+    def rows(prices: tuple[str, str]) -> list[dict]:
+        session = GraphicsSession(GraphicsDocument())
+        session.document.metadata["products"] = [{"id": str(n), "code": "3", "name": "PICANHA", "price": price, "unit": "KG"} for n, price in enumerate(prices)]
+        assert ItemSlotCommandRouter(session).dispatch({"name": "apply_reference_promotion", "campaign_id": "quinta-file", "city": "nova-ponte", "date": "24/12/2026"}).ok
+        return [row for row in check_flyer(session.document)["rows"] if row["kind"] == "two_prices"]
+    found = rows(("59.90", "54.90"))
+    assert len(found) == 1 and found[0]["level"] == "warning" and "59,90" in found[0]["detail"] and "54,90" in found[0]["detail"]
+    assert not rows(("59.90", "59.90"))

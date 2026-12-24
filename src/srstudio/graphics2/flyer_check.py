@@ -154,6 +154,7 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     matched = total = placed_count = 0
     places: dict[str, list[tuple[int, GraphicsPage, SmartSlot]]] = {}
+    offers: dict[tuple[str, str, str, bool], list[tuple[str, int, GraphicsPage, SmartSlot]]] = {}
     checked: set[str] = set()
     late: list[tuple[dict[str, Any], GraphicsPage, SmartSlot, int]] = []
 
@@ -187,6 +188,10 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
             placed, product = _snapshot(slot), found[slot.id]
             printed = _printed(page, slot)
             places.setdefault(_id(placed), []).append((index, page, slot))
+            if printed[0]:
+                only_club = str((placed.get("metadata") or {}).get("promotion_type") or "") == "3" or str(slot.metadata.get("price_mode") or "") == "club"
+                offers.setdefault((str(placed.get("code") or "").strip(), _plain(_name(placed)), str(page.metadata.get("campaign_date_display") or ""), only_club),
+                                  []).append((_price_text(printed), index, page, slot))
             if not printed[0]:
                 add("no_price", "error", _name(placed), "Está sem preço no encarte.", page, slot, index, fix=product is not None)
             elif product is not None:
@@ -242,6 +247,11 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
             index, page, slot = rows_of[-1]
             add("repeated", "warning", _name(_snapshot(slot)), f"Aparece {len(rows_of)} vezes: página "
                 + " e ".join(str(number) for number in pages) + ".", page, slot, index)
+    for same in offers.values():
+        if len(shown_prices := list(dict.fromkeys(item[0] for item in same))) > 1:  # planilha velha e nova juntas, por exemplo
+            _text, index, page, slot = same[-1]
+            add("two_prices", "warning", _name(_snapshot(slot)), "O mesmo produto está com preços diferentes na mesma data: "
+                + " e ".join(f"{text} (página {next(item[1] for item in same if item[0] == text)})" for text in shown_prices) + ".", page, slot, index)
     if not page_id and places:
         inactive = set(document.metadata.get("inactive_product_codes") or [])
         used = set(places) | {_id(p) for items in places.values() for *_x, slot in items if (p := catalog.find(_snapshot(slot)))}
