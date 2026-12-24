@@ -21,8 +21,8 @@ def main() -> int:
     root.mkdir(parents=True, exist_ok=True)
     os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
-    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QTimer
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt, QTimer
+    from PySide6.QtGui import QGuiApplication, QImage, QPainter
 
     from srstudio.graphics2 import autosave, qt_host
     from srstudio.graphics2.command_router import GraphicsCommandRouter
@@ -56,6 +56,36 @@ def main() -> int:
 
     def points() -> list[Path]:
         return list((root / "autosave").rglob("*.srscene"))
+
+    def walk_the_studio() -> None:
+        """Abre cada seção e cada janela do Estúdio: um erro escondido da tela aparece no registro."""
+        def breathe(turns: int = 12) -> None:
+            for _ in range(turns):
+                app.processEvents()
+        shots = []
+        for section in range(10):
+            window().setProperty("studioSection", section)
+            breathe()
+            shots.append(window().grabWindow())
+        window().setProperty("studioSection", 0)
+        width, height = shots[0].width() // 3, shots[0].height() // 3
+        board = QImage(width * 4, height * 3, QImage.Format.Format_RGB32)
+        board.fill(0)
+        painter = QPainter(board)
+        for number, image in enumerate(shots):
+            painter.drawImage(number % 4 * width, number // 4 * height, image.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        painter.end()
+        board.save(str(root.parent / "noite-132-secoes.png"))
+        opened = 0
+        for item in window().findChildren(QObject):
+            name = item.metaObject().className()
+            if ("Dialog" in name or "Popup" in name) and "File" not in name and "Folder" not in name and item.metaObject().indexOfMethod("open()") >= 0 and item.metaObject().indexOfMethod("close()") >= 0:
+                item.open() if hasattr(item, "open") else QMetaObject.invokeMethod(item, "open")
+                breathe(4)
+                QMetaObject.invokeMethod(item, "close")
+                breathe(4)
+                opened += 1
+        print("janelas abertas:", opened, flush=True)
 
     def tick() -> None:
         if not bridges or not any(hasattr(item, "grabWindow") for item in QGuiApplication.topLevelWindows()):
@@ -115,6 +145,7 @@ def main() -> int:
                 app.processEvents()
             window().grabWindow().save(str(root.parent / "noite-132-letra.png"))
             window().setProperty("inlineTextId", "")
+            walk_the_studio()
             window().findChild(QObject, "openSavedConfirm").open()
             for _ in range(30):
                 app.processEvents()
