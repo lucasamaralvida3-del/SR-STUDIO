@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import io
 import json
@@ -14,8 +15,7 @@ from PIL import Image
 from srstudio.core.office import PdfReader, PdfWriter
 from srstudio.diagnostics.cache_care import mark_used
 
-from srstudio.core.models import Product, to_decimal
-from srstudio.core.money import cents
+from srstudio.core.models import Product
 from srstudio.posters.auto_model import PosterAutoModelResolver
 from srstudio.posters.core import PosterKind, image_page, write_pdf
 from srstudio.posters.legacy_batch import LegacyBatchRenderer
@@ -83,11 +83,8 @@ class PosterStagingService:
             "promotion_type": product.metadata.get("promotion_type"),
             "model": decision.filename,
             "model_revision": self._model_revision(decision.path),
-            "profile": f"print-{self.PRINT_WIDTH}x{self.PRINT_HEIGHT}-v6-untouched-engine-pdfium",
+            "profile": f"print-{self.PRINT_WIDTH}x{self.PRINT_HEIGHT}-v7-untouched-engine-pdfium",
         }
-        if any((amount := to_decimal(value)) is not None and amount != cents(amount)
-               for value in (product.price, product.app_price, product.retail_price, product.wholesale_price)):
-            payload["rounding"] = "half-up"  # Beta 1.32: o cartaz guardado com o arredondamento antigo é refeito
         raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()[:40]
 
@@ -117,6 +114,7 @@ class PosterStagingService:
         return self.artifact_path(product, kind, campaign).with_suffix(".pdf")
 
     def stage_one(self, product: Product, kind: PosterKind, campaign: str = "") -> StagedPoster:
+        product = copy.deepcopy(product)
         signature = self.signature(product, kind, campaign)
         destination = self.artifact_path(product, kind, campaign)
         valid, width, height, _ = self._validate_image(destination)
@@ -139,7 +137,7 @@ class PosterStagingService:
                     campaign,
                     width=self.PRINT_WIDTH,
                     height=self.PRINT_HEIGHT,
-                    cache_namespace="staging-print-v6-normal-fallback",
+                    cache_namespace="staging-print-v7-normal-fallback",
                 )
             if rendered != destination:
                 shutil.copy2(rendered, destination)
@@ -161,7 +159,9 @@ class PosterStagingService:
         The method name remains for UI/backward compatibility only. No experimental
         Turbo PowerPoint automation is used here.
         """
-        selected = list(products)
+        # Uma foto dos produtos: o PowerPoint leva minutos e a pessoa continua mexendo na tabela. Com o produto vivo, um preço
+        # editado no meio fazia o PDF do preço antigo ser guardado como se fosse o do novo.
+        selected = [copy.deepcopy(product) for product in products]
         total = len(selected)
         result = StagingBatchResult()
         artifacts: dict[str, StagedPoster] = {}
@@ -368,6 +368,10 @@ class PosterStagingService:
 
         output = Path(destination)
         output.parent.mkdir(parents=True, exist_ok=True)
+        missing = {product.id: product for product in selected if self.ready_pdf_artifact(product, kind, campaign) is None
+                   and self.ready_artifact(product, kind, campaign) is None}
+        if len(missing) > 1:  # uma sessão do PowerPoint para todos, em vez de abrir um modelo por vez
+            self.stage_many_turbo(missing.values(), kind, campaign)
         writer = PdfWriter()
         # Um leitor por arquivo: as cópias do mesmo cartaz dividem o conteúdo, em vez de repeti-lo no PDF.
         readers: dict[Path, PdfReader] = {}

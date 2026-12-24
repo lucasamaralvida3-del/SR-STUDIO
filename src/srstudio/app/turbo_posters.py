@@ -853,15 +853,13 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
                         ("item_done", generation, product.id, index, event_total, valid, error)
                     )
 
-            result = self._poster_staging.stage_many_turbo(
-                products,
-                kind,
-                campaign,
-                on_progress=progress,
-            )
-            self._staging_events.put(
-                ("finished", generation, total, result.generated, result.reused, result.failed)
-            )
+            try:
+                result = self._poster_staging.stage_many_turbo(products, kind, campaign, on_progress=progress)
+                done = result.generated, result.reused, result.failed
+            except Exception:  # noqa: BLE001 - disco cheio ou modelo com defeito: a barra não pode ficar parada para sempre
+                note_error("Preparar cartazes")
+                done = 0, 0, total
+            self._staging_events.put(("finished", generation, total, *done))
 
         threading.Thread(target=worker, name="sr-poster-fast-staging", daemon=True).start()
 

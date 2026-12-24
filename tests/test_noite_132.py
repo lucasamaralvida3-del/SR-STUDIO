@@ -293,12 +293,36 @@ def test_checked_poster_is_not_read_again_until_it_changes(tmp_path, monkeypatch
     assert service.ready_artifact(product, PosterKind.PROMOTION) is None and opened
 
 
-def test_poster_saved_with_the_old_rounding_is_made_again(tmp_path) -> None:
-    from srstudio.posters.staging import PosterStagingService
-    service = PosterStagingService(tmp_path)
-    plain, fraction = _poster("A"), _poster("A")
-    fraction.price = Decimal("2.885")
-    assert service.signature(plain, PosterKind.PROMOTION) != service.signature(fraction, PosterKind.PROMOTION)
+def test_price_edited_while_the_batch_runs_is_not_mixed_up(tmp_path, monkeypatch) -> None:
+    """O lote leva minutos: o PDF feito com o preço antigo não pode ser guardado como o do preço novo."""
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from srstudio.posters import staging
+    service, product, kind = staging.PosterStagingService(tmp_path / "cache"), _poster("A"), PosterKind.PROMOTION
+    old = service.signature(product, kind)
+
+    def batch(products, _kind, folder, _campaign, *, on_progress):
+        made = folder / "1.pdf"
+        writer = staging.PdfWriter()
+        writer.add_blank_page(425.28, 595.2)
+        writer.add_metadata({"/Subject": f"{products[0].price} " + "x" * 300})
+        writer.write(made)
+        product.price = Decimal("8.99")  # a pessoa muda o preço na tabela
+        on_progress("ok", 1, str(made))
+        return SimpleNamespace(batch_error="", files={}, errors={})
+
+    def picture(item, _kind, _campaign, _pdf):
+        path = service.artifact_path(item, kind)
+        Image.effect_noise((service.PRINT_WIDTH, service.PRINT_HEIGHT), 20).convert("RGB").save(path)
+        return staging.StagedPoster(item.id, "", path, service.PRINT_WIDTH, service.PRINT_HEIGHT, True)
+
+    monkeypatch.setattr(service.batch_renderer, "render_pdfs", batch)
+    monkeypatch.setattr(service, "_poster_from_pdf", picture)
+    assert service.stage_many_turbo([product], kind).generated == 1
+    assert service.ready_pdf_artifact(product, kind) is None and service.ready_artifact(product, kind) is None
+    assert sorted(path.stem for path in (tmp_path / "cache" / kind.value).iterdir()) == [old, old]
 
 
 def test_internal_renderer_makes_one_page_per_poster(tmp_path) -> None:
