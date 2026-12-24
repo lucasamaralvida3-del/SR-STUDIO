@@ -19,6 +19,7 @@ from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.diagnostics.backup import restore_pending
 from srstudio.diagnostics.cache_care import prune_posters, prune_reports
+from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
@@ -721,12 +722,25 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if source.suffix.lower() == ".pptx":
             self._launch_graphics2_source(source)
             return "break"
+        old = self._flyer_products()
+        if old:  # sem perguntar, a planilha corrigida entrava junto com a errada e o encarte saía com os dois preços
+            answer = messagebox.askyesnocancel(
+                "Já há uma planilha neste projeto",
+                f"Este projeto já tem {plural(len(old), 'produto', 'produtos')} de outra planilha.\n\n"
+                "Sim: trocar pela planilha nova.\nNão: juntar as duas.\nCancelar: não importar.", parent=self)
+            if answer is None:
+                return "break"
+            if not answer:
+                old = set()
         # A planilha é lida fora da janela; a espera impede mexer no projeto enquanto ele recebe os produtos.
         wait = self._wait_dialog("Importando campanha", f"Lendo {source.name}...")
 
         def finish(result) -> None:
             wait.destroy()
             self._importing_source = False
+            if old:  # só depois de a nova ter entrado: uma planilha com defeito não apaga a que já estava
+                self.project.products[:] = [product for product in self.project.products if product.id not in old]
+                self._mark_changed()
             self.keep_sheet(source, "flyer", list(self.project.products))
             messagebox.showinfo("Importação", result.message, parent=self)
             self._refresh_dirty()
@@ -740,6 +754,12 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._importing_source = True
         run_background(self, lambda: self.workflow.import_source(path), finish, failed, name="sr-import-campaign")
         return "break"
+
+    def _flyer_products(self) -> set[str]:
+        """Produtos que vieram de uma planilha de encarte; os das filas de cartazes não contam."""
+        queues = self.project.settings.get("poster_queues") or {}
+        queued = {item for ids in queues.values() for item in ids} if isinstance(queues, dict) else set()
+        return {product.id for product in self.project.products if product.source == "excel" and product.id not in queued}
 
     def import_campaign(self, source: Path) -> None:
         """Usar no encarte uma planilha que já está escolhida."""

@@ -660,3 +660,42 @@ def test_phone_shows_both_cents() -> None:
     catalog.refresh(project)
     row = catalog.public(Kind.WHOLESALE)["items"][0]
     assert (row["price"], row["secondary_price"]) == ("19.90", "18.50")
+
+
+# ---- Planilha importada de novo ----------------------------------------------------------------------------------------------------
+def test_the_same_offer_from_two_places_enters_the_flyer_once() -> None:
+    from srstudio.core.models import StudioProject
+    from srstudio.graphics2.compat import from_studio_project
+    project = StudioProject(name="x")
+    project.products = [
+        Product(id="cartaz", code="3", original_name="PICANHA KG", price="59.90", unit="KG", source="planilha"),
+        Product(id="encarte", code="3", original_name="PICANHA KG", price=59.9, unit="KG", source="excel", metadata={"section": "QUINTA FILÉ"}),
+        Product(id="outro-preco", code="3", original_name="PICANHA KG", price="54.90", unit="KG"),
+        Product(id="clube", code="3", original_name="PICANHA KG", price="59.90", unit="KG", metadata={"promotion_type": 3}),
+        Product(id="sem-preco-1", code="9", original_name="ALCATRA"), Product(id="sem-preco-2", code="9", original_name="ALCATRA")]
+    kept = [row["id"] for row in from_studio_project(project).metadata["products"]]
+    assert kept == ["encarte", "outro-preco", "clube", "sem-preco-1", "sem-preco-2"]
+    assert len(project.products) == 6  # o projeto continua inteiro: os cartazes usam a fila deles
+
+
+@pytest.mark.parametrize(("answer", "names"), [(True, ["ARROZ NOVO", "NA FILA"]), (False, ["ARROZ", "ARROZ NOVO", "NA FILA"]), (None, ["ARROZ", "NA FILA"])])
+def test_importing_another_sheet_asks_what_to_do(monkeypatch, tmp_path, answer, names) -> None:
+    from types import SimpleNamespace
+
+    from srstudio.app import turbo_posters as turbo
+    from srstudio.core.models import StudioProject
+    project = StudioProject(name="x")
+    project.products = [Product(id="1", original_name="ARROZ", price="9.90", source="excel"), Product(id="2", original_name="NA FILA", price="5", source="excel")]
+    project.settings["poster_queues"] = {"promotion": ["2"]}
+    monkeypatch.setattr(turbo.messagebox, "askyesnocancel", lambda *_a, **_k: answer, raising=False)
+    monkeypatch.setattr(turbo.messagebox, "showinfo", lambda *_a, **_k: None, raising=False)
+    monkeypatch.setattr(turbo, "run_background", lambda _self, work, done, *_a, **_k: done(work()))
+
+    def imported(_path):
+        project.products.append(Product(id="3", original_name="ARROZ NOVO", price="8.90", source="excel"))
+        return SimpleNamespace(message="ok")
+    shell = SimpleNamespace(project=project, workflow=SimpleNamespace(import_source=imported), _mark_changed=lambda: None, keep_sheet=lambda *_: None,
+                            _refresh_dirty=lambda: None, navigate=lambda _name: None, _wait_dialog=lambda *_: SimpleNamespace(destroy=lambda: None))
+    shell._flyer_products = lambda: turbo.SRStudioTurboPosters._flyer_products(shell)
+    turbo.SRStudioTurboPosters.import_source(shell, chosen=tmp_path / "nova.xlsx")
+    assert sorted(product.name for product in project.products) == names

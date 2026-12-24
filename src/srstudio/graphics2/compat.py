@@ -13,7 +13,7 @@ from .model import BindingRole, CoordinateUnit, GraphicsDocument, GraphicsNode, 
 def from_studio_project(project: StudioProject) -> GraphicsDocument:
     pages: list[GraphicsPage] = []
     products = {product.id: product for product in project.products}
-    product_payloads = [product.to_dict() for product in project.products]
+    product_payloads = _without_repeats([product.to_dict() for product in project.products], {card.product_id for page in project.pages for card in page.cards})
     source_fingerprint = fingerprint_studio_project(project)
     for old_page in project.pages:
         page = GraphicsPage(
@@ -46,6 +46,27 @@ def from_studio_project(project: StudioProject) -> GraphicsDocument:
             LEGACY_SOURCE_FINGERPRINT_KEY: source_fingerprint,
         },
     )
+
+
+def _without_repeats(rows: list[dict[str, Any]], used: set[str]) -> list[dict[str, Any]]:
+    """A mesma planilha em Promoções e no encarte trazia cada oferta duas vezes. Só some a cópia igual em tudo que vai para a página."""
+    kept: dict[tuple, int] = {}
+    result: list[dict[str, Any]] = []
+    for row in rows:
+        price = _price_parts(row.get("price"))
+        key = (" ".join(str(row.get("code") or row.get("original_name") or "").casefold().split()), price, _price_parts(row.get("app_price")),
+               str(row.get("unit") or "UN").upper(), str((row.get("metadata") or {}).get("promotion_type") or "") == "3")
+        index = kept.get(key) if price != ("", "") and key[0] else None
+        if index is None or row.get("id") in used:
+            kept.setdefault(key, len(result))
+            result.append(row)
+        elif result[index].get("id") not in used and _richness(row) > _richness(result[index]):
+            result[index] = row  # fica a que sabe a seção e já tem foto
+    return result
+
+
+def _richness(row: dict[str, Any]) -> int:
+    return 2 * bool((row.get("metadata") or {}).get("section")) + bool(row.get("image_path"))
 
 
 def _price_parts(value: Any) -> tuple[str, str]:

@@ -20,7 +20,7 @@ import sys
 from srstudio.core.models import StudioProject
 from srstudio.settings.features import FeatureFlagStore
 
-from .compat import from_studio_project
+from .compat import _without_repeats, from_studio_project
 from .cutout_queue import NEW_PHOTOS_KEY
 from .host_runtime import RUNTIME_MANIFEST_NAME, validate_runtime_host
 from .legacy_merge import LEGACY_SOURCE_SNAPSHOT_KEY, LegacyMergeReport, merge_graphics_to_studio_non_conflicting
@@ -169,7 +169,7 @@ def _keep_flyer_for_new_sheet(document, project: StudioProject) -> bool:
     from .sheet_update import PENDING, same_promotion
     if any(page.cards for page in project.pages):
         return False  # projeto antigo com cartões próprios: segue a conversão e a sincronização de sempre
-    products = [product.to_dict() for product in project.products]
+    products = _without_repeats([product.to_dict() for product in project.products], set())
     if not products or not same_promotion(document, products):
         return False
     document.metadata[PENDING] = products
