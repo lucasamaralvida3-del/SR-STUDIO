@@ -8,6 +8,7 @@ from PIL import Image
 
 from srstudio.graphics2.background_removal import remove_product_background
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 
 def test_withoutbg_local_rgba_cache_and_model_reuse(tmp_path, monkeypatch):
@@ -53,7 +54,7 @@ def test_transparent_product_skips_withoutbg_download(tmp_path, monkeypatch):
 
 
 def test_qml_drags_dense_imports_without_rebinding_entire_scene():
-    qml = Path("src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     fast = qml.split("function liveSlotNodeRect(node)", 1)[1].split("function clearSlotPreview()", 1)[0]
     assert fast.index("if (!activeSlotPreviewMembers[node.id])") < fast.index("var preview = activeSlotPreview")
     assert "Object.keys(ids).length > 24" in qml

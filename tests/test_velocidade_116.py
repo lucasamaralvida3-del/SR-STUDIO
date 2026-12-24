@@ -17,6 +17,7 @@ from srstudio.diagnostics.cache_care import mark_used, prune_posters
 from srstudio.graphics2 import legacy_image_bank_bridge as bank
 from srstudio.graphics2 import product_image_library as library
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "srstudio"
@@ -126,7 +127,7 @@ def test_selecting_changes_nothing_but_the_selection(tmp_path):
 def test_the_screen_gets_only_the_selection():
     host = host_source()
     assert "selectionOnly = Signal(str)" in host and 'name not in {"select", "clear_selection"}' in host
-    qml = (SRC / "graphics2" / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "function onSelectionOnly(raw) { window.refreshSelection(raw) }" in qml
     refresh = qml.split("function refreshSelection(raw)")[1].split("function afterSelection")[0]
     assert "page =" not in refresh and "\n        scene =" not in refresh

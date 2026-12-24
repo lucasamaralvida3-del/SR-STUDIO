@@ -13,6 +13,7 @@ from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.promotion_composition import apply_slot_composition
 from srstudio.graphics2.promotion_layouts import plan_promotion
+from studio_qml import editor_source
 
 
 def router():
@@ -108,8 +109,7 @@ def test_multi_duplicate_and_whole_strip_resize():
 
 
 def test_product_list_is_unbounded_and_image_bank_navigation_is_hidden():
-    qml = (Path(__file__).resolve().parents[1] /
-           "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text("utf-8")
+    qml = editor_source()
     assert "Ver mais produtos" not in qml
     assert ".slice(0, visibleProductLimit)" not in qml
     assert "wrapMode: Text.WordWrap" in qml

@@ -8,6 +8,7 @@ from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.product_image_library import (
     store_product_image, read_product_links, apply_stored_product_links, attach_image_to_document,
 )
+from studio_qml import editor_source
 
 
 def test_product_picture_survives_source_deletion_and_project_restart(tmp_path):
@@ -54,8 +55,7 @@ def test_image_import_validates_file_before_persisting(tmp_path):
 
 
 def test_qml_right_click_and_minimal_inspector():
-    qml = (Path(__file__).resolve().parents[1] /
-           "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "acceptedButtons: Qt.LeftButton | Qt.RightButton" in qml
     assert 'text: "Adicionar ou substituir imagem"' in qml
     assert "sceneBridge.attachProductImage(" in qml

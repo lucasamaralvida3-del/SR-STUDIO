@@ -9,6 +9,7 @@ from srstudio.graphics2.promotion_layouts import plan_promotion
 from srstudio.graphics2.item_slots import create_item_slot, bind_product_to_item_slot
 from srstudio.graphics2.promotion_composition import apply_slot_composition
 from srstudio.graphics2.auto_promotion import HighlightStore, propose_promotion
+from studio_qml import editor_source
 
 
 def products(count):
@@ -260,8 +261,7 @@ def test_explicit_campaign_filename_overrides_mix_and_path_names():
 
 def test_highlight_button_identifies_full_page_exclusive_flyer():
     from pathlib import Path
-    qml = (Path(__file__).resolve().parents[1] /
-           "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert 'ToolTip.text: "Criar um encarte exclusivo com este produto"' in qml
     assert "Priorizar nos Smart Slots individuais" not in qml
 

@@ -1,9 +1,9 @@
 from pathlib import Path
+from studio_qml import editor_source
 
 
 def test_slot_uses_transient_live_artwork_preview_without_backend_roundtrips():
-    qml = (Path(__file__).resolve().parents[1] /
-           "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     # The entire visual hierarchy, not only the selection border, follows the cursor.
     assert "window.liveSlotNodeRect(modelData)" in qml
     assert "window.activeSlotPreview = pendingPreviewBounds" in qml
@@ -21,8 +21,7 @@ def test_slot_uses_transient_live_artwork_preview_without_backend_roundtrips():
 
 
 def test_cancel_clears_transient_transforms():
-    qml = (Path(__file__).resolve().parents[1] /
-           "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     # Both move and resize must abandon transient state without persisting it.
     assert qml.count("window.clearSlotPreview()") >= 3
     assert "property var activeSlotPreview: null" in qml

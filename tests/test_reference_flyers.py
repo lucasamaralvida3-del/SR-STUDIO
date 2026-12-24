@@ -10,6 +10,7 @@ from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.reference_flyers import (
     CAMPAIGN_STYLE, LAYOUTS, fit_name, missing_price_products, reference_campaign_assets, suggest_campaign,
 )
+from studio_qml import editor_source
 
 
 @pytest.fixture(autouse=True)
@@ -183,7 +184,7 @@ def test_editor_dialog_uses_the_faithful_builder():
     from pathlib import Path
 
     import srstudio.graphics2.qt_host as host
-    qml = (Path(host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert '"name":"preview_reference_promotion"' in qml
     assert '"name":"apply_reference_promotion"' in qml
 

@@ -18,6 +18,7 @@ from srstudio.graphics2 import wall_video as video
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.tv_layouts import LAYOUTS
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 
 @pytest.fixture
@@ -270,7 +271,7 @@ def test_canceling_leaves_no_file_behind(router, tmp_path, monkeypatch) -> None:
 def test_the_hidden_flyer_waits_and_its_keys_are_off_in_the_tab() -> None:
     host = host_source()
     assert "if self._tv_open:" in host and "_Canceled" in host
-    editor = (QML / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    editor = editor_source()
     for keys in ("StandardKey.Delete", "StandardKey.Copy", "StandardKey.Paste", '"Ctrl+D"', '"Ctrl+G"', '"Ctrl+Shift+G"', '"Ctrl+K"'):
         line = next(line for line in editor.splitlines() if f"sequence: {keys};" in line)
         assert "studioSection !== 9" in line, keys

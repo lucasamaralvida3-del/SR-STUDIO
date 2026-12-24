@@ -16,6 +16,7 @@ from srstudio.graphics2.model import BindingRole, GraphicsDocument, GraphicsPage
 from srstudio.graphics2.multi_item_strip import create_multi_item_strip
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.two_price_reference import TWO_PRICE_GEOMETRY
+from studio_qml import editor_source
 
 
 def session():
@@ -160,6 +161,5 @@ def test_saved_beta49_scenes_recover_missing_panel_without_new_slots(tmp_path):
 
 
 def test_editor_labels_do_not_cover_all_multi_slots_when_edit_mode_enabled():
-    qml = (Path(__file__).parents[1] / "src" / "srstudio"
-           / "graphics2" / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "visible: isSelectedSlot || isHoveredSlot || isDropTarget" in qml

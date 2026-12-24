@@ -19,6 +19,7 @@ from srstudio.graphics2.product_image_library import (
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.images.library import ImageLibrary
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 
 class FakeDownload:
@@ -105,7 +106,7 @@ def test_pending_photo_is_not_auto_bound_but_manual_confirmation_is_persistent(
 
 def test_bank_review_is_accessible_inside_products_not_hidden_image_tab():
     root = Path(__file__).resolve().parents[1] / "src/srstudio/graphics2"
-    qml = (root / "qml/GraphicsEditor.qml").read_text("utf-8")
+    qml = editor_source()
     host = host_source()
     assert 'visible: studioSection === 0 && showProductImageReview' in qml
     assert 'visible: studioSection === 0 && !showProductImageReview' in qml

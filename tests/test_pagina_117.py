@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from srstudio.graphics2.scene_update import SceneUpdates, apply_update
+from studio_qml import editor_source
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "srstudio" / "graphics2"
 
@@ -112,7 +113,7 @@ def test_same_layer_order_change_sends_the_page_whole():
 
 
 def test_the_screen_only_redraws_pieces_that_changed():
-    qml = (SRC / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     piece = qml.split("id: nodeItem")[1].split("Rectangle {")[0]
     assert "if (next !== modelData)" in piece and "onPaintNodesChanged() { nodeItem.take() }" in piece
     assert "sceneUpdateJson" in qml and "function applySceneUpdate(update)" in qml

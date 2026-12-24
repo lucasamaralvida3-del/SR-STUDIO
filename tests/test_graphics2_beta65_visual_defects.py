@@ -6,10 +6,11 @@ In particular, missing SKU photos may not be silently invented or replaced.
 from pathlib import Path
 
 from srstudio.graphics2 import __file__ as root_module
+from studio_qml import editor_source
 
 
 ROOT = Path(root_module).parent
-QML = (ROOT / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+QML = editor_source()
 
 
 def test_narrow_product_sidebar_puts_actions_on_second_row():

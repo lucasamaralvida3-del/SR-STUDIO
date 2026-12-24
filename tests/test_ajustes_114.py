@@ -14,6 +14,7 @@ from srstudio.posters.commercial import PosterCommercialValidator
 from srstudio.posters.preflight import PosterBatchPreflight
 from srstudio.posters.core import PosterKind
 from srstudio.posters.validity import is_over, validity_end, validity_note
+from studio_qml import editor_source
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "srstudio"
 
@@ -36,7 +37,7 @@ def test_studio_flyer_gets_the_same_price_check_as_posters():
 def test_flyer_check_lists_price_and_validity_rows():
     source = (SRC / "graphics2" / "flyer_check.py").read_text(encoding="utf-8")
     assert 'note("commercial", level' in source and 'note("validity", "warning"' in source
-    qml = (SRC / "graphics2" / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "concat(flyerCheck.notes || [])" in qml
 
 

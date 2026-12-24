@@ -30,6 +30,7 @@ from srstudio.graphics2.smart_slot_manual import (
     restore_auto_slot_bounds,
     set_manual_slot_bounds,
 )
+from studio_qml import editor_source
 
 
 def _node(node_id: str, kind: NodeKind, x: float, y: float, w: float, h: float, *, text: str = "") -> GraphicsNode:
@@ -398,7 +399,7 @@ def test_command_router_exposes_manual_slot_actions_and_structured_feedback():
 
 
 def test_qml_exposes_smart_slot_adjust_mode_without_serializing_overlay_nodes():
-    qml = (Path(srstudio.__file__).with_name("graphics2") / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
 
     assert "property bool smartSlotEditMode: false" in qml
     assert "Ajustar Smart Slot" in qml

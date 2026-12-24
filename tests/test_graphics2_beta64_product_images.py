@@ -88,10 +88,8 @@ def test_individual_starts_one_image_then_toggles_two_with_undo(tmp_path):
 
 
 def test_qml_exposes_product_interactions():
-    from pathlib import Path
-    import srstudio.graphics2
-    editor = Path(srstudio.graphics2.__file__).parent / "qml" / "GraphicsEditor.qml"
-    qml = editor.read_text(encoding="utf-8")
+    from studio_qml import editor_source
+    qml = editor_source()
     assert "set_product_active" in qml
     assert "set_product_image_count" in qml
     assert "auto_fit_product_image" in qml

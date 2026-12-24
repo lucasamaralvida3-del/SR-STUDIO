@@ -7,6 +7,7 @@ from srstudio.graphics2.model import GraphicsDocument, GraphicsNode, NodeKind, T
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.qt_host import prepare_qml_payload
 import srstudio.graphics2.qt_host as qt_host
+from studio_qml import editor_source
 
 
 def _preview_node(document: GraphicsDocument, node: GraphicsNode) -> dict:
@@ -97,7 +98,7 @@ def test_qml_preview_preserves_priceblock_overflow_only_fit_policy():
 
 
 def test_graphics_editor_qml_separates_nowrap_from_autofit_policy():
-    qml = (Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
 
     assert 'property bool fitTextInside: !!modelData.style.fit_inside_box || String(modelData.style.semantic_fit_policy || "").toLowerCase() === "overflow_only"' in qml
     # Single-line promo labels opt in to horizontal fitting; ordinary nowrap

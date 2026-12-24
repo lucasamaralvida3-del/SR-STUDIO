@@ -7,6 +7,7 @@ from srstudio.graphics2.model import BindingRole, GraphicsDocument, GraphicsPage
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.slot_limpeza_blue import create_limpeza_blue_slot, bind_product_to_limpeza_blue_slot
 from srstudio.graphics2.smart_slot_manual import set_manual_slot_bounds
+from studio_qml import editor_source
 
 
 def _new():
@@ -85,8 +86,7 @@ def test_real_root_and_all_artwork_translate_once_after_manual_resize():
 
 
 def test_editor_does_not_steal_image_mouse_press_and_aligns_slot_outline():
-    qml = (Path(__file__).resolve().parents[1]/
-           "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "slot.metadata.multi_parent_id || slot.metadata.root_node_id" in qml
     assert "enabled: smartSlotEditMode || productDragActive" in qml
     assert "enabled: !smartSlotEditMode && !effectiveLocked(modelData)" in qml

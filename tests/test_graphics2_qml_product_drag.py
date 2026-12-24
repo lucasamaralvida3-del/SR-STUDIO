@@ -6,8 +6,8 @@ import srstudio.graphics2.qt_host as qt_host
 
 
 def _qml_source() -> str:
-    path = Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml"
-    return path.read_text(encoding="utf-8")
+    from studio_qml import editor_source
+    return editor_source()
 
 
 def test_qml_exposes_physical_product_drag_contract():

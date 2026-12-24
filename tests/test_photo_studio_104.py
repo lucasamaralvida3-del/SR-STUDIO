@@ -15,6 +15,7 @@ from srstudio.graphics2.command_router import GraphicsCommandRouter
 from srstudio.graphics2.direct_edit import original_photo
 from srstudio.graphics2.photo_desk import PRESETS, TONES, PhotoDesk, automatic, toned
 from srstudio.graphics2.photo_host import ACTIONS, PhotoWorker
+from studio_qml import editor_source
 
 QML = Path(photo_desk.__file__).with_name("qml")
 engine = pytest.mark.skipif(not photo_engine.available(), reason="motor de foto não compilado aqui")
@@ -337,7 +338,7 @@ def test_only_photos_can_be_edited() -> None:
 
 # ---- Tela ---------------------------------------------------------------------------------------
 def test_editor_keys_sleep_while_the_photo_window_is_open() -> None:
-    source = (QML / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    source = editor_source()
     lines = [line for line in source.splitlines() if line.lstrip().startswith("Shortcut {") and "onActivated" in line]
     for line in lines:
         assert "photoOpen" in line or "window.typing" in line or "window.canvasKeys" in line or "StandardKey.Save" in line, line

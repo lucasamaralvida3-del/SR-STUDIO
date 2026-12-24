@@ -20,8 +20,9 @@ from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.product_cutout import already_cut, cut_photo, is_product, keep_background, original_of
 from srstudio.graphics2.product_image_library import read_product_links, store_product_image
 from srstudio.settings.store import SettingsStore
+from studio_qml import editor_source
 
-QML = (Path(product_cutout.__file__).with_name("qml") / "GraphicsEditor.qml").read_text(encoding="utf-8")
+QML = editor_source()
 real = pytest.mark.skipif(not product_cutout.available(), reason="modelos de recorte não baixados aqui")
 BOX = (160, 80, 330, 400)
 

@@ -15,6 +15,7 @@ from srstudio.graphics2.campaign_tools import (
 )
 from srstudio.graphics2.promotion_layouts import plan_promotion
 import srstudio.graphics2.qt_host as qt_host
+from studio_qml import editor_source
 
 
 def test_pptx_nine_layout_preserves_hero_four_right_and_four_bottom():
@@ -114,7 +115,7 @@ def test_campaign_art_replacement_is_idempotent_and_uses_supplied_file(tmp_path:
 
 
 def test_qml_has_campaign_editor_and_true_multi_previews():
-    source = (Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    source = editor_source()
     for term in ("Fundos Promocionais", "Selos Promocionais", "set_slot_theme",
                  "set_campaign_date", "set_campaign_art", "layoutLibraryGrid"):
         # Beta 86: os layouts prontos vêm da biblioteca dos PPTX.

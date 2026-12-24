@@ -17,6 +17,7 @@ from srstudio.graphics2.model import (
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.package import load_package, save_package
 from srstudio.graphics2.smart_slot_geometry import refresh_smart_slot_geometry
+from studio_qml import editor_source
 
 
 def _node(
@@ -264,7 +265,7 @@ def test_smart_slot_ids_bounds_and_bindings_survive_save_reopen(tmp_path):
 
 
 def test_qml_smart_slot_overlays_are_interaction_only_and_export_is_not_qml_overlay():
-    qml = (Path(srstudio.__file__).with_name("graphics2") / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
 
     assert "property bool smartSlotInspectionMode: false" in qml
     assert "slot.metadata.effective_bounds" in qml

@@ -15,6 +15,7 @@ from srstudio.graphics2.command_router import GraphicsCommandRouter
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
 import srstudio.graphics2.qt_host as qt_host
+from studio_qml import editor_source
 
 
 def test_all_twelve_bundled_images_and_previews_exist_and_are_valid():
@@ -89,7 +90,7 @@ def test_seal_variants_position_and_reject_cross_campaign():
 
 
 def test_qml_visual_gallery_and_collect_data_host():
-    source = (Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text("utf-8")
+    source = editor_source()
     assert 'modelData.preview_url' in source
     assert 'apply_campaign_preset' in source
     assert 'apply_campaign_seal' in source

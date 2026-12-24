@@ -12,6 +12,7 @@ from PIL import Image
 from srstudio.images import web_search
 from srstudio.updater import beta_access
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,7 +42,7 @@ def test_copied_picture_becomes_a_file(tmp_path):
 
 
 def test_studio_and_gallery_offer_search_and_paste():
-    qml = (ROOT / "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert qml.count("sceneBridge.searchProductImage(") == 2 and qml.count("sceneBridge.pasteProductImage(") == 2
     assert "Pesquisar no Google" in qml and "Colar imagem copiada" in qml
     assert 'visible: productImageState(modelData) !== "linked"' in qml, "aparece só para produto sem foto"

@@ -17,6 +17,7 @@ from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.tv_layouts import YELLOW, Kit
 from srstudio.graphics2.tv_styles import STYLES
+from studio_qml import editor_source
 
 QML = Path(video.__file__).with_name("qml")
 SMALL = (960, 180)
@@ -107,7 +108,7 @@ def test_ready_text_lands_inside_the_page(key: str) -> None:
 
 
 def test_simple_mode_hides_what_is_not_for_every_day() -> None:
-    source = (QML / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    source = editor_source()
     rail = source[source.index("id: railItems"):source.index("delegate: Item {\n                                    id: railItem")]
     for title in ("Slots", "Camadas"):
         line = rail[rail.index(f'title:"{title}"'):]

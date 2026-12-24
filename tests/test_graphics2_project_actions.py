@@ -11,6 +11,7 @@ from graphics_sources import host_source
 from srstudio.graphics2.command_router import GraphicsCommandRouter
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
+from studio_qml import editor_source
 
 
 def _source() -> str:
@@ -49,7 +50,7 @@ def test_qt_host_runs_file_operations_and_autosave_on_safe_snapshots():
     assert "render_pdf(snapshot, output, dpi=600)" in source
     assert "render_png(snapshot, output, page_index=page_index, dpi=300)" in source
     assert 'qml_dir / "ProjectActions.qml"' not in source
-    assert 'text: "Salvar"' in (Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    assert 'text: "Salvar"' in editor_source()
 
 
 def test_autosave_root_is_stable_for_source_and_configurable(tmp_path, monkeypatch):

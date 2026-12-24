@@ -6,6 +6,7 @@ from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.campaign_tools import CAMPAIGNS, THEMES
 import srstudio.graphics2.qt_host as qt_host
+from studio_qml import editor_source
 
 
 def test_accepted_campaigns_and_palettes_are_existing_slot_variants():
@@ -78,7 +79,7 @@ def test_multi_slot_and_date_commands_via_same_bridge():
 
 
 def test_qml_exposes_campaign_choice_and_warning_for_flattened_examples():
-    source = (Path(qt_host.__file__).with_name("qml") / "GraphicsEditor.qml").read_text("utf-8")
+    source = editor_source()
     for expected in ("campaignCampaignChoice", "Quarta Café com Pão",
                      "Quinta Filé", "Churrasco / Açougue", "Sem importar arquivos"):
         assert expected in source

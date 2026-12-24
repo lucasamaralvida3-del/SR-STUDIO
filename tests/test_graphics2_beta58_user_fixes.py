@@ -16,6 +16,7 @@ from srstudio.graphics2.model import BindingRole, GraphicsDocument
 from srstudio.graphics2.multi_item_strip import create_multi_item_strip
 from srstudio.graphics2.operations import GraphicsSession
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 
 @pytest.mark.parametrize("preset", ("individual-beta44", "multi-cell-beta44"))
@@ -121,7 +122,7 @@ def test_spreadsheet_import_hydrates_only_imported_items(tmp_path, monkeypatch):
 
 def test_products_panel_is_wider_but_remains_resizable_and_remembers_size():
     root = Path(__file__).resolve().parents[1] / "src/srstudio/graphics2"
-    qml = (root / "qml/GraphicsEditor.qml").read_text("utf-8")
+    qml = editor_source()
     host = host_source()
     assert "SplitView.maximumWidth: 565" in qml
     assert "productSidebarWidth: sceneBridge.productSidebarWidth" in qml

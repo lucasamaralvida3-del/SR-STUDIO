@@ -9,6 +9,7 @@ from srstudio.graphics2.model import BindingRole, GraphicsDocument, GraphicsNode
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.package import load_package, save_package
 from srstudio.graphics2.smart_slot_manual import mark_slot_non_product, restore_auto_slot_bounds, set_manual_slot_bounds
+from studio_qml import editor_source
 
 
 def _document() -> GraphicsDocument:
@@ -69,7 +70,7 @@ def _node_snapshot(document: GraphicsDocument) -> dict:
 
 
 def test_qml_smart_slot_hot_path_is_preview_only() -> None:
-    qml = Path("src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     start = qml.index("                            Repeater {\n                                model: slots().filter(")
     end = qml.index("\n                            Item {\n                                id: selectionOverlay", start)
     block = qml[start:end]

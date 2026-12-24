@@ -29,6 +29,7 @@ from srstudio.posters.importers import PromotionWorkbookImporter
 from srstudio.products.database import ProductDatabase
 from srstudio.products.offers import dearer, history_line, past_offers
 from srstudio.products.sync import ProductKnowledgeSync
+from studio_qml import editor_source
 
 TODAY = date(2026, 12, 22)
 ROOT = Path(__file__).resolve().parents[1]
@@ -351,5 +352,5 @@ def test_strip_grows_and_shrinks_from_two_to_eight() -> None:
         assert router.dispatch({"name": "set_multi_item_count", "root_node_id": root, "count": count}).ok
         assert sum(str(slot.metadata.get("multi_parent_id")) == root for slot in router.session.page.slots.values()) == count
     assert not router.dispatch({"name": "set_multi_item_count", "root_node_id": root, "count": 9}).ok
-    qml = (ROOT / "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "StripSize { host: window }" in qml

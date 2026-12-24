@@ -1,8 +1,9 @@
 from pathlib import Path
+from studio_qml import editor_source
 
 
 def test_beta42_reference_shell_and_bottom_pages():
-    qml=(Path(__file__).resolve().parents[1]/"src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml=editor_source()
     for label in ("Produtos","Projeto",
                   "Produtos","Slots","Layouts de Promoção","Imagens","Texto",
                   "Formas","Fundos","Camadas","Buscar produtos",

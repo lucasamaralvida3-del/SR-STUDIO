@@ -13,6 +13,7 @@ from srstudio.graphics2.item_slots import create_item_slot
 from srstudio.graphics2.model import GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
 from srstudio.graphics2.qt_host import import_into_open_editor
+from studio_qml import editor_source
 
 
 class _FakeService:
@@ -81,8 +82,7 @@ def test_unexpected_extensions_cannot_clear_the_active_page(tmp_path):
 
 
 def test_user_facing_import_chooses_safe_compatible_file_types():
-    source = (Path(__file__).resolve().parents[1] /
-              "src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text("utf-8")
+    source = editor_source()
     # Historical single-control shell remains intact; the Qt host now
     # routes each accepted type safely without introducing duplicate buttons.
     assert 'id: sourceImportDialog' in source

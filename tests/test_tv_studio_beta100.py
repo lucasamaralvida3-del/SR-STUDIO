@@ -11,6 +11,8 @@ from test_lead_and_tv_beta97 import _flyer
 from test_sheet_sections_beta88 import isolated_home  # noqa: F401
 from test_wall_beta99 import fake_drawing
 
+from studio_qml import editor_source
+
 from srstudio.graphics2 import tv_desk, tv_motion, tv_player, tv_plan, tv_styles
 from srstudio.graphics2 import wall_video as video
 from srstudio.graphics2.tv_layouts import LAYOUTS
@@ -295,7 +297,7 @@ def test_preview_error_becomes_a_message_and_the_next_load_works(router, monkeyp
 
 def test_tab_is_on_the_rail_and_talks_only_to_slots_that_exist() -> None:
     import re
-    editor, tab = ((QML / name).read_text(encoding="utf-8") for name in ("GraphicsEditor.qml", "TvStudio.qml"))
+    editor, tab = editor_source(), (QML / "TvStudio.qml").read_text(encoding="utf-8")
     assert 'title:"TV", section:9' in editor and "TvStudio {" in editor and (QML / "icons" / "tv.png").is_file() and (QML / "icons" / "tv-claro.png").is_file()
     host = host_source()
     for name in set(re.findall(r"sceneBridge\.(\w+)", tab)):

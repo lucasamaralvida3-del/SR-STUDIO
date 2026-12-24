@@ -7,6 +7,7 @@ from PIL import Image
 from srstudio.graphics2.image_bank_browser import image_bank_inventory
 from srstudio.graphics2.product_image_library import store_product_image
 from srstudio.images.library import ImageLibrary
+from studio_qml import editor_source
 
 
 def _image(path: Path, color: str) -> Path:
@@ -68,8 +69,7 @@ def test_broken_file_is_counted_without_rendering_missing_thumbnail(tmp_path):
 
 
 def test_qml_images_has_independent_real_bank_gallery():
-    qml = (Path(__file__).parents[1] / "src" / "srstudio" / "graphics2"
-           / "qml" / "GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml = editor_source()
     assert "visible: studioSection === 0 || studioSection === 3" not in qml
     assert "sceneBridge.imageBankJson()" in qml
     assert "filteredBankImages()" in qml

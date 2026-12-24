@@ -8,6 +8,7 @@ import ast
 import re
 
 import srstudio
+from studio_qml import editor_source
 
 ROOT = Path(srstudio.__file__).resolve().parents[2]
 SRC = ROOT / "src"
@@ -134,7 +135,10 @@ def test_editor_parts_receive_the_window_and_never_themselves():
         for name, inside in re.findall(r"^[ \w:]*?\b([A-Z]\w+) \{((?:[^\n]*\n){3})", source, re.M):
             if name in parts and name != path.stem:
                 assert "host:" in inside, f"{path.name}: {name} sem a janela"
-    assert len((folder / "GraphicsEditor.qml").read_text(encoding="utf-8").splitlines()) < 5900
+    assert len(editor_source().splitlines()) < 5900
+    # Na 1.40 a tela foi dividida em peças: nenhuma pode voltar a juntar tudo.
+    sizes = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in folder.glob("*.qml")}
+    assert sizes.pop("GraphicsEditor.qml") < 2500 and max(sizes.values()) < 1300, sizes
 
 
 def test_dark_studio_draws_its_own_buttons_and_light_stays_as_it_was(tmp_path, monkeypatch):

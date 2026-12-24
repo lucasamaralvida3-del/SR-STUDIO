@@ -1,8 +1,9 @@
 from pathlib import Path
 from graphics_sources import host_source
+from studio_qml import editor_source
 
 def test_beta43_studio_uses_only_one_control_surface():
-    qml=(Path(__file__).resolve().parents[1]/"src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml=editor_source()
     assert "header: null" in qml
     assert "Production Gate" not in qml
     assert "Ordem das páginas" not in qml
@@ -35,6 +36,6 @@ def test_beta43_does_not_attach_obsolete_high_z_qml_overlays():
     assert "qml_dir / \"QualityInspector.qml\"" not in startup
     assert "qml_dir / \"ImageInspector.qml\"" not in startup
     assert "PageInspector.qml" not in startup
-    qml=(Path(__file__).resolve().parents[1]/"src/srstudio/graphics2/qml/GraphicsEditor.qml").read_text(encoding="utf-8")
+    qml=editor_source()
     assert 'text: "Substituir imagem"' in qml
     assert 'text: "Remover fundo"' in qml

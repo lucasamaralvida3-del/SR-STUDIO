@@ -104,6 +104,7 @@ RELEASES = {
     137: ("Beta 1.37 - Escolher o encarte", "Escolha do encarte por tipo, com miniatura: Terça Verde, Limpeza, Economia e outros, cada um com os modelos novos, antigos e de datas festivas juntos. A janela Montar encarte ficou mais limpa, com um cartão para cada enunciado da planilha."),
     138: ("Beta 1.38 - Réveillon e Ano Novo", "Encarte novo Réveillon de Ofertas, e sete temas com o logo do SR dourado para a semana do Ano Novo: Terça Verde, Quarta Café, Quinta Filé, Fim de Semana, Limpeza, Economia e Churrasco. Planilha com Réveillon ou Ano Novo no nome já abre no encarte certo."),
     139: ("Beta 1.39 - Planilha no encarte certo", "A planilha abre no encarte do nome dela: Fim de Semana, Churrasco, Açougue, Limpeza, Cerveja, Quartou, Quintou e Sextou. A frase da validade ganhou sombra e dá para ler em fundo claro. Novo aviso quando o preço parece digitado errado."),
+    140: ("Beta 1.40 - Estúdio em peças", "Arrumação por dentro: a tela do Estúdio de Encartes foi dividida em 14 arquivos menores, para as próximas melhorias saírem mais rápidas e seguras. Nada muda no visual nem no jeito de usar."),
 }
 
 
