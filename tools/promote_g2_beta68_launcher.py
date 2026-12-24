@@ -105,6 +105,7 @@ RELEASES = {
     138: ("Beta 1.38 - Réveillon e Ano Novo", "Encarte novo Réveillon de Ofertas, e sete temas com o logo do SR dourado para a semana do Ano Novo: Terça Verde, Quarta Café, Quinta Filé, Fim de Semana, Limpeza, Economia e Churrasco. Planilha com Réveillon ou Ano Novo no nome já abre no encarte certo."),
     139: ("Beta 1.39 - Planilha no encarte certo", "A planilha abre no encarte do nome dela: Fim de Semana, Churrasco, Açougue, Limpeza, Cerveja, Quartou, Quintou e Sextou. A frase da validade ganhou sombra e dá para ler em fundo claro. Novo aviso quando o preço parece digitado errado."),
     140: ("Beta 1.40 - Estúdio em peças", "Arrumação por dentro: a tela do Estúdio de Encartes foi dividida em 14 arquivos menores, para as próximas melhorias saírem mais rápidas e seguras. Nada muda no visual nem no jeito de usar."),
+    141: ("Beta 1.41 - Mais fotos de produtos", "150 fotos novas de produtos no banco, tiradas dos encartes do Canva e conferidas uma a uma: bebidas, limpeza, higiene, mercearia, congelados e material escolar."),
 }
 
 
