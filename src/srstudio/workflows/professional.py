@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from srstudio.core.models import StudioProject
+from srstudio.diagnostics.error_log import note_error
 from srstudio.export.service import ExportService
 from srstudio.images.canva_training import CanvaTrainingService, TrainingProgress
 from srstudio.images.library import ImageLibrary
@@ -63,7 +65,11 @@ class ProfessionalWorkflow:
         summary = self.importer.import_file(source, self.project)
         if self.session:
             self.session.mark_dirty()
-        sync_result = self.product_sync.sync_project(self.project) if self.product_sync else None
+        try:
+            sync_result = self.product_sync.sync_project(self.project) if self.product_sync else None
+        except (OSError, sqlite3.Error):  # os produtos já entraram: o histórico ocupado não pode virar "falha na importação"
+            note_error("Histórico de preços")
+            sync_result = None
         issues = self.validator.validate_project(self.project)
         message = f"Importação concluída: {summary.products_added} produto(s), {summary.cards_added} card(s)."
         if summary.images_matched:
