@@ -911,8 +911,13 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
         history_summary = None
         if kind == PosterKind.WHOLESALE and imported.products:
             from srstudio.posters.wholesale_management import backup_history
-            backup_history(self.wholesale_history.path)
-            history_summary = self.wholesale_history.analyze_and_store(source, imported.products, imported.metadata)
+            try:
+                backup_history(self.wholesale_history.path)
+                history_summary = self.wholesale_history.analyze_and_store(source, imported.products, imported.metadata)
+            except (OSError, sqlite3.Error):
+                note_error("Histórico do Atacado")
+                imported.warnings.append("O histórico do Atacado não abriu: os cartazes entraram, mas sem dizer o que mudou do relatório anterior.")
+        if history_summary is not None:
             self.project.settings["atacado_history_summary"] = {
                 "report_id": history_summary.report_id,
                 "duplicate": history_summary.duplicate,
@@ -954,7 +959,10 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
             self.project.settings[f"{kind.value}_import_metadata"] = imported.metadata
         self._mark_changed()
         if self.workflow.product_sync is not None:
-            self.workflow.product_sync.sync_project(self.project)
+            try:
+                self.workflow.product_sync.sync_project(self.project)
+            except (OSError, sqlite3.Error):  # o histórico é um extra: a planilha entra mesmo com ele ocupado
+                note_error("Histórico de preços")
 
         if hasattr(self._active_poster_view, "set_import_progress"):
             self._active_poster_view.set_import_progress(100, f"{len(imported.products)} produtos prontos")

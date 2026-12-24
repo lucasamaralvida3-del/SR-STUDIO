@@ -30,7 +30,7 @@ from srstudio.diagnostics import backup
 from srstudio.diagnostics.audit import ProjectAudit
 from srstudio.diagnostics.crash_guard import CrashGuard
 from srstudio.diagnostics.day_panel import plural, queue
-from srstudio.diagnostics.error_log import log_error, watch_threads
+from srstudio.diagnostics.error_log import log_error, note_error, watch_threads
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
@@ -1012,12 +1012,20 @@ class SRStudioWorkspace(tk.Tk):
         CommandPalette(self, self.commands)
         return "break"
 
+    def _may_leave_project(self, title: str, question: str) -> bool:
+        """Antes de trocar o projeto da tela: avisa do que não foi salvo e deixa uma cópia automática dele."""
+        if not self.session.refresh_dirty():
+            return True
+        if not messagebox.askyesno(title, f"Existem alterações não salvas. {question}"):
+            return False
+        try:
+            self.session.autosave(force=True)
+        except OSError:
+            note_error("Salvamento automático")
+        return True
+
     def new_project(self, _event=None) -> str:
-        self.session.refresh_dirty()
-        if self.session.state.dirty and not messagebox.askyesno(
-            "Novo projeto",
-            "Existem alterações não salvas. Criar outro projeto?",
-        ):
+        if not self._may_leave_project("Novo projeto", "Criar outro projeto?"):
             return "break"
         self._attach_project(StudioProject(name="Novo Projeto SR"))
         self.navigate("Início")
@@ -1031,6 +1039,8 @@ class SRStudioWorkspace(tk.Tk):
         return "break"
 
     def _open_project_path(self, source: Path) -> None:
+        if not self._may_leave_project("Abrir projeto", "Abrir outro projeto mesmo assim?"):
+            return
         try:
             if source.suffix.lower() == ".srpack":
                 unpack_dir = self.data_dir / "packages" / source.stem

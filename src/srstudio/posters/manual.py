@@ -19,7 +19,7 @@ from srstudio.core.money import reais as money_text, typed_price
 from srstudio.core.office import PdfReader, PdfWriter
 from srstudio.posters import live_preview
 from srstudio.posters.auto_model import PosterAutoModelResolver as Auto
-from srstudio.posters.core import PosterKind
+from srstudio.posters.core import PosterKind, write_pdf
 from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_models_root, wholesale_model_path
 
 UNITS = ("UN", "KG", "À LATA", "À GARRAFA")
@@ -310,10 +310,7 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
             page = PdfReader(str(sheets[index])).pages[0]
             for _ in range(_copies(poster.copies)):
                 writer.add_page(page)
-        ready = Path(folder) / "pronto.pdf"
-        with ready.open("wb") as output:
-            writer.write(output)
-        ready.replace(target)
+        write_pdf(writer, target)
     if not drawn:
         return []
     names = ", ".join(drawn[:4]) + (f" e mais {len(drawn) - 4}" if len(drawn) > 4 else "")

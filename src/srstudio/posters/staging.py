@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import shutil
 import tempfile
@@ -13,9 +14,10 @@ from PIL import Image
 from srstudio.core.office import PdfReader, PdfWriter
 from srstudio.diagnostics.cache_care import mark_used
 
-from srstudio.core.models import Product
+from srstudio.core.models import Product, to_decimal
+from srstudio.core.money import cents
 from srstudio.posters.auto_model import PosterAutoModelResolver
-from srstudio.posters.core import PosterKind
+from srstudio.posters.core import PosterKind, image_page, write_pdf
 from srstudio.posters.legacy_batch import LegacyBatchRenderer
 from srstudio.posters.preview import LegacyPosterPreviewService
 
@@ -83,6 +85,9 @@ class PosterStagingService:
             "model_revision": self._model_revision(decision.path),
             "profile": f"print-{self.PRINT_WIDTH}x{self.PRINT_HEIGHT}-v6-untouched-engine-pdfium",
         }
+        if any((amount := to_decimal(value)) is not None and amount != cents(amount)
+               for value in (product.price, product.app_price, product.retail_price, product.wholesale_price)):
+            payload["rounding"] = "half-up"  # Beta 1.32: o cartaz guardado com o arredondamento antigo é refeito
         raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()[:40]
 
@@ -363,50 +368,30 @@ class PosterStagingService:
 
         output = Path(destination)
         output.parent.mkdir(parents=True, exist_ok=True)
-
-        # Preferred path: merge the official vector PDFs already produced by the old engine.
-        cached_pdfs: list[Path] = []
+        writer = PdfWriter()
+        # Um leitor por arquivo: as cópias do mesmo cartaz dividem o conteúdo, em vez de repeti-lo no PDF.
+        readers: dict[Path, PdfReader] = {}
         for product in selected:
-            pdf = self.ready_pdf_artifact(product, kind, campaign)
-            if pdf is None:
-                cached_pdfs = []
-                break
-            cached_pdfs.append(pdf)
-        if cached_pdfs:
-            writer = PdfWriter()
-            for pdf in cached_pdfs:
-                reader = PdfReader(str(pdf))
-                for page in reader.pages:
-                    writer.add_page(page)
-            with output.open("wb") as handle:
-                writer.write(handle)
-            return output
-
-        # Compatibility path for items produced only by the normal preview renderer.
-        paths: list[Path] = []
-        for product in selected:
-            path = self.ready_artifact(product, kind, campaign)
-            if path is None:
+            # O PDF oficial (letras em vetor) sempre que existir; quem só tem a imagem entra como imagem, sem rebaixar os outros.
+            source = self.ready_pdf_artifact(product, kind, campaign) or self.ready_artifact(product, kind, campaign)
+            if source is None:
                 staged = self.stage_one(product, kind, campaign)
                 if not staged.valid:
                     raise RuntimeError(f"Cartaz de {product.name} não passou na validação: {staged.error}")
-                path = staged.path
-            paths.append(path)
-
-        pages: list[Image.Image] = []
-        try:
-            for path in paths:
-                with Image.open(path) as source:
-                    page = source.convert("RGB")
-                    if page.size != (self.PRINT_WIDTH, self.PRINT_HEIGHT):
-                        raise RuntimeError(f"Cartaz temporário fora do padrão de impressão: {path.name}")
-                    pages.append(page.copy())
-            first, *rest = pages
-            first.save(output, "PDF", save_all=True, append_images=rest, resolution=300.0)
-        finally:
-            for page in pages:
-                page.close()
+                source = self.ready_pdf_artifact(product, kind, campaign) or staged.path
+            if source not in readers:
+                readers[source] = PdfReader(str(source) if source.suffix.lower() == ".pdf" else self._page_from_image(source))
+            for page in readers[source].pages:
+                writer.add_page(page)
+        write_pdf(writer, output)
         return output
+
+    def _page_from_image(self, path: Path) -> io.BytesIO:
+        """Uma página por vez: guardar todas as imagens abertas enchia a memória em lotes grandes."""
+        with Image.open(path) as source:
+            if source.size != (self.PRINT_WIDTH, self.PRINT_HEIGHT):
+                raise RuntimeError(f"Cartaz temporário fora do padrão de impressão: {path.name}")
+            return image_page(source, 300)
 
     def _poster_from_pdf(
         self,
@@ -431,8 +416,29 @@ class PosterStagingService:
         valid, width, height, error = self._validate_image(destination)
         return StagedPoster(product.id, signature, destination, width, height, valid, error)
 
+    # Arquivo já conferido e que não mudou não é lido inteiro de novo: com a fila cheia eram centenas de leituras por tela.
+    _checked: dict[Path, tuple[int, int]] = {}
+
+    @classmethod
+    def _known(cls, path: Path) -> bool:
+        try:
+            stat = path.stat()
+        except OSError:
+            return False
+        return cls._checked.get(path) == (stat.st_mtime_ns, stat.st_size)
+
+    @classmethod
+    def _approve(cls, path: Path) -> None:
+        mark_used(path)  # pode mudar o horário do arquivo: anota depois
+        stat = path.stat()
+        if len(cls._checked) > 20000:
+            cls._checked.clear()
+        cls._checked[path] = (stat.st_mtime_ns, stat.st_size)
+
     @classmethod
     def _validate_image(cls, path: Path) -> tuple[bool, int, int, str]:
+        if cls._known(path):
+            return True, cls.PRINT_WIDTH, cls.PRINT_HEIGHT, ""
         if not path.is_file() or path.stat().st_size < 4096:
             return False, 0, 0, "arquivo temporário ausente ou incompleto"
         try:
@@ -442,19 +448,21 @@ class PosterStagingService:
                 width, height = image.size
             if (width, height) != (cls.PRINT_WIDTH, cls.PRINT_HEIGHT):
                 return False, width, height, "resolução temporária diferente do padrão 300 dpi"
-            mark_used(path)
+            cls._approve(path)
             return True, width, height, ""
         except Exception as exc:
             return False, 0, 0, str(exc)
 
-    @staticmethod
-    def _validate_pdf(path: Path) -> bool:
+    @classmethod
+    def _validate_pdf(cls, path: Path) -> bool:
+        if cls._known(path):
+            return True
         if not path.is_file() or path.stat().st_size < 256:
             return False
         try:
             if len(PdfReader(str(path)).pages) < 1:
                 return False
-            mark_used(path)
+            cls._approve(path)
             return True
         except Exception:
             return False

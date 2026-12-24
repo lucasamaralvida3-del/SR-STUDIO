@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import io
 import os
 import re
 import shutil
@@ -564,6 +565,30 @@ class PowerPointBridge:
             raise RuntimeError(detail)
 
 
+def image_page(image: Image.Image, dpi: float) -> io.BytesIO:
+    """Uma página de PDF com a imagem inteira."""
+    made = io.BytesIO()
+    image.convert("RGB").save(made, "PDF", resolution=float(dpi), quality=95)
+    made.seek(0)
+    return made
+
+
+def write_pdf(writer: PdfWriter, target: Path) -> None:
+    """Escreve ao lado e troca: um erro no meio não deixa um PDF pela metade com o nome certo."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    handle, name = tempfile.mkstemp(prefix=".sr-", suffix=".pdf", dir=target.parent)
+    working = Path(name)
+    try:
+        with open(handle, "wb") as file:
+            writer.write(file)
+        try:
+            working.replace(target)
+        except PermissionError as exc:
+            raise RuntimeError(f"O arquivo {target.name} está aberto em outro programa. Feche-o e gere de novo, ou salve com outro nome.") from exc
+    finally:
+        working.unlink(missing_ok=True)
+
+
 class PosterRenderer:
     """High-resolution deterministic fallback renderer for print posters."""
 
@@ -891,11 +916,13 @@ class PrintPosterService:
             except Exception as exc:
                 result.warnings.append(f"PowerPoint indisponível para fidelidade exata; usado renderer interno: {exc}")
 
-        images = [self.renderer.render(data, template, dpi=template.dpi).convert("RGB") for _, data in valid]
-        first, rest = images[0], images[1:]
-        first.save(destination_path, "PDF", save_all=True, append_images=rest, resolution=template.dpi)
+        writer = PdfWriter()
+        for _product, data in valid:  # uma página por vez: em 300 dpi, um lote inteiro aberto passava de vários GB
+            page = image_page(self.renderer.render(data, template, dpi=template.dpi), template.dpi)
+            writer.add_page(PdfReader(page).pages[0])
+        write_pdf(writer, destination_path)
         result.files.append(destination_path)
-        result.generated = len(images)
+        result.generated = len(valid)
         return result
 
     def generate_pngs(
@@ -942,8 +969,7 @@ class PrintPosterService:
                 reader = PdfReader(str(pdf))
                 for page in reader.pages:
                     writer.add_page(page)
-            with destination.open("wb") as handle:
-                writer.write(handle)
+            write_pdf(writer, destination)
 
     @staticmethod
     def _safe_name(value: str) -> str:

@@ -232,3 +232,82 @@ def test_interrupted_download_leaves_nothing_behind(tmp_path, monkeypatch) -> No
     with pytest.raises(ConnectionResetError):
         sync._download("https://x/y.webp", tmp_path / "y.webp", "0" * 64)
     assert not list(tmp_path.iterdir())
+
+
+# ---- PDF dos cartazes -----------------------------------------------------------------------------------------------------------
+def _poster(name: str) -> Product:
+    return Product(code=name, original_name=name, price=Decimal("9.99"))
+
+
+def _ready(service, product: Product, *, vector: bool) -> None:
+    from PIL import Image
+    from pypdf import PdfWriter
+    kind = PosterKind.PROMOTION
+    if vector:
+        writer = PdfWriter()
+        page = writer.add_blank_page(425.28, 595.2)
+        page.merge_page(page)
+        with service.pdf_artifact_path(product, kind).open("wb") as file:
+            writer.add_metadata({"/Subject": "x" * 300})
+            writer.write(file)
+        return
+    Image.effect_noise((service.PRINT_WIDTH, service.PRINT_HEIGHT), 20).convert("RGB").save(service.artifact_path(product, kind))
+
+
+def test_one_poster_without_vector_does_not_turn_the_others_into_images(tmp_path) -> None:
+    from pypdf import PdfReader
+
+    from srstudio.posters.staging import PosterStagingService
+    service = PosterStagingService(tmp_path / "cache")
+    products = [_poster("A"), _poster("B"), _poster("C")]
+    for product, vector in zip(products, (True, False, True), strict=True):
+        _ready(service, product, vector=vector)
+    output = service.promote_pdf([*products, products[1], products[1]], PosterKind.PROMOTION, tmp_path / "lote.pdf")
+    pages = PdfReader(str(output)).pages
+    assert [len(page.images) for page in pages] == [0, 1, 0, 1, 1]
+    single = service.promote_pdf([products[1]], PosterKind.PROMOTION, tmp_path / "um.pdf")
+    assert output.stat().st_size < single.stat().st_size * 1.2  # as cópias dividem a mesma imagem
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["cache", "lote.pdf", "um.pdf"]
+
+
+def test_open_pdf_is_explained(tmp_path, monkeypatch) -> None:
+    from srstudio.posters.staging import PosterStagingService
+    service, product, target = PosterStagingService(tmp_path / "cache"), _poster("A"), tmp_path / "lote.pdf"
+    _ready(service, product, vector=True)
+    target.write_bytes(b"antigo")
+    monkeypatch.setattr(Path, "replace", lambda self, _target: (_ for _ in ()).throw(PermissionError()))
+    with pytest.raises(RuntimeError, match="aberto em outro programa"):
+        service.promote_pdf([product], PosterKind.PROMOTION, target)
+    assert target.read_bytes() == b"antigo" and len(list(tmp_path.iterdir())) == 2
+
+
+def test_checked_poster_is_not_read_again_until_it_changes(tmp_path, monkeypatch) -> None:
+    from srstudio.posters import staging
+    service, product = staging.PosterStagingService(tmp_path), _poster("A")
+    _ready(service, product, vector=False)
+    path = service.ready_artifact(product, PosterKind.PROMOTION)
+    opened, real = [], staging.Image.open
+    monkeypatch.setattr(staging.Image, "open", lambda *args, **options: opened.append(1) or real(*args, **options))
+    assert service.ready_artifact(product, PosterKind.PROMOTION) == path and not opened
+    path.write_bytes(b"x" * 5000)
+    assert service.ready_artifact(product, PosterKind.PROMOTION) is None and opened
+
+
+def test_poster_saved_with_the_old_rounding_is_made_again(tmp_path) -> None:
+    from srstudio.posters.staging import PosterStagingService
+    service = PosterStagingService(tmp_path)
+    plain, fraction = _poster("A"), _poster("A")
+    fraction.price = Decimal("2.885")
+    assert service.signature(plain, PosterKind.PROMOTION) != service.signature(fraction, PosterKind.PROMOTION)
+
+
+def test_internal_renderer_makes_one_page_per_poster(tmp_path) -> None:
+    from pypdf import PdfReader
+
+    from srstudio.posters.core import PosterTemplateLibrary, PrintPosterService
+    template = PosterTemplateLibrary.for_kind(PosterKind.PROMOTION)[0]
+    products = [_poster(name) for name in ("ARROZ 5KG", "FEIJÃO 1KG", "CAFÉ 500G")]
+    for product in products:
+        product.validity = "24 A 31/12/2026"
+    result = PrintPosterService().generate_pdf(products, template, tmp_path / "x.pdf", "OFERTA")
+    assert result.generated == 3 and len(PdfReader(str(tmp_path / "x.pdf")).pages) == 3
