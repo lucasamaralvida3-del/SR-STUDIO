@@ -239,8 +239,9 @@ class BatchImageBankView(ImageBankView):
         dialog.title("Verificar imagens selecionadas")
         dialog.transient(self.winfo_toplevel())
         dialog.grab_set()
-        dialog.minsize(760, 650)
-        dialog.geometry("880x760")
+        tall = min(760, dialog.winfo_screenheight() - 100)  # em notebook de 768 linhas os botões ficavam embaixo da barra do Windows
+        dialog.minsize(760, min(650, tall))
+        dialog.geometry(f"880x{tall}")
         dialog.configure(bg=COLORS.bg)
         dialog.protocol("WM_DELETE_WINDOW", self._close_verification)
 

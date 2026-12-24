@@ -93,7 +93,9 @@ def main() -> int:
     total = 0
     pages = ["Início", "Promoções", "Atacado", "Cartaz manual", "Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos", "Central 5.0", "Configurações"]
     app.minsize(1024, 600)  # como em uma tela pequena
-    for wide, tall in ((1280, 660), (1366, 690), (1920, 1000)):
+    plain = float(app.tk.call("tk", "scaling"))
+    for wide, tall, zoom in ((1280, 660, 1), (1366, 690, 1), (1920, 1000, 1), (1920, 1000, 1.25), (1920, 1000, 1.5)):
+        app.tk.call("tk", "scaling", plain * zoom)  # o Windows em 125% ou 150%: a letra cresce, a janela não
         if os.name == "nt":
             app.state("normal")
         app.geometry(f"{wide}x{tall}+0+0")
@@ -107,8 +109,8 @@ def main() -> int:
                 traceback.print_exc()
                 found = ["a tela não abriu"]
             total += len(found)
-            print(f"{wide}x{tall} real {app.winfo_width()}x{app.winfo_height()} {ascii(name)}: {len(found)}", *(ascii(item) for item in found[:14]), sep="\n    ", flush=True)
-            if wide < 1900:
+            print(f"{wide}x{tall} {zoom:.0%} real {app.winfo_width()}x{app.winfo_height()} {ascii(name)}: {len(found)}", *(ascii(item) for item in found[:14]), sep="\n    ", flush=True)
+            if wide == 1280 or zoom == 1.5:
                 x, y = app.winfo_rootx(), app.winfo_rooty()
                 slug = "".join(char for char in name.lower() if char.isascii() and char.isalnum())
                 ImageGrab.grab((x, y, x + app.winfo_width(), y + app.winfo_height())).save(out / f"noite-132-m{wide}-{slug}.png")
