@@ -241,7 +241,7 @@ ApplicationWindow {
             contentHeight: autoColumn.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: autoBody.contentHeight > autoBody.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+            ScrollBar.vertical: SlimBar {}
         ColumnLayout {
             id: autoColumn
             width: autoBody.width - (autoBody.contentHeight > autoBody.height + 1 ? 14 : 0)
@@ -421,8 +421,8 @@ ApplicationWindow {
                     var missing = active.filter(function(p) { return window.productImageState(p) !== "linked" })
                     return missing.length
                         ? ("ATENÇÃO: " + missing.length + " produto(s) sem foto confirmada. " +
-                           "A montagem deixará espaços vazios nesses Smart Slots. " +
-                           "Use Banco SR ou adicione fotos antes de confirmar.")
+                           "Essas ofertas saem com o lugar da foto vazio. " +
+                           "Dá para pôr a foto agora, no Banco SR, ou depois, na página.")
                         : "Todas as fotos dos produtos ativos estão vinculadas."
                 }
                 color: text.indexOf("ATENÇÃO") === 0 ? window.uiColor("#A52C19", "auto") : window.uiColor("#12805C", "auto")
@@ -442,7 +442,7 @@ ApplicationWindow {
             }
             ScrollView {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(window.autoSections.length ? 240 : 450, window.autoPages().length * 112)
+                Layout.preferredHeight: window.autoPages().length * 112
                 clip: true
                 ColumnLayout {
                     width: autoColumn.width - 16
@@ -992,8 +992,8 @@ ApplicationWindow {
         // instead of the white background inside the imported photo.
         if (selectedPicture())
             sceneBridge.removeBackground(selectedPicture().id)
-        else if (selectedSlotId !== "" && page && page.slots[selectedSlotId])
-            sceneBridge.removeBackground(String(page.slots[selectedSlotId].node_by_role.image || ""))
+        else if (selectedSlotId !== "")
+            sceneBridge.removeBackground(String(((page.slots[selectedSlotId] || {}).node_by_role || {}).image || ""))
     }
 
     FileDialog {

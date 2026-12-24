@@ -376,6 +376,8 @@ def main() -> int:
         click(middle(find("cardCancel")))
         hosts[-1].session.document.metadata["products"] = kept
 
+        flyer_with_many_pages()
+
         # ---- janelas de cima
         for name, slug in (("checkButton", "conferir"), ("exportButton", "exportar"), ("talkButton", "pedir"), ("updatePricesButton", "planilha")):
             button = find(name)
@@ -387,6 +389,129 @@ def main() -> int:
             key(Qt.Key_Escape)
             settle(.4)
             check(not bool(window().property("showCheck")), f"Esc fecha ({slug})")
+
+    def flyer_with_many_pages() -> None:
+        """Montar, trocar de página, levar produto para outra, excluir, trocar layout, campanha e data."""
+        document = lambda: hosts[-1].session.document  # noqa: E731
+        document().metadata["products"] = [
+            {"id": f"{part}-{n}", "code": f"{part}{n}", "name": f"{word} {n}", "price": 5.9 + n, "unit": "UN", "image_path": pictures[n], "metadata": {"section": title, "section_number": part}}
+            for part, (title, word) in enumerate((("OFERTAS DA LIMPEZA", "SABAO"), ("OFERTA DAS CERVEJAS", "CERVEJA"), ("PADARIA", "PAO"))) for n in range(5)]
+        old = len(document().pages)
+        click(middle(find("autoAssembleButton")))
+        settle(1)
+        click(middle(find("cardConfirm")))
+        settle(2)
+        shot("montado")
+        check(len(document().pages) == old + 3, f"montar cria uma página por enunciado ({old} -> {len(document().pages)})")
+
+        def pages_of(name: str) -> list[int]:
+            return [n for n, item in enumerate(document().pages) for slot in item.slots.values()
+                    if slot.product_id and name in str((slot.metadata.get("product_snapshot") or {}).get("name") or "")]
+
+        def thumb(index: int) -> QPoint:
+            strip = find("pageFlick")
+            return strip.mapToScene(QPointF(8 + 88 * index + 38 - strip.property("contentX"), strip.height() / 2 - 22)).toPoint()
+        click(thumb(1))
+        check(document().pages[1].id == document().active_page_id, "clicar na miniatura abre a página")
+        shot("pagina-2")
+
+        # ---- produto da lista para a miniatura de outra página
+        home = pages_of("CERVEJA 2")
+        field = texted("⌕  Buscar produtos...")
+        click(middle(field))
+        write("CERVEJA 2")
+        settle(.4)
+        drag(middle(texted("CERVEJA 2", "Label")), thumb(1))
+        settle(.5)
+        check(pages_of("CERVEJA 2") == [1] and home != [1], f"arrastar para a miniatura muda de página ({home} -> {pages_of('CERVEJA 2')})")
+        shot("levou")
+        key(Qt.Key_Z, Qt.ControlModifier)
+        check(pages_of("CERVEJA 2") == home, f"um Ctrl+Z devolve ({pages_of('CERVEJA 2')})")
+        click(middle(field))
+        key(Qt.Key_A, Qt.ControlModifier)
+        key(Qt.Key_Delete)
+        click(corner())
+
+        # ---- excluir a página e desfazer pelo aviso
+        total = len(document().pages)
+        click(thumb(2))
+        click(middle(find("pageDeleteButton-2")))
+        settle(.4)
+        check(len(document().pages) == total - 1, "o × exclui a página")
+        shot("excluiu")
+        undo = find("noticeUndo")
+        check(undo is not None, "o aviso oferece desfazer")
+        if undo is not None:
+            click(middle(undo))
+            check(len(document().pages) == total, "e desfaz")
+
+        # ---- trocar o layout de uma página
+        click(thumb(1))
+        click(middle(find("pageLayoutButton-1")))
+        settle(1)
+        shot("layouts")
+        grid = find("swapGrid")
+        check(grid is not None, "Trocar layout abre as opções")
+        if grid is not None:
+            named = sorted(str(slot.product_id) for slot in page().slots.values() if slot.product_id)
+            where_was = [round(slot.bounds.x) for slot in page().slots.values()] if hasattr(next(iter(page().slots.values())), "bounds") else [round(node.transform.x) for node in page().nodes.values()]
+            click(grid.mapToScene(QPointF(grid.width() * .75, 80)).toPoint())
+            settle(.8)
+            now = [round(slot.bounds.x) for slot in page().slots.values()] if hasattr(next(iter(page().slots.values())), "bounds") else [round(node.transform.x) for node in page().nodes.values()]
+            check(sorted(str(slot.product_id) for slot in page().slots.values() if slot.product_id) == named, "trocar o layout mantém os produtos")
+            check(now != where_was, "e muda a posição")
+            shot("trocou-layout")
+            key(Qt.Key_Z, Qt.ControlModifier)
+
+        # ---- campanha e validade
+        window().setProperty("studioSection", 6)
+        settle(1)
+        field = find("flyerDateField")
+        if field is None:
+            for section in range(3, 9):
+                window().setProperty("studioSection", section)
+                settle(.4)
+                field = find("flyerDateField")
+                if field is not None:
+                    print("Fundos é a seção", section, flush=True)
+                    break
+        click(middle(field))
+        write("28/12/2026")
+        click(middle(find("flyerDateSave")))
+        settle(.6)
+        dated = [any("28/12" in str(node.text or "") for node in item.nodes.values()) for item in document().pages]
+        check(all(dated), f"a validade muda em todas as páginas ({dated})")
+        shot("data")
+        card = find("campaign_natal") or find("campaign_ano-novo") or find("campaign_pascoa")
+        if card is None:
+            print("campanhas à vista:", [name for name in ("campaign_natal", "campaign_quinta-file") if find(name)], flush=True)
+        else:
+            prices = [str(node.text) for item in document().pages for node in item.nodes.values() if node.name.startswith("Preço")]
+            click(middle(card))
+            settle(1.5)
+            after = [str(node.text) for item in document().pages for node in item.nodes.values() if node.name.startswith("Preço")]
+            check(sorted(prices) == sorted(after), "trocar a campanha não muda preço")
+            shot("campanha")
+        window().setProperty("studioSection", 0)
+        settle(.4)
+
+        # ---- página em branco e excluir tudo
+        total = len(document().pages)
+        click(middle(texted("Adicionar página", "Label")))
+        check(len(document().pages) == total + 1, "Adicionar página")
+        drag(middle(texted("SABAO 0", "Label")), find("sheet").mapToScene(QPointF(find("sheet").width() / 2, find("sheet").height() / 2)).toPoint())
+        settle(.6)
+        shot("em-branco")
+        print("produto na página em branco:", pages_of("SABAO 0"), len(document().pages), flush=True)
+        click(middle(find("deleteAllButton")))
+        settle(.5)
+        click(middle(find("deleteAllConfirm")))
+        settle(.6)
+        shot("vazio")
+        check(bool(window().property("flyerEmpty")), "Excluir todas deixa o encarte vazio")
+        key(Qt.Key_Z, Qt.ControlModifier)
+        settle(.6)
+        check(len(document().pages) == total + 1, f"um Ctrl+Z traz todas ({len(document().pages)} de {total + 1})")
 
     def begin() -> None:
         try:
