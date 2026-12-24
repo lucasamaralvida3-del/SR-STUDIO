@@ -240,6 +240,23 @@ def main() -> int:
         check("MATURATTA" in str(page().nodes[name_id].text), "clicar fora guarda")
         shot("nome")
 
+        # ---- mudar o preço de quem teve o nome escrito, a cor e o lugar mudados na página
+        click(where(name_id))
+        key(Qt.Key_Right, Qt.ShiftModifier)
+        hosts[-1].router.dispatch({"name": "text_style", "color": "#FFD21F"})
+        at = page().nodes[name_id].transform.x
+        double(where(offer("MAMINHA").node_by_role["price_reais"]))
+        settle(.4)
+        check(window().findChild(object, "editName").property("text") == "MAMINHA MATURATTA", "a janela do produto mostra o nome escrito na página")
+        key(Qt.Key_A, Qt.ControlModifier)
+        write("41,9")
+        key(Qt.Key_Return)
+        settle(.5)
+        node = page().nodes[offer("MAMINHA").node_by_role["name"]]
+        check("41" in price("MAMINHA") and "MATURATTA" in str(node.text) and node.style["color"] == "#FFD21F" and abs(node.transform.x - at) < 2,
+              f"mudar o preço não mexe no nome, na cor nem no lugar ({price('MAMINHA')}, {node.text!r}, {node.style['color']}, {node.transform.x - at:.1f})")
+        shot("preco-depois")
+
         # ---- setas, tirar e devolver
         slot = offer("BACON")
         image = slot.node_by_role["name"]
