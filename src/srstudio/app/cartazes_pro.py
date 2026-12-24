@@ -410,12 +410,12 @@ class _CartazesProViewMixin:
         staging_service = self._ensure_staging() if staging_applicable else None
         render_service = self.service
         # Uma foto do lote: mexer na tabela enquanto o PDF é montado não muda o que vai para o papel nem o registro dele.
-        frozen = [copy.deepcopy(product) for product in products]
-        snapshot = list(frozen)
+        products = [copy.deepcopy(product) for product in products]
+        snapshot = list(products)
         if self.is_wholesale:
             # Cada cartaz sai na quantidade de cópias escolhida na fila.
             from srstudio.posters.wholesale_management import copies
-            snapshot = [product for product in frozen for _ in range(copies(product))]
+            snapshot = [product for product in products for _ in range(copies(product))]
 
         self._set_final_generation_busy(True)
         if forced_with_errors:
@@ -455,7 +455,7 @@ class _CartazesProViewMixin:
             output, generated, skipped, warnings, audit = result
             if self.is_wholesale and output.is_file() and generated == len(snapshot):
                 # "Imprimir" e o histórico de impressões dependem deste registro.
-                self._remember_wholesale_pdf(frozen, output)
+                self._remember_wholesale_pdf(products, output)
             self._finish_final_generation(output, generated, skipped, warnings, audit, report, forced_with_errors)
             if output.is_file():
                 self._last_pdf_key = batch_key
