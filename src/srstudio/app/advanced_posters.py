@@ -249,6 +249,7 @@ class _AdvancedPosterViewMixin:
     def _configure_editable_tree(self) -> None:
         self.tree.bind("<Double-1>", self._begin_inline_edit, add="")
         self.tree.bind("<Button-3>", self._show_context_menu, add="+")
+        self.tree.bind("<F2>", lambda _e: self._begin_selected_field("price1"), add="+")
         self.tree.bind("<Motion>", self._tree_hover, add="+")
         self.tree.bind("<Leave>", self._hover_popup.hide, add="+")
         self.tree.bind("<<TreeviewSelect>>", self._selection_changed, add="+")
@@ -502,9 +503,7 @@ class _AdvancedPosterViewMixin:
         if column is None:
             # Product editor field 'name' maps directly; all current fields use same key names.
             return
-        bbox = self.tree.bbox(product_id, f"#{column}")
-        if bbox:
-            self._open_cell_editor(product_id, field, bbox)
+        self._edit_cell(product_id, field)
 
     def _begin_inline_edit(self, event) -> str:
         row = self.tree.identify_row(event.y)
@@ -527,6 +526,8 @@ class _AdvancedPosterViewMixin:
 
     def _open_cell_editor(self, product_id: str, field: str, bbox: tuple[int, int, int, int]) -> None:
         self._close_cell_editor(commit=True)
+        if self._cell_editor is not None:  # o valor de antes não serve: a pessoa ainda está corrigindo
+            return
         product = next((item for item in self._queue_products() if item.id == product_id), None)
         if product is None:
             return
@@ -553,12 +554,65 @@ class _AdvancedPosterViewMixin:
             widget.bind("<KeyRelease>", self._cell_key_released)
         widget.place(x=x, y=y, width=max(width, 70), height=max(height, 22))
         widget.focus_set()
-        widget.bind("<Return>", lambda _e: self._close_cell_editor(commit=True))
-        widget.bind("<Escape>", lambda _e: self._close_cell_editor(commit=False))
-        widget.bind("<FocusOut>", lambda _e: self.after(30, lambda: self._close_cell_editor(commit=True)))
+        widget.bind("<Return>", lambda _e: self._leave_cell(commit=True))
+        widget.bind("<Escape>", lambda _e: self._leave_cell(commit=False))
+        # Só esta célula: ao passar para a seguinte com o Tab, o aviso atrasado fechava a que acabou de abrir.
+        widget.bind("<FocusOut>", lambda _e: self.after(30, lambda: self._close_cell_editor(commit=True) if self._cell_editor is widget else None))
+        widget.bind("<Tab>", lambda _e: self._next_cell(0, 1))
+        for key in ("<Shift-Tab>", "<ISO_Left_Tab>"):
+            try:
+                widget.bind(key, lambda _e: self._next_cell(0, -1))
+            except tk.TclError:  # o segundo nome só existe no Linux
+                pass
+        if field != "unit":  # na unidade, a seta abre a lista
+            widget.bind("<Down>", lambda _e: self._next_cell(1, 0))
+            widget.bind("<Up>", lambda _e: self._next_cell(-1, 0))
         self._cell_editor = widget
         self._cell_product_id = product_id
         self._cell_field = field
+        self.status_label.configure(text="Enter guarda. Tab vai para a célula ao lado, as setas mudam de produto e Esc desiste.")
+
+    def _leave_cell(self, commit: bool) -> None:
+        self._close_cell_editor(commit=commit)
+        if self._cell_editor is None:
+            self.tree.focus_set()  # as setas voltam a andar pela tabela, e F2 abre o preço
+
+    def _next_cell(self, down: int, right: int) -> str:
+        """Tab, Shift+Tab, seta para baixo e para cima, como em uma planilha."""
+        row, field = self._cell_product_id, self._cell_field
+        self._close_cell_editor(commit=True)
+        if self._cell_editor is not None:
+            return "break"
+        rows = list(self.tree.get_children(""))
+        editable = self._product_editor.editable(self.kind)
+        fields = [name for name in self.tree["columns"] if name in editable]
+        if row not in rows or field not in fields:
+            return "break"
+        place = rows.index(row) * len(fields) + fields.index(field) + (right if right else down * len(fields))
+        if not 0 <= place < len(rows) * len(fields):
+            self.tree.focus_set()
+            return "break"
+        row, field = rows[place // len(fields)], fields[place % len(fields)]
+        self.tree.selection_set(row)
+        self.tree.focus(row)
+        self._edit_cell(row, field)
+        return "break"
+
+    def _edit_cell(self, row: str, field: str) -> None:
+        """Abre a célula; se a coluna está fora da vista, a tabela rola até ela."""
+        self.tree.see(row)
+        self.tree.update_idletasks()
+        columns = list(self.tree["columns"])
+        number = columns.index(field) + 1
+        box = self.tree.bbox(row, f"#{number}")
+        widths = [int(self.tree.column(name, "width")) for name in columns]
+        left, seen = sum(widths[:number - 1]), self.tree.winfo_width()
+        if sum(widths) > seen and (not box or box[0] < 0 or box[0] + box[2] > seen):
+            self.tree.xview_moveto(max(0, left + widths[number - 1] - seen) / sum(widths) if left + widths[number - 1] > seen else 0)
+            self.tree.update_idletasks()
+            box = self.tree.bbox(row, f"#{number}")
+        if box:
+            self._open_cell_editor(row, field, box)
 
     def _cell_key_released(self, _event=None) -> None:
         if self._cell_after is not None:

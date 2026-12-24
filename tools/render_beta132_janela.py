@@ -100,6 +100,33 @@ def main() -> int:
         check(room - 12 <= used <= room, f"a tabela ocupa a largura certa ({used} de {room})")
         shot("tabela-editada")
 
+        # ---- andar pela tabela sem o mouse
+        def press(key: str, text: str | None = None) -> None:
+            target = view._cell_editor or view.tree
+            target.focus_force()
+            if text is not None:
+                target.delete(0, "end")
+                target.insert(0, text)
+            settle(120)
+            target.event_generate(key)
+            settle(300)
+
+        view.tree.selection_set("1")
+        view.tree.focus("1")
+        press("<F2>")
+        check(view._cell_editor is not None and (view._cell_product_id, view._cell_field) == ("1", "price1"), "F2 abre o preço")
+        press("<Tab>", "11,11")
+        check(items[0].price == Decimal("11.11") and view._cell_editor is not None and (view._cell_product_id, view._cell_field) == ("1", "price2"), f"Tab guarda e vai para o Clube ({view._cell_field})")
+        press("<Down>")
+        check(view._cell_editor is not None and (view._cell_product_id, view._cell_field) == ("2", "price2"), f"a seta desce para o outro produto ({view._cell_product_id})")
+        press("<Escape>")
+        check(view._cell_editor is None and app.focus_get() is view.tree, "Esc devolve o teclado para a tabela")
+        for _ in range(9):  # até a última coluna: a tabela rola sozinha
+            press("<F2>") if view._cell_editor is None else press("<Tab>")
+        check(view._cell_editor is not None and view._cell_editor.winfo_viewable(), f"Tab continua até o fim ({view._cell_product_id}, {view._cell_field})")
+        shot("tab")
+        press("<Escape>")
+
         # ---- cartaz manual
         def desk():
             app.navigate("Cartaz manual")
