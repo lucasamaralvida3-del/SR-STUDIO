@@ -73,7 +73,7 @@ class CutoutQueue:
             answer = self._cut(task)
             with self._bell:
                 self._now = None
-                answer["left"] = len(self._tasks)
+                answer["left"] = sum(not item.node_id for item in self._tasks)  # só as da lista de produtos
             self._done(answer)
         product_cutout.release()
 

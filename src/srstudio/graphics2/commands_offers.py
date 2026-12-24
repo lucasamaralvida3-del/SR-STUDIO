@@ -418,6 +418,7 @@ class OfferCommands:
             moved = self._release_other_slots(slot) if result.ok and slot else 0
         if result.ok and slot:
             payload = {**(result.payload or {}), "moved_from": moved}
+            result.changed = result.changed or bool(moved)  # já estava aqui, mas saiu dos outros lugares: a tela precisa saber
             if previous_id and previous_id != slot.product_id:
                 payload["displaced_id"] = previous_id
                 payload["displaced"] = str(previous.get("display_name") or previous.get("name")

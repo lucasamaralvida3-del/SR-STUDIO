@@ -9,7 +9,7 @@ Do not turn those legitimate design relationships into false alarms.
 
 from pathlib import Path
 
-from .model import BindingRole, NodeKind
+from .model import BindingRole
 from .preflight import PreflightIssue
 
 

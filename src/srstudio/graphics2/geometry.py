@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import cos, radians, sin
 from typing import Iterable
 
-from .model import CoordinateUnit, GraphicsNode, GraphicsPage, Rect
+from .model import GraphicsNode, GraphicsPage
 
 
 @dataclass(slots=True)
@@ -23,10 +23,6 @@ class ViewportTransform:
 
     def screen_to_document(self, x: float, y: float) -> tuple[float, float]:
         return (x - self.pan_x) / self.zoom, (y - self.pan_y) / self.zoom
-
-    def rect_to_screen(self, rect: Rect) -> Rect:
-        x, y = self.document_to_screen(rect.x, rect.y)
-        return Rect(x, y, rect.width * self.zoom, rect.height * self.zoom)
 
     def pan(self, dx_screen: float, dy_screen: float) -> None:
         self.pan_x += float(dx_screen)
@@ -131,12 +127,3 @@ def _point_in_node(node: GraphicsNode, x: float, y: float) -> bool:
     dx, dy = x - cx, y - cy
     local_x = dx * cos(angle) - dy * sin(angle) + cx; local_y = dx * sin(angle) + dy * cos(angle) + cy
     return t.x <= local_x <= t.x + t.width and t.y <= local_y <= t.y + t.height
-
-
-def ruler_step(zoom: float, unit: CoordinateUnit = CoordinateUnit.PIXEL) -> float:
-    target_screen = 72.0; raw = target_screen / max(zoom, 0.01); bases = (1.0, 2.0, 5.0, 10.0); magnitude = 1.0
-    while raw > 10.0: raw /= 10.0; magnitude *= 10.0
-    while raw < 1.0: raw *= 10.0; magnitude /= 10.0
-    best = min(bases, key=lambda base: abs(base - raw)) * magnitude
-    if unit is CoordinateUnit.MILLIMETER: return max(1.0, best)
-    return max(0.5, best)

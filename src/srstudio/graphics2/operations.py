@@ -436,20 +436,6 @@ class GraphicsSession:
         self.anchor_id = next(iter(child_ids), None)
         return len(groups)
 
-    def duplicate_selected(self, dx: float = 20.0, dy: float = 20.0) -> list[str]:
-        original = self._selection_roots(editable_only=False)
-        created: list[str] = []
-        if not original:
-            return created
-        with self.transaction("Duplicar elementos"):
-            for node in original:
-                mapping: dict[str, str] = {}
-                self._duplicate_tree(node.id, node.parent_id, float(dx), float(dy), mapping)
-                created.append(mapping[node.id])
-        self.selection = set(created)
-        self.anchor_id = created[-1] if created else None
-        return created
-
     def set_text(self, node_id: str, text: str) -> None:
         node = self.page.node(node_id)
         if node is None or node.kind is not NodeKind.TEXT or self.effective_locked(node_id):
@@ -589,19 +575,6 @@ class GraphicsSession:
                 return False
             current = self.page.node(current.parent_id) if current.parent_id else None
         return True
-
-    def effective_opacity(self, node_id: str) -> float:
-        node = self.page.node(node_id)
-        if node is None:
-            return 0.0
-        value = 1.0
-        current: GraphicsNode | None = node
-        seen: set[str] = set()
-        while current is not None and current.id not in seen:
-            seen.add(current.id)
-            value *= max(0.0, min(1.0, float(current.opacity)))
-            current = self.page.node(current.parent_id) if current.parent_id else None
-        return max(0.0, min(1.0, value))
 
     def _selected_nodes(self) -> list[GraphicsNode]:
         return [self.page.nodes[nid] for nid in self.selection if nid in self.page.nodes]

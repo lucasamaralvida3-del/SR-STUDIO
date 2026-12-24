@@ -346,6 +346,8 @@ def run_own(session, command: dict[str, Any]) -> str:
         if page is None:
             raise ValueError("Essa oferta não está mais no encarte.")
         slot = page.slots[slot_id]
+        if not slot.product_id and name != "replace_offer":
+            raise ValueError("Esse lugar está vazio: escolha uma oferta com produto.")
         if slot.locked or not ref.is_reference_slot(slot):
             raise ValueError(f"{_name(slot.metadata.get('product_snapshot') or {})} está bloqueado ou não é uma oferta do estúdio.")
         return page, slot

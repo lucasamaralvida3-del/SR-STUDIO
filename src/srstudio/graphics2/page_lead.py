@@ -99,8 +99,8 @@ def make_lead(session, slot_id: str, *, instead_of: str = "") -> dict[str, Any]:
             first = next(item for item in kept if str(item["product"].get("id") or item["product"].get("product_id") or "") == product_id)
             page = _rebuild(session, page.id, [first, *(item for item in kept if item is not first)], layout)
         session.clear_selection()
-    page = session.document.page(page.id)
-    page.metadata["lead_product"] = product_id
+        page = session.document.page(page.id)
+        page.metadata["lead_product"] = product_id  # junto da troca: assim o Refazer também se lembra de quem é o destaque
     found = next(item for item in page.slots.values() if item.product_id == product_id)
     return {"page_id": page.id, "name": name, "changed": True, "slot_id": found.id,
             "node_id": str(found.node_by_role.get("image") or "")}

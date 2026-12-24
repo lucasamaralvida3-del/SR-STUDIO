@@ -48,9 +48,6 @@ class LayoutLearningEngine:
         }
         return LearnedTemplate(name, page.width, page.height, page.background, slots, metadata)
 
-    def learn_project(self, project: StudioProject, prefix: str = "SR") -> list[LearnedTemplate]:
-        return [self.learn_page(page, f"{prefix} {page.name}") for page in project.pages]
-
     def apply(self, template: LearnedTemplate, page: Page) -> int:
         applied = 0
         for card, slot in zip(page.cards, template.slots, strict=False):

@@ -14,7 +14,7 @@ import copy
 
 from srstudio.core.models import StudioProject
 
-from .legacy_merge import LegacyMergeReport, analyze_legacy_merge, resolve_legacy_merge_conflicts
+from .legacy_merge import analyze_legacy_merge, resolve_legacy_merge_conflicts
 from .model import GraphicsDocument
 from .package import load_package, save_package
 from .studio_bridge import StudioBridgeSyncResult, _bridge_package_path, _bridge_runtime_dir, _safe_name

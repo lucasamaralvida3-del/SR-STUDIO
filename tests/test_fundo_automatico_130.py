@@ -252,7 +252,8 @@ def test_broken_file_becomes_a_message(tmp_path, recognizer) -> None:
 def test_every_door_of_the_studio_goes_through_the_cut() -> None:
     host = host_source()
     assert 'name in {"replace_image", "add_image"}' in host and "self._cut_imported(" in host
-    assert host.count("imported_photo(_local(") == 2  # foto do produto (escolhida ou colada) e lote do banco
+    assert "imported_photo(_local(" in host  # foto do produto, escolhida ou colada
+    assert 'self._cut_catalog({entry["image_path"] for entry in entries})' in host  # lote do banco: entra na hora e o fundo sai depois
     assert host.count("self._cut_catalog()") == 2  # planilha ou PPTX aberto dentro do Estúdio, e planilha atualizada
     assert "self._cut_catalog({" in host  # foto que chega da biblioteca com o encarte aberto
     launcher = (Path(product_cutout.__file__).parent / "qt_host.py").read_text(encoding="utf-8")

@@ -11,7 +11,7 @@ v2 em memória antes da heurística espacial e garante o alias canônico
 
 from typing import Any, Callable
 
-from .model import BindingRole, GraphicsDocument, GraphicsNode, NodeKind, SmartSlot
+from .model import BindingRole, GraphicsDocument, NodeKind, SmartSlot
 
 
 def install_product_semantic_compat_guard(semantic_module: Any, named_module: Any) -> None:

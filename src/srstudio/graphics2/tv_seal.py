@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from functools import lru_cache
 
-from .contrast import READABLE, contrast, readable
-from .tv_motion import _round_mask, font, mix, rgb
+from .contrast import contrast, readable
+from .tv_motion import _round_mask, font
 
 DARK, LIGHT, EDGE = "#15110D", "#FFD23F", "#FFFFFF"
 LABEL = "OFERTA VÁLIDA"

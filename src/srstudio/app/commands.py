@@ -23,9 +23,6 @@ class CommandRegistry:
     def register(self, command: StudioCommand) -> None:
         self._commands[command.id] = command
 
-    def unregister(self, command_id: str) -> None:
-        self._commands.pop(command_id, None)
-
     def get(self, command_id: str) -> StudioCommand | None:
         return self._commands.get(command_id)
 

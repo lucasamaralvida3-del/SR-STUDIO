@@ -18,8 +18,7 @@ from . import node_effects
 from .fonts import register_qt_document_fonts
 from .image_crop import crop_pixel_box
 from .image_fill import drawingml_fill_destination, has_drawingml_fill_rect
-from .model import CoordinateUnit, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect
-from .preflight import run_preflight
+from .model import CoordinateUnit, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind
 
 
 @dataclass(slots=True)
@@ -144,19 +143,6 @@ def render_pdf(
     finally:
         painter.end()
     return RenderReport(target, "pdf", len(indices), warnings=warnings)
-
-
-def validate_renderability(document: GraphicsDocument) -> list[RenderWarning]:
-    warnings = [RenderWarning(issue.code, issue.message, issue.page_id, issue.node_id) for issue in run_preflight(document)]
-    for page in document.pages:
-        for node in page.nodes.values():
-            if node.kind is NodeKind.PATH and not node.metadata.get("svg_path") and not node.metadata.get("custom_path"):
-                warnings.append(RenderWarning("PATH_UNSUPPORTED", "Path sem geometria vetorial; será ignorado até a conversão de geometria.", page.id, node.id))
-            if node.kind in {NodeKind.IMAGE, NodeKind.BACKGROUND} and _image_source(document, node):
-                source = _image_source(document, node)
-                if not _source_is_local(source):
-                    warnings.append(RenderWarning("REMOTE_ASSET", "Asset remoto deve ser materializado antes da exportação de produção.", page.id, node.id))
-    return warnings
 
 
 def _qt():

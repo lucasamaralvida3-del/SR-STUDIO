@@ -291,6 +291,13 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
     def _prune_poster_cache(self) -> None:
         """Cartazes prontos de ofertas antigas ocupavam o disco para sempre."""
         run_background(self, prune_posters, lambda _done: None, lambda _error: None, name="sr-limpar-cache")
+        if os.name == "nt" and getattr(sys, "frozen", False):
+            from srstudio.updater.old_versions import prune_versions
+
+            def done(result) -> None:
+                if result[1] > 100 * 1048576:
+                    self.toast.show(f"Espaço liberado: {result[1] / 1073741824:.1f} GB de versões antigas do SR Studio.".replace(".", ",", 1), "success", 6000)
+            run_background(self, prune_versions, done, lambda _error: None, name="sr-versoes-antigas")
 
     def _watch_mobile_jobs(self) -> None:
         """Mostra o que o celular pediu e este PC fez."""
@@ -569,30 +576,9 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             widget.bind("<Button-1>", lambda _event: command())
         return card
 
-    def _choose_graphics2_pptx(self) -> None:
-        path = filedialog.askopenfilename(
-            parent=self,
-            title="Importar Canva / PPTX no Studio de Encartes G2",
-            filetypes=[("PowerPoint / Canva", "*.pptx"), ("Todos os arquivos", "*.*")],
-        )
-        if path:
-            self._launch_graphics2_source(Path(path))
-
-    def _choose_graphics2_project(self) -> None:
-        path = filedialog.askopenfilename(
-            parent=self,
-            title="Abrir projeto do Studio de Encartes G2",
-            filetypes=[("Projeto SR Scene 2", "*.srscene *.zip"), ("Todos os arquivos", "*.*")],
-        )
-        if path:
-            self._launch_graphics2_source(Path(path))
-
     def _launch_graphics2_source(self, source: Path) -> None:
         self._open_graphics2(lambda: launch_graphics_source(source, self.data_dir),
                              retry=lambda: self._launch_graphics2_source(source))
-
-    def _launch_current_project_in_graphics2(self) -> None:
-        self._show_graphics2_studio_entrypoint()
 
     def _show_graphics2_launch_result(self, result, *, retry=None) -> None:
         if result.launched:

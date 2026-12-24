@@ -15,7 +15,7 @@ from functools import lru_cache
 from hashlib import sha256
 from importlib.util import find_spec
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Timer
 from typing import Any
 
 LARGEST = 2000
@@ -27,6 +27,8 @@ CHOSEN = "Esta foto fica com o fundo, como você pediu."
 
 _LOCK = Lock()
 _SESSIONS: dict[str, Any] = {}
+_IDLE = 30.0  # segundos sem foto até devolver a memória
+_NAP: Timer | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,8 +67,19 @@ def release() -> None:
         _SESSIONS.clear()
 
 
+def _nap() -> None:
+    """Meio GB não pode ficar preso depois de "Selecionar o produto" ou de trocar uma foto só: quem usa não precisa lembrar de soltar."""
+    global _NAP
+    if _NAP is not None:
+        _NAP.cancel()
+    _NAP = Timer(_IDLE, release)
+    _NAP.daemon = True
+    _NAP.start()
+
+
 def _infer(model: Model, values):
     with _LOCK:  # uma foto por vez: duas juntas só disputariam o processador
+        _nap()
         session = _SESSIONS.get(model.file)
         if session is None:
             import onnxruntime
@@ -140,8 +153,7 @@ def _settle(image, mask, plain):
 def already_cut(image) -> bool:
     if "A" not in image.getbands() and "transparency" not in image.info:
         return False
-    alpha = image.convert("RGBA").getchannel("A")
-    return alpha.histogram()[0] + sum(alpha.histogram()[1:20]) > .005 * image.width * image.height
+    return sum(image.convert("RGBA").getchannel("A").histogram()[:20]) > .005 * image.width * image.height
 
 
 def is_product(mask) -> bool:
@@ -185,6 +197,7 @@ def _finish(image, mask):
         for channel in range(3):
             pixels[..., channel][edge] = spread(pixels[..., channel] * inside)[edge] / weight[edge]
     result = np.dstack([pixels, alpha * 255])
+    result[alpha <= 0] = 0  # o fundo escondido ainda pesaria no arquivo
     return Image.fromarray(np.clip(result + .5, 0, 255).astype(np.uint8))
 
 
@@ -313,11 +326,13 @@ def cut_photo(source: str | Path, *, trim: bool = False, force: bool = False, fo
             if not force:
                 refused.touch()
             return Cut(path, path, False, NOTHING)
-        whole = _save(made, folder / (name + ending))
+        if not trim:  # para a biblioteca basta a aparada: guardar as duas dobraria o espaço
+            whole = _save(made, folder / (name + ending))
     if not trim:
         return Cut(whole, _shelve(whole, path, digest, folder), True)
-    with Image.open(whole) as opened:
-        made = opened.convert("RGBA")
+    if whole is not None:
+        with Image.open(whole) as opened:
+            made = opened.convert("RGBA")
     box = made.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox()
     room = max(2, round(max(made.size) * .01))
     made = made.crop((max(0, box[0] - room), max(0, box[1] - room), min(made.width, box[2] + room), min(made.height, box[3] + room)))

@@ -347,10 +347,6 @@ class SRStudioWorkspace(tk.Tk):
         self.nav_buttons[label] = item
         self.nav_indicators[label] = row
 
-    def _nav_tile(self, label: str, strength: float) -> None:
-        """O quadradinho já é cheio o tempo todo; quem muda é o fundo do item."""
-        self._nav_paint_item(label, NAV_BG.get(strength >= 1, shell.NAVY))
-
     def _nav_paint_item(self, label: str, color: str) -> None:
         item = self.nav_buttons.get(label)
         if item is None or not item.winfo_exists():

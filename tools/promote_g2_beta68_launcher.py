@@ -95,6 +95,7 @@ RELEASES = {
     128: ("Beta 1.28 - Hora da Gelada Natal", "Tema novo: Hora da Gelada de Natal, igual ao PPTX e com página pronta de 1 a 10 produtos. Preço com dois ou mais dígitos cabe inteiro na tampinha, e a etiqueta PROMOÇÃO não some mais atrás de foto larga."),
     129: ("Beta 1.29 - Açougue de Natal", "Tema novo: Ofertas do Açougue de Natal, igual ao PPTX, com o Papai Noel na capa e outro na página de produto único."),
     130: ("Beta 1.30 - Fundo automático", "Toda foto de produto importada perde o fundo sozinha: o programa reconhece o produto e tira o que está atrás dele, sem internet. Vale para o encarte, a biblioteca, a planilha e o celular, com o botão Devolver fundo para voltar atrás."),
+    131: ("Beta 1.31 - Espaço liberado", "As cópias antigas do programa, de quase 1 GB cada, agora são apagadas sozinhas. O recorte do fundo ocupa menos disco e memória, entra em grupo no encarte e um Ctrl+Z desfaz tudo. Correções nos ajustes e nas trocas de oferta."),
 }
 
 

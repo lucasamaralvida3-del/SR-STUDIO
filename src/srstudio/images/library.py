@@ -534,18 +534,6 @@ class ImageLibrary:
             "duplicates": sum(max(0, len(group) - 1) for group in self.duplicate_groups()),
         }
 
-    def quality_warnings(self, asset: ImageAsset, target_width_px: int, target_height_px: int) -> list[str]:
-        warnings: list[str] = []
-        if asset.width < target_width_px or asset.height < target_height_px:
-            warnings.append("Imagem possui resolução menor que a área de destino.")
-        if asset.megapixels < 0.25:
-            warnings.append("Imagem de resolução muito baixa para impressão de alta qualidade.")
-        ratio_asset = asset.width / max(asset.height, 1)
-        ratio_target = target_width_px / max(target_height_px, 1)
-        if abs(ratio_asset - ratio_target) > 1.0:
-            warnings.append("Proporção da imagem é muito diferente da caixa de destino; poderá exigir recorte.")
-        return warnings
-
     @property
     def backup_path(self) -> Path:
         return self.index_path.with_name("index.backup.json")

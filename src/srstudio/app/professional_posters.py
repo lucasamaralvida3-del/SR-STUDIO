@@ -8,10 +8,10 @@ from tkinter import filedialog, messagebox, ttk, simpledialog
 
 from PIL import Image, ImageTk
 
-from srstudio.app.design import COLORS, FONT, PAGE_META
+from srstudio.app.design import PAGE_META
 from srstudio.app.poster_models_view import PosterModelsView
 from srstudio.app.posters_view import PromotionPostersView, WholesalePostersView
-from srstudio.app.professional import PRIMARY_WORKFLOWS, SRStudioProfessional, _show_splash
+from srstudio.app.professional import SRStudioProfessional, _show_splash
 from srstudio.core.models import Product
 from srstudio.importers.excel.reader import ExcelImporter
 from srstudio.posters import PosterKind

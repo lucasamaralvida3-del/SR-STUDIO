@@ -7,7 +7,7 @@ from tkinter import ttk
 from PIL import Image, ImageTk
 
 import srstudio.app.advanced_posters as advanced
-from srstudio.app.design import COLORS, FONT
+from srstudio.app.design import FONT
 from srstudio.app.professional import _show_splash
 
 

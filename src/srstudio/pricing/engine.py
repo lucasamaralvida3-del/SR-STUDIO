@@ -51,21 +51,3 @@ class PriceEngine:
         difference = cur - ref
         percent = (difference / ref * Decimal("100")).quantize(Decimal("0.1"))
         return {"available": True, "difference": difference, "percent": percent}
-
-    def promotional_model(
-        self,
-        *,
-        regular: Any = None,
-        promo: Any = None,
-        app: Any = None,
-        wholesale: Any = None,
-        unit: str = "UN",
-        cpf_limit: str = "",
-    ) -> dict[str, Any]:
-        return {
-            "regular": self.split(regular, unit),
-            "promo": self.split(promo, unit),
-            "app": self.split(app, unit),
-            "wholesale": self.split(wholesale, unit),
-            "cpf_limit": cpf_limit.strip(),
-        }

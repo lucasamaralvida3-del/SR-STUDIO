@@ -210,12 +210,6 @@ class PosterModelCatalog:
             return entries[0]
         return self._entry_for(destination, self.GROUP_CUSTOM, read_only=False, forced_kind=selected_kind)
 
-    def backup_custom(self, path: str | Path) -> Path:
-        source = Path(path)
-        if not source.is_file():
-            raise FileNotFoundError(source)
-        return self._backup_existing(source)
-
     def to_template(self, entry: PosterModelEntry, analyzer: PosterTemplateAnalyzer | None = None) -> PosterTemplate:
         inspector = analyzer or PosterTemplateAnalyzer()
         try:

@@ -73,19 +73,6 @@ def _verified_index(root: Path) -> _AssetIndex | None:
         return None
 
 
-def _verified_assets(root: Path):
-    index = root / "index.json"
-    if not index.is_file():
-        return ()
-    try:
-        stat = index.stat()
-        # ImageLibrary replaces the index atomically. Include file identity:
-        # accepted/rejected have equal length and Windows may preserve mtime.
-        return _approved_assets(str(root.resolve()), (stat.st_mtime_ns, stat.st_size, stat.st_ino))
-    except (OSError, ValueError):
-        return ()
-
-
 def approved_legacy_image(product: dict[str, Any], *, root: Path | None = None) -> dict[str, str] | None:
     """Return a unique vetted file, never an unreviewed or approximate guess.
 

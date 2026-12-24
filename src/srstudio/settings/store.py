@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -39,15 +41,36 @@ class SettingsStore:
         self.path = Path(path) if path else root / "settings.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
-    def load(self) -> StudioSettings:
-        if not self.path.exists():
-            return StudioSettings()
+    def _raw(self) -> dict:
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            allowed = StudioSettings.__dataclass_fields__.keys()
-            return StudioSettings(**{k: v for k, v in raw.items() if k in allowed})
-        except Exception:
-            return StudioSettings()
+            for attempt in range(6):
+                try:
+                    text = self.path.read_text(encoding="utf-8")
+                    break
+                except PermissionError:  # o outro programa está gravando neste instante
+                    if attempt == 5:
+                        raise
+                    time.sleep(.05)
+            raw = json.loads(text)
+        except FileNotFoundError:
+            return {}
+        except ValueError:  # arquivo cortado (queda de energia): guarda para conferência, em vez de gravar por cima
+            try:
+                self.path.replace(self.path.with_name("settings.danificado.json"))
+            except OSError:
+                pass
+            return {}
+        except OSError:
+            return {}
+        return raw if isinstance(raw, dict) else {}
+
+    def load(self) -> StudioSettings:
+        """Um valor estranho perde só ele mesmo; os outros ajustes continuam como a pessoa deixou."""
+        found = StudioSettings()
+        for key, value in self._raw().items():
+            if key in StudioSettings.__dataclass_fields__ and type(value) is type(getattr(found, key)):
+                setattr(found, key, value)
+        return found
 
     def update(self, **changes) -> StudioSettings:
         """Muda só o que foi pedido. O SR Studio e o Estúdio de Encartes gravam o mesmo arquivo:
@@ -59,6 +82,20 @@ class SettingsStore:
         return settings
 
     def save(self, settings: StudioSettings) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(asdict(settings), ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        known = asdict(settings)
+        # Ajuste de uma versão mais nova do programa: não é nosso, mas não pode sumir.
+        extra = {key: value for key, value in self._raw().items() if key not in known}
+        handle, name = tempfile.mkstemp(prefix=".settings-", suffix=".tmp", dir=self.path.parent)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as file:
+                json.dump({**extra, **known}, file, ensure_ascii=False, indent=2)
+            for attempt in range(6):
+                try:
+                    os.replace(name, self.path)
+                    break
+                except PermissionError:  # no Windows, o outro programa pode estar lendo agora
+                    if attempt == 5:
+                        raise
+                    time.sleep(.05)
+        finally:
+            Path(name).unlink(missing_ok=True)

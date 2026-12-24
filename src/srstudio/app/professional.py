@@ -12,7 +12,7 @@ from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.brand import icon_path
 from srstudio.app.commands import StudioCommand
-from srstudio.app.components import action_tile, card, metric_card, page_header, pill
+from srstudio.app.components import action_tile, metric_card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
 from srstudio.app.image_bank_view import ImageBankView
 from srstudio.app.look import AREAS, tile_photo

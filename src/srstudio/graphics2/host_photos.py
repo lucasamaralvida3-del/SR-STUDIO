@@ -15,6 +15,9 @@ import threading
 from .host_common import _qml_file_path
 
 
+CUTOUT_GROUP = 6
+
+
 def _local(source: str) -> str:
     """O arquivo escolhido na janela chega como ``file:///``."""
     from .image_replace import normalize_local_image_source
@@ -270,10 +273,8 @@ def photo_slots(Base, host):
 
             def worker():
                 try:
-                    from .product_cutout import imported_photo
                     from .product_image_library import store_product_images_batch
-                    entries = store_product_images_batch([{**item, "image_path": str(imported_photo(_local(str(item.get("image_path") or ""))).path)}
-                                                          for item in requests])
+                    entries = store_product_images_batch(requests)
                     self.productImagesBatchDone.emit(True, json.dumps(entries), "")
                 except Exception as exc:
                     self.productImagesBatchDone.emit(False, "", f"{type(exc).__name__}: {exc}")
@@ -289,6 +290,7 @@ def photo_slots(Base, host):
                 self._status = f"{len(entries)} imagens confirmadas e salvas para futuras planilhas."
                 self._schedule_autosave()
                 self._publish_scene()
+                self._cut_catalog({entry["image_path"] for entry in entries})  # o lote entra na hora; os fundos saem depois
             else:
                 self._status = "Não foi possível confirmar o lote: " + error
             self.statusChanged.emit()
@@ -330,22 +332,39 @@ def photo_slots(Base, host):
         @Slot(str)
         def _finish_cutout(self, raw: str) -> None:
             answer = json.loads(raw)
+            if not answer["node_id"]:
+                self._finish_catalog_cutout(answer)
+                return
             changed, message = False, str(answer["note"] or "")
             if answer["cut"]:
-                try:
-                    result = router.dispatch({"name": "apply_cutout", "source": answer["source"], "cut": answer["cut"], "node_id": answer["node_id"]})
-                    changed, message = result.changed, result.message
-                except Exception as exc:  # noqa: BLE001 - a foto original continua no encarte
-                    message = f"Não consegui trocar a foto pela recortada ({type(exc).__name__})."
+                changed, message = self._apply_cutout({"source": answer["source"], "cut": answer["cut"], "node_id": answer["node_id"]})
             if changed:
                 self._schedule_autosave()
-                if not answer["node_id"]:
-                    left = int(answer["left"])
-                    message = f"Tirando o fundo das fotos dos produtos… {'faltam ' + str(left) if left > 1 else 'falta 1' if left else 'pronto'}."
                 self._publish_scene()
-            if message and (answer["node_id"] or changed):
-                self._status = message
-                self.statusChanged.emit()
+            if message:
+                self.set_status(message)
+
+        def _apply_cutout(self, command: dict) -> tuple[bool, str]:
+            try:
+                result = router.dispatch({"name": "apply_cutout", **command})
+                return result.changed, result.message
+            except Exception as exc:  # noqa: BLE001 - a foto original continua no encarte
+                return False, f"Não consegui trocar a foto pela recortada ({type(exc).__name__})."
+
+        def _finish_catalog_cutout(self, answer: dict) -> None:
+            """As da lista de produtos entram em grupos: a tela não se refaz a cada foto enquanto a pessoa trabalha."""
+            if answer["cut"]:
+                self._ready_cutouts.append([answer["source"], answer["cut"]])
+            left = int(answer["left"])
+            if self._ready_cutouts and (not left or len(self._ready_cutouts) >= CUTOUT_GROUP):
+                pairs, self._ready_cutouts = self._ready_cutouts, []
+                if self._apply_cutout({"pairs": pairs})[0]:
+                    self._schedule_autosave()
+                    self._publish_scene()
+                    if not left:
+                        self.set_status("Fundo das fotos dos produtos removido.")
+            if left:
+                self.set_status(f"Tirando o fundo das fotos dos produtos… {'falta 1' if left == 1 else f'faltam {left}'}.")
 
         @Slot(str, result=bool)
         def photoHasBackgroundCopy(self, node_id: str) -> bool:

@@ -37,15 +37,6 @@ def ease_in(t: float) -> float:
     return _clamp(t) ** 3
 
 
-def bounce(t: float) -> float:
-    """Cai, quica duas vezes e para."""
-    t = _clamp(t)
-    for edge, span, base in ((1 / 2.75, 0.0, 0.0), (2 / 2.75, 1.5 / 2.75, .75), (2.5 / 2.75, 2.25 / 2.75, .9375), (1.01, 2.625 / 2.75, .984375)):
-        if t < edge:
-            return 7.5625 * (t - span) ** 2 + base
-    return 1.0
-
-
 def light_of(color: str) -> float:
     r, g, b = rgb(color)
     return .30 * r + .59 * g + .11 * b

@@ -9,7 +9,6 @@ import math
 from dataclasses import dataclass
 from functools import lru_cache
 from random import Random
-from typing import Any
 
 from .tv_commercial import CART, Cart, cart, cart_places, make_cart, make_pick
 from .tv_motion import Giant, Look, Sprite, Stage, _dark, _name, _price, _rays, _rounded, _splash, ease_in, light_of, mix, rgb, smooth, wave

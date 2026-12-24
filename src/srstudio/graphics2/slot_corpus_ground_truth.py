@@ -15,7 +15,7 @@ from typing import Any, Iterable
 
 from srstudio.images.association import normalize_product_name
 
-from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, Rect, SmartSlot
+from .model import BindingRole, GraphicsDocument, GraphicsPage, Rect, SmartSlot
 
 SCHEMA = "srstudio/g2-slot-corpus-ground-truth/1"
 

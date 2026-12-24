@@ -15,6 +15,7 @@ from srstudio.app.manual_poster_view import open_file
 from srstudio.app.sounds import LABELS as SOUND_LABELS
 from srstudio.diagnostics import backup
 from srstudio.diagnostics.cache_care import FOLDERS, poster_cache_size, prune_posters
+from srstudio.updater.old_versions import copies_size, prune_versions
 from srstudio.diagnostics.error_log import NAME as ERROR_LOG
 
 STAY = {"short": .6, "normal": 1.0, "long": 1.9}
@@ -65,6 +66,8 @@ def button(parent: tk.Frame, text: str, command: Callable[[], object]) -> ttk.Bu
 
 
 def megabytes(size: int) -> str:
+    if size >= 1073741824:
+        return f"{size / 1073741824:.1f} GB".replace(".", ",")
     return f"{size / 1048576:.0f} MB" if size >= 1048576 else "nada" if not size else "menos de 1 MB"
 
 
@@ -148,6 +151,27 @@ def files(app, body: tk.Frame) -> None:
 
     button(space, "Limpar", clean)
     measure()
+    versions = row(body, "Versões antigas do programa", "Calculando o espaço...")
+
+    def measure_versions() -> None:
+        run_background(versions, copies_size,
+                       lambda size: versions.detail.configure(text=f"Ocupam {megabytes(size)}. São guardadas a cada atualização; as velhas saem sozinhas." if size
+                                                                  else "Nenhuma guardada agora."),
+                       lambda _error: versions.detail.configure(text="Guardadas a cada atualização; as velhas saem sozinhas"), name="sr-medir-versoes")
+
+    def clean_versions() -> None:
+        if not messagebox.askyesno("Versões antigas", "Apagar as cópias das versões antigas do programa?\n\nA versão instalada, seus encartes, "
+                                   "fotos e a cópia de segurança não são apagados.", parent=app):
+            return
+
+        def done(result) -> None:
+            app.toast.show(f"Espaço liberado: {megabytes(result[1])}.", "success")
+            measure_versions()
+
+        run_background(versions, lambda: prune_versions(everything=True), done, name="sr-versoes-antigas")
+
+    button(versions, "Limpar", clean_versions)
+    measure_versions()
     log = app.data_dir / "logs" / ERROR_LOG
     errors = row(body, "Registro de erros", f"Último em {datetime.fromtimestamp(log.stat().st_mtime):%d/%m/%Y %H:%M}" if log.is_file() else "Nenhum erro registrado")
     if log.is_file():

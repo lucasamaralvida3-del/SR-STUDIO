@@ -211,10 +211,6 @@ class _CartazesProViewMixin:
         queue_products = getattr(self, "_queue_products", None)
         return list(queue_products()) if callable(queue_products) else []
 
-    def _evaluate_batch(self) -> PosterPreflightReport:
-        products = self._batch_products_for_preflight()
-        return self._cartazes_preflight.evaluate(products, self.kind)
-
     def _show_batch_preflight(self) -> None:
         if getattr(self, "_cartazes_generation_active", False):
             self._notify("A geração final já está em andamento.", "warning")
