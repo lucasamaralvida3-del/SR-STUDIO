@@ -84,6 +84,6 @@ def test_library_layout_on_the_cover(layout):
 
 @pytest.mark.parametrize("source, campaign", [
     ("FIM DE SEMANA NATAL.xlsx", NATAL), ("NATAL DE OFERTAS.xlsx", NATAL), ("Natal Economia.xlsx", "natal-economia"),
-    ("NATAL.xlsx", "natal-economia"), ("QUARTA CAFE NATAL.xlsx", "quarta-cafe-natal"), ("OFERTAS FIM DE SEMANA.xlsx", "ofertas-especiais")])
+    ("NATAL.xlsx", "natal-economia"), ("QUARTA CAFE NATAL.xlsx", "quarta-cafe-natal"), ("OFERTAS FIM DE SEMANA.xlsx", "ofertas-fim-de-semana")])
 def test_file_name(source, campaign):
     assert ref.suggest_campaign([], source) == campaign

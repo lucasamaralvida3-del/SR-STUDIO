@@ -135,6 +135,8 @@ class PosterCommercialValidator:
                 )
             )
 
+        issues.extend(self.typing_issues(promo, club, sale))
+
         unit_warning = self.unit_warning(product)
         if unit_warning:
             issues.append(
@@ -186,6 +188,22 @@ class PosterCommercialValidator:
             else:
                 seen[identity] = product
         return statuses
+
+    def typing_issues(self, promo: Decimal | None, club: Decimal | None, sale: Decimal | None) -> list[CommercialIssue]:
+        """Dedo errado na planilha: número que faltou no Clube, vírgula que não foi digitada."""
+        issues = []
+        if promo and club and 0 < club < promo / 2:
+            issues.append(CommercialIssue("CLUBE_MUITO_BAIXO", self.WARNING, "club", f"Preço Clube {self.money(club)} é menos da metade da Promoção "
+                                          f"{self.money(promo)}. Confira se não faltou um número.", "app_price"))
+        if sale:  # com o preço de venda na planilha, a comparação com ele já pega o engano
+            return issues
+        for label, price, field_name, group in (("Preço", promo, "price", "sale"), ("Preço Clube", club, "app_price", "club")):
+            if price and price >= 100 and price == price.to_integral_value() and price % 100:
+                issues.append(CommercialIssue("PRECO_ALTO" if price >= 1000 else "PRECO_SEM_VIRGULA", self.WARNING, group,
+                                              f"{label} {self.money(price)}: confira se não faltou a vírgula ({self.money(price / 100)}).", field_name))
+            elif price and price >= 1000:
+                issues.append(CommercialIssue("PRECO_ALTO", self.WARNING, group, f"{label} {self.money(price)} passa de mil reais. Confira.", field_name))
+        return issues
 
     @staticmethod
     def cost(product: Product) -> Decimal | None:

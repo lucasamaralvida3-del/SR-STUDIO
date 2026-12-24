@@ -139,8 +139,8 @@ def test_learned_document_round_trips_and_blocks_missing_price():
 
 
 @pytest.mark.parametrize("source, campaign", [
-    ("SEMANA DA LIMPEZA.xlsx", "limpeza"), ("natal 2026.xlsx", "natal-economia"),
-    ("OFERTAS FIM DE SEMANA.xlsx", "ofertas-especiais"), ("TERÇA VERDE.xlsx", "terca-verde"),
+    ("SEMANA DA LIMPEZA.xlsx", "ofertas-limpeza"), ("natal 2026.xlsx", "natal-economia"),
+    ("OFERTAS FIM DE SEMANA.xlsx", "ofertas-fim-de-semana"), ("TERÇA VERDE.xlsx", "terca-verde"),
 ])
 def test_file_name_suggests_campaign(source, campaign):
     assert suggest_campaign([], source) == campaign

@@ -44,7 +44,7 @@ def test_every_piece_exists_and_every_theme_has_one():
 
 
 @pytest.mark.parametrize("campaign, day, span", [("quinta-file-natal", "one.webp", ""), ("ofertas-acougue-natal", "one.webp", ""), ("ofertas-baby", "one.webp", ""),
-                                                 ("quinta-file", "", "span.webp"), ("quarta-cafe", "", "span.webp"), ("ofertas-especiais", "one.webp", "span.webp"),
+                                                 ("quinta-file", "", "span.webp"), ("quarta-cafe", "one.webp", "span.webp"), ("ofertas-especiais", "one.webp", "span.webp"),
                                                  ("limpeza", "one.webp", ""), ("acougue-premiado", "one.webp", ""), ("cafe-natal", "one.webp", "")])
 def test_phrase_follows_the_date(campaign, day, span):
     session, router = _flyer(campaign, 6, date=DAY)

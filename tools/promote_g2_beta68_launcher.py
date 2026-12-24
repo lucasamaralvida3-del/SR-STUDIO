@@ -103,6 +103,7 @@ RELEASES = {
     136: ("Beta 1.36 - Hortifruti de Natal", "Tema novo Ofertas do Hortifruti · Natal, com capa do Papai Noel, página de vários produtos e página de um produto. Planilha com Hortifruti e Natal no nome já abre nele."),
     137: ("Beta 1.37 - Escolher o encarte", "Escolha do encarte por tipo, com miniatura: Terça Verde, Limpeza, Economia e outros, cada um com os modelos novos, antigos e de datas festivas juntos. A janela Montar encarte ficou mais limpa, com um cartão para cada enunciado da planilha."),
     138: ("Beta 1.38 - Réveillon e Ano Novo", "Encarte novo Réveillon de Ofertas, e sete temas com o logo do SR dourado para a semana do Ano Novo: Terça Verde, Quarta Café, Quinta Filé, Fim de Semana, Limpeza, Economia e Churrasco. Planilha com Réveillon ou Ano Novo no nome já abre no encarte certo."),
+    139: ("Beta 1.39 - Planilha no encarte certo", "A planilha abre no encarte do nome dela: Fim de Semana, Churrasco, Açougue, Limpeza, Cerveja, Quartou, Quintou e Sextou. A frase da validade ganhou sombra e dá para ler em fundo claro. Novo aviso quando o preço parece digitado errado."),
 }
 
 

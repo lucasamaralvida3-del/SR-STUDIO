@@ -62,7 +62,7 @@ def test_date_phrase_exists_for_one_day_and_for_a_period(campaign, one, span):
     root = layout_memory.memory_root()
     row = json.loads((root / "date_labels.json").read_text(encoding="utf-8"))[f"ref:{campaign}:background"]
     assert row["art"] == _assets(campaign)["background"]["sha256"]
-    assert {kind for kind in ("one", "span") if kind in row} == {kind for kind in (one, span) if kind}
+    assert {kind for kind in ("one", "span") if kind in row} >= {kind for kind in (one, span) if kind}  # arte clara tem as duas, com sombra (1.39)
     assert all((root / "labels" / row[kind]["file"]).is_file() for kind in (one, span) if kind)
     plate = json.loads((root / "date_plates.json").read_text(encoding="utf-8"))[campaign][0]
     assert "box" in plate, "a data tem de cair dentro da etiqueta da arte"

@@ -20,7 +20,12 @@ from PIL import Image, ImageDraw, ImageFont
 ONE, SPAN = "VÁLIDAS SOMENTE DIA", "VÁLIDAS DE"
 SAYS_ONE = {"terca-verde", "quarta-cafe", "quinta-file", "quarta-cafe-natal", "terca-verde-ano-novo", "quarta-cafe-ano-novo", "quinta-file-ano-novo"}  # a arte já diz "SOMENTE DIA"
 SAYS_UNTIL = {"ofertas-especiais"}  # "VÁLIDAS ATÉ DIA" não combina com "21 A 23/12"
-GLOW = {"reveillon-ofertas": (0xE8, 0x89, 0x0C)}  # frase branca com brilho laranja
+_BLUE, _GREEN, _BROWN, _AMBER = (0x0B, 0x3F, 0x73), (0x07, 0x48, 0x02), (0x55, 0x35, 0x22), (0x80, 0x55, 0x00)
+GLOW = {  # letra branca em fundo claro: sombra na cor escura do tema, para dar para ler
+    "reveillon-ofertas": (0xE8, 0x89, 0x0C), "terca-verde": _GREEN, "selecao-ofertas": _GREEN, "quarta-cafe": _BROWN, "ofertas-especiais": (0x8A, 0x4E, 0x20),
+    "ofertas-bebidas": _AMBER, "hora-gelada-nova": _AMBER, "aniversario": _BLUE, "ofertas-economia": _BLUE, "ofertas-limpeza": _BLUE, "ofertas-fim-de-semana": _BLUE}
+GLOW.update({f"{key}-ano-novo": GLOW[key] for key in ref.NEW_YEAR if key in GLOW})
+SAYS_FROM = {"reveillon-ofertas", *(f"{key}-ano-novo" for key in ref.NEW_YEAR)} - SAYS_ONE  # as outras dizem só "VALIDADE"
 OVERFLOW = {"acougue-premiado-7", "acougue-premiado-11", "quinta-do-file-7"}  # o "V" original passa da ponta da etiqueta
 BASE = -11.9  # linha de base da frase nos fundos do padrão SR, a partir do centro da data
 K = 2  # recorte com o dobro da página de 1080
@@ -156,11 +161,12 @@ def main() -> None:
         mask[spot] = 1 if baby else (crop.min(2) > 190)[spot]
         if glow:  # fundo claro: apaga só o lugar das letras e do brilho delas
             letters = Image.fromarray(np.zeros(crop.shape[:2], np.uint8))
-            ImageDraw.Draw(letters).text((W / 2, y1), SPAN.lower(), font=ImageFont.truetype(str(fonts / "HighCruiser.ttf"), 20.53 * K), fill=1, anchor="ms")
-            mask = cv2.dilate(np.array(letters), np.ones((7 * K, 7 * K), np.uint8))
+            says = ONE if campaign in SAYS_ONE else SPAN if campaign in SAYS_FROM else "VÁLIDAS ATÉ DIA" if campaign in SAYS_UNTIL else "VALIDADE"
+            ImageDraw.Draw(letters).text((W / 2, y1), says.lower(), font=ImageFont.truetype(str(fonts / "HighCruiser.ttf"), 20.53 * K), fill=1, anchor="ms")
+            mask = cv2.dilate(np.array(letters), np.ones((4 * K + 1, 4 * K + 1), np.uint8))
             mask[round(H / 2 + (top - 1.5) * K):] = 0
         box = (W // 2 - 60 * K, y1 - 15 * K, W // 2 + 60 * K, y1)
-        kinds = ["span"] if campaign in SAYS_ONE else ["one", "span"] if campaign in SAYS_UNTIL else ["one"]
+        kinds = ["one", "span"] if campaign in SAYS_UNTIL or glow and campaign != "reveillon-ofertas" else ["span"] if campaign in SAYS_ONE else ["one"]
         add(record["id"], record["sha256"], kinds, crop, mask, box, fonts / "HighCruiser.ttf", size=20.53 * K, wide=176 * K,
             color=(0x1E, 0x8F, 0xE0) if baby else (255, 255, 255), glow=glow, room=(0, round(H / 2 + top * K)), plate=(W // 2 - 92 * K, round(H / 2 + (top - 1.5) * K), W // 2 + 92 * K))
     root = memory.memory_root() / "art"

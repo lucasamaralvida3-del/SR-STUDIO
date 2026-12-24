@@ -1092,15 +1092,16 @@ def _tokens(value: object) -> list[str]:
 
 _FILE_HINTS = (
     # Campanhas da memória de layouts vêm antes: "semana da limpeza" não é fim de semana.
-    ({"limpeza"}, "limpeza"), ({"natal"}, "natal-economia"), ({"gelada"}, "hora-da-gelada"),
+    ({"limpeza"}, "ofertas-limpeza"), ({"natal"}, "natal-economia"), ({"gelada"}, "hora-da-gelada"),
     ({"premiado"}, "acougue-premiado"), ({"relampago"}, "oferta-relampago"),
     ({"economia"}, "ofertas-economia"), ({"baby", "bebe"}, "ofertas-baby"), ({"aniversario"}, "aniversario"),
-    ({"rodeio"}, "rodeio"), ({"copa", "selecao"}, "selecao-ofertas"), ({"bebidas", "cervejas"}, "ofertas-bebidas"),
+    ({"rodeio"}, "rodeio"), ({"copa", "selecao"}, "selecao-ofertas"), ({"bebidas", "cerveja", "cervejas"}, "ofertas-bebidas"),
     ({"pascoa"}, "pascoa"), ({"pescado", "pescados", "peixaria"}, "pescados"),
     ({"ano", "reveillon"}, "ano-novo"),
-    ({"especial", "especiais", "semana", "fds", "domingo", "sabado"}, "ofertas-especiais"),
-    ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
-    ({"quinta", "file", "acougue", "churrasco"}, "quinta-file"),
+    ({"fds", "domingo", "sabado", "sextou"}, "ofertas-fim-de-semana"), ({"especial", "especiais", "semana"}, "ofertas-especiais"),
+    ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "quartou", "cafe"}, "quarta-cafe"),
+    ({"quinta", "quintou"}, "quinta-file"), ({"churrasco"}, "ofertas-churrasco"), ({"acougue", "carnes"}, "ofertas-acougue"),
+    ({"file"}, "quinta-file"),
 )
 _NEW_YEAR_HINTS = (
     ({"limpeza"}, "ofertas-limpeza"), ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
@@ -1130,6 +1131,10 @@ def hinted_campaign(text: object) -> str:
     """Campanha escrita no texto (nome do arquivo ou enunciado); vazio quando não há pista."""
     from .layout_memory import is_learned_campaign
     words = set(_tokens(text))
+    if "semana" in words and words & {"fim", "final"}:
+        words.add("fds")
+    if "natal" in words and "limpeza" in words:
+        return "limpeza-natal"
     if "reveillon" in words or {"ano", "novo"} <= words:
         for hints, campaign in _NEW_YEAR_HINTS:
             if words & hints:
