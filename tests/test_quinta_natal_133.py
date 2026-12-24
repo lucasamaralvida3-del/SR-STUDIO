@@ -34,8 +34,10 @@ def test_single_product_page_has_santa_and_the_usual_plate(model):
     page = session.document.pages[0]
     slot = next(iter(page.slots.values()))
     assert page.metadata["campaign_background_asset"].endswith(":background-multi" if model == "grade" else ":background")
-    assert figure_place(page) == "peek" and all(page.node(i).opacity == 1 for i in slot.metadata["decorative_nodes"])
-    plate = next(page.node(i) for i in slot.metadata["decorative_nodes"] if page.node(i).name == "Plaqueta de preço").rect
+    assert figure_place(page) == "peek"
+    plate = next(page.node(i) for i in slot.metadata["decorative_nodes"] if page.node(i).name == "Plaqueta de preço")
+    assert plate.opacity == 1  # diferente do Açougue de Natal, aqui a plaqueta aparece
+    plate = plate.rect
     if model == "original":
         assert abs(plate.x - 718) < 12 and abs(plate.y - 1072) < 12
     assert covered(page_figure(page), [plate]) <= COVER_LIMIT
