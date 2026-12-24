@@ -141,7 +141,7 @@ def main() -> int:
     assert state.get("closed") and state["step"] == 5, state
     noted = Path.home() / ".srstudio5" / "logs" / "erros.log"
     screen = [line for line in (noted.read_text(encoding="utf-8", errors="replace").splitlines() if noted.is_file() else ()) if ".qml" in line]
-    print("avisos da tela no registro:", screen[:12], flush=True)
+    print("avisos da tela no registro:", ascii([line[:400] for line in screen[:12]]), flush=True)
     assert not screen
     print("Estúdio conferido", flush=True)
     return 0
