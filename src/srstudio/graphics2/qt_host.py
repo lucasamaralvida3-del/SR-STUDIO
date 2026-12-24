@@ -147,6 +147,15 @@ def _attach_context_qml_tool(
     return component, tool
 
 
+def _note_screen(found, problems: list[str]) -> None:
+    """Uma falha na tela não fecha o Estúdio nem avisa ninguém: o botão só não faz nada. Aqui ela vai para o registro, uma vez."""
+    for item in found:
+        text = item.toString()
+        if text not in problems and len(problems) < 50 and "QML Shortcut" not in text:  # só diz que o atalho tem uma segunda tecla
+            problems.append(text)
+            note_error(f"tela do Estúdio {len(problems)}", RuntimeError(text))
+
+
 def choose_control_style() -> None:
     """No escuro, botões e listas são desenhados com as cores do Estúdio. O desenho próprio do Windows ignora essas
     cores e deixava caixas brancas com letra branca. O Qt só aceita a escolha antes de abrir a janela."""
@@ -207,7 +216,7 @@ def launch_qt_quick_editor(
     font_report = register_qt_document_fonts(session.document)
     engine = QQmlApplicationEngine()
     problems: list[str] = []  # sem isto, uma falha da tela não deixava pista nenhuma no registro
-    engine.warnings.connect(lambda found: problems.extend(item.toString() for item in found[:20] if len(problems) < 20))
+    engine.warnings.connect(lambda found: _note_screen(found, problems))
     engine.addImageProvider(PREVIEW_PROVIDER_NAME, preview_provider)
     bridge = SceneBridge()
     player = Player(on_frame=bridge.tvFrame.emit, on_thumb=lambda style, _shots: bridge.tvThumb.emit(style),

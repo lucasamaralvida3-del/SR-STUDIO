@@ -2469,8 +2469,8 @@ ApplicationWindow {
             Qt.callLater(function() { window.previewPriceUpdate("") })
     }
 
-    Shortcut { sequence: StandardKey.Undo; enabled: !photoOpen; onActivated: sceneBridge.undo() }
-    Shortcut { sequence: StandardKey.Redo; enabled: !photoOpen; onActivated: sceneBridge.redo() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: !photoOpen; onActivated: sceneBridge.undo() }
+    Shortcut { sequences: [StandardKey.Redo]; enabled: !photoOpen; onActivated: sceneBridge.redo() }
     Shortcut { sequence: StandardKey.Delete; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"delete"}') }
     Timer {
         id: saveProductSidebarWidth
@@ -2480,9 +2480,9 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Ctrl+K"; enabled: studioSection !== 9 && !photoOpen && window.hasPlacedProducts(); onActivated: window.openTalk() }
-    Shortcut { sequence: "Ctrl+D"; enabled: studioSection !== 9 && !photoOpen; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
-    Shortcut { sequence: "Ctrl+G"; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"group"}') }
-    Shortcut { sequence: "Ctrl+Shift+G"; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
+    Shortcut { sequence: "Ctrl+D"; enabled: studioSection !== 9 && !photoOpen && !window.typing; onActivated: selectedSlotId ? duplicateSelectedSmartSlot() : sceneBridge.dispatch('{"name":"duplicate"}') }
+    Shortcut { sequence: "Ctrl+G"; enabled: studioSection !== 9 && !photoOpen && !window.typing; onActivated: sceneBridge.dispatch('{"name":"group"}') }
+    Shortcut { sequence: "Ctrl+Shift+G"; enabled: studioSection !== 9 && !photoOpen && !window.typing; onActivated: sceneBridge.dispatch('{"name":"ungroup"}') }
     Shortcut { sequence: "G"; enabled: !window.typing; onActivated: showGrid = !showGrid }
     Shortcut { sequence: "T"; enabled: !window.typing && !!page; onActivated: window.addTextHere() }
     Shortcut { sequence: "P"; enabled: !window.typing && !!page; onActivated: pen.start() }
@@ -2497,7 +2497,7 @@ ApplicationWindow {
     Shortcut { sequence: "Shift+Down"; enabled: window.canvasKeys; onActivated: window.nudge(0, 10) }
     Shortcut { sequence: "Ctrl+A"; enabled: !window.typing && !!page; onActivated: window.selectInside(-99999, -99999, 99999, 99999, false) }
     Shortcut {
-        sequence: StandardKey.Cut
+        sequences: [StandardKey.Cut]
         enabled: window.canvasKeys
         onActivated: { window.run({"name": "copy"}); window.run({"name": "delete"}) }
     }

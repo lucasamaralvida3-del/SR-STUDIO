@@ -255,7 +255,13 @@ def _launch_log_path() -> Path:
     else:
         root = Path(tempfile.gettempdir()) / "SRStudio" / "logs"
     root.mkdir(parents=True, exist_ok=True)
-    return root / "g2-launch.log"
+    path = root / "g2-launch.log"
+    try:
+        if path.stat().st_size > 2_000_000:
+            path.replace(root / "g2-launch.anterior.log")
+    except OSError:  # ainda não existe, ou o estúdio aberto está escrevendo nele
+        pass
+    return path
 
 
 def _host_search_paths() -> list[str]:

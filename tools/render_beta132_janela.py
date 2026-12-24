@@ -160,6 +160,15 @@ def main() -> int:
             settle(900)
             check(app.project.id == before and len(app.project.products) == 3 and app.session.refresh_dirty(), "um clique traz o trabalho de volta, ainda por salvar")
 
+        from tkinter import filedialog
+        suggested: list[str] = []
+        filedialog.asksaveasfilename = lambda **options: suggested.append(options["initialfile"]) or str(home / "Natal 24.12")
+        app.save_project()
+        settle(600)
+        saved = home / "Natal 24.12.srproject"
+        check(saved.is_file() and app.project.name == "Natal 24.12" and not app.session.refresh_dirty(), f"salvou com o nome escolhido (sugeriu {suggested})")
+        check(any(item.name == "Natal 24.12" for item in app.recent.load()), "e com esse nome ele aparece nos recentes")
+
         # ---- avisos
         try:
             raise PermissionError(13, "Permission denied", str(home / "Controle_Atacado.xlsx"))

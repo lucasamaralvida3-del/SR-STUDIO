@@ -84,8 +84,8 @@ Rectangle {
     onWidthChanged: if (fitted && info.open) Qt.callLater(fit)
     onHeightChanged: if (fitted && info.open) Qt.callLater(fit)
 
-    Shortcut { sequence: StandardKey.Undo; enabled: desk.visible; onActivated: desk.act("undo") }
-    Shortcut { sequence: StandardKey.Redo; enabled: desk.visible; onActivated: desk.act("redo") }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: desk.visible; onActivated: desk.act("undo") }
+    Shortcut { sequences: [StandardKey.Redo]; enabled: desk.visible; onActivated: desk.act("redo") }
     Shortcut { sequence: "Escape"; enabled: desk.visible && !leaving.visible; onActivated: desk.info.selected ? desk.act("select_none") : desk.leave() }
     Shortcut { sequence: "Delete"; enabled: desk.visible && !!desk.info.selected; onActivated: desk.act("cut") }
     Shortcut { sequence: "["; enabled: desk.visible; onActivated: desk.brush = Math.max(4, desk.brush / 1.2) }

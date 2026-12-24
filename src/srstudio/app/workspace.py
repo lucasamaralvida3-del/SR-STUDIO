@@ -53,6 +53,9 @@ NAV_ICONS_FALLBACK = NAV_ICONS
 NAV_BG = {True: shell.NAVY_ACTIVE, False: shell.NAVY}
 
 
+UNNAMED = "Novo Projeto SR"
+
+
 def _failure_text(exc: BaseException) -> str:
     """O motivo em palavras simples, quando a própria pessoa resolve; senão, onde está o detalhe."""
     from srstudio.core.plain_error import plain_error
@@ -100,7 +103,7 @@ class SRStudioWorkspace(tk.Tk):
         self.templates = TemplateRegistry(self.data_dir / "templates")
         self.layout_learning = LayoutLearningEngine()
         self.commands = CommandRegistry()
-        self.project = StudioProject(name="Novo Projeto SR")
+        self.project = StudioProject(name=UNNAMED)
         self._attach_project(self.project)
         self._active_nav = "Início"
 
@@ -1051,7 +1054,7 @@ class SRStudioWorkspace(tk.Tk):
     def new_project(self, _event=None) -> str:
         if not self._may_leave_project("Novo projeto", "Criar outro projeto?"):
             return "break"
-        self._attach_project(StudioProject(name="Novo Projeto SR"))
+        self._attach_project(StudioProject(name=UNNAMED))
         self.navigate("Início")
         return "break"
 
@@ -1084,9 +1087,20 @@ class SRStudioWorkspace(tk.Tk):
     def _ask_project_file(self) -> str:
         """Onde guardar um projeto que ainda não tem arquivo; o nome do projeto já vem escrito."""
         from srstudio.core.filenames import with_extension
-        name = "".join(" " if char in '<>:"/\\|?*' else char for char in str(self.project.name or "")).strip(" .")[:80]
+        unnamed = str(self.project.name or "") in ("", UNNAMED)
+        words = self.project.name
+        if unnamed:  # sem nome ainda: o enunciado e a validade da planilha
+            titles, validity = describe(self.project.products)
+            words = " ".join(text for text in (next(filter(None, titles), ""), validity.replace("/", "-")) if text)
+        name = "".join(" " if char in '<>:"/\\|?*' else char for char in str(words or "")).strip(" .")[:80]
         path = filedialog.asksaveasfilename(parent=self, initialfile=name, defaultextension=".srproject", filetypes=[("Projeto SR", "*.srproject")])
-        return str(with_extension(path, ".srproject")) if path else ""
+        if not path:
+            return ""
+        chosen = with_extension(path, ".srproject")
+        if unnamed:  # todos apareciam como "Novo Projeto SR" nos recentes
+            self.project.name = chosen.stem
+            self.after_idle(lambda: self.navigate("Início") if self._active_nav == "Início" else None)
+        return str(chosen)
 
     def save_project(self, _event=None) -> str:
         path = self.session.state.project_path
@@ -1255,7 +1269,7 @@ class SRStudioWorkspace(tk.Tk):
             text.pack(side="left", fill="x", expand=True)
             name = tk.Label(
                 text,
-                text=item.name,
+                text=item.name if item.name != UNNAMED else Path(item.path).stem,
                 bg=COLORS.surface,
                 fg=COLORS.text,
                 font=(FONT["family"], FONT["small"], "bold"),
