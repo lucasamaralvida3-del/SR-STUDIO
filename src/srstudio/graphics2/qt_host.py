@@ -147,11 +147,14 @@ def _attach_context_qml_tool(
     return component, tool
 
 
+QUIET = ("QML Shortcut", "does not support customization", "Binding loop")  # recados do Qt para quem programa: a tela funciona
+
+
 def _note_screen(found, problems: list[str]) -> None:
     """Uma falha na tela não fecha o Estúdio nem avisa ninguém: o botão só não faz nada. Aqui ela vai para o registro, uma vez."""
     for item in found:
         text = item.toString()
-        if text not in problems and len(problems) < 50 and "QML Shortcut" not in text:  # só diz que o atalho tem uma segunda tecla
+        if text not in problems and len(problems) < 50 and not any(quiet in text for quiet in QUIET):
             problems.append(text)
             note_error(f"tela do Estúdio {len(problems)}", RuntimeError(text))
 
