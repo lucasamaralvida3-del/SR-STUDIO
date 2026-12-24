@@ -422,7 +422,7 @@ ApplicationWindow {
                     return missing.length
                         ? ("ATENÇÃO: " + missing.length + " produto(s) sem foto confirmada. " +
                            "Essas ofertas saem com o lugar da foto vazio. " +
-                           "Dá para pôr a foto agora, no Banco SR, ou depois, na página.")
+                           "Use Banco SR ou adicione fotos antes de confirmar.")
                         : "Todas as fotos dos produtos ativos estão vinculadas."
                 }
                 color: text.indexOf("ATENÇÃO") === 0 ? window.uiColor("#A52C19", "auto") : window.uiColor("#12805C", "auto")
@@ -3597,7 +3597,7 @@ ApplicationWindow {
                                 }
                                 Push { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
                                 Push { objectName: "projectOpenSaved"; text: "Abrir encarte salvo"; Layout.fillWidth: true; onClicked: openSaved.ask(); ToolTip.visible: hovered; ToolTip.text: "Continua um encarte guardado com Salvar" }
-                                Push { objectName: "projectPrevious"; text: "Voltar ao encarte anterior"; visible: sceneBridge.hasPreviousFlyer; Layout.fillWidth: true; onClicked: sceneBridge.openPreviousFlyer(); ToolTip.visible: hovered; ToolTip.text: "O que estava aqui antes de a lista virar outra promoção. Este fica guardado no lugar dele" }
+                                Push { objectName: "projectPrevious"; text: "Voltar ao encarte anterior"; visible: !!sceneBridge.hasPreviousFlyer; Layout.fillWidth: true; onClicked: sceneBridge.openPreviousFlyer(); ToolTip.visible: hovered; ToolTip.text: "O que estava aqui antes de a lista virar outra promoção. Este fica guardado no lugar dele" }
                                 Push { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
                                 Label { Layout.topMargin: 8; text: "Página aberta"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Push { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
