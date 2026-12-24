@@ -194,6 +194,8 @@ def main() -> int:
         window().setProperty("leaving", True)
         app.quit()
 
+    import faulthandler
+    faulthandler.dump_traceback_later(200, exit=True)  # janela presa: mostra onde e termina
     QTimer.singleShot(4000, start)
     qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
     print("FALHAS:", failures, flush=True)
