@@ -5363,7 +5363,7 @@ ApplicationWindow {
                                 Label { text: "Tipografia"; color: window.uiColor("#12295A", "auto"); font.bold: true }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    ComboBox {
+                                    Choice {
                                         id: inspectorFont
                                         Layout.fillWidth: true
                                         model: ["Impact", "Arial", "Poppins", "Segoe UI", "Anton"]
