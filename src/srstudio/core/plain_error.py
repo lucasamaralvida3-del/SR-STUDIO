@@ -27,6 +27,8 @@ def plain_error(exc: BaseException) -> str:
         return OFFLINE
     if isinstance(cause, FileNotFoundError) and name:
         return f"Não encontrei {name}. Ele pode ter sido movido ou apagado, ou o pendrive foi tirado."
+    if isinstance(cause, (FileExistsError, NotADirectoryError, IsADirectoryError)):
+        return "Não dá para gravar nesse lugar. Escolha outra pasta ou outro nome."
     if isinstance(exc, MemoryError):
         return "Faltou memória no computador. Feche outros programas e tente de novo."
     if isinstance(exc, zipfile.BadZipFile):

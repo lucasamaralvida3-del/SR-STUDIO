@@ -432,8 +432,16 @@ def _apply_product_to_slot(session: Any, page: Any, slot: Any, product: dict[str
     fresh_id = str(product.get("id") or product.get("product_id") or slot.product_id or "")
     if fresh_id != slot.product_id:
         slot.metadata.pop("typed", None)
+        picture = page.node(str(slot.node_by_role.get("image") or ""))
+        if picture is not None:
+            picture.metadata.pop("manual_image_override", None)
+    old = slot.metadata.get("product_snapshot")
+    # Só o preço ou o nome mudou: a foto trocada, recortada ou sem fundo na página fica. Ela voltava à da planilha.
+    same_photo = fresh_id == slot.product_id and isinstance(old, dict) and bool(old) and _photo_of(old) == _photo_of(product)
     slot.product_id = fresh_id
     slot.metadata["product_snapshot"] = deepcopy(product)
+    if same_photo and old.get("image_asset_id") and not product.get("image_asset_id"):
+        slot.metadata["product_snapshot"]["image_asset_id"] = old["image_asset_id"]
     if slot.metadata.get("reference_style") and slot.metadata.get("original_product_snapshot"):
         slot.metadata["original_product_snapshot"] = {key: deepcopy(value) for key, value in product.items() if key != "image_asset_id"}
 
@@ -441,6 +449,8 @@ def _apply_product_to_slot(session: Any, page: Any, slot: Any, product: dict[str
         for node_id in node_ids:
             node = page.node(node_id)
             if node is None:
+                continue
+            if role in binding_runtime._IMAGE_ROLES and (same_photo or slot.metadata.get("reference_style")):
                 continue
             binding_runtime._reactivate_binding_node(node)
             if role in binding_runtime._IMAGE_ROLES:
@@ -459,10 +469,16 @@ def _apply_product_to_slot(session: Any, page: Any, slot: Any, product: dict[str
                 node.visible = True
 
     if slot.metadata.get("reference_style"):
-        from .reference_flyers import refresh_reference_content
+        from .reference_flyers import change_offer_photo, refresh_reference_content
         refresh_reference_content(page, slot)
+        if not same_photo:
+            change_offer_photo(session, page, slot, _photo_of(product))
 
     return before != _slot_state(page, slot, bindings)
+
+
+def _photo_of(product: dict[str, Any]) -> str:
+    return str(product.get("image_path") or product.get("image") or product.get("image_uri") or "")
 
 
 def _slot_state(page: Any, slot: Any, bindings: dict[str, list[str]]) -> dict[str, Any]:

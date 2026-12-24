@@ -201,6 +201,9 @@ def launch_qt_quick_editor(
     from .legacy_image_bank_bridge import hydrate_legacy_bank
     apply_stored_product_links(session.document)
     hydrate_legacy_bank(session.document)
+    from .offer_photos import bring
+    if bring(session):  # a foto escolhida na Biblioteca depois da montagem: entra ao abrir, e não é um passo do Ctrl+Z
+        session.history.clear()
     from .legacy_image_bank_bridge import ProductPhotoSync
     from .scene_update import SceneUpdates
     from .tv_player import Player

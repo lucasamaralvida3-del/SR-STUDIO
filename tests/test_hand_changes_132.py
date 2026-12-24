@@ -79,6 +79,50 @@ def test_name_written_on_the_page_stays_when_only_the_price_changes() -> None:
     assert page.nodes[slot.node_by_role["name"]].text == "PICANHA"
 
 
+def _picture(path, color):
+    from PIL import Image
+    Image.new("RGBA", (300, 300), color).save(path)
+    return str(path)
+
+
+def _photo(session, product: str) -> str:
+    page, slot = _find(session, product)
+    node = page.nodes[slot.node_by_role["image"]]
+    asset = session.document.assets.get(node.asset_id)
+    return asset.source.replace("\\", "/").rsplit("/", 1)[-1] if asset is not None and node.visible else ""
+
+
+def test_photo_changed_on_the_page_stays_when_the_price_changes(tmp_path) -> None:
+    """Trocar a foto na página e depois mudar o preço trazia de volta a foto da planilha."""
+    session, router = _flyer("quinta-file")
+    first, other = _picture(tmp_path / "a.png", "red"), _picture(tmp_path / "b.png", "blue")
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"image_path": first, "image": first}, "cascade": True})
+    assert _photo(session, "1") == "a.png"
+    router.dispatch({"name": "replace_image", "node_id": _find(session, "1")[1].node_by_role["image"], "source": other})
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"price": "3,33"}, "cascade": True})
+    assert _photo(session, "1") == "b.png"
+    router.dispatch({"name": "remove_from_page", "slot_id": _find(session, "4")[1].id})
+    assert _photo(session, "1") == "b.png"
+
+
+@pytest.mark.parametrize("campaign", ["quinta-file", "limpeza"])
+def test_photo_found_later_enters_the_offer_already_on_the_page(campaign, tmp_path) -> None:
+    from srstudio.graphics2.offer_photos import bring
+    from srstudio.graphics2.product_image_library import attach_image_to_document
+    session, router = _flyer(campaign)
+    found, chosen = _picture(tmp_path / "a.png", "red"), _picture(tmp_path / "b.png", "blue")
+    router.dispatch({"name": "replace_image", "node_id": _find(session, "2")[1].node_by_role["image"], "source": chosen})
+    for product in ("1", "2"):
+        attach_image_to_document(session.document, product, {"image_path": found})
+    assert bring(session, {"1", "2"}) == 1  # a que a pessoa pôs na página não é trocada
+    assert (_photo(session, "1"), _photo(session, "2"), _photo(session, "3")) == ("a.png", "b.png", "")
+    router.dispatch({"name": "undo"})
+    assert _photo(session, "1") == "" and bring(session) == 1 and bring(session) == 0
+    # A foto que já estava no lugar e foi trocada na lista também acompanha.
+    attach_image_to_document(session.document, "1", {"image_path": chosen})
+    assert bring(session) == 0 and bring(session, {"1"}) == 1 and _photo(session, "1") == "b.png"
+
+
 @pytest.mark.parametrize("seed", range(14))
 def test_nothing_chosen_by_hand_is_lost_in_a_random_session(seed) -> None:
     rng = random.Random(seed)

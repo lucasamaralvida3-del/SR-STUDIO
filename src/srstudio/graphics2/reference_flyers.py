@@ -35,6 +35,7 @@ ASCENT, DESCENT, UPM = 2409.0, 674.0, 2048.0
 CAP = 0.86  # altura visual das maiúsculas/algarismos da Anton, em em
 LINE_BOX = (ASCENT + DESCENT) / UPM
 STYLE_KEY = "reference_style"
+PHOTO_FIELDS = ("image_path", "image", "image_uri", "image_asset_id")
 TYPED = "typed"  # na oferta: {"name": ..., "unit": ...} escritos na própria página
 REVISION = 79
 
@@ -664,41 +665,63 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any], *, ty
         slot.metadata["product_snapshot"] = copy.deepcopy(payload)
         slot.metadata["original_product_snapshot"] = copy.deepcopy(product)
         refresh_reference_content(page, slot)
-        image = page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
-        if image is not None:
-            source = str(payload.get("image_path") or payload.get("image") or "")
-            asset = str(payload.get("image_asset_id") or "")
-            origin = f"{source}|{asset}"
-            # Só mudou preço ou nome: a foto trocada, cortada ou sem fundo pelo usuário fica como está.
-            kept = same_product and image.metadata.get("product_image_origin") == origin and has_photo(image)
-            image.metadata["product_image_origin"] = origin
-            if kept:
-                from .photo_clearance import place_product_photo
-                place_product_photo(session.document, page, slot, force=False)
-            elif source or asset or not same_product:
-                image.metadata.pop("manual_crop", None)
-                image.asset_id = asset
-                image.metadata.pop("bound_image_source", None)
-                if source:
-                    image.metadata["bound_image_source"] = source
-                image.style.update({"fit": "contain", "zoom": 1.0, "focus_x": .5, "focus_y": .5})
-                from .image_autofit import fitted_product_source, product_content_crop
-                crop = product_content_crop(fitted_product_source(session.document, image))
-                if crop:
-                    image.style["crop"] = crop
-                else:
-                    image.style.pop("crop", None)
-                flexible = str(slot.metadata.get(STYLE_KEY) or "") not in {"card", "tag", "strip"}
-                if flexible or has_photo(image):
-                    from .photo_clearance import place_product_photo
-                    place_product_photo(session.document, page, slot, force=not same_product)
-            has_image = has_photo(image)
-            image.visible = has_image
-            image.metadata["placeholder"] = not has_image
+        _put_photo(session, page, slot, payload, same_product)
         refresh_item_slot_metadata(page, slot)
         whole, _cents = _price_parts(reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))[0])
         slot.metadata["price_missing"] = not whole
     return True
+
+
+def _put_photo(session, page: GraphicsPage, slot: SmartSlot, payload: dict[str, Any], same_product: bool) -> None:
+    image = page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
+    if image is not None:
+        source = str(payload.get("image_path") or payload.get("image") or "")
+        asset = str(payload.get("image_asset_id") or "")
+        origin = f"{source}|{asset}"
+        # Só mudou preço ou nome: a foto trocada, cortada ou sem fundo pelo usuário fica como está.
+        kept = same_product and image.metadata.get("product_image_origin") == origin and has_photo(image)
+        image.metadata["product_image_origin"] = origin
+        if kept:
+            from .photo_clearance import place_product_photo
+            place_product_photo(session.document, page, slot, force=False)
+        elif source or asset or not same_product:
+            image.metadata.pop("manual_crop", None)
+            image.asset_id = asset
+            image.metadata.pop("bound_image_source", None)
+            if source:
+                image.metadata["bound_image_source"] = source
+            image.style.update({"fit": "contain", "zoom": 1.0, "focus_x": .5, "focus_y": .5})
+            from .image_autofit import fitted_product_source, product_content_crop
+            crop = product_content_crop(fitted_product_source(session.document, image))
+            if crop:
+                image.style["crop"] = crop
+            else:
+                image.style.pop("crop", None)
+            flexible = str(slot.metadata.get(STYLE_KEY) or "") not in {"card", "tag", "strip"}
+            if flexible or has_photo(image):
+                from .photo_clearance import place_product_photo
+                place_product_photo(session.document, page, slot, force=not same_product)
+        has_image = has_photo(image)
+        image.visible = has_image
+        image.metadata["placeholder"] = not has_image
+
+
+def change_offer_photo(session, page: GraphicsPage, slot: SmartSlot, source: str) -> bool:
+    """A foto do produto mudou depois de ele estar na página: só a foto troca. A que foi posta à mão na página continua."""
+    from .item_slots import _embed_local_product_image, refresh_item_slot_metadata
+    image = page.node(str(slot.node_by_role.get(BindingRole.IMAGE.value) or ""))
+    if image is None or slot.locked or not is_reference_slot(slot) or (has_photo(image) and image.metadata.get("manual_image_override")):
+        return False
+    before = (image.asset_id, image.metadata.get("bound_image_source"))
+    with session.transaction("Foto do produto"):
+        for key in ("product_snapshot", "original_product_snapshot"):
+            if isinstance(slot.metadata.get(key), dict):
+                slot.metadata[key] = {**{name: value for name, value in slot.metadata[key].items() if name not in PHOTO_FIELDS}, "image_path": source, "image": source}
+        payload = _embed_local_product_image(session.document, slot.metadata["product_snapshot"])
+        slot.metadata["product_snapshot"] = payload
+        _put_photo(session, page, slot, payload, True)
+        refresh_item_slot_metadata(page, slot)
+    return before != (image.asset_id, image.metadata.get("bound_image_source"))
 
 
 def release_reference_slot(session, page: GraphicsPage, slot: SmartSlot) -> None:

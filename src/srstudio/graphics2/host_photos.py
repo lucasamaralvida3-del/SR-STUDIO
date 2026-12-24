@@ -37,12 +37,15 @@ def photo_slots(Base, host):
             from .product_image_library import apply_stored_product_links
             manual = apply_stored_product_links(session.document)
             approved = hydrate_legacy_bank(session.document)
+            from .offer_photos import bring
+            filled = bring(session)
             products = [p for p in (session.document.metadata.get("products") or [])
                         if isinstance(p, dict)]
             linked = sum(bool(p.get("image_path") or p.get("image")) for p in products)
             if linked:
                 self._status = (f"Fotos: {linked}/{len(products)} produtos; "
-                                f"{manual + approved} vínculos atualizados.")
+                                f"{manual + approved} vínculos atualizados."
+                                + (f" {filled} {'oferta ganhou' if filled == 1 else 'ofertas ganharam'} foto no encarte." if filled else ""))
             elif not (image_bank_root() / "index.json").is_file():
                 self._status = ("Nenhuma foto encontrada. O banco histórico não está "
                                 "instalado neste computador; adicione imagens aos "
@@ -246,7 +249,9 @@ def photo_slots(Base, host):
                 from .product_image_library import attach_image_to_document
                 entry = json.loads(payload)
                 if attach_image_to_document(session.document, product_id, entry):
-                    self._status = "Imagem vinculada ao produto e salva na biblioteca. " + str(entry.get("note") or "")
+                    from .offer_photos import bring, told
+                    placed = told(bring(session, {product_id}))
+                    self._status = ("Imagem vinculada ao produto e salva na biblioteca. " + str(entry.get("note") or "")).rstrip() + placed
                     self._schedule_autosave()
                     self._publish_scene()
                 else:
@@ -288,7 +293,9 @@ def photo_slots(Base, host):
                 entries = json.loads(payload)
                 for entry in entries:
                     attach_image_to_document(session.document, entry["product_id"], entry)
-                self._status = f"{len(entries)} imagens confirmadas e salvas para futuras planilhas."
+                from .offer_photos import bring, told
+                placed = told(bring(session, {str(entry["product_id"]) for entry in entries}))
+                self._status = f"{len(entries)} imagens confirmadas e salvas para futuras planilhas." + placed
                 self._schedule_autosave()
                 self._publish_scene()
                 self._cut_catalog({entry["image_path"] for entry in entries})  # o lote entra na hora; os fundos saem depois
