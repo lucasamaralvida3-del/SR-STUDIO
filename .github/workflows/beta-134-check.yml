@@ -18,7 +18,10 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: python -m pip install -e ".[dev,graphics2]"
-      - run: python tools/render_beta134_exportar.py --output-dir review
+      - run: python tools/render_beta134_pasta.py
+        timeout-minutes: 2
+      - if: ${{ always() && !contains(github.event.head_commit.message, '[pasta]') }}
+        run: python tools/render_beta134_exportar.py --output-dir review
       - if: always()
         shell: python
         run: |
