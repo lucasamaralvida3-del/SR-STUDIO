@@ -1175,6 +1175,56 @@ ApplicationWindow {
         MenuItem { text: "Excluir página " + pageMenu.number; enabled: !window.flyerEmpty; onTriggered: window.removePage(pageMenu.pageId) }
         MenuItem { text: "Excluir todas as páginas"; enabled: !window.flyerEmpty; onTriggered: deleteAllDialog.open() }
     }
+    // Fechar não pode perder trabalho calado: sem conseguir guardar, ou com um arquivo sendo gravado, a pessoa decide.
+    property bool leaving: false
+    onClosing: function(close) {
+        if (leaving) return
+        if (typeof sceneBridge.flushAutosave === "function") sceneBridge.flushAutosave()
+        var status = String(sceneBridge.status || ""), failure = "Falha no autosave final: "
+        if (status.indexOf(failure) === 0) {
+            leaveDialog.title = "O encarte não foi guardado"
+            leaveDialog.reason = status.slice(failure.length) + " Se sair agora, o que você fez por último se perde."
+        } else if (sceneBridge.busy === true) {
+            leaveDialog.title = "Ainda estou gravando um arquivo"
+            leaveDialog.reason = "Se sair agora, ele não fica pronto. O encarte já está guardado."
+        } else return
+        close.accepted = false
+        leaveDialog.open()
+    }
+    Dialog {
+        id: leaveDialog
+        objectName: "leaveDialog"
+        property string reason: ""
+        modal: true
+        anchors.centerIn: parent
+        width: 440
+        padding: 20
+        header: null
+        background: Rectangle { radius: 14; color: window.uiColor("#FFFFFF", "auto"); border.color: window.uiColor("#CFD9EA", "border") }
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                font.pixelSize: 18; font.bold: true; color: window.uiColor("#152033", "auto")
+                text: leaveDialog.title
+            }
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13
+                color: window.uiColor("#425072", "auto")
+                text: leaveDialog.reason
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 9
+                Button { text: "Sair assim mesmo"; objectName: "leaveAnyway"; onClicked: { window.leaving = true; leaveDialog.close(); window.close() } }
+                LifeButton { host: window
+                    objectName: "leaveStay"
+                    label: "Continuar aqui"
+                    onClicked: leaveDialog.close()
+                }
+            }
+        }
+    }
     Dialog {
         id: deleteAllDialog
         objectName: "deleteAllDialog"

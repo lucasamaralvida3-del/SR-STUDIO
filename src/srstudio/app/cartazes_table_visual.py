@@ -377,7 +377,7 @@ class _CartazesTableVisualMixin:
         ):
             count = summary.get(label, 0)
             if count:
-                parts.append(f"{count} {label.lower()}")
+                parts.append(f"{count} de {label.lower()}")
         detail = " · ".join(parts[:3])
         text = (
             f"{len(selected_products)}/{len(queue_products)} selecionado(s) · "

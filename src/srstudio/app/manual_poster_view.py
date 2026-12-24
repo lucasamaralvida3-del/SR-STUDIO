@@ -73,6 +73,7 @@ class ManualPosterView(tk.Frame):
         for variable in self.vars.values():
             variable.trace_add("write", self._changed)
         self._fill(first)
+        self._show_list()
 
     # ---- Modelos ----------------------------------------------------------
     def _build_models(self) -> None:

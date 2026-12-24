@@ -19,7 +19,7 @@ def main() -> int:
     root.mkdir(parents=True, exist_ok=True)
     os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import QObject, QTimer
     from PySide6.QtGui import QGuiApplication
 
     from srstudio.graphics2 import autosave, qt_host
@@ -88,10 +88,13 @@ def main() -> int:
             for _ in range(20):
                 app.processEvents()
             print("ao fechar:", bridge._status, flush=True)
-            assert window().isVisible() and "disco está cheio" in bridge._status and "Feche de novo" in bridge._status, bridge._status
-            window().close()  # a segunda vez fecha: a janela não pode ficar presa
+            leave = window().findChild(QObject, "leaveDialog")
+            assert window().isVisible() and leave.property("visible") and "disco está cheio" in leave.property("reason"), (bridge._status, leave.property("reason"))
+            window().grabWindow().save(str(root.parent / "noite-132-sair.png"))
+            window().findChild(QObject, "leaveAnyway").clicked.emit()  # quem escolhe sair, sai
             for _ in range(20):
                 app.processEvents()
+            assert not window().isVisible(), "a janela ficou presa"
             state["closed"] = True
             autosave.AutosaveManager.save = save
             timer.stop()
