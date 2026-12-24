@@ -22,6 +22,7 @@ from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_l
 from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.palette import CommandPalette
 from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
+from srstudio.app.scroll_page import ScrollPage
 from srstudio.app.sounds import Sounder
 from srstudio.app import tk_safe
 from srstudio.app.window import show_maximized
@@ -549,7 +550,16 @@ class SRStudioWorkspace(tk.Tk):
             "Modelos": self._templates_view,
             "Configurações": self._settings_view,
         }
-        factories.get(name, self._home)()
+        if name in ("Central 5.0", "Cartaz manual", "Biblioteca") or name not in factories:
+            factories.get(name, self._home)()
+            return
+        whole, page = self.content, ScrollPage(self.content)
+        page.pack(fill="both", expand=True)
+        try:
+            self.content = page.body
+            factories[name]()
+        finally:
+            self.content = whole
 
     def _clear(self) -> None:
         for child in self.content.winfo_children():
@@ -596,6 +606,7 @@ class SRStudioWorkspace(tk.Tk):
         ttk.Button(hero_actions, text="＋  Importar campanha", style="Primary.TButton", command=self.import_source).pack(side="left")
         ttk.Button(hero_actions, text="Abrir o Estúdio", style="Ghost.TButton", command=lambda: self.navigate("Encartes Studio")).pack(side="left", padx=(8, 0))
         ttk.Button(hero_actions, text="Salvar", style="Ghost.TButton", command=self.save_project).pack(side="left", padx=(8, 0))
+        self._show_unsaved_work(hero_actions)
 
         status = tk.Frame(hero, bg=COLORS.surface_alt, width=260)
         status.pack(side="right", fill="y", padx=(0, 16), pady=16)
@@ -1223,7 +1234,6 @@ class SRStudioWorkspace(tk.Tk):
         panel = card(parent)
         panel.pack(fill="both", expand=True)
         self._panel_title(panel, "Projetos recentes", "Continue de onde parou.")
-        self._show_unsaved_work(panel, [item.path for item in items])
         if not items:
             self._empty_table(panel, "Nenhum projeto recente", "Salve um projeto para ele aparecer aqui.")
             return
@@ -1269,23 +1279,23 @@ class SRStudioWorkspace(tk.Tk):
                 divider(panel).pack(fill="x", padx=16)
         tk.Frame(panel, bg=COLORS.surface, height=8).pack()
 
-    def _show_unsaved_work(self, panel: tk.Widget, saved: list[str]) -> None:
-        """Fechou sem salvar? O último trabalho fica no alto da lista. A procura é fora da janela."""
-        place = tk.Frame(panel, bg=COLORS.surface)
-        place.pack(fill="x")
+    def _show_unsaved_work(self, place: tk.Widget) -> None:
+        """Fechou sem salvar? O último trabalho fica a um clique. A procura é fora da janela."""
         copies, packages, current = self.store.recovery_candidates(), self.data_dir / "graphics2-bridge", self.project.id
+        saved = [item.path for item in self.recent.remove_missing()]
 
         def show(found) -> None:
-            if found is None or not place.winfo_exists():
+            if found is None:
                 return
             days = (datetime.now().date() - found.when.date()).days
-            day = {0: "Hoje", 1: "Ontem"}.get(days, found.when.strftime("%d/%m"))
+            day = {0: "de hoje", 1: "de ontem"}.get(days, f"de {found.when:%d/%m}")
             count = plural(found.products, "produto", "produtos") if found.products else "encarte"
-            action_tile(place, title="Continuar o que não foi salvo", detail=f"{day} às {found.when:%H:%M}, {count}", icon="▤",
-                        command=lambda: self._continue_unsaved(found), tone="warning").pack(fill="x", padx=16, pady=(0, 10))
+            ttk.Button(place, text=f"Continuar o trabalho {day}, {found.when:%H:%M}", style="Secondary.TButton",
+                       command=lambda: self._continue_unsaved(found)).pack(side="left", padx=(20, 0))
+            tk.Label(place, text=f"{count}, não foi salvo", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(side="left", padx=(8, 0))
             self._queue_ui_theme_refresh()
 
-        run_background(self, lambda: last_unsaved(copies, saved, packages, current=current), show, lambda _error: None, name="sr-nao-salvo")
+        run_background(place, lambda: last_unsaved(copies, saved, packages, current=current), show, lambda _error: None, name="sr-nao-salvo")
 
     def _continue_unsaved(self, found) -> None:
         if not self._may_leave_project("Continuar o que não foi salvo", "Abrir o trabalho anterior mesmo assim?"):

@@ -147,10 +147,16 @@ def main() -> int:
             for child in widget.winfo_children():
                 yield child
                 yield from labels(child)
-        offer = [item for item in labels(app.content) if item.winfo_class() == "Label" and str(item.cget("text")) == "Continuar o que não foi salvo"]
+        offer = [item for item in labels(app.content) if item.winfo_class() == "TButton" and str(item.cget("text")).startswith("Continuar o trabalho de hoje")]
         check(len(offer) == 1, "o Início oferece o trabalho que não foi salvo")
+        page = app.content.winfo_children()[0]
+        check(page.overflows() and page._holder.winfo_height() == page._holder.winfo_reqheight(), "o Início inteiro existe, mesmo o que não cabe na tela")
+        page.canvas.event_generate("<MouseWheel>", delta=-600, x=400, y=400)
+        settle(400)
+        check(page.canvas.yview()[0] > 0, f"a roda do mouse rola a tela {page.canvas.yview()}")
+        shot("inicio-rolado")
         if offer:
-            offer[0].event_generate("<Button-1>")
+            offer[0].invoke()
             settle(900)
             check(app.project.id == before and len(app.project.products) == 3 and app.session.refresh_dirty(), "um clique traz o trabalho de volta, ainda por salvar")
 
