@@ -361,13 +361,13 @@ class ManualPosterView(tk.Frame):
         panel.pack(fill="both", expand=True, pady=(12, 0))
         top = tk.Frame(panel, bg=COLORS.surface)
         top.pack(fill="x", padx=16, pady=(10, 6))
-        self.list_title = tk.Label(top, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"))
+        self.list_title = tk.Label(top, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w")
         self.list_buttons = []
         for text, command in (("Esvaziar", self._empty), ("Tirar", self._take_out), ("Editar", self._edit)):
             button = ttk.Button(top, text=text, style="Toolbar.TButton", command=command)
             button.pack(side="right", padx=(6, 0))
             self.list_buttons.append(button)
-        self.list_title.pack(side="left")  # depois dos botões: em janela estreita quem encurta é a frase
+        self.list_title.pack(side="left", fill="x", expand=True)  # depois dos botões: em janela estreita quem encurta é a frase
         columns = (("name", "Produto", 230, True), ("model", "Modelo", 130, True), ("price", "Preço", 110, False), ("copies", "Cópias", 55, False))
         self.tree = ttk.Treeview(panel, columns=[item[0] for item in columns], show="headings", height=3, selectmode="browse")
         for key, title, width, stretch in columns:

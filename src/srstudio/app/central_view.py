@@ -10,6 +10,7 @@ from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.components import TONE_COLORS, card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT
+from srstudio.app.fitting import wrap
 from srstudio.app.look import icon_label
 from srstudio.app.manual_poster_view import open_file
 from srstudio.diagnostics.day_panel import day_items, errors_today, plural, queue, search_past, search_prices
@@ -146,8 +147,10 @@ class CentralView(tk.Frame):
             words = tk.Frame(row, bg=COLORS.surface)
             words.pack(side="left", fill="x", expand=True)
             tk.Label(words, text=item.title, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w").pack(fill="x")
-            tk.Label(words, text=item.detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left",
-                     wraplength=330).pack(fill="x", pady=(2, 0))
+            detail = tk.Label(words, text=item.detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left",
+                              wraplength=330)
+            detail.pack(fill="x", pady=(2, 0))
+            wrap(detail, words)
         if len(items) > SHOWN_ITEMS:
             tk.Label(self.today, text=f"E mais {len(items) - SHOWN_ITEMS}. Resolva os de cima e eles aparecem.", bg=COLORS.surface, fg=COLORS.text_subtle,
                      font=(FONT["family"], FONT["small"]), anchor="w").pack(fill="x", pady=(8, 0))

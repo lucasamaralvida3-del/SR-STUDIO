@@ -68,6 +68,13 @@ class _PosterQueueMixin:
             shorten(controls)
             shorten(footer)
 
+            def make_room(event) -> None:
+                """Em janela baixa o título sai (o alto da janela já diz onde a pessoa está) e a tabela mostra mais produtos."""
+                if event.widget is self and (event.height < 640) == bool(header.winfo_manager()):
+                    header.grid_remove() if event.height < 640 else header.grid()
+                    controls.grid_configure(pady=(14 if event.height < 640 else 0, 10))
+            self.bind("<Configure>", make_room, add="+")
+
     def _load_saved_templates(self) -> None:
         super()._load_saved_templates()
         catalog = PosterModelCatalog()

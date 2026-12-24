@@ -152,7 +152,9 @@ class SRStudioProfessional(SRStudioWorkspace):
             icon.pack(side="left", padx=(20, 0))
             text = tk.Frame(panel, bg=spec["bg"], cursor="hand2")
             text.pack(side="left", fill="both", expand=True, padx=16, pady=17)
-            tk.Label(text, text=spec.get("heading") or f"CARTAZ DE {spec['title']}", bg=spec["bg"], fg="white", font=(FONT["family"], 15, "bold"), cursor="hand2").pack(anchor="w")
+            heading = tk.Label(text, text=spec.get("heading") or f"CARTAZ DE {spec['title']}", bg=spec["bg"], fg="white", font=(FONT["family"], 15, "bold"),
+                               cursor="hand2", justify="left")
+            heading.pack(anchor="w")
             description = spec.get("about") or ("Ofertas, campanhas semanais, App e preço promocional." if label == "Promoções"
                                                 else "Varejo + atacado, quantidade mínima e dois preços.")
             about = tk.Label(text, text=description, bg=spec["bg"], fg="#EEF2FE", font=(FONT["family"], FONT["body"]), cursor="hand2", justify="left")
@@ -160,12 +162,13 @@ class SRStudioProfessional(SRStudioWorkspace):
             action = tk.Label(panel, text="ABRIR  →", bg=spec["hover"], fg="white", font=(FONT["family"], 9, "bold"), padx=14, pady=9, cursor="hand2")
             action.pack(side="right", padx=16, before=text)
 
-            def fit(event, about=about, action=action, text=text) -> None:
+            def fit(event, about=about, heading=heading, action=action, text=text) -> None:
                 """Em tela estreita o "ABRIR" sai (o quadro inteiro já abre) e o texto quebra em vez de cortar."""
                 wide = event.width >= 440
                 if wide != bool(action.winfo_manager()):
                     action.pack(side="right", padx=16, before=text) if wide else action.pack_forget()
-                about.configure(wraplength=max(120, event.width - (240 if wide else 115)))
+                for label in (heading, about):
+                    label.configure(wraplength=max(120, event.width - (240 if wide else 115)))
 
             panel.bind("<Configure>", fit)
             for widget in (panel, icon, text, *text.winfo_children(), action):

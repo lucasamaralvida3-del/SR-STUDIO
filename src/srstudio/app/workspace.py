@@ -556,14 +556,18 @@ class SRStudioWorkspace(tk.Tk):
             "Modelos": self._templates_view,
             "Configurações": self._settings_view,
         }
-        if name in ("Central 5.0", "Cartaz manual", "Biblioteca") or name not in factories:
+        if name == "Biblioteca" or name not in factories:  # cada aba da Biblioteca rola sozinha
             factories.get(name, self._home)()
             return
-        whole, page = self.content, ScrollPage(self.content)
+        self._rolling(self.content, factories[name])
+
+    def _rolling(self, place: tk.Frame, build) -> None:
+        """Monta a tela em ``place``. Em janela baixa ela rola, em vez de esconder o que está embaixo."""
+        whole, page = self.content, ScrollPage(place)
         page.pack(fill="both", expand=True)
         try:
             self.content = page.body
-            factories[name]()
+            build()
         finally:
             self.content = whole
 
@@ -731,13 +735,7 @@ class SRStudioWorkspace(tk.Tk):
             panel.pack(fill="both", expand=True)
             self._empty_table(panel, "Banco de Imagens", "Abra a edição Professional para gerenciar imagens.")
             return
-        original_content = self.content
-        try:
-            self.content = body
-            {"Produtos": self._products_view, "Planilhas": self._imports_view,
-             "Modelos": self._templates_view}[tab]()
-        finally:
-            self.content = original_content
+        self._rolling(body, {"Produtos": self._products_view, "Planilhas": self._imports_view, "Modelos": self._templates_view}[tab])
 
     def _products_view(self) -> None:
         root = self._page_root()
