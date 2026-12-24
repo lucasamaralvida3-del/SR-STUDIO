@@ -9,6 +9,7 @@ from datetime import date
 from hashlib import sha256
 
 from srstudio.core.models import Product, StudioProject
+from srstudio.core.money import cents
 from srstudio.posters import PosterKind
 from srstudio.core.promo_dates import find_period
 
@@ -92,6 +93,11 @@ def retain_other_campaigns(project: StudioProject, new_products: list[Product], 
     project.settings[ARCHIVED_PROMOTIONS] = snapshots
 
 
+def _shown(price) -> str:
+    """Sempre com os dois centavos: a planilha traz 19.9 e o celular mostrava "R$ 19,9"."""
+    return f"{cents(price):.2f}" if price else ""
+
+
 @dataclass(frozen=True)
 class CatalogItem:
     kind: PosterKind
@@ -113,8 +119,8 @@ class CatalogItem:
         wholesale = self.kind == PosterKind.WHOLESALE
         return {
             "id": item_id, "name": p.name, "code": p.code, "unit": p.unit,
-            "price": str((p.retail_price if wholesale else p.price) or ""),
-            "secondary_price": str((p.wholesale_price if wholesale else p.app_price) or ""),
+            "price": _shown(p.retail_price if wholesale else p.price),
+            "secondary_price": _shown(p.wholesale_price if wholesale else p.app_price),
             "minimum": p.quantity if wholesale else "",
             "club": not wholesale and str(p.metadata.get("promotion_type")) == "3",
         }

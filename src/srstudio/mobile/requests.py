@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from srstudio.access import fit_text
 from srstudio.core.models import Product
 from srstudio.posters import PosterKind
 
@@ -274,7 +275,7 @@ class RequestStore:
         """Situação de cada pedido recente, para contar ao celular: protocolo -> (situação, recado)."""
         since = (datetime.now().astimezone() - timedelta(days=days)).isoformat(timespec="seconds")
         with closing(self._connect()) as db:
-            return {row["id"]: (row["status"], str(row["note"] or "")[:200] if row["status"] == "rejected" else "") for table in REQUEST_TABLES
+            return {row["id"]: (row["status"], fit_text(str(row["note"] or ""), 200) if row["status"] == "rejected" else "") for table in REQUEST_TABLES
                     for row in db.execute(f"SELECT id, status, note FROM {table} WHERE created_at >= ?", (since,))}
 
     def clear(self, *, everything: bool = False) -> int:

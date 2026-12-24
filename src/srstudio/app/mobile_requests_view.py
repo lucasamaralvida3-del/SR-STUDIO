@@ -14,6 +14,7 @@ from tkinter import font, messagebox, simpledialog, ttk
 from srstudio.diagnostics.error_log import explain
 from srstudio.access import note
 from srstudio.app.design import COLORS, FONT
+from srstudio.core.money import reais
 from srstudio.mobile.cloud import CloudSync
 from srstudio.mobile.printing import prepare_pdf
 from srstudio.mobile.receiver import RequestReceiver, local_addresses
@@ -457,10 +458,10 @@ class MobileRequestsWindow(tk.Toplevel):
                 main = product["retail_price"] if kind == "wholesale" else product["price"]
                 second = product["wholesale_price"] if kind == "wholesale" else product["app_price"]
                 code = f" [{product['code']}]" if product["code"] else ""
-                price = f"   |   R$ {main.replace('.', ',')}" if main else ""
+                price = f"   |   R$ {reais(main)}" if main else ""
                 if second:
                     label = "Atacado" if kind == "wholesale" else "Clube"
-                    price += f"   |   {label} R$ {second.replace('.', ',')}"
+                    price += f"   |   {label} R$ {reais(second)}"
                 minimum = f"   |   mínimo {product['quantity']} {product['unit']}" if kind == "wholesale" else ""
                 lines.append(f"{item['copies']}× {name}{code}{price}{minimum}")
             return [*lines, "", protocol]

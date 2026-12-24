@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 from uuid import uuid4
 
+from srstudio.access import fit_text
 from srstudio.mobile.cloud import NoRedirect, RelayConnection
 
 MAX_PAGE = 15 * 1024 * 1024
@@ -91,12 +92,12 @@ def send_files(title: str, files: list[tuple[Path, int, int]], *, settings: Path
         size = file.stat().st_size
         if size > MAX_PAGE:
             raise ValueError(f"A página {file.name} ficou grande demais para o celular.")
-        pages.append({"name": file.name[:90], "type": "image/png" if file.suffix.lower() == ".png" else "image/jpeg",
+        pages.append({"name": fit_text(file.name, 90), "type": "image/png" if file.suffix.lower() == ".png" else "image/jpeg",
                       "size": size, "width": width, "height": height})
     flyer = str(uuid4())
     # Sem aprovação, só quem fez e quem aprova veem até alguém decidir.
-    who = {"author": author[:40], "author_name": author_name[:80], "status": "approved" if approved else "pending"} if author or not approved else {}
-    answer = _call(relay, instance, "flyers", {"id": flyer, "title": title[:120], "pages": pages, **who})
+    who = {"author": fit_text(author, 40), "author_name": fit_text(author_name, 80), "status": "approved" if approved else "pending"} if author or not approved else {}
+    answer = _call(relay, instance, "flyers", {"id": flyer, "title": fit_text(title, 120) or "Encarte", "pages": pages, **who})
     uploads = answer.get("uploads")
     if not isinstance(uploads, list) or len(uploads) != len(files):
         raise ValueError("O servidor da loja respondeu de forma inesperada.")

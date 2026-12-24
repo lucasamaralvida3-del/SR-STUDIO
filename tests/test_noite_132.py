@@ -637,3 +637,26 @@ def test_print_again_never_sends_another_batch(tmp_path) -> None:
     made.record(tmp_path, pdf, ["LOTE 1"], 1, now=now - timedelta(seconds=40))
     made.record(tmp_path, pdf, ["LOTE 2"], 1, now=now)
     assert [(item.names[0], item.available) for item in made.recent(tmp_path)] == [("LOTE 2", True), ("LOTE 1", False)]
+
+
+def test_note_with_emoji_does_not_hold_the_others(tmp_path) -> None:
+    from srstudio import access
+    access.note("sheet_imported", "🎄" * 300, folder=tmp_path)
+    access.note("sheet_imported", "Lista\u200e de quinta.xlsx", folder=tmp_path)
+    sent: list[dict] = []
+    assert access.send_notes(sent.extend, folder=tmp_path) == 2
+    assert all(len(row["detail"].encode("utf-16-le")) // 2 <= 300 and row["detail"].isprintable() for row in sent)
+    assert sent[1]["detail"] == "Lista de quinta.xlsx" and not list(tmp_path.glob("*.json"))
+
+
+def test_phone_shows_both_cents() -> None:
+    from srstudio.core.models import StudioProject
+    from srstudio.mobile.catalog import PosterCatalog
+    from srstudio.posters import PosterKind as Kind
+    project = StudioProject(name="x")
+    project.products = [Product(id="1", code="1", original_name="ARROZ", retail_price=19.9, wholesale_price="18.5", quantity="3")]
+    project.settings["poster_queues"] = {"wholesale": ["1"]}
+    catalog = PosterCatalog()
+    catalog.refresh(project)
+    row = catalog.public(Kind.WHOLESALE)["items"][0]
+    assert (row["price"], row["secondary_price"]) == ("19.90", "18.50")

@@ -20,6 +20,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
+from srstudio.access import fit_text
 from srstudio.mobile.cloud import NoRedirect, RelayConnection, RelayOffline
 
 LARGEST = 15 * 1024 * 1024
@@ -139,7 +140,7 @@ class JobWorker:
 
     @staticmethod
     def _answer(relay: RelayConnection, instance: str, job: dict[str, Any], answer: dict[str, Any]) -> None:
-        data = {"id": str(job["id"]), "status": "done" if answer.get("ok") else "failed", "message": " ".join(str(answer.get("message") or "").split())[:300]}
+        data = {"id": str(job["id"]), "status": "done" if answer.get("ok") else "failed", "message": fit_text(" ".join(str(answer.get("message") or "").split()), 300)}
         if answer.get("flyer_id"):
             data["flyer_id"] = str(answer["flyer_id"])
         for wait in (0, 5, 20):

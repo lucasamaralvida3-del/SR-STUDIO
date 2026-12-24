@@ -225,6 +225,14 @@ def note(action: str, detail: str = "", *, folder: Path | None = None) -> None:
         pass  # o registro nunca atrapalha o trabalho
 
 
+def fit_text(text: str, size: int) -> str:
+    """Só o que o servidor aceita: ele conta como o JavaScript (um emoji vale dois). Uma linha recusada prendia todas as outras."""
+    clean = "".join(char for char in text if char.isprintable())[:size]
+    while len(clean.encode("utf-16-le", "replace")) // 2 > size:
+        clean = clean[:-1]
+    return clean.strip()
+
+
 def send_notes(send, *, folder: Path | None = None) -> int:
     """Manda as anotações guardadas. ``send(linhas)`` levanta erro se não chegou; aí elas ficam para a próxima vez."""
     folder = folder or notes_folder()
@@ -236,7 +244,7 @@ def send_notes(send, *, folder: Path | None = None) -> int:
     for file in files:
         try:
             row = json.loads(file.read_text(encoding="utf-8"))
-            rows.append({key: str(row.get(key) or "") for key in ("action", "detail", "username", "display_name")})
+            rows.append({key: fit_text(str(row.get(key) or ""), size) for key, size in (("action", 30), ("detail", 300), ("username", 40), ("display_name", 80))})
             ready.append(file)
         except (OSError, ValueError, AttributeError):
             file.unlink(missing_ok=True)
@@ -248,4 +256,4 @@ def send_notes(send, *, folder: Path | None = None) -> int:
     return len(rows)
 
 
-__all__ = ["ACTIONS", "LEVELS", "PERMISSIONS", "Door", "Person", "can", "current", "home", "note", "permissions_of", "refusal", "send_notes", "use"]
+__all__ = ["ACTIONS", "LEVELS", "PERMISSIONS", "Door", "Person", "can", "current", "fit_text", "home", "note", "permissions_of", "refusal", "send_notes", "use"]
