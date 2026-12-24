@@ -31,13 +31,15 @@ SAMPLES = {
 
 class ManualPosterView(tk.Frame):
     def __init__(self, master: tk.Widget, project, data_dir: Path, *, toast=None, settings=None, start: ManualPoster | None = None,
-                 on_settings: Callable[..., object] | None = None) -> None:
+                 on_settings: Callable[..., object] | None = None, desk: dict | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.project, self.data_dir, self.toast = project, Path(data_dir), toast
         self.settings, self.on_settings = settings, on_settings
         self.book = ManualBook(self.data_dir / "cartaz-manual.json")
-        self.items: list[ManualPoster] = []
+        # A mesa fica com o programa: ir a outra tela e voltar não perde a lista nem o cartaz começado.
+        self.desk = desk if desk is not None else {}
+        self.items: list[ManualPoster] = self.desk.setdefault("items", [])
         self.busy = False
         self._loading = True
         self._strict = False  # depois de tentar gerar, os campos que faltam ficam marcados até serem preenchidos
@@ -45,7 +47,7 @@ class ManualPosterView(tk.Frame):
         self._photos: dict[str, ImageTk.PhotoImage] = {}
         self._matches: list = []
         self._picked_code = ("", "")  # o código só vale enquanto o nome for o do produto escolhido
-        first = start or ManualPoster(campaign=getattr(settings, "manual_campaign", "") or "OFERTA ESPECIAL")
+        first = start or self.desk.get("now") or ManualPoster(campaign=getattr(settings, "manual_campaign", "") or "OFERTA ESPECIAL")
         self.vars = {key: tk.StringVar(self) for key in ("name", "campaign", "price", "second", "quantity", "unit", "validity", "limit", "copies")}
         self.model = first.model
 
@@ -278,7 +280,7 @@ class ManualPosterView(tk.Frame):
 
     def _show_preview(self) -> None:
         self._preview_after = None
-        poster = self.current()
+        poster = self.desk["now"] = self.current()
         try:
             self._put(manual.preview(poster, self._paper_width(manual.model_path(poster))))
             self.preview_note.configure(text="Acompanha o que você digita. O cartaz sai no modelo oficial do PowerPoint.")
@@ -401,7 +403,12 @@ class ManualPosterView(tk.Frame):
     def _edit(self) -> None:
         index = self._picked()
         if index is not None:
-            self._fill(self.items.pop(index))
+            now, chosen = self.current(), self.items[index]
+            if manual.problems(now):
+                self.items.pop(index)
+            else:
+                self.items[index] = now  # o cartaz pronto que estava na tela troca de lugar com o escolhido
+            self._fill(chosen)
             self._show_list()
 
     def _take_out(self) -> None:

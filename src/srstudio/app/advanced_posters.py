@@ -536,6 +536,8 @@ class _AdvancedPosterViewMixin:
         x, y, width, height = bbox
         raw = self._product_editor.raw_value(product, self.kind, field)
         self._cell_before = str(raw)
+        self._cell_start = self._product_editor.begin(product)
+        self._cell_name = wm.state(self.project)["names"].get(wm.identity(product)) if self.is_wholesale else None
         if field == "unit":
             widget: tk.Widget = ttk.Combobox(
                 self.tree,
@@ -580,27 +582,41 @@ class _AdvancedPosterViewMixin:
         product = next((item for item in self._queue_products() if item.id == self._cell_product_id), None)
         if product is None:
             return True
+        shown = self._product_editor._signature(product)
+        self._product_editor.back(product, self._cell_start)
         result = self._product_editor.apply(product, self.kind, self._cell_field, self._cell_text())
+        self._show_cell_change(product, shown, edited=result.changed)
         if result.message and not result.changed and result.message not in {"Sem alteração.", "Campo somente leitura."}:
             self.status_label.configure(text=result.message)
             if close:
                 messagebox.showwarning("Editar cartaz", result.message)
             return False
-        if result.changed:
-            if self.is_wholesale:
-                product.metadata["atacado_print_selected"] = True
-                if self._cell_field == "name":
-                    wm.remember_name(self.project, product)
-                else:
-                    wm.remember(self.project, product)
-            self._commercial_statuses = self._commercial_validator.evaluate_batch(self._queue_products(), self.kind)
-            self._update_product_row(product, refresh_validation=False)
-            self._refresh_commercial_line()
-            if self.on_changed:
-                self.on_changed()
-            self._schedule_product_rerender(product)
-            self._refresh_preview()
         return True
+
+    def _show_cell_change(self, product: Product, shown: tuple, *, edited: bool) -> None:
+        """Leva para a tabela, a prévia e o cartaz o que a célula mudou desde a última vez."""
+        if self.is_wholesale:
+            if edited:
+                product.metadata["atacado_print_selected"] = True
+            if self._cell_field == "name":
+                names, key = wm.state(self.project)["names"], wm.identity(product)
+                if edited:
+                    names[key] = product.name
+                elif self._cell_name is None:
+                    names.pop(key, None)
+                else:
+                    names[key] = self._cell_name
+        if shown == self._product_editor._signature(product):
+            return
+        if self.is_wholesale:
+            wm.remember(self.project, product)
+        self._commercial_statuses = self._commercial_validator.evaluate_batch(self._queue_products(), self.kind)
+        self._update_product_row(product, refresh_validation=False)
+        self._refresh_commercial_line()
+        if self.on_changed:
+            self.on_changed()
+        self._schedule_product_rerender(product)
+        self._refresh_preview()
 
     def _close_cell_editor(self, commit: bool) -> None:
         widget = self._cell_editor
@@ -608,6 +624,12 @@ class _AdvancedPosterViewMixin:
             return
         if commit and not self._apply_cell_value(True):
             return
+        if not commit:  # Esc desiste: o que já tinha sido aplicado enquanto digitava volta
+            product = next((item for item in self._queue_products() if item.id == self._cell_product_id), None)
+            if product is not None:
+                shown = self._product_editor._signature(product)
+                self._product_editor.back(product, self._cell_start)
+                self._show_cell_change(product, shown, edited=False)
         now = self._cell_text()
         if commit and "price" in str(self._cell_field) and now.strip() != self._cell_before.strip():
             product = next((item for item in self._queue_products() if item.id == self._cell_product_id), None)
@@ -715,15 +737,25 @@ class _AdvancedPosterViewMixin:
         products = self._selected_queue_products()
         if not products:
             return
-        changed = 0
+        if "price" in field and not access.can("prices"):
+            messagebox.showwarning("Editar cartazes", access.refusal("prices"), parent=self)
+            return
+        changed, problem = 0, ""
         for product in products:
+            before = self._product_editor.raw_value(product, self.kind, field)
             result = self._product_editor.apply(product, self.kind, field, value)
+            if not result.changed and result.message != "Sem alteração.":
+                problem = result.message
             if result.changed:
+                if "price" in field:
+                    access.note("price_changed", f"{product.name}: {before or 'sem preço'} para {self._product_editor.raw_value(product, self.kind, field) or 'sem preço'} (cartaz)")
                 if self.is_wholesale:
                     product.metadata["atacado_print_selected"] = True
                     wm.remember(self.project, product)
                 changed += 1
         if not changed:
+            if problem:
+                messagebox.showwarning("Editar cartazes", problem, parent=self)
             return
         self._commercial_statuses = self._commercial_validator.evaluate_batch(self._queue_products(), self.kind)
         self.refresh_products()

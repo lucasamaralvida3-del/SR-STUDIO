@@ -671,7 +671,9 @@ class SRStudioWorkspace(tk.Tk):
 
     def _manual_poster_view(self) -> None:
         start, self._manual_start = getattr(self, "_manual_start", None), None
-        ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start)
+        self._manual_desk = getattr(self, "_manual_desk", {})
+        ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start,
+                         desk=self._manual_desk)
 
     def _library_view(self) -> None:
         """One navigation destination for all reusable production material."""

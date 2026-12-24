@@ -453,3 +453,79 @@ def test_backup_takes_the_flyers_and_brings_them_back(tmp_path, monkeypatch) -> 
     assert load_package(flyers / "aberto.srscene").name == "aberto hoje"
     assert (flyers / "salvo.srscene").read_bytes() == b"mexido depois"  # o que está no computador fica
     assert load_package(kept / "salvo.srscene").name == "salvo"  # e a cópia não foi trocada pela volta
+
+
+# ---- Edição na tabela de cartazes ------------------------------------------------------------------------------------------------
+def _offer(price: str, club: str | None = None, kind: int = 1) -> Product:
+    return Product(code="7", original_name="CAFÉ 500G", price=Decimal(price), app_price=None if club is None else Decimal(club),
+                   metadata={"promotion_type": kind})
+
+
+def test_typing_step_by_step_does_not_lose_the_club_price() -> None:
+    editor, product = PosterProductEditor(), _offer("14.99", "13.99", 2)
+    start = editor.begin(product)
+    for text in ("", "1", "13,99", "", "1", "12", "12,", "12,9"):  # apagou, parou no meio, passou pelo preço do Clube
+        editor.back(product, start)
+        editor.apply(product, PosterKind.PROMOTION, "price1", text)
+    assert (product.price, product.app_price, product.metadata["promotion_type"]) == (Decimal("12.9"), Decimal("13.99"), 2)
+    assert [row["before"] for row in product.metadata["edit_history"]] == ["14,99"]
+    editor.back(product, start)
+    assert product.price == Decimal("14.99") and product.metadata == {"promotion_type": 2}
+
+
+@pytest.mark.parametrize("column", ["price1", "price2"])
+def test_club_only_poster_stays_club_only_when_the_price_changes(column) -> None:
+    editor, product = PosterProductEditor(), _offer("5.94", None, 3)
+    assert editor.apply(product, PosterKind.PROMOTION, column, "4,99").changed
+    assert (product.price, product.app_price, product.metadata["promotion_type"]) == (Decimal("4.99"), None, 3)
+    editor.apply(product, PosterKind.PROMOTION, "price2", "")  # tirar o Clube continua fazendo dele uma oferta comum
+    assert product.metadata["promotion_type"] == 1
+
+
+def _table(product: Product, kind: PosterKind, field: str, typed: list[str]):
+    """A tela de cartazes sem janela: só o que a célula em edição usa."""
+    from types import SimpleNamespace
+
+    from srstudio.app.advanced_posters import _AdvancedPosterViewMixin as View
+    from srstudio.posters import wholesale_management as wm
+    wholesale = kind == PosterKind.WHOLESALE
+    project = SimpleNamespace(settings={}, products=[product])
+    editor = PosterProductEditor()
+    view = SimpleNamespace(
+        is_wholesale=wholesale, kind=kind, project=project, _product_editor=editor, _cell_editor=SimpleNamespace(destroy=lambda: None), _cell_after=None,
+        _cell_product_id=product.id, _cell_field=field, _cell_before=editor.raw_value(product, kind, field), _cell_start=editor.begin(product),
+        _cell_name=wm.state(project)["names"].get(wm.identity(product)), _cell_text=lambda: typed[-1], _queue_products=lambda: [product],
+        _commercial_validator=SimpleNamespace(evaluate_batch=lambda *_: {}), _update_product_row=lambda *_a, **_k: None, on_changed=None,
+        _refresh_commercial_line=lambda: None, _schedule_product_rerender=lambda item: None, _refresh_preview=lambda: None,
+        status_label=SimpleNamespace(configure=lambda **_k: None))
+    view._show_cell_change = lambda *a, **k: View._show_cell_change(view, *a, **k)
+    view._apply_cell_value = lambda close: View._apply_cell_value(view, close)
+    return view, project, lambda commit: View._close_cell_editor(view, commit)
+
+
+def test_escape_gives_back_what_was_there() -> None:
+    from srstudio.posters import wholesale_management as wm
+    product = Product(code="9", original_name="ARROZ 5KG", retail_price=Decimal("20"), wholesale_price=Decimal("18"), quantity="3")
+    typed = ["ARROZ TIO"]
+    view, project, close = _table(product, PosterKind.WHOLESALE, "name", typed)
+    view._apply_cell_value(False)
+    assert product.name == "ARROZ TIO" and wm.state(project)["names"] == {"9": "ARROZ TIO"}
+    close(False)
+    assert product.name == "ARROZ 5KG" and wm.state(project)["names"] == {} and view._cell_editor is None
+    assert "edited" not in product.metadata
+    view, project, close = _table(product, PosterKind.WHOLESALE, "price2", ["17,49"])
+    close(True)
+    assert product.wholesale_price == Decimal("17.49") and product.metadata["atacado_print_selected"]
+
+
+def test_who_cannot_change_prices_cannot_do_it_in_batch(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from srstudio.app import advanced_posters as posters
+    product, said = _offer("9.90"), []
+    monkeypatch.setattr(posters.access, "can", lambda _permission: False)
+    monkeypatch.setattr(posters.access, "refusal", lambda _permission: "sem permissão")
+    monkeypatch.setattr(posters.messagebox, "showwarning", lambda *args, **_k: said.append(args[1]), raising=False)
+    view = SimpleNamespace(_selected_queue_products=lambda: [product], _product_editor=PosterProductEditor(), kind=PosterKind.PROMOTION, is_wholesale=False)
+    posters._AdvancedPosterViewMixin._batch_edit(view, "price2", "8,99")
+    assert said == ["sem permissão"] and product.app_price is None

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -57,6 +58,24 @@ class PosterProductEditor:
                 value = product.price
             return self.decimal_text(value)
         return ""
+
+    _FIELDS = ("display_name", "price", "app_price", "retail_price", "wholesale_price", "quantity", "unit", "cpf_limit")
+    _MARKS = ("promotion_type", "edited", "edited_fields", "edit_history", "atacado_print_selected")
+
+    def begin(self, product: Product) -> dict:
+        """Como o produto estava antes de a pessoa começar a digitar na célula."""
+        return {"fields": {name: getattr(product, name) for name in self._FIELDS},
+                "marks": {name: copy.deepcopy(product.metadata[name]) for name in self._MARKS if name in product.metadata}}
+
+    def back(self, product: Product, start: dict) -> None:
+        """Volta ao começo da digitação. Cada tecla é aplicada sobre o original: "1" no caminho de "12,90" não deixa rastro."""
+        for name, value in start["fields"].items():
+            setattr(product, name, value)
+        for name in self._MARKS:
+            if name in start["marks"]:
+                product.metadata[name] = copy.deepcopy(start["marks"][name])
+            else:
+                product.metadata.pop(name, None)
 
     def apply(self, product: Product, kind: PosterKind, field: str, raw_value: str) -> PosterEditResult:
         if field not in self.editable(kind):
@@ -154,6 +173,9 @@ class PosterProductEditor:
 
     @staticmethod
     def _apply_promotion_price(product: Product, field: str, value: Decimal | None) -> None:
+        if value is not None and product.price is not None and product.app_price is None and int(product.metadata.get("promotion_type", 0) or 0) == 3:
+            product.price = value  # Clube Exclusivo tem um preço só: mudar o valor não muda o tipo do cartaz
+            return
         if field == "price1":
             if value is None:
                 if product.app_price is not None:
