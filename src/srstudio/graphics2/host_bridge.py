@@ -242,11 +242,12 @@ def bridge_core(Base, host):
             # Rehydrate after spreadsheet/catalog imports, without serializing
             # image bytes into the scene or mutating project image ownership.
             products = [item for item in session.document.metadata.get("products") or [] if isinstance(item, dict)]
+            from .offer_photos import follow, paths
+            known = paths(session.document)
             before = {str(item.get("image_path") or "") for item in products}
             if photo_sync.run(session.document):
                 if not session.history.can_redo:  # quem acabou de desfazer ainda pode refazer
-                    from .offer_photos import bring
-                    bring(session)
+                    follow(session, known)
                 session.fresh = None
                 # Foto que acabou de chegar da biblioteca ou do banco para este encarte.
                 self._cut_catalog({str(item.get("image_path") or "") for item in products} - before)

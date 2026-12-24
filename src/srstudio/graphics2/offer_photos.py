@@ -37,8 +37,20 @@ def bring(session, product_ids: set[str] | None = None) -> int:
     return count
 
 
+def paths(document) -> dict[str, str]:
+    return {str(product.get("id") or product.get("product_id") or ""): str(product.get("image_path") or "")
+            for product in document.metadata.get("products") or [] if isinstance(product, dict)}
+
+
+def follow(session, before: dict[str, str]) -> int:
+    """A Biblioteca mudou com o Estúdio aberto: a foto trocada lá troca também na página. ``before``: ``paths`` de antes."""
+    now = paths(session.document)
+    changed = {key for key, path in now.items() if before.get(key) and before[key] != path}
+    return bring(session) + (bring(session, changed) if changed else 0)
+
+
 def told(count: int) -> str:
     return "" if not count else " Já está no encarte." if count == 1 else f" Já está em {count} ofertas do encarte."
 
 
-__all__ = ["bring", "told"]
+__all__ = ["bring", "follow", "paths", "told"]

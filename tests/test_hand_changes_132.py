@@ -107,7 +107,7 @@ def test_photo_changed_on_the_page_stays_when_the_price_changes(tmp_path) -> Non
 
 @pytest.mark.parametrize("campaign", ["quinta-file", "limpeza"])
 def test_photo_found_later_enters_the_offer_already_on_the_page(campaign, tmp_path) -> None:
-    from srstudio.graphics2.offer_photos import bring
+    from srstudio.graphics2.offer_photos import bring, follow, paths
     from srstudio.graphics2.product_image_library import attach_image_to_document
     session, router = _flyer(campaign)
     found, chosen = _picture(tmp_path / "a.png", "red"), _picture(tmp_path / "b.png", "blue")
@@ -121,6 +121,9 @@ def test_photo_found_later_enters_the_offer_already_on_the_page(campaign, tmp_pa
     # A foto que já estava no lugar e foi trocada na lista também acompanha.
     attach_image_to_document(session.document, "1", {"image_path": chosen})
     assert bring(session) == 0 and bring(session, {"1"}) == 1 and _photo(session, "1") == "b.png"
+    known = paths(session.document)
+    attach_image_to_document(session.document, "1", {"image_path": found})  # trocada na Biblioteca, com o Estúdio aberto
+    assert follow(session, known) == 1 and _photo(session, "1") == "a.png" and follow(session, paths(session.document)) == 0
 
 
 def test_price_typed_over_the_card_is_the_price_of_the_offer() -> None:
