@@ -96,6 +96,7 @@ RELEASES = {
     129: ("Beta 1.29 - Açougue de Natal", "Tema novo: Ofertas do Açougue de Natal, igual ao PPTX, com o Papai Noel na capa e outro na página de produto único."),
     130: ("Beta 1.30 - Fundo automático", "Toda foto de produto importada perde o fundo sozinha: o programa reconhece o produto e tira o que está atrás dele, sem internet. Vale para o encarte, a biblioteca, a planilha e o celular, com o botão Devolver fundo para voltar atrás."),
     131: ("Beta 1.31 - Espaço liberado", "As cópias antigas do programa, de quase 1 GB cada, agora são apagadas sozinhas. O recorte do fundo ocupa menos disco e memória, entra em grupo no encarte e um Ctrl+Z desfaz tudo. Correções nos ajustes e nas trocas de oferta."),
+    132: ("Beta 1.32 - Preço certo no papel", "Preço mudado enquanto os cartazes são preparados não sai mais com o valor antigo no papel."),
 }
 
 

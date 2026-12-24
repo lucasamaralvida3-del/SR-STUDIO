@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Beta 1.32: o Estúdio de verdade salvando, exportando e saindo, com o arquivo livre e com o arquivo preso."""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, required=True)
+    root = parser.parse_args().output_dir.resolve() / "estudio132"
+    root.mkdir(parents=True, exist_ok=True)
+    os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(root / "appdata")
+    os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(root / "autosave")
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QGuiApplication
+
+    from srstudio.graphics2 import autosave, qt_host
+    from srstudio.graphics2.command_router import GraphicsCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    from srstudio.graphics2.package import load_package
+    app = QGuiApplication.instance() or QGuiApplication(["render-132"])
+    session = GraphicsSession(GraphicsDocument())
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "price": price, "unit": "KG"}
+                                             for n, (name, price) in enumerate((("PICANHA BOVINA", "59.90"), ("MAMINHA BOVINA", "39.90"), ("COSTELA BOVINA", "24.90")))]
+    result = GraphicsCommandRouter(session).dispatch({"name": "apply_reference_promotion", "campaign_id": "ofertas-acougue", "city": "nova-ponte", "date": "21 A 23/12/2026"})
+    assert result.ok, result.message
+    bridges = []
+    original = qt_host.photo_slots
+
+    def watched(base, host):
+        made = original(base, host)
+
+        class Watched(made):
+            def __init__(self, *args) -> None:
+                super().__init__(*args)
+                bridges.append((self, host))
+        return Watched
+    qt_host.photo_slots = watched
+    state = {"step": 0, "since": time.perf_counter()}
+    project = root / "encarte.srscene"
+    save = autosave.AutosaveManager.save
+
+    def window():
+        return next(item for item in QGuiApplication.topLevelWindows() if hasattr(item, "grabWindow"))
+
+    def points() -> list[Path]:
+        return list((root / "autosave").rglob("*.srscene"))
+
+    def tick() -> None:
+        if not bridges or not any(hasattr(item, "grabWindow") for item in QGuiApplication.topLevelWindows()):
+            return
+        bridge, host = bridges[0]
+        waited = time.perf_counter() - state["since"]
+        if waited > 90:
+            raise SystemExit(f"Parou no passo {state['step']}: {bridge._status}")
+        if bridge._busy or bridge._autosave_running or waited < 4:
+            return
+        step, state["step"], state["since"] = state["step"], state["step"] + 1, time.perf_counter()
+        if step == 0:
+            bridge.saveSceneAs(project.as_uri())
+        elif step == 1:
+            assert load_package(project).id == host.session.document.id, bridge._status
+            assert not [path for path in points() if path.stat().st_mtime > project.stat().st_mtime], "salvar não pode deixar outra cópia automática"
+            state["before"] = len(points())
+            bridge.dispatch('{"name":"add_text","text":"NOITE","x":200,"y":200}')
+        elif step == 2:
+            assert len(points()) > state["before"], "mexer depois de salvar grava sozinho"
+            blocked = root / "preso.pdf"  # uma pasta com o nome do arquivo: o sistema recusa a gravação
+            blocked.mkdir(exist_ok=True)
+            (blocked / "x").write_text("x")
+            bridge.saveSceneAs((root / "preso.pdf" / "x" / "encarte.srscene").as_uri())
+        elif step == 3:
+            print("aviso:", bridge._status, flush=True)
+            assert bridge._status.startswith("Falha: ") and "Errno" not in bridge._status and "Error:" not in bridge._status, bridge._status
+            autosave.AutosaveManager.save = lambda *_a, **_k: (_ for _ in ()).throw(OSError(28, "No space left on device"))
+            bridge.dispatch('{"name":"add_text","text":"DISCO","x":220,"y":320}')
+            bridge._autosave_timer.stop()
+            window().close()
+            for _ in range(20):
+                app.processEvents()
+            print("ao fechar:", bridge._status, flush=True)
+            assert window().isVisible() and "disco está cheio" in bridge._status and "Feche de novo" in bridge._status, bridge._status
+            window().close()  # a segunda vez fecha: a janela não pode ficar presa
+            for _ in range(20):
+                app.processEvents()
+            state["closed"] = True
+            autosave.AutosaveManager.save = save
+            timer.stop()
+            app.quit()
+
+    timer = QTimer()
+    timer.setInterval(500)
+    timer.timeout.connect(tick)
+    timer.start()
+    qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
+    assert state.get("closed") and state["step"] == 4, state
+    print("Estúdio conferido", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
