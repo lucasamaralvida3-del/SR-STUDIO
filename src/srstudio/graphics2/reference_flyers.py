@@ -1022,7 +1022,7 @@ PEEK_LAYOUTS: dict[int, ReferenceLayout] = {
 # Papai Noel grande no canto direito (Hortifruti de Natal): embaixo na capa de 3 e na de um produto; com a barra, ele sobe.
 _LOW = 494.21
 LOW_LAYOUTS: dict[int, ReferenceLayout] = {
-    1: LAYOUTS[1],
+    1: ReferenceLayout(tags=((724.0, 1072.0, 321.0, (40.0, 520.0, 785.0, 750.0)),), source="original"),  # a foto não chega ao rosto
     2: ReferenceLayout(tags=((488.0, 640.0, 280.0, (34.0, 470.0, 560.0, 400.0)),
                              (500.0, 1105.0, 280.0, (34.0, 900.0, 560.0, 385.0))), figure_y=_LOW, source="derivado"),
     3: ReferenceLayout(tags=((486.0, 691.8, 287.3, (34.0, 480.0, 600.0, 410.0)),),

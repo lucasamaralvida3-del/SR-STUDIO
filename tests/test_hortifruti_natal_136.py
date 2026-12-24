@@ -43,6 +43,8 @@ def test_single_product_page_has_santa_and_the_usual_plate(model):
         assert abs(plate.x - 718) < 12 and abs(plate.y - 1072) < 12
     face = page_figure(page)[:4]  # como no original, a plaqueta cobre só o casaco
     assert covered(face, [plate]) == 0
+    if model == "original":
+        assert covered(face, [page.node(slot.node_by_role["image"]).rect]) < .05
     assert router.dispatch({"name": "undo"}).ok
 
 
@@ -59,7 +61,7 @@ def test_original_cover_of_three_and_the_other_pages():
     pages = session.document.pages
     assert sorted(len(page.slots) for page in pages) == [1, 8, 10] and len(pages[0].slots) == 8
     assert sorted(figure_place(page) for page in pages) == ["", "low", "low"]
-    assert abs(pages[0].node(pages[0].metadata["campaign_figure_node"]).rect.y - 248.2) < 1  # com barra, ele sobe
+    assert abs(pages[0].node(pages[0].metadata["campaign_figure_node"]).rect.y - 248.7) < 1  # com barra, ele sobe
     assert router.dispatch({"name": "swap_page_layout", "layout_id": "sr:3"}).ok or len(session.page.slots) == 8
 
 
@@ -98,7 +100,7 @@ def test_santa_follows_the_layout_of_the_page():
     session.document.metadata["products"].append({"id": "9", "code": "c9", "name": "UVA", "price": 3, "unit": "KG"})
     assert router.dispatch({"name": "send_to_page", "page_id": page.id, "product_id": "9"}).ok and len(page.slots) == 5
     page = session.page
-    assert height() == 248
+    assert height() == 249
 
 
 @pytest.mark.parametrize("source, campaign", [
