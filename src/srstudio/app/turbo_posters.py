@@ -38,9 +38,12 @@ from srstudio.graphics2.full_studio_bridge import (
     is_host_running,
     launch_graphics_source,
     launch_studio_project,
+    remember_window,
+    remembered_window,
+    studio_window_open,
 )
 from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_saved_session_merge
-from srstudio.graphics2.studio_bridge import fingerprint_studio_project, sync_saved_session_to_project
+from srstudio.graphics2.studio_bridge import offers_mark, sync_saved_session_to_project
 from srstudio.images.cloud_sync import ImageBankCloudSync
 from srstudio.mobile.catalog import retain_other_campaigns
 from srstudio.mobile.cloud import CloudSync
@@ -472,30 +475,41 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             result = launch_studio_project(self.project, self.data_dir)
             self._show_graphics2_launch_result(result, retry=self._show_graphics2_studio_entrypoint)
             return
-        opened = self._g2_open.get(self.project.id)
-        if opened is not None and is_host_running(opened[0]):
-            if opened[1] == fingerprint_studio_project(self.project):
+        opened = self._studio_window()
+        if opened is not None:
+            if opened[1] == offers_mark(self.project):
                 focus_host_window(opened[0])
                 self.toast.show("O estúdio de encartes deste projeto já está aberto.", "info", 4200)
                 return
-            if not messagebox.askyesno(
+            # Duas janelas do mesmo encarte gravavam uma por cima da outra.
+            if messagebox.askyesno(
                 "Estúdio de encartes já aberto",
-                "O estúdio está aberto com os dados anteriores deste projeto.\n\n"
-                "Salve o encarte lá antes de continuar. Abrir outra janela com os dados novos?",
+                "O estúdio está aberto com a lista de produtos anterior.\n\n"
+                "Para usar a lista nova, feche aquela janela e clique em Estúdio de Encartes outra vez. O encarte continua de onde parou.\n\n"
+                "Ir para a janela aberta agora?",
                 parent=self,
             ):
                 focus_host_window(opened[0])
-                return
+            return
         # A cópia deixa a tela livre enquanto o estúdio abre, sem mudar o projeto no meio do caminho.
         project = copy.deepcopy(self.project)
-        fingerprint = fingerprint_studio_project(project)
+        fingerprint = offers_mark(project)
 
         def opened_now(result) -> None:
             if result.launched and result.pid:
                 self._g2_open[project.id] = (result.pid, fingerprint)
+                remember_window(self.data_dir, project.id, result.pid, fingerprint)
 
         self._open_graphics2(lambda: launch_studio_project(project, self.data_dir),
                              retry=self._show_graphics2_studio_entrypoint, then=opened_now)
+
+    def _studio_window(self) -> tuple[int, str] | None:
+        """O Estúdio já aberto com este projeto, mesmo que o SR Studio tenha sido fechado e aberto de novo."""
+        opened = self._g2_open.get(self.project.id)
+        if opened is not None:
+            return opened if is_host_running(opened[0]) else None
+        earlier = remembered_window(self.data_dir, self.project.id)
+        return earlier if earlier is not None and studio_window_open(earlier[0]) else None
 
     def _studio_opening(self):
         """Abertura animada do Estúdio de Encartes; sem ela, o estúdio abre do mesmo jeito."""

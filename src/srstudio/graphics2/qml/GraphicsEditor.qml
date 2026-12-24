@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: 1430
     minimumHeight: 760
     visible: true
-    title: "SR Graphics Engine 2.0"
+    title: "Estúdio de Encartes · SR Studio"
     property bool darkMode: sceneBridge.uiTheme === "dark"
     function uiColor(value, role) {
         // Reading darkMode keeps every chrome color bound to the shared setting.

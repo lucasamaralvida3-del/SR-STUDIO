@@ -11,6 +11,7 @@ not product routing.
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+import json
 import os
 import subprocess
 import sys
@@ -68,6 +69,38 @@ def _host_windows(pid: int) -> list[int]:
         return found
     except (AttributeError, OSError, ValueError):
         return []
+
+
+def _window_title(handle: int) -> str:
+    import ctypes
+    text = ctypes.create_unicode_buffer(256)
+    ctypes.windll.user32.GetWindowTextW(handle, text, 256)
+    return text.value
+
+
+def studio_window_open(pid: int) -> bool:
+    """O Windows reaproveita números de processo: além do número, a janela precisa ser a do Estúdio."""
+    try:
+        return any("SR Studio" in _window_title(handle) for handle in _host_windows(pid))
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def remember_window(data_dir: str | Path, project_id: str, pid: int, mark: str) -> None:
+    """Anota qual janela está com qual projeto, para o SR Studio reaberto não abrir a segunda."""
+    try:
+        path = Path(data_dir) / "graphics2-bridge" / "janela.json"
+        path.write_text(json.dumps({"project": project_id, "pid": int(pid), "mark": mark}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def remembered_window(data_dir: str | Path, project_id: str) -> tuple[int, str] | None:
+    try:
+        noted = json.loads((Path(data_dir) / "graphics2-bridge" / "janela.json").read_text(encoding="utf-8"))
+        return (int(noted["pid"]), str(noted["mark"])) if noted["project"] == project_id else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def focus_host_window(pid: int) -> bool:

@@ -66,6 +66,8 @@ def main() -> int:
             return
         step, state["step"], state["since"] = state["step"], state["step"] + 1, time.perf_counter()
         if step == 0:
+            from srstudio.graphics2.full_studio_bridge import studio_window_open
+            assert os.name != "nt" or studio_window_open(os.getpid()), "o SR Studio reaberto precisa achar esta janela"
             bridge.saveSceneAs(project.as_uri())
         elif step == 1:
             assert load_package(project).id == host.session.document.id, bridge._status

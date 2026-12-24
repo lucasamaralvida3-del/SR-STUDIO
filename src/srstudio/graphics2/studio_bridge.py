@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 import copy
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -197,6 +199,12 @@ def _carry_flyer(document, project: StudioProject) -> bool:
 def _offer(row: dict[str, Any]) -> dict[str, Any]:
     """O que vai para a página. Marcas internas do SR Studio mudam o tempo todo e não são outra oferta."""
     return {**{key: row.get(key) for key in OFFER}, "type": str((row.get("metadata") or {}).get("promotion_type") or "")}
+
+
+def offers_mark(project: StudioProject) -> str:
+    """Muda só quando a lista de produtos muda, e não a cada cartaz impresso ou ajuste."""
+    rows = [_offer(product.to_dict()) for product in project.products]
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
 def _refresh_list(document, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:

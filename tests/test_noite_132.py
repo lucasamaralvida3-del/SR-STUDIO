@@ -911,3 +911,22 @@ def test_printing_posters_does_not_erase_the_flyer(tmp_path) -> None:
     names = [row["original_name"] for row in router.session.document.metadata["products"]]
     assert prepared.reused_session and len(_codes(router.session)) == 20
     assert "LEITE 1L" in names and "CAFE 500G" not in names
+
+
+def test_open_studio_is_found_after_the_program_restarts(tmp_path) -> None:
+    from srstudio.core.models import Product, StudioProject
+    from srstudio.graphics2.full_studio_bridge import remember_window, remembered_window
+    from srstudio.graphics2.studio_bridge import offers_mark
+    (tmp_path / "graphics2-bridge").mkdir()
+    remember_window(tmp_path, "p1", 321, "marca")
+    assert remembered_window(tmp_path, "p1") == (321, "marca") and remembered_window(tmp_path, "p2") is None
+    (tmp_path / "graphics2-bridge" / "janela.json").write_text("{", encoding="utf-8")
+    assert remembered_window(tmp_path, "p1") is None
+
+    project = StudioProject(products=[Product(original_name="ARROZ", price="19.90")])
+    mark = offers_mark(project)
+    project.settings["poster_queues"] = {"promotion": []}
+    project.products[0].metadata["render_at"] = "agora"
+    assert offers_mark(project) == mark  # imprimir um cartaz não é lista nova
+    project.products[0].price = Decimal("18.90")
+    assert offers_mark(project) != mark
