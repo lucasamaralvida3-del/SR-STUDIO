@@ -109,6 +109,10 @@ def learned_campaigns() -> dict[str, dict[str, Any]]:
     return {key: {"label": value["label"], "color": value["color"]} for key, value in _memory().items()}
 
 
+def own_style_ids() -> set[str]:
+    return {key for key, value in _memory().items() if value.get("user_style")}
+
+
 def is_learned_campaign(campaign_id: str) -> bool:
     return str(campaign_id or "") in _memory()
 

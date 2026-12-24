@@ -139,7 +139,7 @@ class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotComma
                 part = self.dispatch({"name": name, "_section": section["key"]})
                 if not part.ok:  # todos os produtos deste enunciado estão inativos
                     continue
-                shared = {"campaigns", "previews", "cities", "models", "layout_sources"}
+                shared = {"campaigns", "themes", "previews", "cities", "models", "layout_sources"}
                 rows.append({**{key: value for key, value in part.payload.items() if key not in shared},
                              "key": section["key"], "title": section["title"], "label": section["label"],
                              "count": part.payload["total"]})

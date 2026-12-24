@@ -116,15 +116,12 @@ ApplicationWindow {
         next[key] = campaign
         sectionChoices = next
     }
-    function campaignPicture(campaign) {
-        return autoProposal && autoProposal.previews ? (autoProposal.previews[campaign] || "") : ""
-    }
     function confirmAutoPromotion() {
         var command = {
             "name":"apply_reference_promotion", "campaign_id":window.autoCampaign,
-            "city":window.autoCity, "date":autoDateField.text.trim(),
+            "city":window.autoCity, "date":autoPromotionDialog.dateText.trim(),
             "model":window.autoModel, "auto_highlight":window.autoHighlight,
-            "by_category":window.splitByCategory, "replace_pages":replacePagesChoice.visible && replacePagesChoice.checked}
+            "by_category":window.splitByCategory, "replace_pages":!flyerEmpty && autoPromotionDialog.replacePagesChoice.checked}
         if (autoSections.length) {
             command.by_section = true
             command.sections = autoSections.map(function(section) {
@@ -137,6 +134,32 @@ ApplicationWindow {
         sceneBridge.dispatch(JSON.stringify(command))
     }
 
+    function someOf(names, limit, rest) {
+        return names.slice(0, limit).join(", ") + (names.length > limit ? rest : "")
+    }
+    function leftOutWarning() {
+        var names = autoProposal && autoProposal.left_out ? autoProposal.left_out : []
+        return names.length ? "ATENÇÃO: " + names.length + " produto(s) da planilha ficaram de fora, porque a tela de Cartazes "
+            + "não traz item com a PROMOÇÃO em branco (" + someOf(names, 3, "...") + "). Para incluir todos com o preço de VENDA, "
+            + "importe a planilha em Projeto › Importar PPTX / Planilha." : ""
+    }
+    function missingPriceWarning() {
+        var names = autoProposal && autoProposal.missing_price ? autoProposal.missing_price : []
+        return names.length ? "SEM PREÇO: " + someOf(names, 5, " e mais " + (names.length - 5)) + ". A exportação fica bloqueada até corrigir." : ""
+    }
+    function promoMissingWarning() {
+        var names = autoProposal && autoProposal.promo_missing ? autoProposal.promo_missing : []
+        return names.length ? "ATENÇÃO: " + names.length + " produto(s) com a coluna PROMOÇÃO em branco. "
+            + "Vão sair com o preço de VENDA: " + someOf(names, 4, "..") + "." : ""
+    }
+    function missingPhotoWarning() {
+        var active = products().filter(function(p) { return !window.inactiveProduct(p) })
+        var missing = active.filter(function(p) { return window.productImageState(p) !== "linked" })
+        return missing.length ? "ATENÇÃO: " + missing.length + " produto(s) sem foto confirmada. " +
+            "Essas ofertas saem com o lugar da foto vazio. " +
+            "Use Banco SR ou adicione fotos antes de confirmar." : ""
+    }
+
     function autoPages() {
         if (!autoSections.length)
             return pagesOf(autoProposal, autoCampaign)
@@ -146,7 +169,7 @@ ApplicationWindow {
             pagesOf(section, campaign).forEach(function(item) {
                 result.push(Object.assign({}, item, {
                     "label": section.label + (item.label ? " · " + item.label : ""),
-                    "preview": item.preview || campaignPicture(campaign)}))
+                    "campaign": campaign}))
             })
         })
         return result
@@ -222,264 +245,7 @@ ApplicationWindow {
         return "layout-" + mode + suffix
     }
 
-    Dialog {
-        id: autoPromotionDialog
-        objectName: "autoPromotionDialog"
-        title: "Prévia · Montar automaticamente"
-        modal: true
-        anchors.centerIn: parent
-        width: 560
-        height: Math.min(implicitHeight, window.height - 24)  // com muitos enunciados os botões saíam da tela
-        padding: 20; topPadding: 4; bottomPadding: 4
-        background: CardBack { host: window }
-        header: CardHead { host: window; text: autoPromotionDialog.title }
-        footer: CardFoot { host: window; card: autoPromotionDialog; confirm: "Montar encarte" }
-        onAccepted: window.confirmAutoPromotion()
-        contentItem: Flickable {
-            id: autoBody
-            implicitHeight: autoColumn.implicitHeight
-            contentHeight: autoColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: SlimBar {}
-        ColumnLayout {
-            id: autoColumn
-            width: autoBody.width - (autoBody.contentHeight > autoBody.height + 1 ? 14 : 0)
-            spacing: 10
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: autoProposal ? (autoProposal.total + " produtos ativos · " + window.autoPages().length
-                      + " página(s) em retrato · mesmo padrão dos encartes originais") : ""
-                color: window.uiColor("#243B64", "auto")
-            }
-            CheckBox {
-                objectName: "autoSectionChoice"
-                visible: !!(autoProposal && autoProposal.sections && autoProposal.sections.length > 1)
-                text: visible ? ("Um fundo para cada enunciado da planilha (" + autoProposal.sections.length + " encontrados)") : ""
-                checked: window.autoBySection
-                onToggled: window.autoBySection = checked
-            }
-            Label {
-                visible: !!(autoProposal && !(autoProposal.sections && autoProposal.sections.length > 1))
-                text: "Nenhum enunciado separado nesta planilha: todas as páginas usam o mesmo fundo."
-                color: window.uiColor("#64748B", "auto")
-                font.pixelSize: 11
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: !!(autoProposal && autoProposal.left_out && autoProposal.left_out.length)
-                wrapMode: Text.WordWrap
-                text: visible ? ("ATENÇÃO: " + autoProposal.left_out.length + " produto(s) da planilha ficaram de fora, porque a tela de Cartazes "
-                                 + "não traz item com a PROMOÇÃO em branco (" + autoProposal.left_out.slice(0, 3).join(", ")
-                                 + (autoProposal.left_out.length > 3 ? "..." : "") + "). Para incluir todos com o preço de VENDA, "
-                                 + "importe a planilha em Projeto › Importar PPTX / Planilha.") : ""
-                color: window.uiColor("#A52C19", "auto")
-                font.bold: true
-                font.pixelSize: 12
-            }
-            Repeater {
-                model: window.autoSections
-                delegate: RowLayout {
-                    required property var modelData
-                    readonly property string campaign: window.sectionCampaign(modelData)
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Image {
-                        Layout.preferredWidth: 32; Layout.preferredHeight: 40
-                        source: window.campaignPicture(parent.campaign)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                    }
-                    Label {
-                        Layout.preferredWidth: 190
-                        text: modelData.label + " (" + modelData.count + ")"
-                        elide: Text.ElideRight
-                        font.bold: true
-                        color: window.uiColor("#243B64", "auto")
-                    }
-                    Choice {
-                        Layout.fillWidth: true
-                        textRole: "label"
-                        model: autoProposal ? autoProposal.campaigns : []
-                        currentIndex: autoProposal ? window.optionIndex(autoProposal.campaigns, parent.campaign) : 0
-                        onActivated: function(index) {
-                            window.chooseSectionCampaign(modelData.key, String(autoProposal.campaigns[index].id))
-                        }
-                    }
-                }
-            }
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 10
-                rowSpacing: 6
-                Label { text: "Campanha"; visible: !window.autoSections.length; color: window.uiColor("#243B64", "auto") }
-                Choice {
-                    visible: !window.autoSections.length
-                    Layout.fillWidth: true
-                    textRole: "label"
-                    model: autoProposal ? autoProposal.campaigns : []
-                    currentIndex: autoProposal ? window.optionIndex(autoProposal.campaigns, window.autoCampaign) : 0
-                    onActivated: function(index) { window.autoCampaign = String(autoProposal.campaigns[index].id) }
-                }
-                Label {
-                    text: "Modelo"; color: window.uiColor("#243B64", "auto")
-                    visible: !window.autoCampaignLearned()
-                }
-                Choice {
-                    objectName: "autoModelChoice"
-                    Layout.fillWidth: true
-                    visible: !window.autoCampaignLearned()
-                    textRole: "label"
-                    model: autoProposal && autoProposal.models ? autoProposal.models : []
-                    currentIndex: autoProposal ? window.optionIndex(autoProposal.models, window.autoModel) : 0
-                    onActivated: function(index) { window.autoModel = String(autoProposal.models[index].id) }
-                }
-                Label { text: "Oferta válida para"; color: window.uiColor("#243B64", "auto") }
-                Choice {
-                    Layout.fillWidth: true
-                    textRole: "label"
-                    model: autoProposal ? autoProposal.cities : []
-                    currentIndex: autoProposal ? window.optionIndex(autoProposal.cities, window.autoCity) : 0
-                    onActivated: function(index) { window.autoCity = String(autoProposal.cities[index].id) }
-                }
-                Label { text: "Data"; color: window.uiColor("#243B64", "auto") }
-                Field {
-                    id: autoDateField
-                    Layout.fillWidth: true
-                    placeholderText: autoProposal && autoProposal.date ? autoProposal.date : "Ex.: 16/12/2026 ou 16 A 18/12/2026"
-                }
-            }
-            CheckBox {
-                objectName: "autoCategoryDialogChoice"
-                text: window.autoSections.length ? "Dentro de cada enunciado, separar também por categoria"
-                                                 : "Separar por categoria: cada página com um setor"
-                checked: window.splitByCategory
-                onToggled: {
-                    if (window.autoSections.length) window.categoryInsideSections = checked
-                    else window.chooseByCategory(checked)
-                    checked = Qt.binding(function() { return window.splitByCategory })
-                }
-            }
-            CheckBox {
-                id: replacePagesChoice
-                objectName: "replacePagesChoice"
-                visible: !window.flyerEmpty
-                text: (scene.pages || []).length > 1 ? "Apagar as " + (scene.pages || []).length + " páginas que já existem" : "Apagar a página que já existe"
-                ToolTip.visible: hovered
-                ToolTip.text: "Sem marcar, as páginas novas entram depois das que já estão no encarte"
-            }
-            Push {
-                objectName: "autoCopyStyle"
-                text: "Criar estilo a partir de uma foto"
-                onClicked: window.copyStyle(true)
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: window.autoByCategory && !window.autoSections.length && !!(autoProposal && autoProposal.categories)
-                wrapMode: Text.WordWrap
-                text: visible ? autoProposal.categories.groups.map(function(g) { return g.label + " (" + g.count + ")" }).join("  ›  ") : ""
-                color: window.uiColor("#243B64", "auto")
-                font.pixelSize: 11
-            }
-            CheckBox {
-                visible: !window.autoCampaignLearned() && window.autoModel === "grade"
-                         && !!(autoProposal && autoProposal.auto_highlights)
-                text: autoProposal ? ("Página própria para as " + autoProposal.auto_highlights + " melhores ofertas") : ""
-                checked: window.autoHighlight
-                onToggled: window.autoHighlight = checked
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: !!(autoProposal && autoProposal.missing_price && autoProposal.missing_price.length)
-                wrapMode: Text.WordWrap
-                text: visible ? ("SEM PREÇO: " + autoProposal.missing_price.slice(0, 5).join(", ")
-                                 + (autoProposal.missing_price.length > 5 ? " e mais " + (autoProposal.missing_price.length - 5) : "")
-                                 + ". A exportação fica bloqueada até corrigir.") : ""
-                color: window.uiColor("#A52C19", "auto")
-                font.bold: true
-                font.pixelSize: 12
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: !!(autoProposal && autoProposal.promo_missing && autoProposal.promo_missing.length)
-                wrapMode: Text.WordWrap
-                text: visible ? ("ATENÇÃO: " + autoProposal.promo_missing.length + " produto(s) com a coluna PROMOÇÃO em branco. "
-                                 + "Vão sair com o preço de VENDA: " + autoProposal.promo_missing.slice(0, 4).join(", ")
-                                 + (autoProposal.promo_missing.length > 4 ? "..." : ".")) : ""
-                color: window.uiColor("#A52C19", "auto")
-                font.bold: true
-                font.pixelSize: 12
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: !!autoProposal
-                wrapMode: Text.WordWrap
-                text: {
-                    var active = window.products().filter(function(p) { return !window.inactiveProduct(p) })
-                    var missing = active.filter(function(p) { return window.productImageState(p) !== "linked" })
-                    return missing.length
-                        ? ("ATENÇÃO: " + missing.length + " produto(s) sem foto confirmada. " +
-                           "Essas ofertas saem com o lugar da foto vazio. " +
-                           "Use Banco SR ou adicione fotos antes de confirmar.")
-                        : "Todas as fotos dos produtos ativos estão vinculadas."
-                }
-                color: text.indexOf("ATENÇÃO") === 0 ? window.uiColor("#A52C19", "auto") : window.uiColor("#12805C", "auto")
-                font.bold: true
-                font.pixelSize: 12
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                visible: !!(autoProposal && autoProposal.background_id) && !window.autoSections.length
-                Image {
-                    Layout.preferredWidth: 45
-                    Layout.preferredHeight: 58
-                    source: autoProposal && autoProposal.previews ? (autoProposal.previews[window.autoCampaign] || "") : ""
-                    fillMode: Image.PreserveAspectFit
-                }
-                Label { text: "Fundo, selo e cores originais da campanha"; color: window.uiColor("#475569", "auto") }
-            }
-            ScrollView {
-                Layout.fillWidth: true
-                Layout.preferredHeight: window.autoPages().length * 112
-                clip: true
-                ColumnLayout {
-                    width: autoColumn.width - 16
-                    Repeater {
-                        model: window.autoPages()
-                        delegate: RowLayout {
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 106
-                            Image {
-                                Layout.preferredWidth: 68
-                                Layout.preferredHeight: 100
-                                source: modelData.preview || (autoProposal && autoProposal.previews ? (autoProposal.previews[window.autoCampaign] || "") : "")
-                                fillMode: Image.PreserveAspectFit
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                text: "Página " + (index + 1) + " · " + (modelData.label ? modelData.label + " · " : "")
-                                      + (modelData.featured ? "Destaque exclusivo" : "Layout coletivo")
-                                      + " · " + modelData.count + " produto" + (modelData.count === 1 ? "" : "s")
-                                color: window.uiColor("#475569", "auto")
-                            }
-                        }
-                    }
-                }
-            }
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: "A confirmação cria páginas novas editáveis. O encarte atual é preservado e a ação pode ser desfeita."
-                color: window.uiColor("#64748B", "auto")
-            }
-        }
-        }
-    }
+    AutoAssembly { id: autoPromotionDialog; host: window }
     // ListView virtualizes delegates, so all spreadsheet products remain scrollable.
     property var imageBankInventory: ({"images":[],"counts":{}})
     property var imageReviewStates: ({})

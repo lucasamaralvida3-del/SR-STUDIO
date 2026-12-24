@@ -482,6 +482,7 @@ def test_each_sheet_section_gets_its_own_background_in_the_dialog(editor) -> Non
     QMetaObject.invokeMethod(window, "previewAutoPromotion")
     _wait(app, 400)
     assert window.property("autoBySection") is True
+    window.findChild(QObject, "autoPromotionDialog").setProperty("moreOptions", True)  # Beta 1.37: fica em Mais opções
     assert window.findChild(QObject, "autoSectionChoice").property("visible")
     QMetaObject.invokeMethod(window, "confirmAutoPromotion")
     _wait(app, 300)

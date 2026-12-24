@@ -68,6 +68,7 @@ class OfferCommands:
             CAMPAIGN_STYLE, CITIES, LAYOUTS, _is_price, apply_reference_promotion, city_key,
             reference_campaign_assets, reference_prices, sheet_validity, suggest_campaign,
         )
+        from .flyer_themes import flyer_themes
         document = self.session.document
         from .sheet_sections import adopt_studio_sheet, left_out_of_posters, section_campaign, split_sections
         adopt_studio_sheet(document)
@@ -116,6 +117,7 @@ class OfferCommands:
             "background_id": f"ref:{campaign}:background",
             "campaigns": [{"id": key, "label": value["label"]} for key, value in CAMPAIGN_STYLE.items()]
                          + [{"id": key, "label": value["label"]} for key, value in learned.items()],
+            "themes": flyer_themes() if name == "preview_reference_promotion" and not command.get("_section") else [],
             "cities": [{"id": key, "label": value.title()} for key, value in CITIES.items()],
             "previews": {**{a["campaign_id"]: a["preview_url"] for a in reference_campaign_assets()
                             if a["kind"] == "background"},

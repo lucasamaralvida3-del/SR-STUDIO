@@ -101,6 +101,7 @@ RELEASES = {
     134: ("Beta 1.34 - Exportar corrigido", "Exportar todas as páginas em JPG ou PNG volta a abrir a janela para escolher a pasta. A promoção que termina hoje não aparece mais como vencida, e a validade com horário, como 24/12 até 23h, é lida certo."),
     135: ("Beta 1.35 - Válidas somente dia", "Promoção de um dia só sai com Válidas somente dia em cima da data, e a de vários dias com Válidas de. O programa percebe sozinho pela data, em todos os temas que trazem a frase."),
     136: ("Beta 1.36 - Hortifruti de Natal", "Tema novo Ofertas do Hortifruti · Natal, com capa do Papai Noel, página de vários produtos e página de um produto. Planilha com Hortifruti e Natal no nome já abre nele."),
+    137: ("Beta 1.37 - Escolher o encarte", "Escolha do encarte por tipo, com miniatura: Terça Verde, Limpeza, Economia e outros, cada um com os modelos novos, antigos e de datas festivas juntos. A janela Montar encarte ficou mais limpa, com um cartão para cada enunciado da planilha."),
 }
 
 
