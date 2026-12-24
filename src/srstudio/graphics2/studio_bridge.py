@@ -105,8 +105,8 @@ def prepare_studio_project(
                     graphics_api=graphics_api,
                     reused_session=True,
                 )
-            if existing_project_id == str(project.id) and _keep_flyer_for_new_sheet(existing, project):
-                # A planilha foi importada de novo: o encarte continua e o estúdio mostra o que mudou.
+            if existing_project_id == str(project.id) and _carry_flyer(existing, project):
+                # O projeto mudou, mas o encarte continua. Se foi a planilha dele, o estúdio mostra o que mudou.
                 existing.metadata["legacy_source_fingerprint"] = source_fingerprint
                 existing.metadata[LEGACY_SOURCE_SNAPSHOT_KEY] = copy.deepcopy(project.to_dict())
                 previous_path = package_path.with_name(package_path.stem + ".previous.srscene")
@@ -162,6 +162,60 @@ def _with_latest_work(document, package_path: Path, cache: Path):
     except Exception:  # gravação incompleta: fica o arquivo salvo, e o botão Recuperar continua lá
         return document
     return recovered
+
+
+OFFER = ("code", "ean", "original_name", "display_name", "price", "app_price", "unit", "quantity", "cpf_limit", "validity", "campaign")
+
+
+def _carry_flyer(document, project: StudioProject) -> bool:
+    """O encarte só recomeça quando os produtos dele vieram do projeto e o projeto trocou de promoção.
+
+    Importar uma lista de cartazes ou mudar um ajuste também muda o projeto, e isso apagava da tela o encarte montado.
+    """
+    from .sheet_update import same_promotion
+    if any(page.cards for page in project.pages):
+        return False
+    snapshot = document.metadata.get(LEGACY_SOURCE_SNAPSHOT_KEY)
+    before = [row for row in (snapshot.get("products") if isinstance(snapshot, dict) else None) or [] if isinstance(row, dict)]
+    after = [product.to_dict() for product in project.products]
+    known = {str(row.get("id") or "") for row in before} | {str(row.get("code") or "") for row in before}
+    own = any(page.nodes for page in document.pages) or any(
+        not {str(row.get("id") or ""), str(row.get("code") or "")} & (known - {""})
+        for row in document.metadata.get("products") or [] if isinstance(row, dict))
+    offers = {str(row.get("id") or ""): _offer(row) for row in after}
+    if own and all(offers.get(str(row.get("id") or "")) == _offer(row) for row in before):
+        _refresh_list(document, before, after)
+        return True
+    if _keep_flyer_for_new_sheet(document, project):
+        return True
+    if own and not same_promotion(document, before):
+        _refresh_list(document, before, after)
+        return True
+    return False
+
+
+def _offer(row: dict[str, Any]) -> dict[str, Any]:
+    """O que vai para a página. Marcas internas do SR Studio mudam o tempo todo e não são outra oferta."""
+    return {**{key: row.get(key) for key in OFFER}, "type": str((row.get("metadata") or {}).get("promotion_type") or "")}
+
+
+def _refresh_list(document, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
+    """Põe na lista do Estúdio o que entrou no projeto e tira o que saiu dele. As páginas não mudam."""
+    placed = {str(slot.product_id or "") for page in document.pages for slot in page.slots.values()} - {""}
+    old, new = {str(row.get("id") or ""): row for row in before}, {str(row.get("id") or ""): row for row in after}
+    rows = []
+    for row in document.metadata.get("products") or []:
+        identity = str(row.get("id") or "") if isinstance(row, dict) else ""
+        if identity in placed or identity not in old:
+            rows.append(row)
+        elif identity in new:
+            same = _offer(new[identity]) == _offer(old[identity])  # sem mudança, vale a linha do Estúdio, com a foto escolhida nela
+            rows.append(row if same else {**row, **{key: new[identity].get(key) for key in OFFER}, "metadata": new[identity].get("metadata") or {}})
+    have = {str(row.get("id") or "") for row in rows if isinstance(row, dict)}
+    added = [row for identity, row in new.items() if identity not in have and identity not in old]
+    document.metadata["products"] = _without_repeats([*rows, *added], placed)
+    if added:
+        document.metadata[NEW_PHOTOS_KEY] = True
 
 
 def _keep_flyer_for_new_sheet(document, project: StudioProject) -> bool:

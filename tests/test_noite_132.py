@@ -872,3 +872,42 @@ def test_work_closed_without_saving_is_offered_again(tmp_path) -> None:
     assert session.refresh_dirty()
     session.save(tmp_path / "trabalho.srproject")
     assert not session.refresh_dirty()
+
+
+def test_printing_posters_does_not_erase_the_flyer(tmp_path) -> None:
+    """Lista de cartazes importada no SR Studio não é motivo para recomeçar o encarte."""
+    from test_sheet_update_beta97 import BLOCKS, _assembled, _changed, _codes, _project, _reopen, _sheet
+
+    from srstudio.core.models import Page, Product, StudioProject
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.operations import GraphicsSession
+    from srstudio.graphics2.package import load_package, save_package
+    from srstudio.graphics2.studio_bridge import prepare_studio_project
+    # O encarte veio do projeto, e depois entraram os cartazes.
+    project = _project(_sheet(tmp_path / "a.xlsx"))
+    package, router = _assembled(project, tmp_path / "a")
+    save_package(router.session.document, package)
+    listed = len(router.session.document.metadata["products"])
+    project.products.append(Product(code="900", original_name="SABAO EM PO 1KG", price="12.90", metadata={"promotion_type": 1}))
+    project.settings["poster_queues"] = {"promotion": [project.products[-1].id], "wholesale": []}
+    prepared, router = _reopen(project, tmp_path / "a")
+    document = router.session.document
+    assert prepared.reused_session and len(_codes(router.session)) == 20
+    assert not router.payload()["editor"]["sheet_waiting"] and len(document.metadata["products"]) == listed + 1
+    # Tirar o produto dos cartazes tira também da lista do Estúdio; o encarte segue.
+    project.products.pop()
+    prepared, router = _reopen(project, tmp_path / "a")
+    assert prepared.reused_session and len(_codes(router.session)) == 20
+
+    # A planilha foi importada dentro do Estúdio: o projeto só conhece os cartazes.
+    project = StudioProject(name="Semana", pages=[Page()], products=[Product(code="1", original_name="CAFE 500G", price="10")])
+    prepared = prepare_studio_project(project, tmp_path / "b")
+    router = ItemSlotCommandRouter(GraphicsSession(load_package(prepared.package_path)))
+    assert router.dispatch({"name": "import_product_catalog", "path": str(_sheet(tmp_path / "b.xlsx", _changed(BLOCKS, 201, 4, 19.9)))}).ok
+    assert router.dispatch({"name": "apply_reference_promotion", "by_section": True, "model": "original"}).ok
+    save_package(router.session.document, prepared.package_path)
+    project.products = [Product(code="2", original_name="LEITE 1L", price="5")]
+    prepared, router = _reopen(project, tmp_path / "b")
+    names = [row["original_name"] for row in router.session.document.metadata["products"]]
+    assert prepared.reused_session and len(_codes(router.session)) == 20
+    assert "LEITE 1L" in names and "CAFE 500G" not in names
