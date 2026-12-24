@@ -24,11 +24,13 @@ jobs:
           key: modelos-recorte-${{ hashFiles('tools/fetch_cutout_model.py') }}
           enableCrossOsArchive: true
       - run: python tools/fetch_cutout_model.py --target modelos-recorte
+      - if: ${{ !contains(github.event.head_commit.message, '[maos]') || contains(github.event.head_commit.message, '[medidas]') }}
+        run: python tools/render_beta132_medidas.py --output-dir review
       - if: ${{ !contains(github.event.head_commit.message, '[maos]') }}
         run: python tools/render_beta132_janela.py --output-dir review
       - if: ${{ always() && !contains(github.event.head_commit.message, '[maos]') }}
         run: python tools/render_beta132_estudio.py --output-dir review
-      - if: always()
+      - if: ${{ always() && !contains(github.event.head_commit.message, '[medidas]') }}
         run: python tools/render_beta132_maos.py --output-dir review
       - if: ${{ always() && !contains(github.event.head_commit.message, '[maos]') }}
         run: python tools/render_beta120.py --output-dir review
