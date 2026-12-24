@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import os
+import threading
 
 import pytest
 
@@ -35,4 +36,7 @@ if tkinter is not None:
 def pytest_runtest_logfinish(nodeid, location) -> None:
     if _closed:
         _closed.clear()
+        for thread in threading.enumerate():  # a tarefa ainda segura a janela fechada e, ao acabar, a soltaria na thread dela
+            if getattr(thread, "_sr_background", False):
+                thread.join(10)
         gc.collect()

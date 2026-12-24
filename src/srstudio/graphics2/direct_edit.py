@@ -9,6 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from . import free_text
 from .model import AssetRef, GraphicsNode, NodeKind, Rect, Transform
 
 _FONT_KEYS = ("font_size", "letter_spacing", "line_spacing_px", "min_font_size")
@@ -76,6 +77,7 @@ def update_text_style(session, command: dict[str, Any]) -> int:
                 cx, cy = t.x + t.width / 2, t.y + t.height / 2
                 t.width, t.height = t.width * factor, t.height * factor
                 t.x, t.y = cx - t.width / 2, cy - t.height / 2
+                free_text.scaled(node, factor)
             if command.get("color"):
                 node.style["color"] = str(command["color"])
             if align:
@@ -86,6 +88,7 @@ def update_text_style(session, command: dict[str, Any]) -> int:
                 node.style["italic"] = bool(command["italic"])
             if command.get("font_family"):
                 node.style["font_family"] = str(command["font_family"])
+            free_text.grow(session.page, node)
     return len(nodes)
 
 

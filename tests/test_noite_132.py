@@ -1042,3 +1042,22 @@ def test_price_changed_in_the_shell_waits_for_a_decision(tmp_path) -> None:
     assert prepared.reused_session and router.payload()["editor"]["sheet_waiting"]
     seen = router.dispatch({"name": "preview_sheet_update"})
     assert seen.ok and len(seen.payload["changes"]) == 1, seen.message
+
+
+def test_loose_text_box_grows_with_the_words() -> None:
+    """A caixa fixa cortava a frase na página e no papel."""
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    session = GraphicsSession(GraphicsDocument())
+    router = GraphicsCommandRouter(session)
+    key = router.dispatch({"name": "add_text", "text": "Seu texto", "x": 370, "y": 600, "width": 340, "height": 80}).payload["node_id"]
+    box = lambda: (session.page.nodes[key].transform.width, session.page.nodes[key].transform.height)  # noqa: E731
+    assert box() == (340, 80)
+    router.dispatch({"name": "edit_text", "node_id": key, "text": "OFERTAS VÁLIDAS ENQUANTO DURAR O ESTOQUE DAS NOSSAS LOJAS"})
+    place = session.page.nodes[key].transform
+    assert place.width > 900 and place.x >= 0 and place.x + place.width <= session.page.width and place.height > 80
+    router.dispatch({"name": "undo"})
+    assert box() == (340, 80) and session.page.nodes[key].text == "Seu texto"
+    session.page.nodes[key].transform.width = 200  # a pessoa estreitou: a largura é dela, só a altura acompanha
+    router.dispatch({"name": "edit_text", "node_id": key, "text": "OFERTAS VÁLIDAS ENQUANTO DURAR O ESTOQUE"})
+    assert box()[0] == 200 and box()[1] > 200

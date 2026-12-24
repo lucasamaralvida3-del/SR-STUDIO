@@ -8,6 +8,7 @@ import copy
 
 from srstudio.core.money import cents, price_text
 
+from . import free_text
 from .history import TransactionHistory
 from .image_crop import update_crop
 from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id, plain_copy
@@ -173,15 +174,15 @@ class GraphicsSession:
         return node
 
     def add_text(self, text: str, *, x: float, y: float, width: float, height: float, name: str = "Texto") -> GraphicsNode:
-        return self.add_node(
-            GraphicsNode(
-                kind=NodeKind.TEXT,
-                name=name,
-                text=text,
-                transform=Transform(x=x, y=y, width=width, height=height),
-                style={"font_family": "Segoe UI", "font_size": 28.0, "font_size_unit": "pt", "font_weight": 700, "align": "center"},
-            )
+        node = GraphicsNode(
+            kind=NodeKind.TEXT,
+            name=name,
+            text=text,
+            transform=Transform(x=x, y=y, width=width, height=height),
+            style={"font_family": "Segoe UI", "font_size": 28.0, "font_size_unit": "pt", "font_weight": 700, "align": "center"},
         )
+        free_text.born(node)
+        return self.add_node(node)
 
     def delete_selected(self) -> int:
         targets = [nid for nid in self.selection if nid in self.page.nodes]
@@ -448,6 +449,7 @@ class GraphicsSession:
             return
         with self.transaction("Editar texto"):
             node.text = str(text)
+            free_text.grow(self.page, node)
 
     def set_image_crop(
         self,

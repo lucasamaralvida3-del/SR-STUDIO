@@ -77,6 +77,7 @@ def run_background(widget, work: Callable[..., Any], done: Callable[[Any], None]
             mailbox.items.put((widget, lambda: done(result), True))
 
     thread = threading.Thread(target=run, name=name, daemon=True)
+    thread._sr_background = True  # segura a janela até acabar; os testes esperam por ela antes de trocar de janela
     thread.start()
     return thread
 

@@ -155,6 +155,13 @@ def main() -> int:
             window().grabWindow().save(str(root.parent / "noite-132-letra.png"))
             window().setProperty("inlineTextId", "")
             walk_the_studio()
+            made = json.loads(bridge.dispatch('{"name":"add_text","text":"Seu texto","x":60,"y":1080,"width":340,"height":80}'))
+            node = made["payload"]["node_id"]
+            bridge.editText(node, "OFERTAS VÁLIDAS ENQUANTO DURAR O ESTOQUE DA LOJA DE NOVA PONTE")
+            host.session.page.nodes[node].style["color"] = "#FFFFFF"
+            bridge._publish_scene()
+            for _ in range(20):
+                app.processEvents()
             window().findChild(QObject, "openSavedConfirm").open()
             for _ in range(30):
                 app.processEvents()
