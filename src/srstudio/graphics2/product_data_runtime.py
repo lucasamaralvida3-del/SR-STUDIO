@@ -75,6 +75,7 @@ def _install_session_methods(session_type: Any) -> None:
 
         changed = False
         with self.transaction("Atualizar campos do produto"):
+            _forget_typed(slot, changes)
             changed = _apply_product_to_slot(self, self.page, slot, product)
 
         return ProductUpdateResult(
@@ -126,6 +127,9 @@ def _install_session_methods(session_type: Any) -> None:
         catalog_updated = False
 
         with self.transaction("Atualizar produto em cascata"):
+            for _page, slot in targets:
+                if not slot.locked:
+                    _forget_typed(slot, changes)
             if catalog_index is not None:
                 products = self.document.metadata.get("products")
                 if isinstance(products, list) and products[catalog_index] != product:
@@ -410,12 +414,28 @@ def _source_path(raw: str) -> Path:
     return path
 
 
+def _forget_typed(slot: Any, changes: dict[str, Any]) -> None:
+    """Quem muda o nome ou a unidade na janela do produto desfaz o que tinha escrito na página; mudar só o preço, não."""
+    typed = dict(slot.metadata.get("typed") or {})
+    for key, names in (("name", ("display_name", "name")), ("unit", ("unit",))):
+        value = next((changes[name] for name in names if name in changes), None)
+        if key in typed and value is not None and " ".join(str(value).split()) != " ".join(str(typed[key]).split()):
+            typed.pop(key)
+    if typed != (slot.metadata.get("typed") or {}):
+        slot.metadata["typed"] = typed
+
+
 def _apply_product_to_slot(session: Any, page: Any, slot: Any, product: dict[str, Any]) -> bool:
     bindings = binding_runtime._slot_bindings(slot)
     before = _slot_state(page, slot, bindings)
 
-    slot.product_id = str(product.get("id") or product.get("product_id") or slot.product_id or "")
+    fresh_id = str(product.get("id") or product.get("product_id") or slot.product_id or "")
+    if fresh_id != slot.product_id:
+        slot.metadata.pop("typed", None)
+    slot.product_id = fresh_id
     slot.metadata["product_snapshot"] = deepcopy(product)
+    if slot.metadata.get("reference_style") and slot.metadata.get("original_product_snapshot"):
+        slot.metadata["original_product_snapshot"] = {key: deepcopy(value) for key, value in product.items() if key != "image_asset_id"}
 
     for role, node_ids in bindings.items():
         for node_id in node_ids:

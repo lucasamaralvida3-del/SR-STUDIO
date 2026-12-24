@@ -99,7 +99,7 @@ def update_text_style(session, command: dict[str, Any]) -> int:
 
 def write_name(session, node_id: str, text: str) -> bool:
     """Nome escrito na própria página: a letra se ajusta ao espaço, como nos nomes da planilha. Só o texto é da pessoa; o produto não muda."""
-    from .reference_flyers import refresh_reference_content, set_name_lines
+    from .reference_flyers import TYPED, refresh_reference_content
     page, node = session.page, session.page.node(node_id)
     slot = next((slot for slot in page.slots.values() if slot.node_by_role.get("name") == node_id), None)
     if (slot is None or node is None or not text.strip() or not slot.metadata.get("reference_style") or not isinstance(slot.metadata.get("product_snapshot"), dict)
@@ -107,14 +107,12 @@ def write_name(session, node_id: str, text: str) -> bool:
         return False
     with session.transaction("Editar texto"):
         before, about = copy.deepcopy(page.nodes), copy.deepcopy(slot.metadata)
-        words = " ".join(text.split())
-        slot.metadata["product_snapshot"] = {**slot.metadata["product_snapshot"], "name": words, "display_name": words}
+        slot.metadata[TYPED] = {**(slot.metadata.get(TYPED) or {}), "name": text.strip()}
         refresh_reference_content(page, slot)
         fitted = page.nodes[node_id]
-        slot.metadata = about
+        slot.metadata = {**about, TYPED: slot.metadata[TYPED]}
         page.nodes.clear()
         page.nodes.update({**before, node_id: fitted})
-        set_name_lines(fitted, text)
     return True
 
 

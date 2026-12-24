@@ -155,8 +155,8 @@ class ItemCommands:
                 self.session.set_text(node_id, text)
                 write_city(self.session, node_id, text)
                 slot = next((slot for slot in self.session.page.slots.values() if slot.node_by_role.get("unit") == node_id), None)
-                if slot is not None:
-                    slot.metadata["typed_unit"] = " ".join(text.split())  # a página que se rearruma não volta à unidade da planilha
+                if slot is not None:  # a página que se rearruma não volta à unidade da planilha
+                    slot.metadata["typed"] = {**(slot.metadata.get("typed") or {}), "unit": " ".join(text.split())}
         return CommandResult(True, bool(node_id), "Texto atualizado.")
 
     def _cmd_add_text(self, name: str, command: dict[str, Any]) -> CommandResult:

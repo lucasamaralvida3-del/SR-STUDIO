@@ -383,7 +383,7 @@ def run_own(session, command: dict[str, Any]) -> str:
     page, slot = offer(str(command["slot_id"]))
     label = _name(slot.metadata.get("product_snapshot") or {})
     if name == "set_offer_price":
-        product = copy.deepcopy(dict(slot.metadata.get("original_product_snapshot") or slot.metadata["product_snapshot"]))
+        product = ref.slot_product(slot)
         price = str(command["price"])
         main, _promo = ref.reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))
         # Com clube e promoção iguais, os dois mudam; se forem diferentes, muda o que está impresso grande.

@@ -16,10 +16,12 @@ Dialog {
 
     function edit(slot, product) {
         slotId = String(slot.id)
-        editName.text = product.display_name || product.name || product.original_name || ""
+        // O nome e a unidade escritos na página valem aqui também: salvar o preço não traz os da planilha de volta.
+        var typed = (slot.metadata || {}).typed || {}
+        editName.text = typed.name ? String(typed.name).split(/\s+/).join(" ") : product.display_name || product.name || product.original_name || ""
         editPrice.text = host.moneyText(product.price)
         editClub.text = host.moneyText(product.app_price || product.club_price)
-        editUnit.text = String(product.unit || "UN")
+        editUnit.text = String(typed.unit || product.unit || "UN")
         editLimit.text = String(product.cpf_limit || product.limit || "")
         open()
     }

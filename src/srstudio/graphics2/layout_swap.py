@@ -382,7 +382,7 @@ def _toggle_item_bars(page: GraphicsPage, *, visible: bool) -> None:
 def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
     """Produto com o que o usuário mudou na página: nome, preço e foto."""
     from .operations import _price_parts
-    product = copy.deepcopy(dict(slot.metadata.get("original_product_snapshot") or slot.metadata["product_snapshot"]))
+    product = ref.slot_product(slot)
 
     def text(role: str) -> str:
         node = page.node(str(slot.node_by_role.get(role) or ""))
@@ -396,8 +396,9 @@ def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
     if all(value.strip(",. ").isdigit() for value in digits) and digits != tuple(_price_parts(main)):
         key = next((k for k in ("app_price", "price") if product.get(k) not in (None, "") and product[k] == main), "price")
         product[key] = f"{digits[0]}.{digits[1].strip(',. ')}"
-    if slot.metadata.get("typed_unit") and text("unit") == slot.metadata["typed_unit"]:
-        product["unit"] = slot.metadata["typed_unit"]
+    typed = {key: value for key, value in (slot.metadata.get(ref.TYPED) or {}).items() if value and text(key) == " ".join(str(value).split())}
+    if typed.get("unit"):
+        product["unit"] = typed["unit"]
     image = page.node(str(slot.node_by_role.get("image") or ""))
     photo = None
     if image is not None and ref.has_photo(image):
@@ -408,7 +409,7 @@ def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
         if edited or (expected and expected != f"{current}|{image.asset_id}"):
             photo = {"asset_id": image.asset_id, "style": copy.deepcopy(image.style), "opacity": image.opacity,
                      "metadata": {key: copy.deepcopy(image.metadata[key]) for key in _IMAGE_KEYS if key in image.metadata}}
-    return {"product": product, "photo": photo, "price_mode": slot.metadata.get("price_mode"), "locked": slot.locked}
+    return {"product": product, "photo": photo, "price_mode": slot.metadata.get("price_mode"), "locked": slot.locked, "typed": typed}
 
 
 def _with_hand(page: GraphicsPage, slot: SmartSlot, *, colors: bool = True) -> dict[str, Any]:
@@ -421,7 +422,7 @@ def _restore(session, slot: SmartSlot, kept: dict[str, Any]) -> None:
     page = session.page
     if kept["price_mode"]:
         slot.metadata["price_mode"] = kept["price_mode"]
-    ref.bind_reference_product(session, slot.id, kept["product"])
+    ref.bind_reference_product(session, slot.id, kept["product"], typed=kept.get("typed") if "hand" in kept else None)
     photo = kept["photo"]
     image = page.node(str(slot.node_by_role.get("image") or ""))
     if photo and image is not None:

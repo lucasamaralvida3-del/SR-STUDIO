@@ -13,7 +13,7 @@ BIGGER = 1.22  # quanto o preço precisa ser maior que o comum da página para s
 
 
 def _product(slot: SmartSlot) -> dict[str, Any]:
-    return dict(slot.metadata.get("original_product_snapshot") or slot.metadata.get("product_snapshot") or {})
+    return ref.slot_product(slot)
 
 
 def _size(page: GraphicsPage, slot: SmartSlot) -> float:

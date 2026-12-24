@@ -2258,10 +2258,12 @@ ApplicationWindow {
     function refreshPropertyFields() {
         var product = propertyProduct()
         if (product) {
-            inspectorProductName.text = product.display_name || product.name || product.original_name || ""
+            var chosen = inspectorProduct ? null : selectedSmartSlot()
+            var typed = chosen && chosen.metadata && chosen.metadata.typed || {}
+            inspectorProductName.text = typed.name ? String(typed.name).split(/\s+/).join(" ") : product.display_name || product.name || product.original_name || ""
             inspectorPrice.text = moneyText(product.price)
             inspectorAppPrice.text = moneyText(product.app_price || product.club_price)
-            inspectorUnit.text = String(product.unit || "UN")
+            inspectorUnit.text = String(typed.unit || product.unit || "UN")
         } else {
             inspectorProductName.text = ""
             inspectorPrice.text = ""

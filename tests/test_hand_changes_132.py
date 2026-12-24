@@ -1,0 +1,141 @@
+"""O que a pessoa muda em uma oferta continua com ela, seja qual for a ação seguinte na página."""
+from __future__ import annotations
+
+import copy
+import random
+
+import pytest
+
+from srstudio.core.models import to_decimal
+from srstudio.core.money import reais
+from srstudio.graphics2 import flyer_check, layout_swap
+from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+from srstudio.graphics2.model import GraphicsDocument
+from srstudio.graphics2.operations import GraphicsSession
+
+
+def _flyer(campaign: str, count: int = 6, extra: int = 0):
+    session = GraphicsSession(GraphicsDocument())
+    router = ItemSlotCommandRouter(session)
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": f"PRODUTO {n}", "price": round(3.9 + n * 2, 2), "unit": "UN"}
+                                             for n in range(count + extra)]
+    session.document.metadata["inactive_product_codes"] = [f"T{n}" for n in range(count, count + extra)]
+    made = router.dispatch({"name": "apply_reference_promotion", "campaign_id": campaign, "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
+    assert made.ok, made.message
+    return session, router
+
+
+def _find(session, product: str):
+    return next((page, slot) for page in session.document.pages for slot in page.slots.values() if slot.product_id == product)
+
+
+def _words(session, product: str) -> str:
+    page, slot = _find(session, product)
+    shown = [page.nodes[key] for key in page.descendants(str(slot.metadata["root_node_id"]))]
+    return " ".join(" ".join(str(node.text) for node in shown if node.text and node.visible).split())
+
+
+@pytest.mark.parametrize("campaign", ["quinta-file", "limpeza"])
+def test_club_price_limit_and_unit_survive_a_new_arrangement(campaign) -> None:
+    """Depois de mudar o preço no Estúdio, tirar outro produto da página deixava só o preço do Clube, como se valesse para todo mundo."""
+    session, router = _flyer(campaign)
+    changes = {"price": "9,99", "app_price": "8,88", "cpf_limit": "3", "unit": "KG"}
+    assert router.dispatch({"name": "update_product_data", "product_id": "1", "changes": changes, "cascade": True}).changed
+
+    def right() -> bool:
+        page, slot = _find(session, "1")
+        return flyer_check._printed(page, slot) == ("8,88", "9,99") and "LIMITE 3 KG POR CPF" in _words(session, "1") and "CLUBE" in _words(session, "1")
+    assert right()
+    router.dispatch({"name": "remove_from_page", "slot_id": _find(session, "4")[1].id})
+    assert right()
+    router.dispatch({"name": "change_campaign", "campaign_id": "terca-verde"})
+    assert right()
+    kept = layout_swap._remembered(*_find(session, "1"))["product"]  # é daqui que a TV lê
+    assert (reais(to_decimal(kept["price"])), reais(to_decimal(kept["app_price"]))) == ("9,99", "8,88")
+
+
+def test_flyer_saved_by_an_older_version_uses_the_price_of_today() -> None:
+    session, router = _flyer("quinta-file")
+    old = copy.deepcopy(_find(session, "1")[1].metadata["original_product_snapshot"])
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"price": "9,99", "app_price": "8,88"}, "cascade": True})
+    _find(session, "1")[1].metadata["original_product_snapshot"] = old  # as versões anteriores deixavam o antigo aqui
+    router.dispatch({"name": "remove_from_page", "slot_id": _find(session, "4")[1].id})
+    assert flyer_check._printed(*_find(session, "1")) == ("8,88", "9,99")
+
+
+def test_name_written_on_the_page_stays_when_only_the_price_changes() -> None:
+    session, router = _flyer("quinta-file")
+    page, slot = _find(session, "1")
+    router.dispatch({"name": "edit_text", "node_id": slot.node_by_role["name"], "text": "FILÉ MIGNON\nPEÇA INTEIRA"})
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"price": "9,99"}, "cascade": True})
+    page, slot = _find(session, "1")
+    assert page.nodes[slot.node_by_role["name"]].text == "FILÉ MIGNON\nPEÇA INTEIRA"
+    router.dispatch({"name": "remove_from_page", "slot_id": _find(session, "4")[1].id})
+    page, slot = _find(session, "1")
+    assert page.nodes[slot.node_by_role["name"]].text == "FILÉ MIGNON\nPEÇA INTEIRA"
+    # Mudar o nome na janela do produto vale mais do que o que estava escrito na página.
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"display_name": "PICANHA"}, "cascade": True})
+    page, slot = _find(session, "1")
+    assert page.nodes[slot.node_by_role["name"]].text == "PICANHA"
+
+
+@pytest.mark.parametrize("seed", range(14))
+def test_nothing_chosen_by_hand_is_lost_in_a_random_session(seed) -> None:
+    rng = random.Random(seed)
+    campaigns = ["quinta-file", "limpeza", "terca-verde", "hora-da-gelada-natal", "ofertas-acougue-natal", "cafe-natal", "ofertas-baby"]
+    session, router = _flyer(rng.choice(campaigns[:4]), rng.randrange(5, 11), 3)
+    chosen: dict[str, dict] = {}
+
+    def verify(done: list) -> None:
+        for page in session.document.pages:
+            for slot in page.slots.values():
+                want = chosen.get(slot.product_id) or {}
+                node = {role: page.nodes.get(str(key or "")) for role, key in slot.node_by_role.items()}
+                for role, color in want.get("color", {}).items():
+                    assert node[role].style["color"] == color, done
+                if "name" in want:
+                    assert " ".join(node["name"].text.split()) == want["name"], done
+                if "unit" in want:
+                    assert node["unit"].text == want["unit"], done
+                if "club" in want or "price" in want:
+                    plain = next(item["price"] for item in session.document.metadata["products"] if item["id"] == slot.product_id)
+                    price = want.get("price") or reais(to_decimal(plain))
+                    assert flyer_check._printed(page, slot) == ((want["club"], price) if "club" in want else (price, "")), done
+    done: list = []
+    for _ in range(22):
+        placed = [(page, slot) for page in session.document.pages for slot in page.slots.values() if slot.product_id]
+        page, slot = rng.choice(placed)
+        session.document.active_page_id, key = page.id, slot.product_id
+        mine, action = chosen.setdefault(key, {}), rng.choice(["color", "price", "club", "name", "unit", "out", "in", "layout", "lead", "campaign", "other page"])
+        done.append((action, key))
+        if action == "color":
+            role, color = rng.choice(["name", "price_reais"]), f"#{rng.randrange(1 << 24):06X}"
+            router.dispatch({"name": "select", "node_id": slot.node_by_role[role]})
+            assert router.dispatch({"name": "text_style", "color": color}).ok
+            mine.setdefault("color", {})[role] = color
+        elif action in ("price", "club"):
+            value = f"{rng.randrange(11, 99) if action == 'price' else rng.randrange(1, 3)},{rng.randrange(10, 99)}"
+            assert router.dispatch({"name": "update_product_data", "product_id": key, "changes": {"price" if action == "price" else "app_price": value}, "cascade": True}).ok
+            mine[action] = value
+        elif action in ("name", "unit"):
+            mine[action] = rng.choice(["NOME CURTO", "UM NOME BEM COMPRIDO PARA CABER 500G"]) if action == "name" else "CX"
+            router.dispatch({"name": "edit_text", "node_id": slot.node_by_role[action], "text": mine[action]})
+        elif action == "out":
+            if len(placed) > 3 and router.dispatch({"name": "remove_from_page", "slot_id": slot.id}).changed:
+                chosen.pop(key)
+        elif action == "in":
+            away = {item["id"] for item in session.document.metadata["products"]} - {other.product_id for _page, other in placed}
+            if away:
+                router.dispatch({"name": "send_to_page", "page_id": page.id, "product_id": rng.choice(sorted(away))})
+        elif action == "layout":
+            router.dispatch({"name": "swap_page_layout", "page_id": page.id, "layout_id": rng.choice(layout_swap.layout_options(page)["layouts"])["id"]})
+        elif action == "lead":
+            router.dispatch({"name": "set_page_lead", "page_id": page.id, "product_id": key})
+        elif action == "campaign":
+            if router.dispatch({"name": "change_campaign", "campaign_id": rng.choice(campaigns)}).changed:
+                for want in chosen.values():
+                    want.pop("color", None)  # era para a arte antiga
+        elif len(session.document.pages) > 1:
+            target = rng.choice([other for other in session.document.pages if other is not page])
+            router.dispatch({"name": "send_to_page", "page_id": target.id, "slot_id": slot.id})
+        verify(done)

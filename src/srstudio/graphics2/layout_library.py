@@ -168,7 +168,7 @@ def _page_products(page: GraphicsPage) -> list[dict[str, Any]]:
     """Produtos da página na ordem de leitura."""
     rows = []
     for slot in page.slots.values():
-        product = slot.metadata.get("original_product_snapshot") or slot.metadata.get("product_snapshot")
+        product = ref.slot_product(slot)
         root = page.node(str(slot.metadata.get("root_node_id") or slot.node_by_role.get("image") or ""))
         if slot.product_id and isinstance(product, dict) and product:
             rows.append((round((root.transform.y if root else 0) / 120), root.transform.x if root else 0, dict(product)))

@@ -104,8 +104,7 @@ class _Catalog:
 
 
 def _snapshot(slot: SmartSlot) -> dict[str, Any]:
-    found = slot.metadata.get("original_product_snapshot") or slot.metadata.get("product_snapshot") or {}
-    return dict(found) if isinstance(found, dict) else {}
+    return ref.slot_product(slot)
 
 
 def _node_text(page: GraphicsPage, slot: SmartSlot, role: str) -> str:

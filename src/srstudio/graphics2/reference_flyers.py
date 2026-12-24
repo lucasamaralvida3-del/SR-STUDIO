@@ -35,6 +35,7 @@ ASCENT, DESCENT, UPM = 2409.0, 674.0, 2048.0
 CAP = 0.86  # altura visual das maiúsculas/algarismos da Anton, em em
 LINE_BOX = (ASCENT + DESCENT) / UPM
 STYLE_KEY = "reference_style"
+TYPED = "typed"  # na oferta: {"name": ..., "unit": ...} escritos na própria página
 REVISION = 79
 
 CITIES = {"nova-ponte": "NOVA PONTE", "santa-juliana": "SANTA JULIANA"}
@@ -209,6 +210,19 @@ def _set_text(node: GraphicsNode | None, lines: list[str] | str, *, cx: float, c
     if color is not None:
         node.style["color"] = color
     node.metadata["reference_font_ratio"] = size / max(block, 1e-6)
+
+
+def slot_product(slot: SmartSlot) -> dict[str, Any]:
+    """O produto como está hoje na oferta. ``original_product_snapshot`` ficava com o preço de antes de uma edição: a página que se
+    rearrumava depois perdia o preço da promoção, o "no Clube", o limite e a unidade, e imprimia o preço do Clube para todo mundo."""
+    now, first = slot.metadata.get("product_snapshot"), slot.metadata.get("original_product_snapshot")
+    now, first = now if isinstance(now, dict) else {}, first if isinstance(first, dict) else {}
+    if not now or (first and not slot.metadata.get(STYLE_KEY)):
+        return copy.deepcopy(first or now)
+    product = copy.deepcopy(now)
+    if first and "image_asset_id" not in first:
+        product.pop("image_asset_id", None)
+    return product
 
 
 def set_name_lines(node: GraphicsNode, text: str) -> None:
@@ -625,8 +639,8 @@ def is_reference_slot(slot: SmartSlot | None) -> bool:
     return bool(slot and slot.metadata.get(STYLE_KEY))
 
 
-def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bool:
-    """Preenche o slot sem perder preço do clube, limite por CPF ou unidade."""
+def bind_reference_product(session, slot_id: str, product: dict[str, Any], *, typed: dict[str, str] | None = None) -> bool:
+    """Preenche o slot sem perder preço do clube, limite por CPF ou unidade. ``typed``: o nome e a unidade escritos na mão."""
     from .item_slots import _embed_local_product_image, refresh_item_slot_metadata
     from .legacy_image_bank_bridge import complete_product_image
     from .operations import _price_parts
@@ -643,6 +657,10 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
     payload = _embed_local_product_image(session.document, product)
     with session.transaction("Preencher produto"):
         slot.product_id = str(product.get("id") or product.get("product_id") or "")
+        if typed is not None or not same_product:
+            slot.metadata.pop(TYPED, None)
+            if typed:
+                slot.metadata[TYPED] = dict(typed)
         slot.metadata["product_snapshot"] = copy.deepcopy(payload)
         slot.metadata["original_product_snapshot"] = copy.deepcopy(product)
         refresh_reference_content(page, slot)
@@ -686,7 +704,7 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any]) -> bo
 def release_reference_slot(session, page: GraphicsPage, slot: SmartSlot) -> None:
     """Deixa o slot vazio, pronto para receber outro produto."""
     slot.product_id = ""
-    for key in ("product_snapshot", "original_product_snapshot"):
+    for key in ("product_snapshot", "original_product_snapshot", TYPED):
         slot.metadata.pop(key, None)
     refresh_reference_content(page, slot)
     for role in (BindingRole.NAME, BindingRole.UNIT):
@@ -705,9 +723,15 @@ def release_reference_slot(session, page: GraphicsPage, slot: SmartSlot) -> None
 
 
 def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
-    """Reescreve textos a partir do produto vinculado e refaz o layout."""
+    """Reescreve textos a partir do produto vinculado e refaz o layout. O nome e a unidade escritos na própria página continuam."""
     from .operations import _price_parts
 
+    typed = slot.metadata.get(TYPED) or {}
+    kept = slot.metadata.get("product_snapshot")
+    if typed and isinstance(kept, dict):
+        words = " ".join(str(typed.get("name") or "").split())
+        slot.metadata["product_snapshot"] = {**kept, **({"name": words, "display_name": words} if words else {}),
+                                             **({"unit": typed["unit"]} if typed.get("unit") else {})}
     product = dict(slot.metadata.get("product_snapshot") or {})
     main, promo = reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))
     whole, cents = _price_parts(main)
@@ -726,6 +750,11 @@ def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
     slot.metadata["reference_promo"] = "".join(_price_parts(promo)) if promo is not None else ""
     slot.metadata["price_variant"] = "two" if promo is not None else "one"
     layout_reference_slot(page, slot)
+    if typed and isinstance(kept, dict):
+        slot.metadata["product_snapshot"] = kept
+        name = page.node(str(slot.node_by_role.get(BindingRole.NAME.value) or ""))
+        if typed.get("name") and name is not None:
+            set_name_lines(name, str(typed["name"]))
     from .hand_changes import again
     again(page, slot)  # a cor escolhida na mão voltava à da campanha quando o preço mudava
 
