@@ -330,9 +330,9 @@ def install_product_card_commands(command_module: Any) -> None:
                 slot_id = str(command.get("slot_id") or "")
                 slot = self.session.page.slots.get(slot_id)
                 if slot is None:
-                    return command_module.CommandResult(False, False, "Smart Slot não encontrado.")
+                    return command_module.CommandResult(False, False, "Espaço não encontrado.")
                 if slot.locked:
-                    return command_module.CommandResult(False, False, "Smart Slot bloqueado.")
+                    return command_module.CommandResult(False, False, "Espaço bloqueado.")
 
                 product = command.get("product")
                 if not isinstance(product, dict):
@@ -353,7 +353,7 @@ def install_product_card_commands(command_module: Any) -> None:
                 return command_module.CommandResult(
                     True,
                     changed,
-                    "Produto aplicado ao Smart Slot."
+                    "Produto colocado."
                     if changed
                     else "Smart Slot já está atualizado.",
                     {"slot_id": slot_id, "product_id": str(slot.product_id or "")},

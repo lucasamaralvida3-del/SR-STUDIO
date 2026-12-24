@@ -33,7 +33,7 @@ class OfferCommands:
             self.session, plan,
             price_mode=str(command.get("price_mode") or "auto"),
             reuse_existing=bool(command.get("reuse_existing", True)))
-        return CommandResult(True, True, "Layout aplicado com Smart Slots reais.", {
+        return CommandResult(True, True, "Layout aplicado.", {
             "slot_ids": list(layout.slot_ids),
             "reused_slot_ids": list(layout.reused_slot_ids),
             "created_slot_ids": list(layout.created_slot_ids),
@@ -403,14 +403,14 @@ class OfferCommands:
             result.payload = payload
             result.message = "Produto aplicado ao card pelo drag-and-drop." if result.changed else result.message
             if payload.get("displaced"):
-                result.message = f"{payload['displaced']} saiu do encarte; arraste-o para outro slot."
+                result.message = f"{payload['displaced']} saiu do encarte; arraste-o para outro espaço."
         return result
 
     def _cmd_move_product(self, name: str, command: dict[str, Any]) -> CommandResult:
         # O produto sai de onde estava; o que ocupava o slot fica fora, disponível na lista.
         slot = self.session.page.slots.get(str(command.get("slot_id") or ""))
         if slot is None:
-            return CommandResult(False, False, "Smart Slot não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         previous_id, previous = slot.product_id, dict(slot.metadata.get("product_snapshot") or {})
         with self.session.transaction("Mover produto"):
             result = self.dispatch({**command, "name": "bind_product"})
@@ -435,12 +435,12 @@ class OfferCommands:
             return CommandResult(False, False, "Produto não encontrado.")
         slot = self.session.page.slots.get(slot_id)
         if slot is None:
-            return CommandResult(False, False, "Smart Slot não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         if slot.metadata.get("source") == "canva-smart-slot":
             changed = CanvaBindingService.bind(self.session, slot_id, product)
         else:
             self.session.bind_product(slot_id, product); changed = True
-        return CommandResult(True, changed, "Produto aplicado ao Smart Slot.")
+        return CommandResult(True, changed, "Produto colocado.")
 
 
 COMMANDS = {

@@ -15,7 +15,7 @@ def create_multi_item_strip(session, *, count: int = 6, price_mode: str = "auto"
     product and optional second price; no product IDs are shared.
     """
     if isinstance(count, bool) or not isinstance(count, int) or not 2 <= count <= 8:
-        raise ValueError("O Smart Slot Multi Itens aceita de 2 a 8 produtos.")
+        raise ValueError("Este espaço aceita de 2 a 8 produtos.")
     if price_mode not in ("auto", "one", "two"):
         raise ValueError("Modo de preços inválido.")
     page = session.page

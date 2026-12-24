@@ -9,11 +9,12 @@ KNOWN = frozenset(""".pdf .png .jpg .jpeg .webp .bmp .gif .tif .tiff .svg .psd .
 
 
 def with_extension(target: str | Path, extension: str) -> Path:
-    """Troca um final conhecido pelo certo; o resto do nome não se mexe."""
+    """Troca o final pelo certo quando ele é mesmo um final (".png", ".tmp"); números, espaços e maiúsculas são parte do nome."""
     path = Path(target)
     if path.suffix.lower() == extension.lower():
         return path
-    return path.with_suffix(extension) if path.suffix.lower() in KNOWN else path.with_name(path.name.rstrip(". ") + extension)
+    ending = path.suffix.lower() in KNOWN or (path.suffix[1:].isalpha() and path.suffix.islower())
+    return path.with_suffix(extension) if ending else path.with_name(path.name.rstrip(". ") + extension)
 
 
 __all__ = ["with_extension"]

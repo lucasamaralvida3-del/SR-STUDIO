@@ -69,7 +69,7 @@ def restore_auto_slot_bounds(session: GraphicsSession, slot_id: str) -> dict[str
     slot = _require_slot(page, slot_id)
     original = _original_bounds(slot)
     if original is None:
-        raise ValueError("Smart Slot não possui original_detected_bounds para restaurar.")
+        raise ValueError("Este espaço não tem um tamanho anterior para voltar.")
     with session.transaction("Restaurar detecção automática do Smart Slot"):
         root = page.node(str(slot.metadata.get("root_node_id") or ""))
         current = root.rect.normalized() if root is not None else _effective_bounds(slot)
@@ -118,7 +118,7 @@ def merge_slot_manually(session: GraphicsSession, source_slot_id: str, target_sl
     source = _require_slot(page, source_slot_id)
     target = _require_slot(page, target_slot_id)
     if source.id == target.id:
-        raise ValueError("Smart Slot de origem e destino são iguais.")
+        raise ValueError("Escolha dois espaços diferentes.")
     auto = _original_bounds(source) or _effective_bounds(source)
     user = _effective_bounds(source)
     with session.transaction("Associar Smart Slot decorativo ao produto"):

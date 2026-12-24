@@ -26,7 +26,7 @@ class SlotCommands:
             apply_default_slot_theme(self.session, [slot.id])
         else:
             slot = create_item_slot(self.session, preset_id, x=x, y=y)
-        return CommandResult(True, True, "Smart Slot adicionado.", {"slot_id": slot.id})
+        return CommandResult(True, True, "Espaço adicionado.", {"slot_id": slot.id})
 
     def _cmd_add_multi_item_slot(self, name: str, command: dict[str, Any]) -> CommandResult:
         from .multi_item_strip import create_multi_item_strip
@@ -52,25 +52,25 @@ class SlotCommands:
         slot_id = str(command.get("slot_id") or "")
         slot = self.session.page.slots.get(slot_id)
         if slot is None:
-            return CommandResult(False, False, "Selecione um Smart Slot para duplicar.")
+            return CommandResult(False, False, "Selecione um espaço para duplicar.")
         # A Multi is ONE visual strip. Clone the actual parent group,
         # not a lone cell with a disconnected price ribbon.
         root_id = str(slot.metadata.get("multi_parent_id")
                       or slot.metadata.get("root_node_id") or "")
         if not self.session.page.node(root_id):
-            return CommandResult(False, False, "Grupo visual do Smart Slot não encontrado.")
+            return CommandResult(False, False, "Não encontrei as peças deste espaço.")
         self.session.selection = {root_id}
         self.session.anchor_id = root_id
         clones, clone_slots = self._duplicate_selected_with_semantics(
             float(command.get("dx", 22)), float(command.get("dy", 22)))
-        return CommandResult(True, bool(clones), "Smart Slot duplicado.",
+        return CommandResult(True, bool(clones), "Espaço duplicado.",
                              {"root_node_ids": clones, "slot_ids": clone_slots})
 
     def _cmd_set_item_price_mode(self, name: str, command: dict[str, Any]) -> CommandResult:
         from .item_slots import set_reference_price_mode
         slot_id = str(command.get("slot_id") or "")
         if slot_id not in self.session.page.slots:
-            return CommandResult(False, False, "Smart Slot não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         updated = set_reference_price_mode(
             self.session, [slot_id], str(command.get("mode") or "auto"))
         return CommandResult(True, bool(updated), "Modo de preço atualizado.", {"slot_ids": updated})
@@ -88,7 +88,7 @@ class SlotCommands:
         primary = self.session.page.node(primary_id)
         repeated = self.session.page.node(str(slot.metadata.get("image_repeat_node_id") or ""))
         if primary is None or repeated is None:
-            return CommandResult(False, False, "As imagens deste slot não estão disponíveis.")
+            return CommandResult(False, False, "As fotos deste espaço não estão disponíveis.")
         with self.session.transaction("Uma imagem" if count == 1 else "Duas imagens"):
             slot.metadata["image_count"] = count
             repeated.visible = bool(count == 2 and primary.visible and
@@ -116,11 +116,11 @@ class SlotCommands:
         all_slots = bool(command.get("entire_page", False))
         slot_id = str(command.get("slot_id") or "")
         if not all_slots and slot_id not in self.session.page.slots:
-            return CommandResult(False, False, "Selecione um Smart Slot válido.")
+            return CommandResult(False, False, "Selecione um espaço de produto.")
         count = apply_slot_theme(
             self.session, str(command.get("theme") or "azul"),
             slot_ids=None if all_slots else [slot_id], entire_page=all_slots)
-        return CommandResult(True, bool(count), "Cores dos Smart Slots atualizadas.", {"count": count})
+        return CommandResult(True, bool(count), "Cores dos espaços atualizadas.", {"count": count})
 
     def _cmd_apply_campaign_preset(self, name: str, command: dict[str, Any]) -> CommandResult:
         from .campaign_tools import apply_campaign_preset
@@ -168,7 +168,7 @@ class SlotCommands:
     def _cmd_adjust_smart_slot(self, name: str, command: dict[str, Any]) -> CommandResult:
         slot_id = str(command.get("slot_id") or "")
         if slot_id not in self.session.page.slots:
-            return CommandResult(False, False, "Smart Slot não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         required = ("x", "y", "width", "height")
         if any(key not in command for key in required):
             return CommandResult(False, False, "Bounds x/y/width/height são obrigatórios.")
@@ -189,14 +189,14 @@ class SlotCommands:
             applied = bounds
         else:
             applied = set_manual_slot_bounds(self.session, slot_id, **bounds)
-        return CommandResult(True, True, "Área do Smart Slot ajustada.", {"slot_id": slot_id, "bounds": applied})
+        return CommandResult(True, True, "Área do espaço ajustada.", {"slot_id": slot_id, "bounds": applied})
 
     def _cmd_set_slot_typography(self, name: str, command: dict[str, Any]) -> CommandResult:
         from .model import BindingRole
         slot_id = str(command.get("slot_id") or "")
         slot = self.session.page.slots.get(slot_id)
         if slot is None:
-            return CommandResult(False, False, "Selecione um Smart Slot para editar a tipografia.")
+            return CommandResult(False, False, "Selecione um espaço para mudar a letra.")
         role = str(command.get("role") or "name").lower()
         bindings = {
             "name": (BindingRole.NAME.value,),
@@ -235,25 +235,25 @@ class SlotCommands:
     def _cmd_restore_smart_slot_auto(self, name: str, command: dict[str, Any]) -> CommandResult:
         slot_id = str(command.get("slot_id") or "")
         if slot_id not in self.session.page.slots:
-            return CommandResult(False, False, "Smart Slot não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         bounds = restore_auto_slot_bounds(self.session, slot_id)
-        return CommandResult(True, True, "Detecção automática do Smart Slot restaurada.", {"slot_id": slot_id, "bounds": bounds})
+        return CommandResult(True, True, "O espaço voltou ao tamanho encontrado sozinho.", {"slot_id": slot_id, "bounds": bounds})
 
     def _cmd_mark_smart_slot_non_product(self, name: str, command: dict[str, Any]) -> CommandResult:
         slot_id = str(command.get("slot_id") or "")
         if slot_id not in self.session.page.slots:
-            return CommandResult(False, False, "Smart Slot não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         reason = "manual-non-product" if name == "mark_smart_slot_non_product" else "manual-slot-delete"
         mark_slot_non_product(self.session, slot_id, reason=reason)
-        return CommandResult(True, True, "Smart Slot removido semanticamente; conteúdo visual preservado.", {"slot_id": slot_id})
+        return CommandResult(True, True, "Deixou de ser espaço de produto; o desenho continua na página.", {"slot_id": slot_id})
 
     def _cmd_merge_smart_slots(self, name: str, command: dict[str, Any]) -> CommandResult:
         source_slot_id = str(command.get("source_slot_id") or command.get("slot_id") or "")
         target_slot_id = str(command.get("target_slot_id") or "")
         if source_slot_id not in self.session.page.slots or target_slot_id not in self.session.page.slots:
-            return CommandResult(False, False, "Smart Slot de origem/destino não encontrado.")
+            return CommandResult(False, False, "Espaço não encontrado.")
         merged = merge_slot_manually(self.session, source_slot_id, target_slot_id)
-        return CommandResult(True, True, "Smart Slot decorativo associado ao produto.", {"source_slot_id": source_slot_id, "target_slot_id": target_slot_id, "merged_members": merged})
+        return CommandResult(True, True, "Espaço ligado ao produto.", {"source_slot_id": source_slot_id, "target_slot_id": target_slot_id, "merged_members": merged})
 
 
 COMMANDS = {

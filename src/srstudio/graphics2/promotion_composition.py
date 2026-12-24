@@ -28,7 +28,7 @@ class CompositionResult:
 def _fit_component(x: float, y: float, w: float, h: float, ratio: float):
     """Preserve PPTX proportions by fitting entire slot groups, not stretching art."""
     if min(w, h, ratio) <= 0:
-        raise ValueError("Área inválida para composição de Smart Slots.")
+        raise ValueError("Área inválida para os produtos.")
     if w / h > ratio:
         fw, fh = h * ratio, h
     else:

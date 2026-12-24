@@ -179,7 +179,7 @@ def bridge_core(Base, host):
                     self._slot_previews_json = json.dumps(build_slot_preview_catalog())
                 except Exception as exc:
                     self._slot_previews_json = "{}"
-                    self._status = f"Prévias dos Smart Slots: {explain('Prévias dos espaços', exc)}"
+                    self._status = f"Prévias dos espaços: {explain('Prévias dos espaços', exc)}"
             return self._slot_previews_json
 
         def _publish_scene(self, update: str = "") -> None:
@@ -338,7 +338,7 @@ def bridge_core(Base, host):
                     self._last_autosave_digest = digest
                     self._recovery_point = self._autosave_point
             elif not ok:
-                self._status = f"Falha no autosave: {detail}"
+                self._status = f"Falha no salvamento automático: {detail}"
                 self.statusChanged.emit()
             if had_point != (self._recovery_point is not None):
                 self._publish_scene()  # o autosave não muda o encarte: só o aviso de recuperação depende dele

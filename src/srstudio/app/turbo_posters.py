@@ -660,7 +660,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         ).pack(anchor="w")
         tk.Label(
             body,
-            text="O Studio de Encartes não foi substituído por outro editor. Corrija a falha do G2 ou tente novamente.",
+            text="Seus encartes continuam guardados. Tente de novo; se repetir, reinicie o computador e mande os detalhes para o suporte.",
             bg="#F8FAFC",
             fg="#475569",
             font=("Segoe UI", 9),
@@ -668,7 +668,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             wraplength=560,
         ).pack(anchor="w", pady=(8, 14))
 
-        detail = str(result.message or "Falha desconhecida ao iniciar o G2.")
+        detail = str(result.message or "Falha desconhecida ao abrir.")
         summary = tk.Label(
             body,
             text=detail.splitlines()[0],
@@ -692,7 +692,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
         def show_details() -> None:
             details = tk.Toplevel(dialog)
-            details.title("Detalhes — Studio de Encartes G2")
+            details.title("Detalhes do Estúdio de Encartes")
             details.transient(dialog)
             details.geometry("760x460")
             text = tk.Text(details, wrap="word", font=("Consolas", 9), padx=12, pady=12)

@@ -412,7 +412,7 @@ def photo_slots(Base, host):
         def removeBackground(self, node_id: str) -> None:
             # Never download weights or run segmentation on the Qt UI thread.
             if self._bg_running:
-                self._status = "withoutBG já está processando outra imagem."
+                self._status = "Ainda estou tirando o fundo de outra foto."
                 self.statusChanged.emit()
                 return
             from .model import NodeKind
@@ -428,7 +428,7 @@ def photo_slots(Base, host):
             try:
                 source = str(normalize_local_image_source(source))
             except Exception as exc:
-                self._status = "withoutBG aceita somente imagens locais: " + str(exc)
+                self._status = "Só dá para tirar o fundo de uma foto deste computador: " + str(exc)
                 self.statusChanged.emit()
                 return
             from . import product_cutout
@@ -439,7 +439,7 @@ def photo_slots(Base, host):
                     self.statusChanged.emit()
                 return
             self._bg_running = True
-            self._status = "withoutBG: removendo fundo em segundo plano (primeiro uso baixa o modelo ~1,5 GB)..."
+            self._status = "Tirando o fundo da foto (na primeira vez baixa um arquivo de 1,5 GB)..."
             self.statusChanged.emit()
 
             def worker():
@@ -458,12 +458,12 @@ def photo_slots(Base, host):
                     result = router.dispatch({"name": "replace_image", "node_id": node_id, "source": output})
                     if result.changed:
                         self._schedule_autosave()
-                    self._status = "Fundo removido com withoutBG · PNG transparente." if result.ok else result.message
+                    self._status = "Fundo da foto removido." if result.ok else result.message
                     self._publish_scene()
                 except Exception as exc:
-                    self._status = "Falha ao aplicar PNG: " + str(exc)
+                    self._status = "Não consegui pôr a foto sem fundo: " + str(exc)
             else:
-                self._status = "withoutBG indisponível; imagem original preservada: " + error
+                self._status = "Não consegui tirar o fundo; a foto continua como estava: " + error
             self.statusChanged.emit()
 
     return PhotoSlots

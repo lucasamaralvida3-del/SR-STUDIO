@@ -110,7 +110,7 @@ def slot_size(slot_id: str) -> tuple[float, float]:
         return ref.PAGE_W, ref.STRIP_BAND_Y + ref.STRIP_BAND_H - ref.STRIP_TOP
     found = _learned_spec(slot_id)
     if found is None:
-        raise ValueError("Modelo de slot não encontrado.")
+        raise ValueError("Modelo de espaço não encontrado.")
     bounds = memory._bounds(found[1])
     # Ofertas de página cheia entram menores; as pequenas, num tamanho legível.
     scale = min(1.0, 560.0 / bounds.width, 560.0 / bounds.height)

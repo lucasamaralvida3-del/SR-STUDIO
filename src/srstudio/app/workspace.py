@@ -384,7 +384,7 @@ class SRStudioWorkspace(tk.Tk):
         top.pack(fill="x", padx=14, pady=(11, 3))
         tk.Label(top, text="●", bg=shell.NAVY_CARD, fg="#22C55E", font=(FONT["family"], 8)).pack(side="left")
         tk.Label(top, text="Studio protegido", bg=shell.NAVY_CARD, fg=shell.TEXT, font=(FONT["family"], 8, "bold")).pack(side="left", padx=(5, 0))
-        self.sidebar_status = tk.Label(footer, text="Autosave ativo", bg=shell.NAVY_CARD, fg=shell.TEXT_CARD,
+        self.sidebar_status = tk.Label(footer, text="Salvamento automático", bg=shell.NAVY_CARD, fg=shell.TEXT_CARD,
                                        font=(FONT["family"], 8), anchor="w", justify="left", wraplength=196)
         self.sidebar_status.pack(fill="x", padx=14)
         tk.Label(footer, text=__version_name__ or f"v{__version__}", bg=shell.NAVY_CARD, fg=shell.TEXT_SOFT,
@@ -506,7 +506,7 @@ class SRStudioWorkspace(tk.Tk):
             StudioCommand("project.save", "Salvar projeto", "Projeto", "Ctrl+S", ("salvar",), self.save_project),
             StudioCommand("project.package", "Criar pacote portátil SR", "Projeto", "", ("srpack", "portatil", "backup"), self.create_portable_package),
             StudioCommand("import.source", "Importar Excel ou Canva/PPTX", "Importação", "Ctrl+I", ("xlsx", "pptx", "canva"), self.import_source),
-            StudioCommand("view.editor", "Abrir Encartes Studio", "Navegação", "Ctrl+2", ("editor",), lambda: self.navigate("Encartes Studio")),
+            StudioCommand("view.editor", "Abrir o Estúdio de Encartes", "Navegação", "Ctrl+2", ("editor",), lambda: self.navigate("Encartes Studio")),
             StudioCommand("view.library", "Abrir Biblioteca", "Navegação", "Ctrl+3", ("produtos", "fotos", "modelos"), lambda: self.navigate("Biblioteca")),
             StudioCommand("view.central", "Abrir Central 5.0", "Navegação", "Ctrl+4", ("hoje", "consulta", "preco"), lambda: self.navigate("Central 5.0")),
         )
@@ -599,7 +599,7 @@ class SRStudioWorkspace(tk.Tk):
         ).pack(anchor="w", pady=(4, 4))
         tk.Label(
             left,
-            text="Do Excel ou Canva até o arquivo final, com revisão e autosave em cada etapa.",
+            text="Do Excel ou Canva até o arquivo final, com revisão e salvamento automático.",
             bg=COLORS.surface,
             fg=COLORS.text_muted,
             font=(FONT["family"], FONT["body"]),
@@ -1145,7 +1145,7 @@ class SRStudioWorkspace(tk.Tk):
         if self.crash_guard.should_offer_safe_mode() and candidates:
             if messagebox.askyesno(
                 "Recuperação do SR Studio",
-                "A execução anterior terminou inesperadamente. Restaurar o autosave mais recente?",
+                "A execução anterior terminou inesperadamente. Abrir o último salvamento automático?",
             ):
                 for candidate in candidates[:5]:  # o último pode ter ficado pela metade; os anteriores ainda servem
                     try:
@@ -1167,12 +1167,12 @@ class SRStudioWorkspace(tk.Tk):
                 return  # o projeto está recebendo produtos agora; salva na próxima volta
             path = self.session.autosave()
             if path:
-                self.sidebar_status.configure(text="Autosave atualizado")
-            elif self.sidebar_status.cget("text").startswith(("Autosave", "⚠")):
-                self.sidebar_status.configure(text="Autosave ativo")  # não apaga o estado do Banco SR
+                self.sidebar_status.configure(text="Salvo automaticamente")
+            elif self.sidebar_status.cget("text").startswith(("Salv", "⚠")):
+                self.sidebar_status.configure(text="Salvamento automático")  # não apaga o estado do Banco SR
             self._show_dirty(self.session.state.dirty)
         except Exception:
-            self.sidebar_status.configure(text="⚠ Autosave com falha")
+            self.sidebar_status.configure(text="⚠ Salvamento automático falhou")
         finally:
             self.after(12000, self._maintenance_tick)
 

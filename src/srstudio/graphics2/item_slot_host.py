@@ -111,7 +111,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                     count = apply_slot_theme(self.session, str(command.get("theme") or "azul"),
                                              ids, entire_page=entire)
                     return CommandResult(True, bool(count or entire),
-                        f"Cores aplicadas em {count} Smart Slot(s).", {"count": count})
+                        f"Cores aplicadas em {count} {'espaço' if count == 1 else 'espaços'}.", {"count": count})
                 if name == "set_campaign_date":
                     date_text = set_campaign_date(
                         self.session, mode=str(command.get("mode") or "auto"),
@@ -138,7 +138,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                 root_id = str(slot.metadata.get("root_node_id") or "")
                 root = self.session.page.node(root_id)
                 if root is None:
-                    return CommandResult(False, False, "Raiz do slot não encontrada.")
+                    return CommandResult(False, False, "Espaço não encontrado.")
                 try:
                     target = Rect(float(command["x"]), float(command["y"]),
                                   max(1.0, float(command["width"])),
@@ -147,7 +147,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                     return CommandResult(False, False, "Dimensões inválidas.")
                 self.session.resize_node(root_id, x=target.x, y=target.y,
                                          width=target.width, height=target.height)
-                return CommandResult(True, True, "Smart Slot reposicionado.", {"slot_id": slot.id})
+                return CommandResult(True, True, "Espaço reposicionado.", {"slot_id": slot.id})
 
         if name == "add_multi_item_slot":
             from .multi_item_strip import create_multi_item_strip
@@ -242,7 +242,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                 return CommandResult(False, False, str(exc))
             return CommandResult(
                 True, True,
-                "Smart Slots reais organizados sem recriar seus produtos.",
+                "Espaços organizados, com os mesmos produtos.",
                 {
                     "slot_ids": list(result.slot_ids),
                     "reused_slot_ids": list(result.reused_slot_ids),
@@ -281,13 +281,13 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
         if name == "select_item_slot":
             slot = self.session.page.slots.get(str(command.get("slot_id") or ""))
             if not is_manual_item_slot(slot):
-                return CommandResult(False, False, "ItemSlot não encontrado.")
+                return CommandResult(False, False, "Espaço não encontrado.")
             root_id = str(slot.metadata.get("root_node_id") or "")
             if self.session.page.node(root_id) is None:
-                return CommandResult(False, False, "Raiz do ItemSlot não encontrada.")
+                return CommandResult(False, False, "Espaço não encontrado.")
             self.session.selection = {root_id}
             self.session.anchor_id = root_id
-            return CommandResult(True, False, "ItemSlot selecionado.", {"slot_id": slot.id, "root_node_id": root_id})
+            return CommandResult(True, False, "Espaço selecionado.", {"slot_id": slot.id, "root_node_id": root_id})
 
         if name == "set_item_slot_role_bounds":
             changed = set_item_slot_role_bounds(
@@ -323,7 +323,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                 str(command.get("slot_id") or ""),
                 str(command.get("preset_name") or ""),
             )
-            return CommandResult(True, True, f"Modelo de slot salvo · {preset['name']}", {"preset": preset})
+            return CommandResult(True, True, f"Modelo de espaço salvo: {preset['name']}", {"preset": preset})
 
         if name == "duplicate":
             manual = item_slot_for_node(self.session.page, self.session.anchor_id or "")
@@ -338,7 +338,7 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                 return CommandResult(
                     True,
                     True,
-                    "ItemSlot duplicado · produto não copiado." if not command.get("include_product") else "ItemSlot duplicado com produto.",
+                    "Espaço duplicado, sem o produto." if not command.get("include_product") else "Espaço duplicado com o produto.",
                     {"slot_id": clone.id, "root_node_id": clone.metadata.get("root_node_id", "")},
                 )
 
@@ -385,8 +385,8 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                 picture = self.session.page.node(str(slot.node_by_role.get("image") or ""))
                 image_linked = bool(picture and
                     (picture.asset_id or picture.metadata.get("bound_image_source")))
-                message = ("Produto aplicado ao ItemSlot." if image_linked else
-                           "Produto aplicado sem foto vinculada. Selecione uma imagem aprovada no Banco SR.")
+                message = ("Produto colocado no espaço." if image_linked else
+                           "Produto colocado, ainda sem foto. Escolha uma na lista de produtos.")
                 return CommandResult(True, changed, message, {
                     "slot_id": slot.id, "product_id": slot.product_id,
                     "binding_route": "manual-item-slot", "image_linked": image_linked,

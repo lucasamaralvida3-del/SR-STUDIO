@@ -177,6 +177,21 @@ def main() -> int:
         shot("estudio")
         check(opened == [app.project.id] and len(list(labels(app.content))) > 5, "a tela explica que o Estúdio abre em outra janela")
 
+        app.set_ui_theme("dark")
+        for name, slug in (("Início", "inicio-noite"), ("Configurações", "ajustes-noite"), ("Encartes Studio", "estudio-noite")):
+            app.navigate(name)
+            settle(1200)
+            shot(slug)
+        app.set_ui_theme("light")
+        app.geometry("1366x728+0+0") if os.name != "nt" else (app.state("normal"), app.geometry("1366x728+0+0"))
+        app.navigate("Configurações")
+        settle(900)
+        page = app.content.winfo_children()[0]
+        page.canvas.yview_moveto(1)
+        settle(300)
+        shot("ajustes-pequena")
+        check(page.overflows(), "em tela pequena, Configurações rola até o fim")
+
         # ---- avisos
         try:
             raise PermissionError(13, "Permission denied", str(home / "Controle_Atacado.xlsx"))

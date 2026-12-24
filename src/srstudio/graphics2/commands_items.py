@@ -19,7 +19,7 @@ class ItemCommands:
     def _cmd_select(self, name: str, command: dict[str, Any]) -> CommandResult:
         node_id = str(command.get("node_id") or "")
         if not node_id:
-            return CommandResult(False, False, "node_id ausente.")
+            return CommandResult(False, False, "Selecione um elemento.")
         if self.session.page.node(node_id) is None:
             return CommandResult(False, False, "Elemento inexistente.")
         semantic = bool(command.get("semantic", False))
@@ -184,7 +184,7 @@ class ItemCommands:
             crop_bottom=_optional_float(command, "crop_bottom"),
             crop_reset=bool(command.get("crop_reset", False)),
         )
-        return CommandResult(True, True, "Enquadramento e crop atualizados.", {"node_id": node_id})
+        return CommandResult(True, True, "Recorte atualizado.", {"node_id": node_id})
 
     def _cmd_replace_image(self, name: str, command: dict[str, Any]) -> CommandResult:
         node_id = str(command.get("node_id") or self.session.anchor_id or "")

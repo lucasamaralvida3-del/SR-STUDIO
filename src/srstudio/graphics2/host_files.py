@@ -45,16 +45,16 @@ def file_slots(Base, host):
             snapshot = _snapshot_document(session)
             digest = _document_digest(snapshot)
             if digest == self._last_autosave_digest:
-                if self._status.startswith("Falha no autosave final:"):
+                if self._status.startswith("Falha ao guardar o encarte:"):
                     self.set_status("")  # já guardou depois da falha
                 return
             try:
                 path = self._autosave_manager.save(snapshot)
                 self._last_autosave_digest = digest
                 self._recovery_point = self._autosave_manager.latest(snapshot.id) or self._autosave_manager.latest_any()
-                self._status = f"Autosave final preservado · {path.name}"
+                self._status = f"Encarte guardado."
             except Exception as exc:
-                self._status = f"Falha no autosave final: {explain('Salvamento automático do Estúdio', exc)}"
+                self._status = f"Falha ao guardar o encarte: {explain('Salvamento automático do Estúdio', exc)}"
             self.statusChanged.emit()
 
         @Slot(result=bool)
@@ -82,7 +82,7 @@ def file_slots(Base, host):
                 self._publish_scene()
                 return True
             except Exception as exc:
-                self._status = f"Falha ao recuperar autosave: {explain('Recuperar encarte', exc)}"
+                self._status = f"Não consegui recuperar o encarte: {explain('Recuperar encarte', exc)}"
                 self.statusChanged.emit()
                 return False
 

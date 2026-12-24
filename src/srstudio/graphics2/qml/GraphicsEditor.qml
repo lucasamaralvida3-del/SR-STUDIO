@@ -1191,7 +1191,7 @@ ApplicationWindow {
     onClosing: function(close) {
         if (leaving) return
         if (typeof sceneBridge.flushAutosave === "function") sceneBridge.flushAutosave()
-        var status = String(sceneBridge.status || ""), failure = "Falha no autosave final: "
+        var status = String(sceneBridge.status || ""), failure = "Falha ao guardar o encarte: "
         if (status.indexOf(failure) === 0) {
             leaveDialog.title = "O encarte não foi guardado"
             leaveDialog.reason = status.slice(failure.length) + " Se sair agora, o que você fez por último se perde."
@@ -3648,8 +3648,8 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     spacing: 7
                                     Label { Layout.topMargin: 8; text: "Avançado"; font.bold: true; color: window.uiColor("#263D71", "auto") }
-                                    Button { text: "+ Slot Único"; Layout.fillWidth: true; onClicked: createBlueSlot() }
-                                    Button { text: "Ajustar Smart Slots"; Layout.fillWidth: true; checkable: true; checked: smartSlotEditMode; onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked } }
+                                    Button { text: "+ Espaço único"; Layout.fillWidth: true; onClicked: createBlueSlot() }
+                                    Button { text: "Ajustar espaços"; Layout.fillWidth: true; checkable: true; checked: smartSlotEditMode; onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked } }
                                     Button { text: "Copiar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"copy"}') }
                                     Button { text: "Colar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"paste"}') }
                                     Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
@@ -3663,7 +3663,7 @@ ApplicationWindow {
                             visible: studioSection === 1
                             spacing: 8
                             Label {
-                                text: "Arraste para a página ou clique para inserir. Depois arraste um produto para dentro do slot."
+                                text: "Arraste para a página ou clique para inserir. Depois arraste um produto para dentro do espaço."
                                 color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
                                 wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
@@ -3756,7 +3756,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 checkable: true
                                 checked: smartSlotEditMode
-                                text: smartSlotEditMode ? "Concluir: voltar a mexer nas fotos" : "Mover e redimensionar slots"
+                                text: smartSlotEditMode ? "Concluir: voltar a mexer nas fotos" : "Mover e redimensionar espaços"
                                 onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked }
                             }
                             // Só aparece com um slot selecionado.
@@ -4004,13 +4004,13 @@ ApplicationWindow {
                         IconTool { host: window
                             glyph: "opcoes"
                             visible: window.advancedTools
-                            ToolTip.text: "Opções do Smart Slot"; ToolTip.visible: hovered
+                            ToolTip.text: "Opções do espaço"; ToolTip.visible: hovered
                             onClicked: studioSlotMenu.popup()
                             Menu {
                                 id: studioSlotMenu
                                 MenuItem { text: "Remover Fundo"; onTriggered: removeCurrentBackground() }
                                 MenuItem { text: "Restaurar Auto"; enabled: selectedSlotId !== ""; onTriggered: sceneBridge.dispatch(JSON.stringify({"name":"restore_smart_slot_auto","slot_id":selectedSlotId})) }
-                                MenuItem { text: "Duplicar Smart Slot  ·  Ctrl+D"; enabled: selectedSlotId !== ""; onTriggered: duplicateSelectedSmartSlot() }
+                                MenuItem { text: "Duplicar espaço  ·  Ctrl+D"; enabled: selectedSlotId !== ""; onTriggered: duplicateSelectedSmartSlot() }
                                 MenuItem { text: "Excluir Slot"; enabled: selectedSlotId !== ""; onTriggered: sceneBridge.dispatch(JSON.stringify({"name":"delete_smart_slot","slot_id":selectedSlotId})) }
                                 MenuItem { text: "Não-produto"; enabled: selectedSlotId !== ""; onTriggered: sceneBridge.dispatch(JSON.stringify({"name":"mark_smart_slot_non_product","slot_id":selectedSlotId})) }
                                 MenuItem { text: "Fundo automático"; checkable: true; checked: autoRemoveProductBackground; onTriggered: autoRemoveProductBackground = checked }
@@ -4678,7 +4678,7 @@ ApplicationWindow {
                                         // Continuous per-cell badges obscured source names
                                         // on every Multi when edit mode was enabled.
                                         visible: isSelectedSlot || isHoveredSlot || isDropTarget
-                                        text: isDropTarget ? "SOLTAR PRODUTO AQUI" : ((modelData.metadata && modelData.metadata.display_label) ? modelData.metadata.display_label : (modelData.name || "Smart Slot"))
+                                        text: isDropTarget ? "SOLTAR PRODUTO AQUI" : ((modelData.metadata && modelData.metadata.display_label) ? modelData.metadata.display_label : (modelData.name || "Espaço"))
                                         color: "white"
                                         font.bold: true
                                         font.pixelSize: 9
@@ -5364,7 +5364,7 @@ ApplicationWindow {
                                 anchors.fill: parent
                                 spacing: 9
                                 Button {
-                                    text: "Duplicar Smart Slot  ·  Ctrl + D"
+                                    text: "Duplicar espaço  ·  Ctrl + D"
                                     Layout.fillWidth: true
                                     onClicked: window.duplicateSelectedSmartSlot()
                                 }

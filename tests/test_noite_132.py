@@ -795,6 +795,7 @@ def test_date_with_a_dot_stays_in_the_file_name() -> None:
     assert with_extension("Ofertas 24.12.pdf", ".pdf").name == "Ofertas 24.12.pdf"
     assert with_extension("Ofertas.png", ".pdf").name == "Ofertas.pdf"
     assert with_extension("Ofertas", ".srscene").name == "Ofertas.srscene"
+    assert with_extension("Encarte S. Juliana", ".pdf").name == "Encarte S. Juliana.pdf"
 
 
 def test_swapped_flyer_still_belongs_to_the_project(tmp_path, monkeypatch) -> None:
