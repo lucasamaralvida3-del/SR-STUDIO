@@ -152,11 +152,13 @@ class ItemCommands:
         return CommandResult(True, bool(node_id), "Texto atualizado.")
 
     def _cmd_add_text(self, name: str, command: dict[str, Any]) -> CommandResult:
+        from . import free_text
         from .direct_edit import top_layer
         above = top_layer(self.session.page) + 1  # nascia atrás das ofertas
         with self.session.transaction("Adicionar elemento"):
             node = self.session.add_text(str(command.get("text") or "Texto"), x=float(command.get("x") or 0), y=float(command.get("y") or 0), width=float(command.get("width") or 220), height=float(command.get("height") or 60), name=str(command.get("name_value") or "Texto"))
             node.z_index = above
+            free_text.readable(self.session.document, self.session.page, node)
         return CommandResult(True, True, "Texto adicionado.", {"node_id": node.id})
 
     def _cmd_add_ready_text(self, name: str, command: dict[str, Any]) -> CommandResult:

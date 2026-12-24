@@ -66,4 +66,52 @@ def grow(page, node: GraphicsNode) -> None:
     node.metadata[KEY] = kept
 
 
-__all__ = ["born", "grow", "scaled"]
+def readable(document, page, node: GraphicsNode) -> None:
+    """Texto novo em cima de arte escura nasce branco: preto no vinho ninguém enxerga."""
+    x, y = node.transform.x + node.transform.width / 2, node.transform.y + node.transform.height / 2
+    for under in sorted((item for item in page.nodes.values() if item.visible and item.id != node.id and item.z_index <= node.z_index), key=lambda item: -item.z_index):
+        place = under.transform
+        if not (place.x <= x <= place.x + place.width and place.y <= y <= place.y + place.height):
+            continue
+        shade = None
+        if under.kind is NodeKind.RECT:
+            shade = _shade_of_color(str(under.style.get("fill") or ""))
+        elif under.kind in {NodeKind.IMAGE, NodeKind.BACKGROUND} and under.asset_id in document.assets:
+            half_x, half_y = node.transform.width / 2, node.transform.height / 2
+            shade = _shade_of_image(document.assets[under.asset_id].source, [(x - half_x - place.x) / place.width, (y - half_y - place.y) / place.height,
+                                                                             (x + half_x - place.x) / place.width, (y + half_y - place.y) / place.height])
+        if shade is not None:
+            if shade < 118:
+                node.style["color"] = "#FFFFFF"
+            return
+
+
+def _shade_of_color(color: str) -> float | None:
+    digits = color.lstrip("#")
+    if len(digits) == 8 and digits[:2].lower() == "ff":
+        digits = digits[2:]
+    try:
+        red, green, blue = (int(digits[at:at + 2], 16) for at in (0, 2, 4)) if len(digits) == 6 else (None, None, None)
+    except ValueError:
+        return None
+    return None if red is None else red * .299 + green * .587 + blue * .114
+
+
+def _shade_of_image(source: str, part: list[float]) -> float | None:
+    """Claridade média do pedaço; ``None`` quando ali a imagem é transparente ou não abre."""
+    from PIL import Image, ImageStat
+    try:
+        with Image.open(source) as picture:
+            picture.draft("RGB", (600, 600))
+            wide, tall = picture.size
+            box = [max(0, min(size - 1, int(share * size))) for share, size in zip(part, (wide, tall, wide, tall), strict=True)]
+            piece = picture.convert("RGBA").crop((box[0], box[1], max(box[0] + 1, box[2]), max(box[1] + 1, box[3])))
+    except (OSError, ValueError, SyntaxError):
+        return None
+    solid = piece.getchannel("A").point(lambda value: 255 if value > 128 else 0)
+    if ImageStat.Stat(solid).mean[0] < 128:
+        return None
+    return ImageStat.Stat(piece.convert("L"), solid).mean[0]
+
+
+__all__ = ["born", "grow", "readable", "scaled"]

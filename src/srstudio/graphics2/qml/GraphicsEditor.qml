@@ -5190,19 +5190,28 @@ ApplicationWindow {
                     onItemIdChanged: opened = false
                     visible: selectionOverlay.visible && !window.manipulating && !productDragActive && !pen.active
                     z: 50
-                    width: quickRow.implicitWidth + 12
-                    height: 36
+                    // Em janela estreita os botões descem para outra linha: os últimos ficavam fora da tela.
+                    readonly property real room: workspace.width - (effectsPanel.visible ? effectsPanel.width + 14 : 6) - 6
+                    readonly property real natural: {
+                        var total = 0
+                        for (var i = 0; i < quickRow.children.length; ++i)
+                            if (quickRow.children[i].visible) total += quickRow.children[i].width + quickRow.spacing
+                        return total
+                    }
+                    width: Math.min(natural, room - 12) + 12
+                    height: quickRow.height + 8
                     radius: 9
                     color: window.uiColor("#FFFFFF", "auto")
                     border.color: window.uiColor("#CFD9EA", "border")
                     x: Math.round(Math.max(6, Math.min(workspace.width - width - (effectsPanel.visible ? effectsPanel.width + 14 : 6),
                         viewport.x - viewport.contentX + sheet.x + selectionOverlay.x + selectionOverlay.width / 2 - width / 2)))
-                    readonly property real above: viewport.y - viewport.contentY + sheet.y + selectionOverlay.y - 88
-                    readonly property real below: above + 88 + selectionOverlay.height + 14
+                    readonly property real above: viewport.y - viewport.contentY + sheet.y + selectionOverlay.y - 52 - height
+                    readonly property real below: above + 52 + height + selectionOverlay.height + 14
                     y: Math.round(above >= viewport.y + 4 ? above : Math.min(below, workspace.height - height - 8))
-                    Row {
+                    Flow {
                         id: quickRow
                         anchors.centerIn: parent
+                        width: quickBar.width - 12
                         spacing: 1
                         QuickButton { host: window; visible: !!window.productOfNode(anchorNode); label: "Produto e preço"; strong: true; hint: "Nome, preço, clube e unidade"; onClicked: window.editProductOf(anchorNode) }
                         QuickButton { host: window; visible: quickBar.isText; label: "Editar"; hint: "Duplo clique também edita. Enter confirma, Shift+Enter quebra a linha."; onClicked: window.startInlineText(anchorNode) }
@@ -5233,7 +5242,7 @@ ApplicationWindow {
                         QuickButton { host: window; objectName: "restoreBackgroundButton"; visible: quickBar.wasCut; label: "Devolver fundo"; hint: "Volta a foto como ela veio. Ela não é mais recortada sozinha."; onClicked: sceneBridge.restoreBackground(anchorNode.id) }
                         QuickButton { host: window; visible: quickBar.isPhoto && quickBar.more; label: "Espelhar"; onClicked: window.run({"name": "crop", "node_id": anchorNode.id, "flip_x": !anchorNode.style.flip_x}) }
                         QuickButton { host: window; visible: window.isProductPhoto(anchorNode); label: "Autoajustar"; hint: "Volta ao tamanho e à posição automáticos"; onClicked: window.run({"name": "auto_fit_product_image", "node_id": anchorNode.id}) }
-                        Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#D5DDEA"; visible: quickBar.isText || quickBar.isPhoto }
+                        Item { width: 1; height: 28; visible: quickBar.isText || quickBar.isPhoto; Rectangle { width: 1; height: 20; y: 4; color: "#D5DDEA" } }
                         QuickButton { host: window; objectName: "effectsButton"; visible: !!anchorNode; label: "Efeitos"; strong: true; hint: "Sombra, contorno, brilho, volume 3D, relevo, degradê e curva (E)"; onClicked: window.showEffects = !window.showEffects }
                         QuickButton { host: window; objectName: "pointsButton"; visible: !!anchorNode && !!anchorNode.metadata && !!anchorNode.metadata.custom_path && anchorNode.kind === "path"; label: "Pontos"; hint: "Mexer nos pontos do desenho"; onClicked: pen.edit(anchorNode) }
                         QuickButton { host: window; visible: !!anchorNode && !!anchorNode.metadata && !!anchorNode.metadata.psd_text; label: "Virar texto"; hint: "Troca a imagem desta camada do Photoshop por texto de verdade"; onClicked: window.run({"name": "psd_text", "node_id": anchorNode.id}) }

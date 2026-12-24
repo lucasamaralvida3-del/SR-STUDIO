@@ -1102,3 +1102,19 @@ def test_name_written_on_the_page_fits_the_card(tmp_path) -> None:
     router.dispatch({"name": "undo"})
     router.dispatch({"name": "undo"})
     assert session.page.nodes[key].text == old
+
+
+def test_new_text_can_be_read_on_dark_art() -> None:
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument, GraphicsNode, NodeKind, Transform
+    from srstudio.graphics2.operations import GraphicsSession
+    session = GraphicsSession(GraphicsDocument())
+    router = ItemSlotCommandRouter(session)
+    session.document.metadata["products"] = [{"id": "1", "code": "1", "name": "PICANHA", "price": "59.90", "unit": "KG"}]
+    router.dispatch({"name": "apply_reference_promotion", "campaign_id": "quinta-file", "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
+    session.page.add_node(GraphicsNode(kind=NodeKind.RECT, name="claro", z_index=50, transform=Transform(x=0, y=1100, width=1080, height=250), style={"fill": "#FFF4D6"}))
+
+    def color(y: float) -> str:
+        made = router.dispatch({"name": "add_text", "text": "Texto", "x": 420, "y": y, "width": 240, "height": 72})
+        return str(session.page.nodes[made.payload["node_id"]].style.get("color") or "")
+    assert color(430) == "#FFFFFF" and color(1180) == ""

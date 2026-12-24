@@ -32,8 +32,15 @@ def main() -> int:
     app = QGuiApplication.instance() or QGuiApplication(["maos-132"])
     offers = (("PICANHA BOVINA", "59.90"), ("MAMINHA BOVINA", "39.90"), ("COSTELA BOVINA", "24.90"), ("LINGUICA TOSCANA", "17.90"), ("BACON EM CUBOS", "31.50"),
               ("ACEM BOVINO", "37.86"), ("FRANGO RESFRIADO", "8.99"))
+    from PIL import Image, ImageDraw
+    pictures = []
+    for n in range(len(offers)):
+        picture = Image.new("RGBA", (600, 460), (0, 0, 0, 0))
+        ImageDraw.Draw(picture).ellipse((60, 40, 540, 420), fill=(150 + 12 * n, 60 + 20 * n, 50, 255), outline=(60, 20, 20, 255), width=10)
+        picture.save(home / f"foto{n}.png")
+        pictures.append(str(home / f"foto{n}.png"))
     session = GraphicsSession(GraphicsDocument())
-    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "original_name": name, "price": price, "unit": "KG"} for n, (name, price) in enumerate(offers)]
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "original_name": name, "price": price, "unit": "KG", "image_path": pictures[n]} for n, (name, price) in enumerate(offers)]
     result = ItemSlotCommandRouter(session).dispatch({"name": "apply_reference_promotion", "campaign_id": "quinta-file", "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
     assert result.ok, result.message
     hosts: list = []
@@ -136,7 +143,24 @@ def main() -> int:
         sheet = find("sheet")
         return sheet.mapToScene(QPointF(-30, sheet.height() / 2)).toPoint()
 
+    def hidden_buttons(moment: str) -> None:
+        """Botão que existe mas ficou fora da janela, e não dá para rolar até ele."""
+        lost, waiting = [], [(window().contentItem(), False)]
+        while waiting:
+            item, rolls = waiting.pop(0)
+            if not item.isVisible() or not item.opacity():
+                continue
+            kind = item.metaObject().className()
+            rolls = rolls or any(word in kind for word in ("Flickable", "ListView", "GridView", "ScrollView"))
+            if ("Button" in kind or "TextField" in kind or "ComboBox" in kind) and not rolls and item.width() > 4:
+                at = middle(item)
+                if not (0 <= at.x() < window().width() and 0 <= at.y() < window().height()):
+                    lost.append((item.objectName() or str(item.property("label") or item.property("text") or kind), at.x(), at.y()))
+            waiting += [(child, rolls) for child in item.childItems()]
+        check(not lost, f"nada fora da janela {window().width()}x{window().height()}: {moment} {ascii(lost[:8])}")
+
     def session_of_a_person() -> None:
+        hidden_buttons("ao abrir")
         nodes = len(page().nodes)
         # ---- escrever na página
         click(corner())
@@ -228,6 +252,7 @@ def main() -> int:
         key(Qt.Key_Z, Qt.ControlModifier)
         check(abs(page().nodes[image].transform.x - at) < .01, "seta e Ctrl+Z voltam ao lugar")
         click(where(offer("BACON").node_by_role["name"]))
+        hidden_buttons("com uma oferta selecionada")
         button = find("removeOfferButton")
         check(button is not None, "o botão de tirar a oferta aparece")
         if button is not None:
@@ -244,6 +269,72 @@ def main() -> int:
         shot("arrastou")
         print("depois de arrastar:", hosts[-1].session.document.active_page_id == page().id, flush=True)
         key(Qt.Key_Z, Qt.ControlModifier)
+
+        # ---- da lista para a página
+        click(where(offer("ACEM").node_by_role["name"]))
+        click(middle(find("removeOfferButton")))
+        total = sum(bool(slot.product_id) for slot in page().slots.values())
+        row = texted("ACEM BOVINO")
+        shot("lista")
+        check(row is not None, "o produto continua na lista")
+        if row is not None:
+            drag(middle(row), where(offer("PICANHA").node_by_role["name"]))
+            shot("da-lista")
+            names = [str((slot.metadata.get("product_snapshot") or {}).get("name") or "") for slot in page().slots.values() if slot.product_id]
+            check(any("ACEM" in name for name in names), f"arrastar da lista põe na página ({len(names)} de {total + 1})")
+            key(Qt.Key_Z, Qt.ControlModifier)
+
+        # ---- foto: dois cliques, ajustar, voltar
+        image = offer("COSTELA").node_by_role.get("image")
+        check(bool(image) and bool(page().nodes[image].asset_id), "a oferta tem foto")
+        if image:
+            click(where(image))
+            hidden_buttons("com uma foto selecionada")
+            shot("foto")
+            double(where(image))
+            settle(1.5)
+            check(bool(window().property("photoOpen")), "dois cliques na foto abrem o editor de foto")
+            hidden_buttons("no editor de foto")
+            shot("editor-foto")
+            key(Qt.Key_Escape)
+            settle(.6)
+            check(not bool(window().property("photoOpen")), "Esc fecha o editor de foto")
+
+        # ---- teclado: tudo, copiar, colar, apagar
+        before = len(page().nodes)
+        click(corner())
+        key(Qt.Key_A, Qt.ControlModifier)
+        shot("tudo")
+        key(Qt.Key_Escape)
+        click(where(offer("PICANHA").node_by_role["name"]))
+        key(Qt.Key_C, Qt.ControlModifier)
+        key(Qt.Key_V, Qt.ControlModifier)
+        shot("colou")
+        print("copiar e colar:", before, "->", len(page().nodes), flush=True)
+        while len(page().nodes) != before and hosts[-1].session.can_undo:
+            key(Qt.Key_Z, Qt.ControlModifier)
+        click(where(offer("PICANHA").node_by_role["name"]))
+        key(Qt.Key_Delete)
+        shot("apagou")
+        print("Delete no nome:", before, "->", len(page().nodes), [str((slot.metadata.get("product_snapshot") or {}).get("name") or "") for slot in page().slots.values()], flush=True)
+        key(Qt.Key_Z, Qt.ControlModifier)
+        check(len(page().nodes) == before, "Ctrl+Z devolve o que foi apagado")
+
+        # ---- texto solto: cor e tamanho pela barra
+        click(corner())
+        QTest.keyClick(window(), Qt.Key_T)
+        settle(.4)
+        write("LEVE 3 PAGUE 2")
+        click(corner())
+        text = next(node for node in page().nodes.values() if str(node.text or "") == "LEVE 3 PAGUE 2")
+        click(where(text.id))
+        hidden_buttons("com um texto selecionado")
+        size = page().nodes[text.id].style["font_size"]
+        click(middle(texted("A+")))
+        check(page().nodes[text.id].style["font_size"] > size, "A+ aumenta a letra")
+        shot("texto")
+        key(Qt.Key_Delete)
+        check(text.id not in page().nodes, "Delete apaga o texto")
 
         # ---- botão direito na página
         if find("pageThumb-0") is not None:
