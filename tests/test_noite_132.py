@@ -1118,3 +1118,56 @@ def test_new_text_can_be_read_on_dark_art() -> None:
         made = router.dispatch({"name": "add_text", "text": "Texto", "x": 420, "y": y, "width": 240, "height": 72})
         return str(session.page.nodes[made.payload["node_id"]].style.get("color") or "")
     assert color(430) == "#FFFFFF" and color(1180) == ""
+
+
+def test_date_typed_on_the_page_is_the_date_of_the_page() -> None:
+    """Trocar a campanha trazia de volta a data velha, e a Conferência e a TV não ficavam sabendo da nova."""
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    for campaign in ("quinta-file", "limpeza"):
+        session = GraphicsSession(GraphicsDocument())
+        router = ItemSlotCommandRouter(session)
+        session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": f"PRODUTO {n}", "price": 5.9 + n, "unit": "UN"} for n in range(6)]
+        router.dispatch({"name": "apply_reference_promotion", "campaign_id": campaign, "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
+
+        def find(words: str):
+            return [node for node in session.page.nodes.values() if words in str(node.text or "")]
+        router.dispatch({"name": "edit_text", "node_id": find("24/12/2026")[0].id, "text": "26 A 31/12/2026"})
+        assert find("26 A 31/12/2026") and not find("24/12/2026") and session.page.metadata["campaign_date_display"] == "26 A 31/12/2026"
+        city = find("JULIANA")[0].id
+        router.dispatch({"name": "edit_text", "node_id": city, "text": "SÓ NA LOJA DE NOVA PONTE"})
+        assert session.page.nodes[city].text == "SÓ NA LOJA DE NOVA PONTE"
+        router.dispatch({"name": "change_campaign", "campaign_id": "terca-verde"})
+        assert find("26 A 31/12/2026") and not find("24/12/2026") and find("NOVA PONTE") and not find("JULIANA")
+        for _ in range(3):
+            router.dispatch({"name": "undo"})
+        assert find("24/12/2026") and find("JULIANA")
+        # Data que a pessoa pôs em outro lugar da página continua lá.
+        node = find("24/12/2026")[0]
+        router.dispatch({"name": "move", "node_ids": [node.id], "dx": 60, "dy": 40})
+        moved = session.page.nodes[node.id].transform
+        router.dispatch({"name": "edit_text", "node_id": node.id, "text": "25/12/2026"})
+        assert session.page.nodes[node.id].text == "25/12/2026" and session.page.metadata["campaign_date_display"] == "25/12/2026"
+        assert (session.page.nodes[node.id].transform.x, session.page.nodes[node.id].transform.y) == (moved.x, moved.y)
+
+
+def test_unit_typed_on_the_page_survives_a_new_arrangement() -> None:
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    session = GraphicsSession(GraphicsDocument())
+    router = ItemSlotCommandRouter(session)
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": f"PRODUTO {n}", "price": 5.9 + n, "unit": "UN"} for n in range(6)]
+    router.dispatch({"name": "apply_reference_promotion", "campaign_id": "quinta-file", "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
+
+    def slot_of(product: str):
+        return next(slot for slot in session.page.slots.values() if slot.product_id == product)
+
+    def unit(product: str) -> str:
+        return session.page.nodes[slot_of(product).node_by_role["unit"]].text
+    router.dispatch({"name": "edit_text", "node_id": slot_of("1").node_by_role["unit"], "text": "CX"})
+    router.dispatch({"name": "remove_from_page", "slot_id": slot_of("4").id})
+    assert unit("1") == "CX" and unit("2") == "UN"
+    router.dispatch({"name": "change_campaign", "campaign_id": "terca-verde"})
+    assert unit("1") == "CX" and unit("2") == "UN"

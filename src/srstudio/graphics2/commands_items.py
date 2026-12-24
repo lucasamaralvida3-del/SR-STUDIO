@@ -145,10 +145,18 @@ class ItemCommands:
         return CommandResult(True, count > 0, "Elementos excluídos." if count else "Nada selecionado.", {"count": count})
 
     def _cmd_edit_text(self, name: str, command: dict[str, Any]) -> CommandResult:
-        from .direct_edit import write_name
+        from .direct_edit import write_city, write_date, write_name
         node_id, text = str(command.get("node_id") or self.session.anchor_id or ""), str(command.get("text") or "")
+        if write_date(self.session, node_id, text):
+            others = len(self.session.document.pages) > 1
+            return CommandResult(True, True, "Validade mudada nesta página." + (" Para mudar em todas, use Fundos." if others else ""))
         if not write_name(self.session, node_id, text):
-            self.session.set_text(node_id, text)
+            with self.session.transaction("Editar texto"):
+                self.session.set_text(node_id, text)
+                write_city(self.session, node_id, text)
+                slot = next((slot for slot in self.session.page.slots.values() if slot.node_by_role.get("unit") == node_id), None)
+                if slot is not None:
+                    slot.metadata["typed_unit"] = " ".join(text.split())  # a página que se rearruma não volta à unidade da planilha
         return CommandResult(True, bool(node_id), "Texto atualizado.")
 
     def _cmd_add_text(self, name: str, command: dict[str, Any]) -> CommandResult:

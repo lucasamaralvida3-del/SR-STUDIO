@@ -114,6 +114,45 @@ def write_name(session, node_id: str, text: str) -> bool:
     return True
 
 
+def write_date(session, node_id: str, text: str) -> bool:
+    """Validade escrita na própria página: ela passa a ser a data da página. Antes, trocar a campanha trazia a data velha de volta,
+    e a Conferência e a TV continuavam com ela."""
+    from .reference_flyers import set_reference_date
+    page, node = session.page, session.page.node(node_id)
+    if (node is None or not page.metadata.get("reference_flyer") or session.effective_locked(node_id)
+            or not (node_id == page.metadata.get("campaign_date_node") or node.metadata.get("campaign_date") or node.metadata.get("layout_memory_text") == "date")):
+        return False
+    old, new = str(page.metadata.get("campaign_date_display") or ""), " ".join(text.split())
+    if new == old and str(node.text or "") == text:
+        return False
+
+    def look(item) -> tuple:
+        place = item.transform
+        return (*(round(value) for value in (place.x, place.y, place.width, place.height)), round(place.rotation, 1), item.style.get("color"), item.style.get("font_family"))
+    with session.transaction("Mudar a data"):
+        kept = copy.deepcopy(page.nodes)
+        set_reference_date(page, old)
+        if node_id in page.nodes and look(page.nodes[node_id]) == look(kept[node_id]):
+            set_reference_date(page, new)
+        else:  # a pessoa mudou o lugar ou a cor da data: só o texto troca
+            page.nodes.clear()
+            page.nodes.update(kept)
+            page.nodes[node_id].text = new
+            page.metadata["campaign_date_display"] = new
+    return True
+
+
+def write_city(session, node_id: str, text: str) -> None:
+    """A frase da cidade fica como foi escrita; se ela fala de outra cidade nossa, a página passa a ser de lá."""
+    from .reference_flyers import CITIES
+    page, node = session.page, session.page.node(node_id)
+    if node is None or not (node_id == page.metadata.get("campaign_city_node") or node.metadata.get("layout_memory_text") == "city"):
+        return
+    named = [key for key, name in CITIES.items() if name.casefold() in " ".join(text.split()).casefold()]
+    if len(named) == 1:
+        page.metadata["campaign_city"] = named[0]
+
+
 def crop_photo(session, node_id: str, bounds: dict[str, Any]) -> None:
     """Alça lateral da foto: corta (ou devolve) a borda, sem deformar o produto."""
     node, new = _editable(session, node_id), _rect(bounds)

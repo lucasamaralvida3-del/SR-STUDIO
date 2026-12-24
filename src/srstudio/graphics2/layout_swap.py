@@ -395,6 +395,8 @@ def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
     if all(value.strip(",. ").isdigit() for value in digits) and digits != tuple(_price_parts(main)):
         key = next((k for k in ("app_price", "price") if product.get(k) not in (None, "") and product[k] == main), "price")
         product[key] = f"{digits[0]}.{digits[1].strip(',. ')}"
+    if slot.metadata.get("typed_unit") and text("unit") == slot.metadata["typed_unit"]:
+        product["unit"] = slot.metadata["typed_unit"]
     image = page.node(str(slot.node_by_role.get("image") or ""))
     photo = None
     if image is not None and ref.has_photo(image):
