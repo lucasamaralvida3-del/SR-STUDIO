@@ -6,6 +6,7 @@ lá. São só cópias: se a oferta antiga voltar, o SR Studio monta o cartaz de 
 from __future__ import annotations
 
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -61,6 +62,28 @@ def prune_reports(folder: Path, *, days: int = 180, now: float | None = None) ->
         except OSError:
             continue
     return removed
+
+
+def prune_opened(home: Path | None = None, *, days: float = 7, now: float | None = None) -> int:
+    """Cada vez que o Estúdio abre um encarte, as fotos de dentro dele são tiradas para uma pasta nova. Eram cópias que ficavam para sempre.
+
+    A janela aberta renova a data da pasta dela (``host_bridge``); as paradas há dias não são de ninguém. Devolve os bytes liberados.
+    """
+    home = Path(home) if home is not None else Path.home() / ".srstudio5"
+    now, freed = time.time() if now is None else now, 0
+    places = [(home / "runtime-g2", days), (home / "graphics2-bridge" / "cache", days)]
+    places += [(place, 30) for place in (home / "autosave-g2").glob("*/recovered-assets")]
+    for place, limit in places:
+        for folder in place.iterdir() if place.is_dir() and not place.is_symlink() else ():
+            try:
+                if folder.is_symlink() or not folder.is_dir() or folder.stat().st_mtime >= now - limit * 86400:
+                    continue
+                size = sum(path.stat().st_size for path in folder.rglob("*") if path.is_file())
+                shutil.rmtree(folder)
+                freed += size
+            except OSError:
+                continue  # em uso: fica para a próxima vez
+    return freed
 
 
 def poster_cache_size(cache: Path) -> int:

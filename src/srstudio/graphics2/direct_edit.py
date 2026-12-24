@@ -142,10 +142,21 @@ def add_image(session, source: str, *, x: float | None = None, y: float | None =
     return node
 
 
+def _same_photo(noted: Any, source: str) -> bool:
+    """Reaberto o encarte, a mesma foto está em outra pasta: vale o conteúdo, e não o endereço."""
+    if noted == source:
+        return True
+    try:
+        first, second = Path(str(noted or "")), Path(source)
+        return first.stat().st_size == second.stat().st_size and first.read_bytes() == second.read_bytes()
+    except OSError:
+        return False
+
+
 def original_photo(node: GraphicsNode, source: str) -> str:
     """A foto de antes da primeira edição. Só vale se a foto atual ainda for a editada (e não outra trocada depois)."""
     kept = node.metadata.get("photo_original")
-    return str(kept["path"]) if isinstance(kept, dict) and kept.get("of") == source and Path(str(kept.get("path") or "")).is_file() else source
+    return str(kept["path"]) if isinstance(kept, dict) and _same_photo(kept.get("of"), source) and Path(str(kept.get("path") or "")).is_file() else source
 
 
 def apply_photo_edit(session, node_id: str, source: str, original: str = "") -> None:

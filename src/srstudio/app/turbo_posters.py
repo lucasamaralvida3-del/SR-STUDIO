@@ -18,7 +18,7 @@ from srstudio.app.access_view import LogWindow, PinWindow, UsersWindow, _relay
 from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.diagnostics.backup import restore_pending
-from srstudio.diagnostics.cache_care import prune_posters, prune_reports
+from srstudio.diagnostics.cache_care import prune_opened, prune_posters, prune_reports
 from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
@@ -297,7 +297,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         """Cartazes prontos de ofertas antigas ocupavam o disco para sempre."""
         def tidy() -> None:
             from srstudio.graphics2.autosave import prune_idle
-            for job in (prune_posters, self.store.prune_autosaves, lambda: prune_idle(packages=self.data_dir / "graphics2-bridge"),
+            for job in (prune_posters, lambda: prune_opened(self.data_dir), self.store.prune_autosaves, lambda: prune_idle(packages=self.data_dir / "graphics2-bridge"),
                         lambda: prune_reports(self.data_dir / "auditoria-cartazes")):
                 try:
                     job()

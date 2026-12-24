@@ -658,8 +658,8 @@ class SRStudioWorkspace(tk.Tk):
         actions = tk.Frame(quick, bg=COLORS.surface)
         actions.pack(fill="x", padx=16, pady=(0, 14))
         quick_actions = (
-            ("Encartes Studio", "Editar páginas, produtos e layout", "▣", lambda: self.navigate("Encartes Studio"), "primary"),
-            ("Cartaz manual", "Preencher um cartaz na mão, sem planilha", "✎", lambda: self.navigate("Cartaz manual"), "purple"),
+            ("Estúdio de Encartes", "Editar páginas, produtos e layout", "▣", lambda: self.navigate("Encartes Studio"), "primary"),
+            ("Cartaz manual", "Preencher um cartaz na mão, sem planilha", "precos", lambda: self.navigate("Cartaz manual"), "purple"),
             ("Central 5.0", "O que resolver hoje, consulta de preço e últimos cartazes", "◈", lambda: self.navigate("Central 5.0"), "success"),
             ("Biblioteca", "Produtos, fotos, planilhas e modelos", "▧", lambda: self.navigate("Biblioteca"), "primary"),
         )

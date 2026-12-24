@@ -8,6 +8,7 @@ A janela é montada em camadas (ver ``launch_qt_quick_editor``): cada arquivo ac
 from pathlib import Path
 from typing import Callable
 import json
+import os
 import threading
 
 from srstudio.diagnostics.error_log import explain
@@ -87,6 +88,11 @@ def bridge_core(Base, host):
             self.cutoutFound.connect(self._queue_cutouts)
             self._bg_running = False
             self._psd_running = False
+            self._alive = QTimer(self)  # as fotos deste encarte estão em uso: a limpeza não pode levar a pasta
+            self._alive.setInterval(6 * 3600 * 1000)
+            self._alive.timeout.connect(self._mark_alive)
+            self._alive.start()
+            self._mark_alive()
             self.psdReady.connect(self._finish_psd)
             self._slot_previews_json: str | None = None
             # Vários painéis leem a mesma cena a cada mudança: ela é montada uma vez só.
@@ -94,6 +100,13 @@ def bridge_core(Base, host):
             self._scene_update_cache: str | None = None
             self._image_bank_cache_key = None
             self._image_bank_cache = None
+
+        def _mark_alive(self) -> None:
+            try:
+                if context.cache_dir is not None:
+                    os.utime(context.cache_dir)
+            except OSError:
+                pass
 
         @Property(str, notify=uiThemeChanged)
         def uiTheme(self) -> str:

@@ -355,6 +355,7 @@ def _runtime_cache_dir(source: Path) -> Path:
     digest = sha256(identity).hexdigest()[:20]
     root = Path.home() / ".srstudio5" / "runtime-g2" / digest
     root.mkdir(parents=True, exist_ok=True)
+    os.utime(root)  # aberta agora: a limpeza das cópias antigas deixa esta
     return root
 
 

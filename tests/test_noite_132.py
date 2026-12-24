@@ -930,3 +930,35 @@ def test_open_studio_is_found_after_the_program_restarts(tmp_path) -> None:
     assert offers_mark(project) == mark  # imprimir um cartaz não é lista nova
     project.products[0].price = Decimal("18.90")
     assert offers_mark(project) != mark
+
+
+def test_opened_flyers_do_not_pile_up_on_the_disk(tmp_path) -> None:
+    from srstudio.diagnostics.cache_care import prune_opened
+    now = time.time()
+
+    def folder(name: str, days: float) -> Path:
+        place = tmp_path / name
+        (place / "assets").mkdir(parents=True)
+        (place / "assets" / "foto.png").write_bytes(b"x" * 1000)
+        os.utime(place, (now - days * 86400,) * 2)
+        return place
+    old = [folder("runtime-g2/a", 8), folder("graphics2-bridge/cache/p", 9), folder("autosave-g2/r/recovered-assets/d", 31)]
+    new = [folder("runtime-g2/b", 1), folder("autosave-g2/r/recovered-assets/e", 9)]
+    flyer = tmp_path / "graphics2-bridge" / "encarte.srscene"
+    flyer.write_bytes(b"encarte")
+    os.utime(flyer, (now - 900 * 86400,) * 2)
+    assert prune_opened(tmp_path, now=now) == 3000
+    assert not any(place.exists() for place in old) and all(place.exists() for place in new) and flyer.exists()
+
+
+def test_edited_photo_goes_back_to_the_original_after_reopening(tmp_path) -> None:
+    from srstudio.graphics2.direct_edit import original_photo
+    from srstudio.graphics2.model import GraphicsNode, NodeKind
+    first, edited, again, other = (tmp_path / name for name in ("foto.png", "editada.png", "aberta-de-novo.png", "outra.png"))
+    first.write_bytes(b"original")
+    edited.write_bytes(b"editada")
+    again.write_bytes(b"editada")
+    other.write_bytes(b"trocada")
+    node = GraphicsNode(kind=NodeKind.IMAGE, metadata={"photo_original": {"of": str(edited), "path": str(first)}})
+    assert original_photo(node, str(edited)) == original_photo(node, str(again)) == str(first)
+    assert original_photo(node, str(other)) == str(other)
