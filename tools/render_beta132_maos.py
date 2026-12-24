@@ -311,7 +311,7 @@ def main() -> int:
         key(Qt.Key_V, Qt.ControlModifier)
         shot("colou")
         print("copiar e colar:", before, "->", len(page().nodes), flush=True)
-        while len(page().nodes) != before and hosts[-1].session.can_undo:
+        while len(page().nodes) != before and hosts[-1].session.history.can_undo:
             key(Qt.Key_Z, Qt.ControlModifier)
         click(where(offer("PICANHA").node_by_role["name"]))
         key(Qt.Key_Delete)
