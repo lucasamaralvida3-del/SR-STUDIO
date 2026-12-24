@@ -162,6 +162,9 @@ def prepare_import(project, products, history):
     for p in grouped:
         restore(project, p)
     new_keys = {identity(p) for p in grouped}
+    for record in records:  # voltou para a lista: o cartaz não é mais para retirar da loja
+        if record["identity"] in new_keys and not record.get("resolved"):
+            record["resolved"] = True
     for p in old:
         key = identity(p)
         if key not in new_keys and key not in existing and not any(r["identity"] == key and not r.get("resolved") for r in records):

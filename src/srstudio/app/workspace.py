@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import gc
 import sys
 import tkinter as tk
@@ -48,6 +49,16 @@ from srstudio.workflows.professional import ProfessionalWorkflow
 
 NAV_ICONS_FALLBACK = NAV_ICONS
 NAV_BG = {True: shell.NAVY_ACTIVE, False: shell.NAVY}
+
+
+def _failure_text(exc: BaseException) -> str:
+    """O motivo em palavras simples, quando a própria pessoa resolve; senão, onde está o detalhe."""
+    name = Path(str(getattr(exc, "filename", "") or "")).name
+    if isinstance(exc, PermissionError) and name:
+        return f"O Windows não deixou gravar {name}. Se ele estiver aberto em outro programa, feche-o e tente de novo."
+    if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
+        return "O disco deste computador está cheio. Libere espaço e tente de novo."
+    return "Essa ação falhou. O detalhe ficou em Configurações → Registro de erros."
 
 
 class SRStudioWorkspace(tk.Tk):
@@ -1154,7 +1165,7 @@ class SRStudioWorkspace(tk.Tk):
         toast = getattr(self, "toast", None)
         if toast is not None and path is not None:
             try:
-                toast.show("Essa ação falhou. O detalhe ficou em Configurações → Registro de erros.", "danger", 5200)
+                toast.show(_failure_text(exc), "danger", 5200)
             except tk.TclError:
                 pass
 

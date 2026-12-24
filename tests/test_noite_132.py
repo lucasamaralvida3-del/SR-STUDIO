@@ -311,3 +311,36 @@ def test_internal_renderer_makes_one_page_per_poster(tmp_path) -> None:
         product.validity = "24 A 31/12/2026"
     result = PrintPosterService().generate_pdf(products, template, tmp_path / "x.pdf", "OFERTA")
     assert result.generated == 3 and len(PdfReader(str(tmp_path / "x.pdf")).pages) == 3
+
+
+# ---- Troca de projeto e avisos --------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize(("dirty", "answer", "leaves", "saved"), [(False, None, True, 0), (True, False, False, 0), (True, True, True, 1)])
+def test_changing_project_asks_and_keeps_a_copy(monkeypatch, dirty, answer, leaves, saved) -> None:
+    from types import SimpleNamespace
+
+    from srstudio.app import workspace
+    asked, kept = [], []
+    monkeypatch.setattr(workspace.messagebox, "askyesno", lambda *args: asked.append(args) or answer, raising=False)
+    shell = SimpleNamespace(session=SimpleNamespace(refresh_dirty=lambda: dirty, autosave=lambda force: kept.append(force)))
+    assert workspace.SRStudioWorkspace._may_leave_project(shell, "Abrir projeto", "Abrir outro?") is leaves
+    assert len(asked) == int(dirty) and len(kept) == saved
+
+
+def test_failure_words() -> None:
+    import errno
+
+    from srstudio.app.workspace import _failure_text
+    assert "Controle.xlsx" in _failure_text(PermissionError(errno.EACCES, "Permission denied", r"/x/Controle.xlsx"))
+    assert "cheio" in _failure_text(OSError(errno.ENOSPC, "No space left"))
+    assert "Registro de erros" in _failure_text(ValueError("x"))
+
+
+def test_poster_that_came_back_is_no_longer_to_be_removed() -> None:
+    from types import SimpleNamespace
+
+    from srstudio.posters import wholesale_management as wm
+    offer = Product(code="789", original_name="ARROZ TIO 5KG", retail_price=Decimal("20"), wholesale_price=Decimal("18"), quantity="3")
+    project = SimpleNamespace(settings={}, products=[])
+    wm.state(project)["removed"].append({"identity": wm.identity(offer), "name": offer.name, "codes": ["789"], "date": "", "resolved": False})
+    wm.prepare_import(project, [offer], None)
+    assert wm.state(project)["removed"][0]["resolved"]
