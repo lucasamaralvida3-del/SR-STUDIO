@@ -145,7 +145,12 @@ def main() -> int:
         ImageGrab.grab().save(root / f"exportar-134-{name}.png")
 
     def run() -> None:
-        from PySide6.QtCore import QSettings
+        from PySide6.QtCore import QObject, QSettings, qInstallMessageHandler
+        qInstallMessageHandler(lambda _kind, _context, text: print("    Qt:", text, flush=True))
+
+        def states() -> list:
+            return [(item.property("title"), item.property("visible"), item.property("currentFolder").toString()) for item in window().findChildren(QObject)
+                    if "FolderDialog" in item.metaObject().className() or "FileDialog" in item.metaObject().className() and item.property("visible")]
         saved = home / "Encartes da loja"
         saved.mkdir(exist_ok=True)
         for name, form, every, folder in (("jpg-todas", "jpg", True, saved), ("png-uma", "png", False, saved), ("pdf", "pdf", True, saved), ("pdf-sem-pasta", "pdf", True, None)):
@@ -167,14 +172,16 @@ def main() -> int:
             check(anyway is not None, f"{name}: a conferência mostrou o que falta")
             if anyway is not None:
                 click(middle(anyway))
-            settle(2.5)
+            for _ in range(5):
+                settle(.5)
+                print("    ", states(), window().property("pendingExport"), window().property("showCheck"), window().property("exportAll"), flush=True)
             dialogs = native_dialogs()
-            print("    janelas:", dialogs, "| aviso:", hosts[-1].bridge.property("status") if hasattr(hosts[-1], "bridge") else "", flush=True)
+            print("    janelas:", dialogs, "| aviso:", find("statusLabel") and find("statusLabel").property("text"), flush=True)
             shot(name)
             check(len(dialogs) == 1, f"{name}: a janela de salvar do Windows abriu")
             for handle, _title, _file in dialogs:
                 ctypes.windll.user32.PostMessageW(ctypes.c_void_p(handle), 0x0111, 1, 0)
-            limit = time.time() + 60
+            limit = time.time() + 15
             made: list = []
             while time.time() < limit and not made:
                 settle(1)
