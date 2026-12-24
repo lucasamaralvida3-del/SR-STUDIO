@@ -150,6 +150,8 @@ class _CartazesTableVisualMixin:
         available = max(base_minimum + 96, room if room > 200 else left.winfo_width() - 52)
         base_available = max(base_minimum, available - POSTER_COPIES_WIDTH)
         widths = cartazes.cartazes_table_widths(base_available)
+        if available > room > 200:  # já precisa rolar para o lado: que pelo menos o nome do produto dê para ler
+            widths["name"] = max(widths["name"], 210)
         for column in cartazes.TABLE_COLUMNS:
             if column not in self.tree["columns"]:
                 continue
