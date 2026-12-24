@@ -74,7 +74,7 @@ class _ResponsivePosterViewMixin:
         if self.is_wholesale:
             self.tree.bind("<Configure>", self._schedule_responsive_reflow, add="+")
         else:  # a largura final só existe depois da divisão com a prévia; sem isto sobrava espaço e os textos saíam cortados
-            left.bind("<Configure>", lambda _event: self.after_idle(self._fit_table_columns), add="+")
+            self.tree.bind("<Configure>", lambda _event: self.after_idle(self._fit_table_columns), add="+")
         self.preview.bind("<Configure>", self._schedule_preview_reflow, add="+")
         self._apply_responsive_reflow()
 

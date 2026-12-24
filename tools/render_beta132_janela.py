@@ -96,6 +96,8 @@ def main() -> int:
         check((items[0].price, items[0].app_price) == (Decimal("12.90"), Decimal("13.99")), "digitar aos poucos não perdeu o Clube")
         edit("2", "price1", "4,99", "<Return>")
         check(items[1].price == Decimal("4.99") and items[1].metadata["promotion_type"] == 3, "Clube Exclusivo continua exclusivo")
+        used, room = sum(int(view.tree.column(name, "width")) for name in view.tree["columns"]), view.tree.winfo_width()
+        check(room - 12 <= used <= room, f"a tabela ocupa a largura certa ({used} de {room})")
         shot("tabela-editada")
 
         # ---- cartaz manual

@@ -146,7 +146,8 @@ class _CartazesTableVisualMixin:
         if left is None or not self.tree.winfo_exists():
             return
         base_minimum = sum(cartazes.TABLE_MIN_WIDTHS.values())
-        available = max(base_minimum + 96, left.winfo_width() - 30)
+        room = self.tree.winfo_width() - 4  # o que a tabela mostra de verdade, já sem a barra de rolagem
+        available = max(base_minimum + 96, room if room > 200 else left.winfo_width() - 52)
         base_available = max(base_minimum, available - POSTER_COPIES_WIDTH)
         widths = cartazes.cartazes_table_widths(base_available)
         for column in cartazes.TABLE_COLUMNS:
