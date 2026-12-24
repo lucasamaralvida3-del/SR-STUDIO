@@ -500,6 +500,11 @@ def _catalog_product(document: Any, product_id: str) -> tuple[dict[str, Any] | N
     return None, None
 
 
+def merged_product(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
+    """``base`` com o que a pessoa digitou, já com a vírgula do preço entendida."""
+    return _merge_product(base, {key: typed_price(value) if key in PRICE_FIELDS and isinstance(value, str) else value for key, value in changes.items()})
+
+
 def _merge_product(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     product = deepcopy(base)
     metadata_change = changes.get("metadata")

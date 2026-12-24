@@ -139,3 +139,27 @@ def test_nothing_chosen_by_hand_is_lost_in_a_random_session(seed) -> None:
             target = rng.choice([other for other in session.document.pages if other is not page])
             router.dispatch({"name": "send_to_page", "page_id": target.id, "slot_id": slot.id})
         verify(done)
+
+
+def test_price_changed_in_a_loose_slot_keeps_its_way_of_showing_it() -> None:
+    """No espaço avulso, mudar o preço trocava o do Clube pelo da promoção, escrevia "/UN" e acendia uma segunda etiqueta."""
+    session = GraphicsSession(GraphicsDocument())
+    router = ItemSlotCommandRouter(session)
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": f"PRODUTO {n}", "price": "12.90", "app_price": "10.90" if n else "", "unit": "UN"} for n in range(2)]
+    router.dispatch({"name": "add_multi_item_slot", "x": 60, "y": 600})
+    slots = [slot.id for slot in session.page.slots.values()][:2]
+    for number, key in enumerate(slots):
+        router.dispatch({"name": "bind_product", "slot_id": key, "product_id": str(number)})
+
+    def shown(key: str) -> dict:
+        slot = session.page.slots[key]
+        nodes = {role: session.page.nodes.get(str(node or "")) for role, node in slot.node_by_role.items()}
+        return {role: node.text for role, node in nodes.items() if node is not None and node.visible and node.text}
+    before = [shown(key) for key in slots]
+    for product, changes in (("0", {"price": "7,77"}), ("1", {"price": "9,99", "app_price": "8,88"})):
+        router.dispatch({"name": "update_product_data", "product_id": product, "changes": changes, "cascade": True})
+    assert shown(slots[0]) == {**before[0], "price_reais": "7", "price_cents": ",77"}
+    assert shown(slots[1]) == {**before[1], "price_reais": "8", "price_cents": ",88"}
+    router.dispatch({"name": "undo"})
+    router.dispatch({"name": "undo"})
+    assert [shown(key) for key in slots] == before

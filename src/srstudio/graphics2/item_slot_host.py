@@ -10,6 +10,7 @@ used by that host, adding manual ItemSlot commands and payload data.
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
+import copy
 import json
 import os
 
@@ -90,6 +91,29 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
         if include_scene_payload:
             result.payload = self.payload()
         return json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":"))
+
+    def _show_product_again(self, name: str, command: dict[str, Any]) -> None:
+        """Os espaços avulsos têm jeito próprio de mostrar preço e Clube. A troca comum de texto punha o preço da promoção no lugar do
+        preço do Clube e fazia aparecer uma segunda etiqueta."""
+        from .item_slots import _original_reference_product
+        from .product_data_runtime import merged_product
+        document, active = self.session.document, self.session.document.active_page_id
+        product_id = str(command.get("product_id") or "")
+        for page in list(document.pages):
+            for slot in list(page.slots.values()):
+                if not is_manual_item_slot(slot) or slot.metadata.get("reference_style") or slot.locked or not slot.product_id:
+                    continue
+                if slot.id != str(command.get("slot_id") or "") if name == "update_product_fields" else slot.product_id != product_id:
+                    continue
+                product = merged_product(_original_reference_product(slot), command.get("changes") or {})
+                product["id"] = slot.product_id
+                photos = {key: copy.deepcopy(page.nodes[key]) for key in (str(slot.node_by_role.get("image") or ""), str(slot.metadata.get("image_repeat_node_id") or ""))
+                          if key in page.nodes}
+                document.active_page_id = page.id
+                self.dispatch({"name": "bind_product", "slot_id": slot.id, "product": product})
+                if not {"image", "image_path", "image_asset_id"} & set(command.get("changes") or {}):  # só preço ou nome: a foto fica como estava
+                    page.nodes.update({key: node for key, node in photos.items() if key in page.nodes})
+        document.active_page_id = active
 
     def dispatch(self, command: dict[str, Any]) -> CommandResult:
         self.session.fresh = None
@@ -391,6 +415,13 @@ class ItemSlotCommandRouter(GraphicsCommandRouter):
                     "slot_id": slot.id, "product_id": slot.product_id,
                     "binding_route": "manual-item-slot", "image_linked": image_linked,
                 })
+
+        if name in {"update_product_data", "update_product_fields"}:
+            with self.session.transaction("Mudar o produto"):
+                result = super().dispatch(command)
+                if result.ok and result.changed:
+                    self._show_product_again(name, command)
+            return result
 
         result = super().dispatch(command)
         if result.changed and name in {"drop_product", "paste", "undo", "redo", "delete"}:
