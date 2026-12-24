@@ -2,91 +2,92 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.135",
+  "version": "5.0.0-hybrid.g2beta.136",
   "product_version": "5.0.0",
-  "release_label": "Beta 1.35 - Válidas somente dia",
-  "published_at": "2026-12-24T12:48:05.750152+00:00",
+  "release_label": "Beta 1.36 - Hortifruti de Natal",
+  "published_at": "2026-12-24T14:05:35.928007+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-135/SR_STUDIO_G2_BETA_135_LAUNCHER_BUNDLE.zip",
-    "sha256": "f5403a8c141310b3d5067a567db8dae93327d2da4233bf34dd0c21d8dab3f889",
-    "size": 440498329,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-136/SR_STUDIO_G2_BETA_136_LAUNCHER_BUNDLE.zip",
+    "sha256": "fae2a18f12ce0d4304b84c66370fd85ce494c1db490791e0f53d5439b2b3f5d0",
+    "size": 441712013,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-135/SR_STUDIO_G2_BETA_135_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-135/SR_STUDIO_G2_BETA_135_LAUNCHER_BUNDLE.zip",
-  "sha256": "f5403a8c141310b3d5067a567db8dae93327d2da4233bf34dd0c21d8dab3f889",
-  "size": 440498329,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-136/SR_STUDIO_G2_BETA_136_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-136/SR_STUDIO_G2_BETA_136_LAUNCHER_BUNDLE.zip",
+  "sha256": "fae2a18f12ce0d4304b84c66370fd85ce494c1db490791e0f53d5439b2b3f5d0",
+  "size": 441712013,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.134",
+  "previous_version": "5.0.0-hybrid.g2beta.135",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "08fb74f0eee48806b5ff80be150e70890b92e464",
+  "source_commit": "8c045dc2773ee2957c2d51ba05e9d1574f00da4d",
   "public_asset_verified": true,
-  "tag": "g2-beta-135",
-  "asset": "SR_STUDIO_G2_BETA_135_LAUNCHER_BUNDLE.zip",
-  "notes": "Promoção de um dia só sai com Válidas somente dia em cima da data, e a de vários dias com Válidas de. O programa percebe sozinho pela data, em todos os temas que trazem a frase.",
+  "tag": "g2-beta-136",
+  "asset": "SR_STUDIO_G2_BETA_136_LAUNCHER_BUNDLE.zip",
+  "notes": "Tema novo Ofertas do Hortifruti · Natal, com capa do Papai Noel, página de vários produtos e página de um produto. Planilha com Hortifruti e Natal no nome já abre nele.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.134",
-    "target_version": "5.0.0-hybrid.g2beta.135",
+    "from_version": "5.0.0-hybrid.g2beta.135",
+    "target_version": "5.0.0-hybrid.g2beta.136",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.135",
       "5.0.0-hybrid.g2beta.134",
       "5.0.0-hybrid.g2beta.133",
       "5.0.0-hybrid.g2beta.132",
       "5.0.0-hybrid.g2beta.131",
       "5.0.0-hybrid.g2beta.130"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-135/SR_STUDIO_G2_BETA_135_DELTA.zip",
-    "size": 31449395,
-    "sha256": "9646c362941e0a3d28f751e71961dec4f643d34d8d6943698de4d491c8fe4ffb",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-136/SR_STUDIO_G2_BETA_136_DELTA.zip",
+    "size": 32663079,
+    "sha256": "0d6737c4a7b424a2eef4dbb6a7a0ab85c3401d31d14360bbdc51b468fc23a8e0",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18014960,
-        "sha256": "f654c3d4bb323d69ddf60a4b4375ab47488ae91fdcfb2dde4c94509d0b19dd08"
+        "size": 18016162,
+        "sha256": "6f4500124347f1a96fd1d8b703271ba4a50e6b1db853aceb573a9fee43f78f18"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "7a06fc19602b843a0bbd04298a55972fffdf64b55071db9115527f76f7d1e589"
+        "sha256": "2aafa45288447eb3e0c6532ee111bbf522eec9658fbce583105126937a62e8c1"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "fa576a4f22cb98f88c24bf5ec6f04b4a68f5e9dcda1eae1d7a387043fb54f1f4"
+        "sha256": "9a814628986205826617867cf8e8d7035d3aacab11fada30f94db249174a0092"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "d0c1d7390b775d944c89e117770fae4d53ebd16ce9fb997b35680ac4506eb075"
+        "sha256": "843f22d79b5af6a517b806acca3a09c43400f86556621b692c11e660ed21d12e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
         "size": 4667,
-        "sha256": "de90c3a91241776ec3d1115b984c72a81e6444604c0b8953e0e1c1056efe2328"
+        "sha256": "6f3cda7ae0680828c365ac7afe8fc84d82dfc5896817d8ba98629ecbb48c5ba8"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "47d9db6fda1b122789b8c9fc780cab529e75827487c8a5cadb5bfa9a078188e4"
+        "sha256": "1b532aa8dac8c80db2a9b8945f5742b84f5c6bc6095edf77d7775dfdb935d799"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "b6836c6205582b94be8e4d848cdb55d21565de61a5240e518b397815e9364c44"
+        "sha256": "35779104a98bfdc538f596de8eb33249f6359417a33955e1f85d4d12ca5315e4"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-        "size": 22821,
-        "sha256": "dcbd100dc40441d13ffea21491699ee5e51a5cf1078eb5de24c77ea5e6ae7733"
+        "size": 23450,
+        "sha256": "20fe3813a6e988e6838d6a08ea110fe7e2e52c20ed0719f4e97b8584ce310dcb"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-        "size": 12713,
-        "sha256": "ec0fffaca206738d45ee296ad8def454c67791cd301f6e421078bca6b60d4308"
+        "size": 12800,
+        "sha256": "1dc2ce8509a058db0d41daf94f3e0b623385f2da277f502d39da8bd9c3512e87"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-cortes-1-one.webp",
@@ -684,6 +685,21 @@
         "sha256": "d6a3eef4b1835ad829e05cfdcadde60882c479e856ed75bc8006c9cdb17ed7c8"
       },
       {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-figure-one.webp",
+        "size": 5130,
+        "sha256": "6a4a0f2b2d5e838c742d072d0f2aaf3de1b2357e1e2073e8c0386f1acefde969"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-multi-one.webp",
+        "size": 5104,
+        "sha256": "8c763fa575ef97c126aff90af57626993f5b5b5a5b3e246c4b7824545d40ea29"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-one.webp",
+        "size": 5106,
+        "sha256": "89eb2ae0410bce1cac3896155e90cd121e6f73f363ed96e8ff137df686b701e3"
+      },
+      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-acougue-background-one.webp",
         "size": 5456,
         "sha256": "43a642475d5471acc9402490d07c55b5cb2111090ac499bbbc4b7935cd789e0f"
@@ -870,8 +886,38 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-        "size": 26262,
-        "sha256": "8fd139de07b9b9251d46c86629e02d5dad9884bebdb78c758e62e9db666bc8f8"
+        "size": 30062,
+        "sha256": "9f58d322f69d7bd7aa9b7d3a92e0b2d5d3859a67723d8ba6502cfc8182057adc"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-figure.webp",
+        "size": 232528,
+        "sha256": "2fe8c7f8792488b7d8d278a45fbf7348b6c69e1db0b8cc0e6f870ba9e66f016e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-multi.webp",
+        "size": 231796,
+        "sha256": "39362f9922c47a8efc2d921f2d73b4014e42c52f124245be504fd7d6ccdb0049"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background.webp",
+        "size": 230676,
+        "sha256": "73ee6f7f1efbb50294b3b5a94f18187fae861b8f337568f95fb048cad0b27a78"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure-single.webp",
+        "size": 102734,
+        "sha256": "9298c764b04ba8df03150a3553b5afcecd0bf59971206b4bb6487934be788828"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure.webp",
+        "size": 100118,
+        "sha256": "9a9e8a08f1ca1d28231da3cdab68396f1d22bfff3e3d6868da94247d5c58bad1"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-seal.webp",
+        "size": 206260,
+        "sha256": "fe8e9bec1d6658fbeb2bb7809a4e2add7b1dd62f5ea9785ec798bb4541e4f744"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quinta-file-natal-background-figure.webp",
@@ -897,6 +943,36 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quinta-file-natal-seal.webp",
         "size": 174168,
         "sha256": "3dd020b68262c445e18b8ea7a7dc3f5a5da454d70bbc7f0efaeb1a29dbd77e2d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-figure.webp",
+        "size": 18560,
+        "sha256": "804a550f512896bd898583a7d86340eb73aca38819129f83e828cd413fd9da37"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-multi.webp",
+        "size": 17290,
+        "sha256": "68dc8a81fccc313604f9178a319e8418909fb096bb76083b9584d8b8d8a62da3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background.webp",
+        "size": 18394,
+        "sha256": "1254dd7e7592eb8e3fa714af03386568b25237ab10ed6c91f94c30ef424ed27e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure-single.webp",
+        "size": 7504,
+        "sha256": "7a1b9664962972aac41a77965183744884613aa514f9bf1485c64c977ed51b58"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure.webp",
+        "size": 6914,
+        "sha256": "fc4ea3514be4e4750cb6c1420bdcf05633f27a967b0cd8248dc0e4d61f8098d7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-seal.webp",
+        "size": 16470,
+        "sha256": "a141a6117ce53038df27d4164a555a56027f8c86af42bf9e4988a812b9130886"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quinta-file-natal-background-figure.webp",
@@ -926,7 +1002,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "97bb2bbb35ad32a858ae2c99bc2f2e95115e4405d4350c5cfc46a1751cc10a98"
+        "sha256": "736e569806933f52625566c49afbea5722be95a74f443ffdd2baeb4b0f2ac0a9"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/BankBatchDialog.qml",
@@ -1036,47 +1112,47 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "b814a5cb20d1ce8890fbef7ec339fe93d6a63bbe1eb3c3bf66fdde33b06c98b3"
+        "sha256": "68c097b7de7a899e8db636509b97c8a0ac779b3a114dd9b0c004099dedfdbb42"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "fa5a7f13c58889943cb4d9f418560318224fe5fddb16f32d2126ead1e1ca57d3"
+        "sha256": "ebdd2e5727cd2677e1a7a611aef3036ebfb2d83038a5be5d3946d69bb1dfb750"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1231334,
-        "sha256": "5964dbaf4b585f03a28113702e18b47f1f8bc038a49091d7a4fc00d96549238e"
+        "size": 1234693,
+        "sha256": "4c6c8066e162ac5ad8a5bf2b401910b42f63f99394424f3120d3b76930487b55"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 10565196,
-        "sha256": "bd81ce39fb298c232c001f2a2be8a7cb0e282cb1a936e92eb039a2932d995766"
+        "size": 10566398,
+        "sha256": "190cc067c8490333a234faf348b3dbbba36860505953f8ddff64df31bce5e2bf"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "5a2683579b6536b0e1b6330504b1d31b10d1376f903f940eeb384e5f7a419709"
+        "sha256": "511a31f33b236d17ae184cbbb8584bee40014fc7606e1988567ef3ef7c4abdd1"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "47d9db6fda1b122789b8c9fc780cab529e75827487c8a5cadb5bfa9a078188e4"
+        "sha256": "1b532aa8dac8c80db2a9b8945f5742b84f5c6bc6095edf77d7775dfdb935d799"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
         "size": 11713,
-        "sha256": "7bb3dc35639af820f054ab1feb4a738f01a0680dfbc277a03435166d9fd94e4a"
+        "sha256": "c94348c74738e458353760a4f603dd74426e6712df82b53af1dd2fedbd984285"
       },
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "9dd4859833dbc41345dd86fe43bfcda0fd348739da31af450dc5eabcdaddaa53"
+        "sha256": "76baab6e5e3f08f2b9ab94be69d2e62efc083e6cd7a25da90f7f406b6894fff0"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "834bad07cf7f196a51f5ba485653f0373732fe872a6ef3b3d65de05a25e8992b"
+        "sha256": "97e8ec14a96a1959b76f9b178076e678ce751d4923d7ca7438993019ea0d6639"
       }
     ],
     "delete": [],
@@ -1393,11 +1469,53 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.135",
+        "to": "5.0.0-hybrid.g2beta.136",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-figure-one.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-multi-one.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-one.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-figure.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-multi.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure-single.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-seal.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-figure.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-multi.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure-single.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-seal.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": []
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-135/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-136/SR_Studio_Beta.exe",
     "sha256": "4fde2dd05691137d8c666c482d9382c5c97f143a8d5d1a9841d6502a667182fd",
     "size": 211456,
     "version": "1.5.0.0"
