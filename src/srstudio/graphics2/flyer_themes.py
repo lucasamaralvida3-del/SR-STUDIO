@@ -10,35 +10,42 @@ OTHERS = "Outros"
 THEMES: dict[str, tuple[tuple[str, str, str], ...]] = {
     "Fim de Semana": (
         ("ofertas-fim-de-semana", "Ofertas Fim de Semana", "Novo"),
+        ("ofertas-fim-de-semana-ano-novo", "Ofertas Fim de Semana", "Ano Novo"),
         ("fim-de-semana-natal", "Natal de Ofertas", "Natal"),
         ("fds-ofertao", "Ofertão do Fim de Semana", "Antigo"),
         ("fds-santa-juliana", "Ofertas do Fim de Semana", "Antigo")),
     "Limpeza": (
         ("ofertas-limpeza", "Ofertas da Limpeza", "Novo"),
+        ("ofertas-limpeza-ano-novo", "Ofertas da Limpeza", "Ano Novo"),
         ("limpeza-natal", "Semana da Limpeza", "Natal"),
         ("limpeza", "Semana da Limpeza", "Antigo")),
     "Terça Verde": (
         ("terca-verde", "Terça Verde", "Novo"),
+        ("terca-verde-ano-novo", "Terça Verde", "Ano Novo"),
         ("hortifruti-natal", "Ofertas do Hortifruti", "Natal"),
         ("terca-verde-hortifruti", "Terça Verde Hortifruti", "Antigo")),
     "Quarta Café com Pão": (
         ("quarta-cafe", "Quarta Café com Pão", "Novo"),
+        ("quarta-cafe-ano-novo", "Quarta Café com Pão", "Ano Novo"),
         ("quarta-cafe-natal", "Quarta Café com Pão", "Natal"),
         ("cafe-natal", "Café com Pão", "Natal"),
         ("cafe-quentinho", "Café com Pão Quentinho", "Antigo"),
         ("cafe-quentinho-chef", "Café com Pão · Chef", "Antigo")),
     "Quinta Filé": (
         ("quinta-file", "Quinta Filé", "Novo"),
+        ("quinta-file-ano-novo", "Quinta Filé", "Ano Novo"),
         ("quinta-file-natal", "Quinta Filé", "Natal"),
         ("quinta-do-file", "Quinta do Filé Imperdível", "Antigo")),
     "Economia": (
         ("ofertas-economia", "Ofertas da Economia", "Novo"),
+        ("ofertas-economia-ano-novo", "Ofertas da Economia", "Ano Novo"),
         ("natal-economia", "Natal da Economia", "Natal"),
         ("folia-economia", "Folia da Economia", "Carnaval"),
         ("muito-economia", "Muito + Economia", "Antigo")),
     "Açougue": (
         ("ofertas-acougue", "Ofertas do Açougue", "Novo"),
         ("ofertas-churrasco", "Ofertas de Churrasco", "Novo"),
+        ("ofertas-churrasco-ano-novo", "Ofertas de Churrasco", "Ano Novo"),
         ("ofertas-acougue-natal", "Ofertas do Açougue", "Natal"),
         ("acougue-premiado", "Açougue Premiado", "Antigo"),
         ("acougue-cortes", "Cortes Especiais", "Antigo")),
@@ -51,6 +58,7 @@ THEMES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("relampago-nova", "Oferta Relâmpago · raio", "Novo"),
         ("oferta-relampago", "Oferta Relâmpago", "Antigo")),
     "Datas e festas": (
+        ("reveillon-ofertas", "Réveillon de Ofertas", "Ano Novo"),
         ("ano-novo", "Ano Novo de Ofertas", "Ano Novo"),
         ("fim-de-ano", "Fim de Ano", "Ano Novo"),
         ("hohoho-ofertas", "Hohoho de Ofertas", "Natal"),

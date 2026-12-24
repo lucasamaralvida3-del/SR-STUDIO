@@ -21,6 +21,7 @@ from srstudio.graphics2 import reference_flyers as ref  # noqa: E402
 WIDTH, HEIGHT, MIDDLE = 480, 240, 120
 SAFE = 8.0  # distância das ofertas
 EDGE = 3.0  # distância da borda da página
+RINGS = {"reveillon-ofertas": "#FFBE00"}  # etiqueta com filete colorido
 UNLABELED = ("bateu-a-fome",)  # sem a palavra "Validade" em cima e com as ofertas logo embaixo: cresce para cima
 
 
@@ -110,6 +111,10 @@ def main() -> None:
                           and item["kind"] == "background-multi"), record)
             result[record["campaign_id"]] = [
                 measure(flat(usual["path"]), 191.0, 363.2, 0.0, 170.0, 9.0, [])]
+            if record["campaign_id"] in RINGS:
+                found = result[record["campaign_id"]][0]
+                left, top, wide, tall = found["box"]
+                found.update(ring=RINGS[record["campaign_id"]], box=[left - 4, top - 4, wide + 8, tall + 8])  # o filete da arte fica embaixo do novo
     art = memory.memory_root() / "art"
     for campaign in memory._memory().values():
         for layout in campaign["layouts"]:

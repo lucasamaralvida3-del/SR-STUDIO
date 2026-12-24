@@ -1319,6 +1319,246 @@
      0.125
     ]
    ]
+  },
+  {
+   "id": "ref:reveillon-ofertas:background",
+   "campaign_id": "reveillon-ofertas",
+   "kind": "background",
+   "name": "Réveillon de Ofertas · original",
+   "path": "reveillon-ofertas-background.webp",
+   "thumbnail": "thumb-reveillon-ofertas-background.webp",
+   "sha256": "1f0e75381a1510a1f843d8abdd9125f740aed3df01421d2b50bbbb78861edc23",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:reveillon-ofertas:seal",
+   "campaign_id": "reveillon-ofertas",
+   "kind": "seal",
+   "name": "Réveillon de Ofertas · original",
+   "path": "reveillon-ofertas-seal.webp",
+   "thumbnail": "thumb-reveillon-ofertas-seal.webp",
+   "sha256": "0d259d75aaae6592214cf9fe92fde0317df5f20189be89d58ae727f635b3cedb",
+   "rect": [
+    399.33,
+    0.0,
+    553.33,
+    534.67
+   ]
+  },
+  {
+   "id": "ref:ofertas-fim-de-semana-ano-novo:background",
+   "campaign_id": "ofertas-fim-de-semana-ano-novo",
+   "kind": "background",
+   "name": "Ofertas Fim de Semana · Ano Novo · original",
+   "path": "ofertas-fim-de-semana-ano-novo-background.webp",
+   "thumbnail": "thumb-ofertas-fim-de-semana-ano-novo-background.webp",
+   "sha256": "0137fdefcda9c55a8031f8a3713cc6137c4300f3a04dbd59c0b81f28d1434eb7",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-fim-de-semana-ano-novo:seal",
+   "campaign_id": "ofertas-fim-de-semana-ano-novo",
+   "kind": "seal",
+   "name": "Ofertas Fim de Semana · Ano Novo · original",
+   "path": "ofertas-fim-de-semana-seal.webp",
+   "thumbnail": "thumb-ofertas-fim-de-semana-seal.webp",
+   "sha256": "29175726a32a1070cdb908253044de1a9f2e9e1d695d5fc460ba24a781b92a05",
+   "rect": [
+    461.33,
+    24.0,
+    490.67,
+    501.33
+   ]
+  },
+  {
+   "id": "ref:ofertas-economia-ano-novo:background",
+   "campaign_id": "ofertas-economia-ano-novo",
+   "kind": "background",
+   "name": "Ofertas da Economia · Ano Novo · original",
+   "path": "ofertas-fim-de-semana-ano-novo-background.webp",
+   "thumbnail": "thumb-ofertas-fim-de-semana-ano-novo-background.webp",
+   "sha256": "0137fdefcda9c55a8031f8a3713cc6137c4300f3a04dbd59c0b81f28d1434eb7",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-economia-ano-novo:seal",
+   "campaign_id": "ofertas-economia-ano-novo",
+   "kind": "seal",
+   "name": "Ofertas da Economia · Ano Novo · original",
+   "path": "ofertas-economia-seal.webp",
+   "thumbnail": "thumb-ofertas-economia-seal.webp",
+   "sha256": "38e957a82eb9835c21dd6272514466f3d55711dee786fb3a144607087620a012",
+   "rect": [
+    448.67,
+    18.67,
+    502.67,
+    505.33
+   ]
+  },
+  {
+   "id": "ref:ofertas-limpeza-ano-novo:background",
+   "campaign_id": "ofertas-limpeza-ano-novo",
+   "kind": "background",
+   "name": "Ofertas da Limpeza · Ano Novo · original",
+   "path": "ofertas-fim-de-semana-ano-novo-background.webp",
+   "thumbnail": "thumb-ofertas-fim-de-semana-ano-novo-background.webp",
+   "sha256": "0137fdefcda9c55a8031f8a3713cc6137c4300f3a04dbd59c0b81f28d1434eb7",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-limpeza-ano-novo:seal",
+   "campaign_id": "ofertas-limpeza-ano-novo",
+   "kind": "seal",
+   "name": "Ofertas da Limpeza · Ano Novo · original",
+   "path": "ofertas-limpeza-seal.webp",
+   "thumbnail": "thumb-ofertas-limpeza-seal.webp",
+   "sha256": "5e2ccf1bca4e77d8027cfcaee453200d51636c2fa667c077a4e297514467edf5",
+   "rect": [
+    400.67,
+    18.67,
+    574.67,
+    506.0
+   ]
+  },
+  {
+   "id": "ref:ofertas-churrasco-ano-novo:background",
+   "campaign_id": "ofertas-churrasco-ano-novo",
+   "kind": "background",
+   "name": "Ofertas de Churrasco · Ano Novo · original",
+   "path": "ofertas-churrasco-ano-novo-background.webp",
+   "thumbnail": "thumb-ofertas-churrasco-ano-novo-background.webp",
+   "sha256": "81d621fd35c21094481a72a98afe1d699b7fca8bba6e0f851c06440841d37b60",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-churrasco-ano-novo:seal",
+   "campaign_id": "ofertas-churrasco-ano-novo",
+   "kind": "seal",
+   "name": "Ofertas de Churrasco · Ano Novo · original",
+   "path": "ofertas-churrasco-ano-novo-seal.webp",
+   "thumbnail": "thumb-ofertas-churrasco-ano-novo-seal.webp",
+   "sha256": "51bdc66cbffc51ba058e3326073df876df69fad1038abe1e9e71b6361bb80ff9",
+   "rect": [
+    378.67,
+    66.67,
+    582.0,
+    460.67
+   ]
+  },
+  {
+   "id": "ref:quinta-file-ano-novo:background",
+   "campaign_id": "quinta-file-ano-novo",
+   "kind": "background",
+   "name": "Quinta Filé · Ano Novo · original",
+   "path": "quinta-file-ano-novo-background.webp",
+   "thumbnail": "thumb-quinta-file-ano-novo-background.webp",
+   "sha256": "09c0170b552a7b27755f9926294fb2c2fdc6ba90d68d4b409a67213e90fd3cd3",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:quinta-file-ano-novo:seal",
+   "campaign_id": "quinta-file-ano-novo",
+   "kind": "seal",
+   "name": "Quinta Filé · Ano Novo · original",
+   "path": "quinta-file-seal.webp",
+   "thumbnail": "thumb-quinta-file-seal.webp",
+   "sha256": "bacffc915842e3ab33d69349a2127ba0738ad140d5792afa1e4f5aaf1c896ccb",
+   "rect": [
+    410,
+    25,
+    532,
+    505
+   ]
+  },
+  {
+   "id": "ref:terca-verde-ano-novo:background",
+   "campaign_id": "terca-verde-ano-novo",
+   "kind": "background",
+   "name": "Terça Verde · Ano Novo · original",
+   "path": "terca-verde-ano-novo-background.webp",
+   "thumbnail": "thumb-terca-verde-ano-novo-background.webp",
+   "sha256": "98d46e35ec495a25973dbf75e365af19decd7c2d8c76495c6605a16d2c8a412f",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:terca-verde-ano-novo:seal",
+   "campaign_id": "terca-verde-ano-novo",
+   "kind": "seal",
+   "name": "Terça Verde · Ano Novo · original",
+   "path": "terca-verde-ano-novo-seal.webp",
+   "thumbnail": "thumb-terca-verde-ano-novo-seal.webp",
+   "sha256": "ceaceaa806d2a22e7e6c7055937ba090953c6a353ff07a590e8fd79623a9f8d7",
+   "rect": [
+    360.67,
+    38.67,
+    596.0,
+    416.67
+   ]
+  },
+  {
+   "id": "ref:quarta-cafe-ano-novo:background",
+   "campaign_id": "quarta-cafe-ano-novo",
+   "kind": "background",
+   "name": "Quarta Café com Pão · Ano Novo · original",
+   "path": "quarta-cafe-ano-novo-background.webp",
+   "thumbnail": "thumb-quarta-cafe-ano-novo-background.webp",
+   "sha256": "73620a1b64ec15968a018b68fa526a79d60d3d8059c2d6b57cbd781f1a7730da",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:quarta-cafe-ano-novo:seal",
+   "campaign_id": "quarta-cafe-ano-novo",
+   "kind": "seal",
+   "name": "Quarta Café com Pão · Ano Novo · original",
+   "path": "quarta-cafe-ano-novo-seal.webp",
+   "thumbnail": "thumb-quarta-cafe-ano-novo-seal.webp",
+   "sha256": "cf95c2c5d9a1bce6bcf9c1a5ef8862dbb3cd914999fbed5d4d0ae32c047361c0",
+   "rect": [
+    315.33,
+    38.67,
+    704.0,
+    418.0
+   ]
   }
  ]
 }

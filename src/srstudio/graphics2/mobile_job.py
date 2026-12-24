@@ -27,7 +27,7 @@ def options() -> dict[str, Any]:
     from .grid_flyers import MODELS
     from .layout_memory import learned_campaigns
     from .reference_flyers import CAMPAIGN_STYLE, CITIES
-    return {"campaigns": [{"id": key, "name": value["label"]} for key, value in [*CAMPAIGN_STYLE.items(), *learned_campaigns().items()]][:60],
+    return {"campaigns": [{"id": key, "name": value["label"]} for key, value in [*CAMPAIGN_STYLE.items(), *learned_campaigns().items()]][:120],
             "cities": [{"id": key, "name": value.title()} for key, value in CITIES.items()], "models": [{"id": key, "name": value} for key, value in MODELS.items()]}
 
 

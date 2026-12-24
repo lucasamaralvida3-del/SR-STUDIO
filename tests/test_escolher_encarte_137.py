@@ -96,7 +96,7 @@ def test_one_section_changes_its_flyer_by_the_picture(editor) -> None:  # noqa: 
     assert dialog.property("picking") and picker.property("title") == "Encarte para Cervejas"
     assert picker.property("group") == "Bebidas"  # abre no tipo do encarte em uso
     _click(app, window, "themeGroup_Terça Verde")
-    assert _names(picker) == ["terca-verde", "hortifruti-natal", "terca-verde-hortifruti"]
+    assert _names(picker) == ["terca-verde", "terca-verde-ano-novo", "hortifruti-natal", "terca-verde-hortifruti"]
     _click(app, window, "theme_hortifruti-natal")
     assert dialog.property("visible") and not dialog.property("picking")
     QMetaObject.invokeMethod(window, "confirmAutoPromotion")

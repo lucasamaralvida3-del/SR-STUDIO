@@ -3,6 +3,7 @@
 Para cada fundo, apaga a frase original e desenha a nova no mesmo lugar, na mesma cor. Só o recorte (1 a 2 KB) vai para
 ``assets/layout_memory/labels``. As letras vêm dos PPTX da loja e ficam só desenhadas: as fontes não entram no projeto.
     python tools/build_date_labels.py --fonts PASTA
+    python tools/build_date_labels.py --fonts PASTA --only reveillon-ofertas terca-verde-ano-novo   (só essas; o resto fica)
 """
 from __future__ import annotations
 
@@ -17,8 +18,9 @@ from build_date_plates import memory, ref
 from PIL import Image, ImageDraw, ImageFont
 
 ONE, SPAN = "VÁLIDAS SOMENTE DIA", "VÁLIDAS DE"
-SAYS_ONE = {"terca-verde", "quarta-cafe", "quinta-file", "quarta-cafe-natal"}  # a arte já diz "SOMENTE DIA"
+SAYS_ONE = {"terca-verde", "quarta-cafe", "quinta-file", "quarta-cafe-natal", "terca-verde-ano-novo", "quarta-cafe-ano-novo", "quinta-file-ano-novo"}  # a arte já diz "SOMENTE DIA"
 SAYS_UNTIL = {"ofertas-especiais"}  # "VÁLIDAS ATÉ DIA" não combina com "21 A 23/12"
+GLOW = {"reveillon-ofertas": (0xE8, 0x89, 0x0C)}  # frase branca com brilho laranja
 OVERFLOW = {"acougue-premiado-7", "acougue-premiado-11", "quinta-do-file-7"}  # o "V" original passa da ponta da etiqueta
 BASE = -11.9  # linha de base da frase nos fundos do padrão SR, a partir do centro da data
 K = 2  # recorte com o dobro da página de 1080
@@ -76,7 +78,7 @@ def box_of(mask: np.ndarray, *, near_bottom: bool) -> tuple[int, int, int, int] 
     return int(columns[0]), int(top), int(columns[-1]) + 1, int(bottom) + 1
 
 
-def patch(crop: np.ndarray, mask: np.ndarray, box, text: str, font: Path, *, size: float, wide: float, color, room, plate=None) -> tuple[Image.Image, list[float]]:
+def patch(crop: np.ndarray, mask: np.ndarray, box, text: str, font: Path, *, size: float, wide: float, color, room, plate=None, glow=None) -> tuple[Image.Image, list[float]]:
     x0, y0, x1, y1 = box
     fat = cv2.dilate(mask, np.ones((3 * K + 1, 3 * K + 1), np.uint8))
     if plate:  # a etiqueta de baixo não pode "vazar" para o lugar da letra apagada
@@ -99,6 +101,9 @@ def patch(crop: np.ndarray, mask: np.ndarray, box, text: str, font: Path, *, siz
         base = y1 - (size - px) * cap / 2
     ImageDraw.Draw(letters).text((middle * up, base * up), text, font=ImageFont.truetype(str(font), px * up), fill=255, anchor="ms")
     alpha = np.asarray(letters.resize((W, H), Image.BOX)).astype(np.float32)[..., None] / 255
+    if glow:  # letra branca em fundo claro: brilho colorido atrás, como no original
+        halo = np.clip(cv2.GaussianBlur(cv2.dilate(alpha, np.ones((3, 3), np.uint8)), (0, 0), 1.3 * K) * 1.9, 0, 1)[..., None]
+        clean = clean * (1 - halo) + np.array(glow, np.float32) * halo
     made = clean * (1 - alpha) + np.array(color, np.float32) * alpha
     drawn = np.flatnonzero(alpha[..., 0].max(0) > 0)
     pad = 5 * K
@@ -114,13 +119,18 @@ def patch(crop: np.ndarray, mask: np.ndarray, box, text: str, font: Path, *, siz
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fonts", type=Path, required=True)
-    fonts = parser.parse_args().fonts
+    parser.add_argument("--only", nargs="+", default=[], metavar="CAMPANHA", help="campanhas do padrão SR; as outras ficam como estão")
+    options = parser.parse_args()
+    fonts, only = options.fonts, set(options.only)
     plates = json.loads((memory.memory_root() / "date_plates.json").read_text(encoding="utf-8"))
     folder = memory.memory_root() / "labels"
     folder.mkdir(exist_ok=True)
-    for old in folder.glob("*.webp"):
-        old.unlink()
     result: dict[str, dict] = {}
+    if only:
+        result = json.loads((memory.memory_root() / "date_labels.json").read_text(encoding="utf-8"))
+    else:
+        for old in folder.glob("*.webp"):
+            old.unlink()
 
     def add(key: str, art: str, kinds, crop, mask, box, font, **options) -> None:
         for kind in kinds:
@@ -130,7 +140,7 @@ def main() -> None:
             result.setdefault(key, {"art": art})[kind] = {"file": name, "rect": rect}
 
     for record in ref.reference_campaign_assets():
-        if not record["kind"].startswith("background"):
+        if not record["kind"].startswith("background") or only and record["campaign_id"] not in only:
             continue
         campaign, own = record["campaign_id"], record.get("date")
         if own:  # etiqueta em pé, com a palavra dentro dela
@@ -140,15 +150,21 @@ def main() -> None:
         top = plates[campaign][0]["box"][1]
         y1 = round(H / 2 + BASE * K)
         baby = campaign == "ofertas-baby"  # letra branca em fundo quase branco: não se lia
+        glow = GLOW.get(campaign)
         mask = np.zeros(crop.shape[:2], np.uint8)
         spot = np.s_[y1 - 20 * K:y1 + K, W // 2 - (45 if baby else 82) * K:W // 2 + (45 if baby else 82) * K]
         mask[spot] = 1 if baby else (crop.min(2) > 190)[spot]
+        if glow:  # fundo claro: apaga só o lugar das letras e do brilho delas
+            letters = Image.fromarray(np.zeros(crop.shape[:2], np.uint8))
+            ImageDraw.Draw(letters).text((W / 2, y1), SPAN.lower(), font=ImageFont.truetype(str(fonts / "HighCruiser.ttf"), 20.53 * K), fill=1, anchor="ms")
+            mask = cv2.dilate(np.array(letters), np.ones((7 * K, 7 * K), np.uint8))
+            mask[round(H / 2 + (top - 1.5) * K):] = 0
         box = (W // 2 - 60 * K, y1 - 15 * K, W // 2 + 60 * K, y1)
         kinds = ["span"] if campaign in SAYS_ONE else ["one", "span"] if campaign in SAYS_UNTIL else ["one"]
         add(record["id"], record["sha256"], kinds, crop, mask, box, fonts / "HighCruiser.ttf", size=20.53 * K, wide=176 * K,
-            color=(0x1E, 0x8F, 0xE0) if baby else (255, 255, 255), room=(0, round(H / 2 + top * K)), plate=(W // 2 - 92 * K, round(H / 2 + (top - 1.5) * K), W // 2 + 92 * K))
+            color=(0x1E, 0x8F, 0xE0) if baby else (255, 255, 255), glow=glow, room=(0, round(H / 2 + top * K)), plate=(W // 2 - 92 * K, round(H / 2 + (top - 1.5) * K), W // 2 + 92 * K))
     root = memory.memory_root() / "art"
-    for campaign in memory._memory().values():
+    for campaign in () if only else memory._memory().values():
         for layout in campaign["layouts"]:
             image = None
             for index, text in enumerate([item for item in layout["texts"] if item["role"] == "date"]):

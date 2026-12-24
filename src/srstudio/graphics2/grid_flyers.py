@@ -38,7 +38,7 @@ CARDS_BOTTOM = 1108.0  # fim dos cartões quando há faixa
 def default_model(campaign_id: str, remembered: str = "") -> str:
     if remembered in MODELS:
         return remembered
-    return "grade" if campaign_id == "terca-verde" else "original"
+    return "grade" if campaign_id in ("terca-verde", "terca-verde-ano-novo") else "original"
 
 
 # --------------------------------------------------------------------------

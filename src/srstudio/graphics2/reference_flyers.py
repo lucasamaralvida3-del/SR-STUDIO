@@ -70,7 +70,12 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
     "rodeio": {"label": "Rodeio de Ofertas", "color": "#703B14", "strip_name": "#703B14", "footer": "#F6B106"},
     "selecao-ofertas": {"label": "Seleção de Ofertas", "color": "#1B7D0D", "strip_name": "#082B47"},
     "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": "#402700"},
+    # Dourado vivo: no PPTX os nomes da barra e o rodapé quase não se leem, então vão nos tons escuros da Oferta de Bebidas.
+    "reveillon-ofertas": {"label": "Réveillon de Ofertas", "color": "#FFBE00", "strip_name": "#946A04", "footer": "#4A3502"},
 }
+# O mesmo tema com o logo do SR dourado, para a semana do Ano Novo.
+NEW_YEAR = ("ofertas-fim-de-semana", "ofertas-limpeza", "terca-verde", "quarta-cafe", "quinta-file", "ofertas-economia", "ofertas-churrasco")
+CAMPAIGN_STYLE.update({f"{key}-ano-novo": {**CAMPAIGN_STYLE[key], "label": f"{CAMPAIGN_STYLE[key]['label']} · Ano Novo"} for key in NEW_YEAR})
 
 
 # --------------------------------------------------------------------------
@@ -1097,6 +1102,11 @@ _FILE_HINTS = (
     ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
     ({"quinta", "file", "acougue", "churrasco"}, "quinta-file"),
 )
+_NEW_YEAR_HINTS = (
+    ({"limpeza"}, "ofertas-limpeza"), ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
+    ({"churrasco", "acougue", "carnes"}, "ofertas-churrasco"), ({"quinta", "file"}, "quinta-file"), ({"economia"}, "ofertas-economia"),
+    ({"semana", "fds", "sabado", "domingo"}, "ofertas-fim-de-semana"),
+)
 _FIRST_WORDS = {
     "terca-verde": set("abacate abacaxi abobora abobrinha acelga alface alho ameixa banana batata berinjela beterraba "
                        "brocolis caqui cebola cenoura chuchu coco couve goiaba jilo kiwi laranja limao maca mamao "
@@ -1120,6 +1130,12 @@ def hinted_campaign(text: object) -> str:
     """Campanha escrita no texto (nome do arquivo ou enunciado); vazio quando não há pista."""
     from .layout_memory import is_learned_campaign
     words = set(_tokens(text))
+    if "reveillon" in words or {"ano", "novo"} <= words:
+        for hints, campaign in _NEW_YEAR_HINTS:
+            if words & hints:
+                return f"{campaign}-ano-novo"
+        if "reveillon" in words:
+            return "reveillon-ofertas"
     if "gelada" in words and words & {"natal", "natalina"}:
         return "hora-da-gelada-natal"
     if "natal" in words and "hortifruti" in words:
