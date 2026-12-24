@@ -754,3 +754,34 @@ Write-Output "BATCH_DONE|3"
     assert not result.batch_error and sorted(result.files) == [1, 2, 3] and all(path.is_file() for path in result.files.values())
     assert [event[1] for event in seen if event[0] == "ok" and Path(event[2]).is_file()] == [1, 2, 3]
     assert result.errors == {4: "Não abriu: É"}
+
+
+def test_forgotten_timer_never_calls_another_function() -> None:
+    import tkinter as tk
+
+    from srstudio.app import tk_safe
+    if not tk_safe.install():
+        pytest.skip("sem tkinter")
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        pytest.skip(f"sem janela: {error}")
+    problems, ran = [], []
+    root.report_callback_exception = lambda *failure: problems.append(failure[1])
+    try:
+        for turn in range(60):
+            frame = tk.Frame(root)
+            for _ in range(5):
+                frame.after(1, lambda: ran.append("da tela que sumiu"))
+            frame.destroy()
+            keep = tk.Frame(root)
+            for _ in range(12):
+                keep.bind("<Control-Key-1>", lambda event: event, add="+")
+            keep.after(1, lambda: ran.append("viva"))
+            cancelled = keep.after(1, lambda: ran.append("cancelada"))
+            keep.after_cancel(cancelled)
+            root.after(4, root.quit)
+            root.mainloop()
+        assert not problems and ran == ["viva"] * 60
+    finally:
+        root.destroy()

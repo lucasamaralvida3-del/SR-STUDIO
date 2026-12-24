@@ -23,6 +23,7 @@ from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.palette import CommandPalette
 from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
 from srstudio.app.sounds import Sounder
+from srstudio.app import tk_safe
 from srstudio.app.window import show_maximized
 from srstudio.assets.catalog import AssetCatalog
 from srstudio.core.models import StudioProject
@@ -62,6 +63,7 @@ class SRStudioWorkspace(tk.Tk):
     """Shell oficial do SR Studio 5.0 Professional."""
 
     def __init__(self) -> None:
+        tk_safe.install()
         super().__init__()
         self._ui_theme_store = SettingsStore()
         self._ui_theme_settings = self._ui_theme_store.load()

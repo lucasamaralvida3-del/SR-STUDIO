@@ -1,0 +1,64 @@
+"""Um temporizador esquecido não pode chamar o botão errado.
+
+O tkinter dá a cada função um nome feito do endereço dela na memória. Quando uma tela some com um ``after`` ainda marcado, o
+endereço é reaproveitado, e o temporizador velho chamava a função nova que ficou com o mesmo nome: um clique que ninguém deu.
+Aqui cada nome é único, e a tela que some leva junto os temporizadores dela.
+"""
+from __future__ import annotations
+
+import itertools
+import tkinter as tk
+
+_numbers = itertools.count(1)
+
+
+def install() -> bool:
+    """Vale para o programa todo e pode ser chamado mais de uma vez."""
+    misc = getattr(tk, "Misc", None)
+    if misc is None or not all(hasattr(misc, name) for name in ("_register", "after", "destroy")) or not hasattr(tk, "CallWrapper"):
+        return False
+    if getattr(misc, "_sr_safe", False):
+        return True
+    after, destroy = misc.after, misc.destroy
+
+    def register(self, func, subst=None, needcleanup=1):
+        call = tk.CallWrapper(func, subst, self).__call__
+        plain = getattr(func, "__func__", func)
+        name = f"sr{next(_numbers)}_{id(call)}{getattr(plain, '__name__', '')}"
+        self.tk.createcommand(name, call)
+        if needcleanup:
+            if self._tclCommands is None:
+                self._tclCommands = []
+            self._tclCommands.append(name)
+        return name
+
+    def safe_after(self, ms, func=None, *args):
+        if func is None:
+            return after(self, ms)
+        pending = self.__dict__.setdefault("_sr_pending", set())
+        mark: list[str] = []
+
+        def run(*values):
+            pending.difference_update(mark)
+            return func(*values)
+        run.__name__ = getattr(func, "__name__", type(func).__name__)
+        mark.append(after(self, ms, run, *args))
+        pending.add(mark[0])
+        return mark[0]
+
+    def safe_destroy(self):
+        for waiting in self.__dict__.pop("_sr_pending", ()):
+            try:
+                self.tk.call("after", "cancel", waiting)
+            except tk.TclError:
+                pass
+        destroy(self)
+
+    misc._register = misc.register = register
+    misc.after = safe_after
+    misc.destroy = safe_destroy
+    misc._sr_safe = True
+    return True
+
+
+__all__ = ["install"]
