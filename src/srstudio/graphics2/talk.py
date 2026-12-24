@@ -54,7 +54,10 @@ class _Ask(Exception):
 # Produtos e campanhas pelo nome
 # --------------------------------------------------------------------------
 def _words(text: str) -> list[str]:
-    return [word for word in re.findall(r"[a-z0-9]+", plain(text)) if word not in _NOISE]
+    text = plain(text)
+    for unit, spoken in (("ml", "ml|mls"), ("l", "litros?|lts?|l"), ("kg", "quilos?|kgs?|kg"), ("g", "gramas?|grs?|g")):  # "2 litros" é o "2L" da planilha
+        text = re.sub(rf"(\d)\s*(?:{spoken})\b", rf"\1{unit}", text)
+    return [word for word in re.findall(r"[a-z0-9]+", text) if word not in _NOISE]
 
 
 def _close(word: str, other: str) -> float:
@@ -162,6 +165,29 @@ def _price_in(text: str) -> str:
     return f"{int(found[1].replace('.', ''))}.{cents.ljust(2, '0')}"
 
 
+_AMOUNT = r"(\d{1,4}(?:[.,]\d{1,2})?(?:\s+e\s+\d{2})?(?:\s*reais(?:\s+e\s+\d{1,2})?(?:\s*centavos)?)?)"
+
+
+def _loose_price(text: str):
+    """"bacon 25 reais", "a picanha vai para 49,90", "costela a 20", "preço do bacon 25". Só número solto ("carvão 3") não vale: pode ser o nome."""
+    if re.match(r"(destac|tir|remov|exclu|apag|delet|lev|mov|pass|mand|adicion|inclu|acrescent|aument|diminu|reduz|limit)\w*\b", text):
+        return None
+    verb = r"(?:mud\w+|troc\w+|coloc\w+|bota\w*|poe|deix\w+|atualiz\w+)?\s*"
+    return (re.match(rf"{verb}(?:o )?preco (?:d[aeo]s? )?(.+?)\s+{_AMOUNT}$", text)
+            or re.match(rf"{verb}(.+?)\s+(?:a|por|para|pra)\s+{_AMOUNT}$", text)
+            or re.match(rf"{verb}(.+?)\s+(\d{{1,4}}(?:[.,]\d{{1,2}})?\s*reais(?:\s+e\s+\d{{1,2}})?(?:\s*centavos)?)$", text))
+
+
+def _one_each(session, request: str, picked: dict[str, str] | None) -> list[str]:
+    """"tira o fígado e a maminha" são dois pedidos, a não ser que exista um produto com o nome inteiro ("café com leite e chocolate")."""
+    found = re.match(r"((?:tir|remov|exclu|apag|delet|coloc|adicion|inclu|acrescent)\w*|poe|ponha|bota\w*)\s+(.+)", request)
+    parts = [part.strip() for part in re.split(r"\s+e\s+", found[2])] if found else []
+    if len(parts) < 2 or not all(parts) or "pagina" in request:
+        return [request]
+    whole = understand(session, request, picked)
+    return [f"{found[1]} {part}" for part in parts] if whole.error and not whole.choices else [request]
+
+
 def split_requests(text: str) -> list[str]:
     return [part.strip(" ,.;") for part in _SPLIT.split(plain(text)) if part and part.strip(" ,.;")]
 
@@ -263,10 +289,11 @@ def _understand(step: Step, text: str, flyer: _Flyer, document) -> None:
 
     # Preço
     found = (re.match(r"(?:mud\w+|troc\w+|coloc\w+|bota\w*|poe|deix\w+|atualiz\w+)?\s*(?:o )?preco (?:d[aeo]s? )?(.+?)\s+(?:para|pra|por|a|em|e|=)\s*((?:r\$\s*)?\d.*)$", text)
-             or re.match(r"(?:mud\w+|coloc\w+|bota\w*|poe|deix\w+)?\s*(.+?)\s+(?:a|por|para|custa|custando|=)\s*(r\$\s*\d.*|\d{1,4}[.,]\d{1,2}.*|\d{1,4}\s*reais.*)$", text))
+             or re.match(r"(?:mud\w+|coloc\w+|bota\w*|poe|deix\w+)?\s*(.+?)\s+(?:a|por|para|custa|custando|=)\s*(r\$\s*\d.*|\d{1,4}[.,]\d{1,2}.*|\d{1,4}\s*reais.*)$", text)
+             or _loose_price(text))
     if found:
         value = _price_in(found[2])
-        page, slot, product = flyer.on_flyer(found[1])
+        page, slot, product = flyer.on_flyer(re.sub(r"(?:\s+(?:vai|fica|ficou|sai|esta|ta|agora|so))+$", "", found[1]))
         return do("set_offer_price", page_id=page.id, slot_id=slot.id, price=value)
 
     # Destaque
@@ -289,7 +316,8 @@ def _understand(step: Step, text: str, flyer: _Flyer, document) -> None:
         _page, slot, _product = flyer.on_flyer(re.sub(r"^\w+\s+", "", rest))
         return do("remove_from_page", slot_id=slot.id)
     if re.match(r"(coloc\w+|poe|ponha|bota\w*|adicion\w+|inclu\w+|acrescent\w+)\b", text):
-        return do("send_to_page", page_id=document.active_page_id, product_id=_id(flyer.off_flyer(re.sub(r"^\w+\s+", "", rest))))
+        target = re.sub(r"^\w+\s+", "", re.sub(r"\s+(de volta|de novo)$", "", rest))
+        return do("send_to_page", page_id=document.active_page_id, product_id=_id(flyer.off_flyer(target)))
     if re.search(r"\blayout\b", text):
         return do("next_page_layout")
     raise _Ask("Não entendi. Tente, por exemplo: “destaca a picanha” ou “tira o fígado”.")
@@ -409,7 +437,7 @@ def talk(router, text: str, picked: dict[str, str] | None = None) -> dict[str, A
     if not parts:
         raise ValueError("Escreva o que você quer mudar no encarte.")
     lines, choices, action, changed = [], [], "", 0
-    for part in parts[:12]:
+    for part in [one for whole in parts[:12] for one in _one_each(router.session, whole, picked)][:20]:
         step = understand(router.session, part, picked)
         if step.error:
             lines.append({"ok": False, "request": part, "text": step.error})

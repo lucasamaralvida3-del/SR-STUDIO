@@ -962,3 +962,26 @@ def test_edited_photo_goes_back_to_the_original_after_reopening(tmp_path) -> Non
     node = GraphicsNode(kind=NodeKind.IMAGE, metadata={"photo_original": {"of": str(edited), "path": str(first)}})
     assert original_photo(node, str(edited)) == original_photo(node, str(again)) == str(first)
     assert original_photo(node, str(other)) == str(other)
+
+
+@pytest.mark.parametrize("said, price", [("a picanha vai para 47,90", "47,90"), ("picanha por 47 e 90", "47,90"), ("picanha 47 reais", "47,00"),
+                                         ("preço da picanha 47,5", "47,50"), ("picanha a 47", "47,00")])
+def test_price_requests_the_way_people_say_them(tmp_path, said: str, price: str) -> None:
+    from test_flyer_check_beta91 import _price, _slot
+    from test_talk_beta97 import _flyer as spoken
+    from test_talk_beta97 import _say
+    router = spoken(tmp_path)
+    found = _say(router, said)
+    assert found["lines"][0]["ok"], found
+    assert _price(*_slot(router.session, 2)) == price
+
+
+def test_requests_with_two_products_and_loose_numbers(tmp_path) -> None:
+    from test_talk_beta97 import _codes as placed
+    from test_talk_beta97 import _flyer as spoken
+    from test_talk_beta97 import _say
+    router = spoken(tmp_path, left_out=())
+    assert [line["ok"] for line in _say(router, "tira o fígado e a maminha")["lines"]] == [True, True] and not {"3", "8"} & placed(router.session)
+    assert _say(router, "coloca a maminha de volta")["lines"][0]["ok"] and "8" in placed(router.session)
+    assert not _say(router, "picanha 3")["lines"][0]["ok"]  # pode ser parte do nome
+    assert _say(router, "costela a 20")["choices"], "duas costelas: pergunta qual"
