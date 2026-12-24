@@ -256,11 +256,11 @@ class ImageBankCloudSync:
 
     def _download(self, url: str, destination: Path, expected_sha: str) -> int:
         request = urllib.request.Request(url, headers={"User-Agent": "SR-Studio/5 ImageBankSync"})
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            with tempfile.NamedTemporaryFile(delete=False, dir=self.cache_dir, suffix=".download") as temp:
+        handle, name = tempfile.mkstemp(dir=self.cache_dir, suffix=".download")
+        temp_path = Path(name)
+        try:  # desde o começo: a internet que cai no meio não pode deixar pedaços na pasta
+            with os.fdopen(handle, "wb") as temp, urllib.request.urlopen(request, timeout=self.timeout) as response:
                 shutil.copyfileobj(response, temp)
-                temp_path = Path(temp.name)
-        try:
             actual = self._sha256(temp_path)
             if actual != expected_sha:
                 raise ValueError(f"SHA-256 inválido para {destination.name}")

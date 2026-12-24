@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable
 
 
 @dataclass(slots=True)
@@ -29,10 +30,16 @@ class ProductDatabase:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def connect(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self.path)
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        """Grava no fim e fecha: uma conexão esquecida prende o arquivo no Windows."""
+        con = sqlite3.connect(self.path, timeout=20)
         con.row_factory = sqlite3.Row
-        return con
+        try:
+            with con:
+                yield con
+        finally:
+            con.close()
 
     def _init_schema(self) -> None:
         with self.connect() as con:
@@ -71,32 +78,37 @@ class ProductDatabase:
                     con.execute(f"ALTER TABLE price_history ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
     def upsert(self, record: ProductRecord) -> int:
-        now = datetime.now().isoformat(timespec="seconds")
-        metadata = json.dumps(record.metadata or {}, ensure_ascii=False)
         with self.connect() as con:
-            if record.ean:
-                row = con.execute("SELECT id FROM products WHERE ean=?", (record.ean,)).fetchone()
-            elif record.code:
-                row = con.execute("SELECT id FROM products WHERE code=? ORDER BY id LIMIT 1", (record.code,)).fetchone()
-            else:
-                row = con.execute("SELECT id FROM products WHERE name=? ORDER BY id LIMIT 1", (record.name,)).fetchone()
-            if row:
-                con.execute(
-                    """UPDATE products SET code=?, ean=?, name=?, display_name=?, category=?, unit=?, image_path=?, last_price=?, metadata_json=?, updated_at=? WHERE id=?""",
-                    (record.code, record.ean, record.name, record.display_name, record.category, record.unit, record.image_path, record.last_price, metadata, now, row["id"]),
-                )
-                return int(row["id"])
-            cur = con.execute(
-                """INSERT INTO products(code,ean,name,display_name,category,unit,image_path,last_price,metadata_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                (record.code, record.ean, record.name, record.display_name, record.category, record.unit, record.image_path, record.last_price, metadata, now),
+            return self._upsert(con, record, datetime.now().isoformat(timespec="seconds"))
+
+    @staticmethod
+    def _upsert(con: sqlite3.Connection, record: ProductRecord, now: str) -> int:
+        metadata = json.dumps(record.metadata or {}, ensure_ascii=False)
+        if record.ean:
+            row = con.execute("SELECT id FROM products WHERE ean=?", (record.ean,)).fetchone()
+        elif record.code:
+            row = con.execute("SELECT id FROM products WHERE code=? ORDER BY id LIMIT 1", (record.code,)).fetchone()
+        else:
+            row = con.execute("SELECT id FROM products WHERE name=? ORDER BY id LIMIT 1", (record.name,)).fetchone()
+        if row:
+            con.execute(
+                """UPDATE products SET code=?, ean=?, name=?, display_name=?, category=?, unit=?, image_path=?, last_price=?, metadata_json=?, updated_at=? WHERE id=?""",
+                (record.code, record.ean, record.name, record.display_name, record.category, record.unit, record.image_path, record.last_price, metadata, now, row["id"]),
             )
-            return int(cur.lastrowid)
+            return int(row["id"])
+        cur = con.execute(
+            """INSERT INTO products(code,ean,name,display_name,category,unit,image_path,last_price,metadata_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (record.code, record.ean, record.name, record.display_name, record.category, record.unit, record.image_path, record.last_price, metadata, now),
+        )
+        return int(cur.lastrowid)
 
     def bulk_upsert(self, records: Iterable[ProductRecord]) -> int:
-        count = 0
-        for record in records:
-            self.upsert(record)
-            count += 1
+        """Uma gravação para a planilha inteira: uma por produto fazia o disco trabalhar milhares de vezes."""
+        now, count = datetime.now().isoformat(timespec="seconds"), 0
+        with self.connect() as con:
+            for record in records:
+                self._upsert(con, record, now)
+                count += 1
         return count
 
     def search(self, query: str, limit: int = 100) -> list[dict]:

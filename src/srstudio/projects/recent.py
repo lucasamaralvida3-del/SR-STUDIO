@@ -15,6 +15,13 @@ class RecentProject:
     thumbnail: str = ""
 
 
+def _exists(path: str) -> bool:
+    try:
+        return Path(path).exists()
+    except OSError:
+        return False
+
+
 class RecentProjectsStore:
     def __init__(self, path: str | Path, limit: int = 30) -> None:
         self.path = Path(path)
@@ -62,9 +69,8 @@ class RecentProjectsStore:
         self._save(self._sort(items))
 
     def remove_missing(self) -> list[RecentProject]:
-        items = [item for item in self.load() if Path(item.path).exists()]
-        self._save(items)
-        return items
+        """Os que dá para abrir agora. O do pendrive ou da rede desligada só fica escondido: volta quando o disco voltar."""
+        return [item for item in self.load() if _exists(item.path)]
 
     def _save(self, items: list[RecentProject]) -> None:
         # Grava ao lado e troca: faltar luz no meio não pode apagar a lista de projetos recentes.
@@ -79,4 +85,5 @@ class RecentProjectsStore:
 
     @staticmethod
     def _sort(items: list[RecentProject]) -> list[RecentProject]:
-        return sorted(items, key=lambda item: (not item.favorite, item.last_opened), reverse=False)
+        """Favoritos primeiro; em cada grupo, o aberto por último na frente. Quem corta a lista corta os antigos."""
+        return sorted(items, key=lambda item: (item.favorite, item.last_opened), reverse=True)

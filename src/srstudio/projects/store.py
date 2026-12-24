@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
@@ -22,9 +23,20 @@ class ProjectStore:
         payload = project.to_dict()
         payload["schema_version"] = CURRENT_SCHEMA
         with NamedTemporaryFile("w", encoding="utf-8", delete=False, dir=target.parent, suffix=".tmp") as handle:
-            json.dump(payload, handle, ensure_ascii=False, indent=2)
             temp_path = Path(handle.name)
-        temp_path.replace(target)
+            try:
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())  # no disco antes da troca: faltar luz agora não deixa o projeto vazio
+            except BaseException:
+                handle.close()
+                temp_path.unlink(missing_ok=True)
+                raise
+        try:
+            temp_path.replace(target)
+        except OSError:
+            temp_path.unlink(missing_ok=True)
+            raise
         return target
 
     def autosave(self, project: StudioProject) -> Path:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import secrets
 import sqlite3
@@ -8,6 +9,7 @@ import threading
 import time
 from dataclasses import dataclass
 from hashlib import sha256
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
@@ -65,7 +67,10 @@ class RelayConnection:
                 raw = response.read(MAX_RESPONSE + 1)
             if len(raw) > MAX_RESPONSE:
                 raise ValueError("A resposta da fila é muito grande.")
-            return json.loads(raw)
+            try:
+                return json.loads(raw)
+            except ValueError as exc:  # página de login do Wi-Fi ou aviso do provedor no lugar da resposta
+                raise RelayOffline("A internet respondeu outra coisa no lugar da fila. Tentando novamente.") from exc
         except HTTPError as exc:
             with exc:
                 if explain and 400 <= exc.code < 500 and exc.code != 404:
@@ -83,7 +88,9 @@ class RelayConnection:
                 if exc.code in {400, 404, 413, 415}:
                     raise ValueError("A fila recusou os dados ou usa uma versão incompatível.") from exc
                 raise RelayOffline("Fila HTTPS temporariamente indisponível.") from exc
-        except (URLError, TimeoutError) as exc:
+        except (URLError, HTTPException, TimeoutError, ConnectionError) as exc:  # HTTPException: a resposta veio pela metade
+            if isinstance(exc, RelayOffline):
+                raise
             raise RelayOffline("Sem acesso à fila HTTPS. Tentando novamente.") from exc
 
 
@@ -282,7 +289,9 @@ class CloudSync:
                     self.jobs.poll(connection, instance)
                 self.state = (f"Conectado. {len(failures)} pedido(s) exigem revisão na fila HTTPS."
                               if failures else "Conectado à fila HTTPS.")
-            except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:
+            except Exception as exc:  # noqa: BLE001 - se esta linha parar, nenhum pedido chega mais e a tela não avisa
+                if not isinstance(exc, (OSError, ValueError, sqlite3.Error, KeyError, TypeError)):
+                    logging.getLogger(__name__).exception("Sincronização com o celular")
                 self.state = str(exc) if isinstance(exc, ValueError) else "Não foi possível sincronizar. Tentando novamente."
             if self._stop.is_set():
                 self.state = "Sincronização pausada."

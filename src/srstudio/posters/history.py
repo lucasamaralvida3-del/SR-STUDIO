@@ -142,7 +142,7 @@ class WholesaleHistoryStore:
                 snapshot = self.snapshot(product)
                 connection.execute(
                     """
-                    INSERT INTO report_items(
+                    INSERT OR REPLACE INTO report_items(
                         report_id, code, name, retail, quantity, unit, wholesale, total,
                         status, reason, alert, previous_json
                     ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)

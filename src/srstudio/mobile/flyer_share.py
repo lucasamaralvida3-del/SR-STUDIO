@@ -39,7 +39,11 @@ def _call(relay: RelayConnection, instance: str, path: str, data: dict) -> dict:
                       headers={"Authorization": f"Bearer {relay.token}", "X-SR-PC": instance, "Content-Type": "application/json"})
     try:
         with build_opener(NoRedirect).open(request, timeout=30) as response:
-            return json.loads(response.read(4 * 1024 * 1024))
+            raw = response.read(4 * 1024 * 1024)
+        try:
+            return json.loads(raw)
+        except ValueError as exc:
+            raise ConnectionError("resposta que não é da loja") from exc
     except HTTPError as exc:
         with exc:
             if exc.code == 404:

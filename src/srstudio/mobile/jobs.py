@@ -6,12 +6,14 @@ ligada; com o PC desligado, os pedidos esperam na loja.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
 import tempfile
 import threading
 from collections import deque
 from collections.abc import Callable
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -33,7 +35,7 @@ def fetch(relay: RelayConnection, url: str, size: int, target: Path) -> None:
     try:
         with build_opener(NoRedirect).open(Request(url), timeout=60) as response:
             data = response.read(size + 1)
-    except (HTTPError, URLError, TimeoutError, OSError) as exc:
+    except (HTTPError, URLError, HTTPException, TimeoutError, OSError) as exc:
         raise RelayOffline("Não consegui baixar o arquivo do pedido.") from exc
     if len(data) != size:
         raise RelayOffline("O arquivo do pedido veio incompleto.")
@@ -127,6 +129,8 @@ class JobWorker:
                 return  # fica "trabalhando"; a loja devolve para a fila sozinha
             except (ValueError, OSError) as exc:
                 answer = {"ok": False, "message": str(exc) if isinstance(exc, ValueError) else "O PC ficou sem espaço ou sem acesso à pasta."}
+            except Exception:  # noqa: BLE001 - quem pediu pelo celular precisa de resposta, e não ficar esperando
+                logging.getLogger(__name__).exception("Pedido do celular")
             self._answer(relay, instance, job, answer)
             self.finished.append((job, answer))
         finally:

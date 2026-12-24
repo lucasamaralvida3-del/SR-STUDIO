@@ -107,3 +107,128 @@ A partir de 10 1,00 7,00""")
     assert (cup.quantity, cup.metadata["total"]) == ("1000", "80,00")
     assert rice.code == "103" and to_decimal(rice.wholesale_price) == Decimal("24.90") and beans.code == "105"
     assert result.warnings == ["SEM QUANTIDADE: não consegui ler a quantidade e o preço de atacado no relatório."]
+
+
+# ---- Projetos e banco ------------------------------------------------------------------------------------------------
+def test_recent_projects_show_the_newest_and_keep_the_unplugged_ones(tmp_path) -> None:
+    from srstudio.projects.recent import RecentProjectsStore
+    store = RecentProjectsStore(tmp_path / "recentes.json", limit=5)
+    files = [tmp_path / f"p{n}.srproject" for n in range(8)]
+    for path in files:
+        path.write_text("{}")
+        store.touch(path)
+    assert [item.name for item in store.load()] == ["p7", "p6", "p5", "p4", "p3"]
+    store.set_favorite(files[3], True)
+    assert [item.name for item in store.touch(files[0])][:2] == ["p3", "p0"]
+    files[7].unlink()  # o pendrive saiu
+    assert "p7" not in {item.name for item in store.remove_missing()}
+    files[7].write_text("{}")
+    assert "p7" in {item.name for item in store.remove_missing()}
+
+
+def test_saving_a_project_never_leaves_pieces_behind(tmp_path, monkeypatch) -> None:
+    import json
+
+    from srstudio.core.models import StudioProject
+    from srstudio.projects import store as module
+    store, target = module.ProjectStore(tmp_path / "auto"), tmp_path / "loja.srproject"
+    store.save(StudioProject(name="Antes"), target)
+    monkeypatch.setattr(module.json, "dump", lambda *_a, **_k: (_ for _ in ()).throw(OSError("disco cheio")))
+    with pytest.raises(OSError, match="disco cheio"):
+        store.save(StudioProject(name="Depois"), target)
+    assert json.loads(target.read_text(encoding="utf-8"))["name"] == "Antes"
+    assert [path.name for path in tmp_path.iterdir() if path.is_file()] == ["loja.srproject"]
+
+
+def test_product_base_writes_the_sheet_in_one_go(tmp_path, monkeypatch) -> None:
+    from srstudio.products import database as module
+    base = module.ProductDatabase(tmp_path / "p.sqlite3")
+    opened, real = [], module.sqlite3.connect
+    monkeypatch.setattr(module.sqlite3, "connect", lambda *args, **options: opened.append(1) or real(*args, **options))
+    assert base.bulk_upsert(module.ProductRecord(code=str(n), name=f"P{n}") for n in range(50)) == 50 and len(opened) == 1
+    assert base.bulk_upsert([module.ProductRecord(code="1", name="NOVO")]) == 1 and len(base.search("NOVO")) == 1
+
+
+# ---- Celular e internet ---------------------------------------------------------------------------------------------------
+CODE = "https://loja.supabase.co/functions/v1/sr-relay/" + "a" * 24 + "/" + "B" * 43
+
+
+class _Answer:
+    def __init__(self, body) -> None:
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args) -> None:
+        return None
+
+    def read(self, _size=-1):
+        if isinstance(self.body, Exception):
+            raise self.body
+        return self.body
+
+
+def _internet(monkeypatch, *answers) -> list:
+    from srstudio.mobile import cloud
+    asked, queue = [], list(answers)
+
+    def open_(request, timeout=0):
+        asked.append(request.full_url.rsplit("/desktop/", 1)[1])
+        return _Answer(queue.pop(0) if queue else b'{"requests": []}')
+    monkeypatch.setattr(cloud, "build_opener", lambda *_a: type("Opener", (), {"open": staticmethod(open_)}))
+    return asked
+
+
+def test_sync_survives_a_broken_answer(tmp_path, monkeypatch) -> None:
+    """Antes, a resposta cortada no meio encerrava a sincronização e a tela continuava dizendo "Conectado"."""
+    import time
+    from http.client import IncompleteRead
+
+    from srstudio.mobile.cloud import CloudSync
+    from srstudio.mobile.requests import RequestStore
+    asked = _internet(monkeypatch, b"{}", IncompleteRead(b"{"), b"<html>Entre no Wi-Fi</html>")
+    sync = CloudSync(tmp_path / "cloud.json", RequestStore(tmp_path / "pedidos.sqlite3"), type("Catalog", (), {"export_relay": lambda self: {}})())
+    monkeypatch.setattr(sync._wake, "wait", lambda _seconds: time.sleep(.01))
+    sync.configure(CODE)
+    seen = set()
+    sync.start()
+    for _ in range(300):
+        seen.add(sync.state)
+        if sync.state == "Conectado à fila HTTPS.":
+            break
+        time.sleep(.01)
+    assert sync.running and sync.state == "Conectado à fila HTTPS." and asked.count("sync") >= 3
+    assert not any("Expecting" in state or "IncompleteRead" in state for state in seen)
+    sync.stop()
+
+
+def test_phone_always_gets_an_answer(monkeypatch) -> None:
+    from srstudio.mobile import jobs
+    sent = []
+    monkeypatch.setattr(jobs, "fetch", lambda *_a: None)
+    relay = type("Relay", (), {"call": lambda self, _m, path, data, _i, explain=False: sent.append((path, data))})()
+    worker = jobs.JobWorker(host=lambda _request, _folder: (_ for _ in ()).throw(KeyError("photo")))
+    worker._busy.acquire()
+    worker._work(relay, "pc", {"id": "1", "title": "Encarte", "file": {"file": "a.xlsx"}})
+    assert sent == [("jobs/update", {"id": "1", "status": "failed", "message": "O PC não conseguiu terminar."})] and not worker.busy
+
+
+def test_same_code_twice_in_the_wholesale_report(tmp_path) -> None:
+    from srstudio.posters.history import WholesaleHistoryStore
+    store, source = WholesaleHistoryStore(tmp_path / "h.sqlite3"), tmp_path / "782.pdf"
+    source.write_bytes(b"a")
+
+    def item(quantity: str, price: str) -> Product:
+        return Product(code="101", original_name="CERVEJA", retail_price=Decimal("3.99"), wholesale_price=Decimal(price), quantity=quantity)
+    assert store.analyze_and_store(source, [item("12", "3.18"), item("24", "3.00")]).new == 1
+
+
+def test_interrupted_download_leaves_nothing_behind(tmp_path, monkeypatch) -> None:
+    from srstudio.images import cloud_sync
+    monkeypatch.setattr(cloud_sync.urllib.request, "urlopen", lambda *_a, **_k: _Answer(ConnectionResetError("caiu")))
+    sync = object.__new__(cloud_sync.ImageBankCloudSync)
+    sync.cache_dir, sync.timeout = tmp_path, 1
+    with pytest.raises(ConnectionResetError):
+        sync._download("https://x/y.webp", tmp_path / "y.webp", "0" * 64)
+    assert not list(tmp_path.iterdir())
