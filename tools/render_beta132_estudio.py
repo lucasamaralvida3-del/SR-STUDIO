@@ -63,29 +63,44 @@ def main() -> int:
         def breathe(turns: int = 12) -> None:
             for _ in range(turns):
                 app.processEvents()
-        shots = []
-        for section in range(10):
-            window().setProperty("studioSection", section)
-            breathe()
-            shots.append(window().grabWindow())
-        window().setProperty("studioSection", 0)
-        width, height = shots[0].width() // 3, shots[0].height() // 3
-        board = QImage(width * 4, height * 3, QImage.Format.Format_RGB32)
-        board.fill(0)
-        painter = QPainter(board)
-        for number, image in enumerate(shots):
-            painter.drawImage(number % 4 * width, number // 4 * height, image.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation))
-        painter.end()
-        board.save(str(root.parent / "noite-132-secoes.png"))
+        def side_by_side(images: list, wide: int, tall: int, columns: int, name: str) -> None:
+            board = QImage(wide * columns, tall * -(-len(images) // columns), QImage.Format.Format_RGB32)
+            board.fill(0)
+            painter = QPainter(board)
+            for number, image in enumerate(images):
+                painter.drawImage(number % columns * wide, number // columns * tall, image)
+            painter.end()
+            board.save(str(root.parent / f"noite-132-{name}.png"))
         opened = 0
-        for item in window().findChildren(QObject):
-            name = item.metaObject().className()
-            if ("Dialog" in name or "Popup" in name) and "File" not in name and "Folder" not in name and item.metaObject().indexOfMethod("open()") >= 0 and item.metaObject().indexOfMethod("close()") >= 0:
-                item.open() if hasattr(item, "open") else QMetaObject.invokeMethod(item, "open")
-                breathe(4)
-                QMetaObject.invokeMethod(item, "close")
-                breathe(4)
-                opened += 1
+        for theme in ("light", "dark"):
+            bridges[0][0].setUiTheme(theme)
+            breathe()
+            panels = []
+            for section in range(10):
+                window().setProperty("studioSection", section)
+                breathe()
+                shot = window().grabWindow()
+                panels.append(shot.copy(0, 0, 330, shot.height()) if section < 9 else shot.scaled(shot.width() * 2 // 3, shot.height(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            window().setProperty("studioSection", 0)
+            side_by_side(panels[:5], 330, panels[0].height(), 5, f"paineis-1-{theme}")
+            side_by_side(panels[5:9], 330, panels[0].height(), 4, f"paineis-2-{theme}")
+            side_by_side(panels[9:], panels[9].width(), panels[9].height(), 1, f"tv-{theme}")
+            doors, seen = [], set()
+            for item in window().findChildren(QObject):
+                name = item.metaObject().className()
+                if ("Dialog" in name or "Popup" in name or "Editor_QML" in name) and "File" not in name and "Folder" not in name and "Color" not in name and item.metaObject().indexOfMethod("open()") >= 0 and item.metaObject().indexOfMethod("close()") >= 0:
+                    item.open() if hasattr(item, "open") else QMetaObject.invokeMethod(item, "open")
+                    breathe(8)
+                    shot = window().grabWindow().scaled(720, 400, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    if name not in seen:
+                        seen.add(name)
+                        doors.append(shot)
+                    QMetaObject.invokeMethod(item, "close")
+                    breathe(4)
+                    opened += 1
+            for part in range(0, len(doors), 6):
+                side_by_side(doors[part:part + 6], 720, 400, 2, f"janelas-{part // 6 + 1}-{theme}")
+        bridges[0][0].setUiTheme("light")
         print("janelas abertas:", opened, flush=True)
 
     def tick() -> None:
