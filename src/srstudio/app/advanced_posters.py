@@ -34,6 +34,9 @@ from srstudio.pricing.engine import PriceEngine
 from srstudio.products.offers import dearer
 
 
+CELL_KEYS = "Enter guarda. Tab vai para a célula ao lado, as setas mudam de produto e Esc desiste."
+
+
 class _HoverPopup:
     def __init__(self, owner: tk.Misc) -> None:
         self.owner = owner
@@ -570,7 +573,9 @@ class _AdvancedPosterViewMixin:
         self._cell_editor = widget
         self._cell_product_id = product_id
         self._cell_field = field
-        self.status_label.configure(text="Enter guarda. Tab vai para a célula ao lado, as setas mudam de produto e Esc desiste.")
+        if self.status_label.cget("text") != CELL_KEYS:
+            self._status_before = self.status_label.cget("text")
+            self.status_label.configure(text=CELL_KEYS)
 
     def _leave_cell(self, commit: bool) -> None:
         self._close_cell_editor(commit=commit)
@@ -699,6 +704,9 @@ class _AdvancedPosterViewMixin:
         except tk.TclError:
             pass
         self._cell_editor = None
+        before = self.__dict__.pop("_status_before", None)
+        if before is not None and self.status_label.cget("text") == CELL_KEYS:
+            self.status_label.configure(text=before)
 
     def _schedule_product_rerender(self, product: Product, delay: int = 520) -> None:
         product.metadata["render_state"] = "ALTERADO"
