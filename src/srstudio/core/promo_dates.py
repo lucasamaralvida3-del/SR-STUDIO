@@ -21,6 +21,9 @@ _PIECES = re.compile(rf"({_DAY})")
 # Sem o ano escrito, "1/2" pode ser meia unidade: só vale perto de uma destas palavras, ou sozinho no texto.
 _ABOUT_DATES = re.compile(r"\b(DATAS?|DIAS?|VALID\w*|ATE|SOMENTE|OFERTAS?|PROMOCAO|PROMOCOES|HOJE)\b")
 
+# "SÁBADO 26/12", "QUINTA-FEIRA, 24/12 A DOMINGO 27/12": o dia da semana junto do número confirma que é data.
+_WEEKDAY = re.compile(r"\b(?:(?:SEGUNDA|TERCA|QUARTA|QUINTA|SEXTA)(?:\s*-?\s*FEIRA)?|SABADO|DOMINGO)\s*[,(-]?\s*(?=\d{1,2}\s*(?:/|A\b|E\b|ATE\b|,|\)))")
+
 
 @dataclass(frozen=True, slots=True)
 class Period:
@@ -60,12 +63,14 @@ def find_period(text: object, *, today: date | None = None) -> Period | None:
     """O período escrito no texto, ou ``None`` se não houver um que exista de verdade."""
     raw = str(text or "")
     value, named = _NAMED.subn(_spaced, plain(raw).replace("_", " "))
+    # Entre dois dias ("25/12 SÁBADO 26/12") ele vale como vírgula.
+    value, weekdays = _WEEKDAY.subn(lambda match: ("," if match.string[:match.start()].rstrip()[-1:].isdigit() else " ").ljust(len(match[0])), value)
     value = _slashed(value)
     today = today or date.today()
     best: Period | None = None
     best_rank: tuple = ()
     for match in _SPAN.finditer(value):
-        found = _read(value, match, today, sure=bool(named))
+        found = _read(value, match, today, sure=bool(named or weekdays))
         # Com o ano escrito vale mais; entre iguais, o que tem mais dias.
         rank = (match[0].count("/") >= 2, found.end - found.start) if found else ()
         if found is not None and (best is None or rank > best_rank):

@@ -985,3 +985,14 @@ def test_requests_with_two_products_and_loose_numbers(tmp_path) -> None:
     assert _say(router, "coloca a maminha de volta")["lines"][0]["ok"] and "8" in placed(router.session)
     assert not _say(router, "picanha 3")["lines"][0]["ok"]  # pode ser parte do nome
     assert _say(router, "costela a 20")["choices"], "duas costelas: pergunta qual"
+
+
+@pytest.mark.parametrize("written, text", [
+    ("SÁBADO 26/12", "26/12/2026"), ("QUINTA-FEIRA, 24/12 A DOMINGO 27/12", "24/12 A 27/12/2026"), ("SEXTA 25 A DOMINGO 27/12", "25 A 27/12/2026"),
+    ("SEXTA 25/12 SÁBADO 26/12 DOMINGO 27/12", "25/12, 26/12, 27/12/2026"), ("QUINTA FILÉ SANJU 17/12/2026", "17/12/2026"),
+    ("TERÇA 1/2 KG", ""), ("TERÇA VERDE 2/5", "")])
+def test_weekday_next_to_the_date(written: str, text: str) -> None:
+    from datetime import date
+
+    from srstudio.core.promo_dates import read_period
+    assert read_period(written, today=date(2026, 12, 24)) == text
