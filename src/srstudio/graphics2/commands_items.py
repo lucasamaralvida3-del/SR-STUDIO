@@ -355,7 +355,11 @@ class ItemCommands:
                 count = sum(apply_cutout(self.session, source, cut) for source, cut in pairs)
             self.session.history.join("recorte", since=last)
             return CommandResult(True, count > 0, "Fundo das fotos dos produtos removido.", {"count": count})
+        last = self.session.history.last
         count = apply_cutout(self.session, str(command.get("source") or ""), str(command.get("cut") or ""), str(command.get("node_id") or ""))
+        if command.get("joined"):  # a oferta acabou de entrar: Ctrl+Z tira a oferta, e não só o recorte
+            self.session.history.absorb(last)
+            return CommandResult(True, count > 0, "Fundo da foto removido. \"Devolver fundo\" traz de volta." if count else "", {"count": count})
         return CommandResult(True, count > 0, "Fundo removido. Ctrl+Z ou \"Devolver fundo\" traz de volta." if count else "A foto já tinha sido trocada.", {"count": count})
 
     def _cmd_restore_background(self, name: str, command: dict[str, Any]) -> CommandResult:

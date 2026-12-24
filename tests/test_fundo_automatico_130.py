@@ -324,3 +324,21 @@ def test_models_are_only_downloaded_checked() -> None:
     assert text.count("SHA-256") >= 2
     build = (Path(__file__).parents[1] / "build" / "build_graphics2_host.py").read_text(encoding="utf-8")
     assert '"*.onnx"' in build
+
+
+def test_offer_dropped_on_the_page_leaves_with_one_undo(photo, recognizer) -> None:
+    """O recorte vinha como outro passo: o Ctrl+Z parecia não fazer nada."""
+    session, router = _loose()
+    node_id = router.dispatch({"name": "add_image", "source": str(photo)}).payload["node_id"]
+    session.history.clear()
+    router.dispatch({"name": "move", "node_ids": [node_id], "dx": 5, "dy": 0})
+    router.dispatch({"name": "duplicate"})
+    before = len(session.page.nodes)
+    copied = next(key for key in session.page.nodes if key != node_id)
+    cut = {"name": "apply_cutout", "source": str(photo), "cut": str(cut_photo(photo).path), "node_id": copied, "joined": True}
+    result = router.dispatch(cut)
+    assert result.changed and "Ctrl+Z" not in result.message
+    router.dispatch({"name": "undo"})
+    assert len(session.page.nodes) == before - 1
+    router.dispatch({"name": "redo"})
+    assert session.page.nodes[copied].metadata["bound_image_source"] != str(photo)

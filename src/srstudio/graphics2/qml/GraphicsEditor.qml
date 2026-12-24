@@ -979,8 +979,8 @@ ApplicationWindow {
         // instead of the white background inside the imported photo.
         if (selectedPicture())
             sceneBridge.removeBackground(selectedPicture().id)
-        else if (selectedSlotId !== "")
-            sceneBridge.removeSlotBackground(selectedSlotId)
+        else if (selectedSlotId !== "" && page && page.slots[selectedSlotId])
+            sceneBridge.removeBackground(String(page.slots[selectedSlotId].node_by_role.image || ""))
     }
 
     FileDialog {
@@ -2189,6 +2189,8 @@ ApplicationWindow {
     }
 
     function cancelProductDrag() {
+        if (productDragActive)
+            sheet.forceActiveFocus()  // a busca ficava com o teclado: Ctrl+Z apagava a palavra, e não a oferta
         dragHoverPage = ""
         dragOverSheet = false
         productDragActive = false

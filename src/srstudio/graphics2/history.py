@@ -90,6 +90,11 @@ class TransactionHistory:
             self._undo[-1].after = last.after
         self._undo[-1].tag = tag
 
+    def absorb(self, step: HistoryEntry | None) -> None:
+        """O que o programa fez sozinho logo depois de ``step`` entra nele: um Ctrl+Z desfaz os dois."""
+        if step is not None and len(self._undo) > 1 and self._undo[-2] is step:
+            step.after = self._undo.pop().after
+
     def undo(self, current: GraphicsDocument) -> GraphicsDocument:
         if not self._undo:
             return current

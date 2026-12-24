@@ -84,6 +84,7 @@ def bridge_core(Base, host):
             self.historicalImageBankDone.connect(self._finish_historical_bank_import)
             from .cutout_queue import CutoutQueue
             self._cutouts = CutoutQueue(lambda answer: self.cutoutDone.emit(json.dumps(answer, ensure_ascii=False)))
+            self._cut_after: dict[str, object] = {}  # a foto da oferta que entrou -> o passo do Ctrl+Z que a pôs
             self._ready_cutouts: list[list[str]] = []  # recortadas esperando o grupo encher
             self.cutoutDone.connect(self._finish_cutout)
             self.cutoutFound.connect(self._queue_cutouts)

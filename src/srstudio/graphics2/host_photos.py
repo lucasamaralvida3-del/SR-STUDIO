@@ -337,8 +337,12 @@ def photo_slots(Base, host):
                 self._finish_catalog_cutout(answer)
                 return
             changed, message = False, str(answer["note"] or "")
+            step = self._cut_after.pop(answer["node_id"], None)
             if answer["cut"]:
-                changed, message = self._apply_cutout({"source": answer["source"], "cut": answer["cut"], "node_id": answer["node_id"]})
+                changed, message = self._apply_cutout({"source": answer["source"], "cut": answer["cut"], "node_id": answer["node_id"],
+                                                       "joined": step is not None and session.history.last is step})
+            elif step is not None:
+                message = ""  # ninguém pediu o recorte desta: não há o que avisar
             if changed:
                 self._schedule_autosave()
                 self._publish_scene()
@@ -400,13 +404,17 @@ def photo_slots(Base, host):
 
         @Slot(str)
         def removeSlotBackground(self, slot_id: str) -> None:
+            """O produto acabou de entrar na página: sai só o fundo que existe. Foto já recortada, ou com o fundo devolvido, fica como está."""
+            from . import product_cutout
+            from .cutout_queue import Task
             from .model import BindingRole
             slot = session.page.slots.get(str(slot_id or ""))
             if slot is None:
                 return
             image_id = str(slot.node_by_role.get(BindingRole.IMAGE.value) or "")
-            if image_id:
-                self.removeBackground(image_id)
+            source = self._node_photo(image_id) if image_id else ""
+            if source and product_cutout.wanted() and product_cutout.available() and self._cutouts.add(Task(source, image_id)):
+                self._cut_after[image_id] = session.history.last
 
         @Slot(str)
         def removeBackground(self, node_id: str) -> None:
@@ -453,7 +461,9 @@ def photo_slots(Base, host):
 
         def _finish_background_removal(self, ok: bool, node_id: str, output: str, error: str) -> None:
             self._bg_running = False
-            if ok:
+            if ok and output == self._node_photo(node_id):
+                self._status = "Esta foto já está sem fundo."
+            elif ok:
                 try:
                     result = router.dispatch({"name": "replace_image", "node_id": node_id, "source": output})
                     if result.changed:

@@ -285,8 +285,9 @@ def main() -> int:
             shot("da-lista")
             names = [str((slot.metadata.get("product_snapshot") or {}).get("name") or "") for slot in page().slots.values() if slot.product_id]
             check(any("ACEM" in name for name in names), f"arrastar da lista põe na página ({len(names)} de {total + 1})")
-            click(corner())
             key(Qt.Key_Z, Qt.ControlModifier)
+            back = [str((slot.metadata.get("product_snapshot") or {}).get("name") or "") for slot in page().slots.values() if slot.product_id]
+            check(any("PICANHA" in name for name in back), "um Ctrl+Z devolve quem estava no lugar")
         click(middle(texted("⌕  Buscar produtos...")))
         key(Qt.Key_A, Qt.ControlModifier)
         key(Qt.Key_Delete)
