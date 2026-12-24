@@ -10,7 +10,7 @@ from PIL import ImageTk
 
 from srstudio.app.design import COLORS, FONT
 from srstudio.core.models import StudioProject
-from srstudio.diagnostics.error_log import note_error
+from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.posters import (
     PosterKind,
     PosterTemplate,
@@ -339,7 +339,7 @@ class PosterGeneratorView(tk.Frame):
         try:
             template = self.analyzer.inspect(path, self.kind)
         except Exception as exc:
-            messagebox.showerror("Modelo de cartaz", f"Não foi possível analisar o PPTX.\n\n{exc}")
+            messagebox.showerror("Modelo de cartaz", f"Não foi possível analisar o PPTX.\n\n{explain('Cartazes', exc)}")
             return
         self.templates.append(template)
         self.template_combo.configure(values=[item.name for item in self.templates])
@@ -387,7 +387,7 @@ class PosterGeneratorView(tk.Frame):
             self._preview_photo = ImageTk.PhotoImage(image)
             self.preview.configure(image=self._preview_photo, text="")
         except Exception as exc:
-            self.preview.configure(image="", text=f"Prévia indisponível\n{exc}")
+            self.preview.configure(image="", text=f"Prévia indisponível\n{explain('Cartazes', exc)}")
         source = "PPTX importado · fidelidade via PowerPoint ao gerar" if template.uses_pptx else "Renderer interno 300 dpi"
         self.template_status.configure(text=source)
         data = self.service.data_for(product, self.kind, campaign)
@@ -426,7 +426,7 @@ class PosterGeneratorView(tk.Frame):
             result = self.service.generate_pdf(pages, self._current_template(), path, self._campaign_override())
         except Exception as exc:
             self.status_label.configure(text="Falha ao gerar PDF.")
-            messagebox.showerror("Gerar cartazes", str(exc))
+            messagebox.showerror("Gerar cartazes", explain("Cartazes", exc))
             return
         self._last_pdf = Path(path) if result.files else None
         if self.is_wholesale and self._last_pdf and result.generated == len(pages) and hasattr(self, '_remember_wholesale_pdf'):
@@ -456,7 +456,7 @@ class PosterGeneratorView(tk.Frame):
                 self._campaign_override(),
             )
         except Exception as exc:
-            messagebox.showerror("Gerar PNGs", str(exc))
+            messagebox.showerror("Gerar PNGs", explain("Cartazes", exc))
             return
         self.status_label.configure(text=f"{result.generated} PNG(s) gerados em alta resolução.")
         self._notify(f"{result.generated} cartaz(es) PNG prontos.", "success")
@@ -476,7 +476,7 @@ class PosterGeneratorView(tk.Frame):
             os.startfile(str(self._last_pdf), "print")  # type: ignore[attr-defined]
             self._notify("PDF enviado ao aplicativo de impressão do Windows.", "success")
         except OSError as exc:
-            messagebox.showerror("Impressão", f"Não foi possível abrir a impressão.\n\n{exc}")
+            messagebox.showerror("Impressão", f"Não foi possível abrir a impressão.\n\n{explain('Cartazes', exc)}")
 
     def _notify(self, message: str, tone: str = "info") -> None:
         if self.toast is not None:

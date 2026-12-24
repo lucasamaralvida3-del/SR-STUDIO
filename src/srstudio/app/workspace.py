@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import errno
 import gc
 import sys
 import tkinter as tk
@@ -31,7 +30,7 @@ from srstudio.diagnostics import backup
 from srstudio.diagnostics.audit import ProjectAudit
 from srstudio.diagnostics.crash_guard import CrashGuard
 from srstudio.diagnostics.day_panel import plural, queue
-from srstudio.diagnostics.error_log import log_error, note_error, watch_threads
+from srstudio.diagnostics.error_log import explain, log_error, note_error, watch_threads
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
@@ -53,11 +52,9 @@ NAV_BG = {True: shell.NAVY_ACTIVE, False: shell.NAVY}
 
 def _failure_text(exc: BaseException) -> str:
     """O motivo em palavras simples, quando a própria pessoa resolve; senão, onde está o detalhe."""
-    name = Path(str(getattr(exc, "filename", "") or "")).name
-    if isinstance(exc, PermissionError) and name:
-        return f"O Windows não deixou gravar {name}. Se ele estiver aberto em outro programa, feche-o e tente de novo."
-    if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
-        return "O disco deste computador está cheio. Libere espaço e tente de novo."
+    from srstudio.core.plain_error import plain_error
+    if isinstance(exc, (OSError, MemoryError)):
+        return plain_error(exc)
     return "Essa ação falhou. O detalhe ficou em Configurações → Registro de erros."
 
 
@@ -936,7 +933,7 @@ class SRStudioWorkspace(tk.Tk):
         def failed(error: Exception) -> None:
             # A tentativa é de hora em hora; o aviso, uma vez por dia (o pendrive pode voltar mais tarde).
             if not quiet or self._backup_warned != date.today():
-                self.toast.show(f"A cópia de segurança não foi feita. {error}", "warning", 8000)
+                self.toast.show(f"A cópia de segurança não foi feita. {explain('SR Studio', error)}", "warning", 8000)
             self._backup_warned = date.today()
             finish()
 
@@ -1015,7 +1012,7 @@ class SRStudioWorkspace(tk.Tk):
             owner = int(self.wm_frame(), 16)
             changed = printing.printer_preferences(owner, current)
         except (printing.PrintingError, ValueError, tk.TclError) as exc:
-            self.toast.show(str(exc), "danger", 6000)
+            self.toast.show(explain("SR Studio", exc), "danger", 6000)
             return
         if changed is not None:
             printing.save_choice(self.data_dir, changed)
@@ -1068,7 +1065,7 @@ class SRStudioWorkspace(tk.Tk):
                 self.recent.touch(project_path, project.name)
             self.navigate("Início")
         except Exception as exc:
-            messagebox.showerror("Abrir projeto", f"Não foi possível abrir.\n\n{exc}")
+            messagebox.showerror("Abrir projeto", f"Não foi possível abrir.\n\n{explain('SR Studio', exc)}")
 
     def save_project(self, _event=None) -> str:
         path = self.session.state.project_path
@@ -1084,7 +1081,7 @@ class SRStudioWorkspace(tk.Tk):
             self.recent.touch(saved, self.project.name)
             self._refresh_dirty()
         except Exception as exc:
-            messagebox.showerror("Salvar projeto", f"Não foi possível salvar.\n\n{exc}")
+            messagebox.showerror("Salvar projeto", f"Não foi possível salvar.\n\n{explain('SR Studio', exc)}")
         return "break"
 
     def create_portable_package(self) -> None:
@@ -1094,7 +1091,7 @@ class SRStudioWorkspace(tk.Tk):
                 result = self.package.create(self.project, path)
                 messagebox.showinfo("Pacote criado", str(result))
             except Exception as exc:
-                messagebox.showerror("Pacote portátil", str(exc))
+                messagebox.showerror("Pacote portátil", explain("SR Studio", exc))
 
     def import_source(self, _event=None) -> str:
         path = filedialog.askopenfilename(
@@ -1108,7 +1105,7 @@ class SRStudioWorkspace(tk.Tk):
             self.navigate("Encartes Studio")
             self._refresh_dirty()
         except Exception as exc:
-            messagebox.showerror("Importação", f"Falha na importação.\n\n{exc}")
+            messagebox.showerror("Importação", f"Falha na importação.\n\n{explain('SR Studio', exc)}")
         return "break"
 
     def _offer_recovery(self) -> None:

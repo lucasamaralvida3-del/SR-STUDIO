@@ -12,7 +12,7 @@ from PIL import Image, ImageTk
 import srstudio.app.professional_posters as base
 from srstudio.app.professional import _show_splash
 from srstudio.posters import PosterKind
-from srstudio.diagnostics.error_log import note_error
+from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.posters.staging import PosterStagingService
 
 
@@ -81,7 +81,7 @@ class _StagedPosterViewMixin:
             )
         except Exception as exc:
             self.status_label.configure(text="Falha na validação dos cartazes temporários.")
-            messagebox.showerror("Gerar cartazes", str(exc))
+            messagebox.showerror("Gerar cartazes", explain("Cartazes", exc))
             return
         self._last_pdf = Path(output)
         if self.is_wholesale:
@@ -115,7 +115,7 @@ class _StagedPosterViewMixin:
                 shutil.copy2(source, target / f"{index:03d}_{name}.png")
                 copied += 1
         except Exception as exc:
-            messagebox.showerror("Gerar PNGs", str(exc))
+            messagebox.showerror("Gerar PNGs", explain("Cartazes", exc))
             return
         self.status_label.configure(text=f"{copied} PNG(s) final(is) liberados sem nova renderização.")
         self._notify(f"{copied} cartaz(es) PNG prontos.", "success")

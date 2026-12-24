@@ -16,7 +16,7 @@ from srstudio.app.sounds import LABELS as SOUND_LABELS
 from srstudio.diagnostics import backup
 from srstudio.diagnostics.cache_care import FOLDERS, poster_cache_size, prune_posters
 from srstudio.updater.old_versions import copies_size, prune_versions
-from srstudio.diagnostics.error_log import NAME as ERROR_LOG
+from srstudio.diagnostics.error_log import NAME as ERROR_LOG, explain
 
 STAY = {"short": .6, "normal": 1.0, "long": 1.9}
 STAY_LABELS = {"short": "Curto", "normal": "Normal", "long": "Longo"}
@@ -217,7 +217,7 @@ def safety(app, body: tk.Frame) -> None:
         try:
             about = backup.describe(chosen)
         except ValueError as exc:
-            messagebox.showwarning("Voltar uma cópia", str(exc), parent=app)
+            messagebox.showwarning("Voltar uma cópia", explain("Cópia de segurança", exc), parent=app)
             return
         if messagebox.askyesno("Voltar uma cópia", f"Cópia de {about}.\n\nOs dados de agora são trocados pelos dela. Antes, o SR Studio guarda como está hoje, "
                                "para dar para desfazer.\n\nA troca acontece na próxima vez que você abrir o SR Studio. Continuar?", parent=app, default="no"):

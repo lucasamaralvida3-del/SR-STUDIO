@@ -19,7 +19,7 @@ from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.diagnostics.backup import restore_pending
 from srstudio.diagnostics.cache_care import prune_posters, prune_reports
-from srstudio.diagnostics.error_log import note_error
+from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.studio_gallery_view import StudioGalleryView
@@ -225,7 +225,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             try:
                 self._init_mobile(self.data_dir / "android-requests")
             except (OSError, sqlite3.Error, ValueError) as exc:
-                messagebox.showerror(title, str(exc), parent=self)
+                messagebox.showerror(title, explain("SR Studio", exc), parent=self)
                 return False
         return True
 
@@ -551,7 +551,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self.configure(cursor="")
             if opening is not None:
                 opening.close()
-            messagebox.showerror("Estúdio de encartes", f"Não foi possível abrir o estúdio.\n\n{error}", parent=self)
+            messagebox.showerror("Estúdio de encartes", f"Não foi possível abrir o estúdio.\n\n{explain('SR Studio', error)}", parent=self)
 
         run_background(self, launch, finish, failed, name="sr-open-graphics2")
 
@@ -735,7 +735,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         def failed(error: Exception) -> None:
             wait.destroy()
             self._importing_source = False
-            messagebox.showerror("Importação", f"Falha na importação.\n\n{error}", parent=self)
+            messagebox.showerror("Importação", f"Falha na importação.\n\n{explain('SR Studio', error)}", parent=self)
 
         self._importing_source = True
         run_background(self, lambda: self.workflow.import_source(path), finish, failed, name="sr-import-campaign")

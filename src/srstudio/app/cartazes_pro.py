@@ -13,7 +13,7 @@ from srstudio import __distribution_version__, __release_label__
 from srstudio.app.background import run_background
 from srstudio.app.design import COLORS, FONT
 from srstudio.app import responsive_posters as responsive
-from srstudio.diagnostics.error_log import note_error
+from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.posters import printing
 from srstudio.posters.preflight import PosterBatchPreflight, PosterPreflightReport
 
@@ -506,7 +506,7 @@ class _CartazesProViewMixin:
         def failed(error: Exception) -> None:
             self._set_final_generation_busy(False)
             self.status_label.configure(text="Falha ao gerar os PNGs.")
-            messagebox.showerror("Gerar PNGs", str(error), parent=self)
+            messagebox.showerror("Gerar PNGs", explain("Cartazes", error), parent=self)
 
         run_background(self, work, done, failed, name="sr-cartazes-png",
                        progress=lambda index: self.status_label.configure(text=f"Gerando PNG {index} de {len(products)}..."))
@@ -554,7 +554,7 @@ class _CartazesProViewMixin:
             else:
                 chosen = printing.resolve(saved)
         except printing.PrintingError as exc:
-            messagebox.showerror("Imprimir", str(exc), parent=self)
+            messagebox.showerror("Imprimir", explain("Cartazes", exc), parent=self)
             return
 
         products = self._batch_products_for_preflight()
@@ -598,7 +598,7 @@ class _CartazesProViewMixin:
 
         def failed(exc: Exception) -> None:
             self.status_label.configure(text="A impressão não foi enviada.")
-            text = str(exc) if isinstance(exc, printing.PrintingError) else f"Não deu para imprimir: {exc}"
+            text = explain("Cartazes", exc) if isinstance(exc, printing.PrintingError) else f"Não deu para imprimir: {explain('Cartazes', exc)}"
             self._notify(text, "danger")
 
         run_background(self, work, done, failed, progress=progress, name="sr-imprimir-plaquinhas")
@@ -722,7 +722,7 @@ class _CartazesProViewMixin:
         if hasattr(self, "set_render_progress"):
             self.set_render_progress(0, "falha na montagem final · revisar lote")
         self.status_label.configure(text="Falha ao montar o PDF final.")
-        messagebox.showerror("Gerar cartazes", str(exc), parent=self)
+        messagebox.showerror("Gerar cartazes", explain("Cartazes", exc), parent=self)
 
 
 class CartazesProPromotionPosterModule(

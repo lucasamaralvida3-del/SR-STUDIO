@@ -13,7 +13,7 @@ from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.look import icon_label
 from srstudio.app.manual_poster_view import open_file
 from srstudio.diagnostics.day_panel import day_items, errors_today, plural, queue, search_past, search_prices
-from srstudio.diagnostics.error_log import NAME as ERROR_LOG
+from srstudio.diagnostics.error_log import NAME as ERROR_LOG, explain
 from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import made, manual, printing
 from srstudio.products.offers import history_line, past_offers
@@ -329,13 +329,13 @@ class CentralView(tk.Frame):
         try:
             choice = printing.resolve(printing.load_choice(app.data_dir))
         except printing.PrintingError as error:
-            messagebox.showerror("Imprimir", str(error), parent=self)
+            messagebox.showerror("Imprimir", explain("Imprimir", error), parent=self)
             return
         if not messagebox.askyesno("Imprimir de novo", f"Mandar {plural(item.count, 'cartaz', 'cartazes')} para {choice.printer}?", parent=self):
             return
         run_background(self, lambda: printing.print_pdf(item.pdf, choice, title=item.pdf.stem),
                        lambda sent: app.toast.show(f"{plural(sent, 'folha enviada', 'folhas enviadas')} para {choice.printer}.", "success"),
-                       lambda error: app.toast.show(str(error) if isinstance(error, printing.PrintingError) else f"Não deu para imprimir: {error}", "danger"),
+                       lambda error: app.toast.show(explain("Imprimir", error) if isinstance(error, printing.PrintingError) else f"Não deu para imprimir: {explain('Imprimir', error)}", "danger"),
                        name="sr-imprimir-de-novo")
 
 

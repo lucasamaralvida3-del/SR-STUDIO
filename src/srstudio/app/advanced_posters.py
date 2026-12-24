@@ -16,7 +16,7 @@ from srstudio import access
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.professional import _show_splash
 from srstudio.core.models import Product
-from srstudio.diagnostics.error_log import note_error
+from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.posters import PosterKind
 from srstudio.posters import wholesale_management as wm
 from srstudio.posters.auto_model import PosterAutoModelResolver
@@ -889,7 +889,7 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 self._import_events.put(("progress", generation, 88, "detectando modelos automáticos"))
                 self._import_events.put(("finished", generation, kind, source, imported, parent))
             except Exception as exc:
-                self._import_events.put(("error", generation, kind, source, str(exc), parent))
+                self._import_events.put(("error", generation, kind, source, explain("Importar cartazes", exc), parent))
 
         threading.Thread(target=worker, name="sr-poster-import", daemon=True).start()
 

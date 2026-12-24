@@ -7,6 +7,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio import __version__, __version_name__
 from srstudio import access
 from srstudio.app.background import run_background
@@ -253,7 +254,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             if self._active_nav == "Biblioteca":
                 self.navigate("Biblioteca")
 
-        run_background(self, work, done, lambda error: messagebox.showwarning("Relatório 208", str(error), parent=self), name="sr-custos")
+        run_background(self, work, done, lambda error: messagebox.showwarning("Relatório 208", explain("Projeto", error), parent=self), name="sr-custos")
 
     def save_project(self, _event=None) -> str:
         path = self.session.state.project_path
@@ -267,7 +268,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             self._refresh_dirty()
             self.toast.show("Projeto salvo com segurança.", "success")
         except Exception as exc:
-            messagebox.showerror("Salvar projeto", f"Não foi possível salvar.\n\n{exc}")
+            messagebox.showerror("Salvar projeto", f"Não foi possível salvar.\n\n{explain('Projeto', exc)}")
         return "break"
 
     def import_source(self, _event=None) -> str:
@@ -286,7 +287,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             self._refresh_dirty()
             self.toast.show(result.message or "Importação concluída.", "success", 5200)
         except Exception as exc:
-            messagebox.showerror("Importação", f"Falha na importação.\n\n{exc}")
+            messagebox.showerror("Importação", f"Falha na importação.\n\n{explain('Projeto', exc)}")
         return "break"
 
     def train_canva_library(self, _event=None) -> str:
@@ -327,7 +328,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 result = self.workflow.train_canva(source, on_progress=progress)
                 self._canva_training_events.put(("finished", result))
             except Exception as exc:
-                self._canva_training_events.put(("error", str(exc)))
+                self._canva_training_events.put(("error", explain("Projeto", exc)))
 
         threading.Thread(target=worker, name="sr-canva-training", daemon=True).start()
 
@@ -374,7 +375,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             result = self.package.create(self.project, path)
             self.toast.show(f"Pacote portátil criado: {Path(result).name}", "success", 4200)
         except Exception as exc:
-            messagebox.showerror("Pacote portátil", str(exc))
+            messagebox.showerror("Pacote portátil", explain("Projeto", exc))
 
 
 def _show_splash(app: SRStudioProfessional) -> None:

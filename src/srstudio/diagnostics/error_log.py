@@ -31,13 +31,21 @@ _noted: set[tuple[str, str]] = set()
 _home: list[Path] = []
 
 
-def note_error(where: str) -> None:
+def note_error(where: str, exc: BaseException | None = None) -> None:
     """Chame dentro do ``except`` quando o programa segue sem avisar: a falha fica no registro, uma vez por abertura."""
-    exc_type, exc, trace = sys.exc_info()
-    if exc_type is None or (where, exc_type.__name__) in _noted:
+    exc = exc or sys.exc_info()[1]
+    if exc is None or (where, type(exc).__name__) in _noted:
         return
-    _noted.add((where, exc_type.__name__))
-    log_error(_home[0] if _home else Path.home() / ".srstudio5" / "logs", where, exc_type, exc, trace)
+    _noted.add((where, type(exc).__name__))
+    log_error(_home[0] if _home else Path.home() / ".srstudio5" / "logs", where, type(exc), exc, exc.__traceback__)
+
+
+def explain(where: str, exc: BaseException) -> str:
+    """Guarda o detalhe no registro e devolve a frase para a pessoa."""
+    from srstudio.core.plain_error import plain_error
+    if not isinstance(exc, ValueError):  # ValueError é aviso nosso ("escolha uma planilha"), não defeito
+        note_error(where, exc)
+    return plain_error(exc)
 
 
 def watch_threads(directory: str | Path) -> None:

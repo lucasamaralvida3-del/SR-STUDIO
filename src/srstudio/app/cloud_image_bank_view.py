@@ -4,6 +4,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.app.background import run_background
 from srstudio.app.batch_image_bank_view import BatchImageBankView
 from srstudio.app.components import card
@@ -124,7 +125,7 @@ class CloudImageBankView(BatchImageBankView):
                 public_base_url=public_url,
             )
         except Exception as exc:
-            messagebox.showerror("Falha ao preparar Banco SR", str(exc), parent=self)
+            messagebox.showerror("Falha ao preparar Banco SR", explain("Banco de imagens", exc), parent=self)
             return
         messagebox.showinfo(
             "Pacote preparado",
@@ -168,7 +169,7 @@ class CloudImageBankView(BatchImageBankView):
             return package, R2Publisher(self._r2_config).publish_directory(package.output_dir)
 
         run_background(self, work, lambda result: self._publish_finished(version, *result),
-                       lambda error: self._publish_failed(str(error)), name="sr-image-bank-r2-publish")
+                       lambda error: self._publish_failed(explain("Banco de imagens", error)), name="sr-image-bank-r2-publish")
 
     def _publish_failed(self, error: str) -> None:
         self._cloud_busy = False

@@ -145,11 +145,16 @@ Rectangle {
     }
 
     Connections {
+        id: closing
+        property bool closeWarned: false
         target: panel.Window.window
         function onClosing(close) {
             sceneBridge.flushAutosave()
-            if (String(sceneBridge.status || "").indexOf("Falha no autosave final:") === 0)
+            // Avisa uma vez; na segunda a pessoa já sabe e a janela não pode ficar presa (disco cheio, por exemplo).
+            if (String(sceneBridge.status || "").indexOf("Falha no autosave final:") === 0 && !closing.closeWarned) {
+                closing.closeWarned = true
                 close.accepted = false
+            }
         }
     }
 

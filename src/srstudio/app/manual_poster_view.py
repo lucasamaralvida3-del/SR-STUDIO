@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageTk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.access import note
 from srstudio.app.background import run_background
 from srstudio.app.components import card
@@ -285,7 +286,7 @@ class ManualPosterView(tk.Frame):
             self._put(manual.preview(poster, self._paper_width(manual.model_path(poster))))
             self.preview_note.configure(text="Acompanha o que você digita. O cartaz sai no modelo oficial do PowerPoint.")
         except (OSError, ValueError, KeyError) as error:
-            self.preview_note.configure(text=f"Não deu para desenhar a prévia: {error}")
+            self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Cartaz manual', error)}")
         self._show_hint(poster)
 
     def _paper_width(self, model: Path) -> int:
@@ -507,7 +508,7 @@ class ManualPosterView(tk.Frame):
             else:
                 choice = printing.resolve(saved)
         except printing.PrintingError as error:
-            messagebox.showerror("Imprimir", str(error), parent=self)
+            messagebox.showerror("Imprimir", explain("Cartaz manual", error), parent=self)
             return
         folder = self.data_dir / "cartazes-manuais"
         self._generate(batch, folder / manual.file_name(batch), lambda pdf: self._send(pdf, choice, batch))
@@ -540,7 +541,7 @@ class ManualPosterView(tk.Frame):
 
         def failed(error: Exception) -> None:
             self._set_busy(False, "O cartaz não foi gerado.")
-            messagebox.showerror("Cartaz manual", str(error) or "Não deu para gerar o cartaz.", parent=self)
+            messagebox.showerror("Cartaz manual", explain("Cartaz manual", error), parent=self)
 
         run_background(self, work, done, failed, name="sr-cartaz-manual")
 
@@ -554,7 +555,7 @@ class ManualPosterView(tk.Frame):
 
         def failed(error: Exception) -> None:
             self._set_busy(False, "A impressão não foi enviada.")
-            self._say(str(error) if isinstance(error, printing.PrintingError) else f"Não deu para imprimir: {error}", "danger")
+            self._say(explain("Cartaz manual", error) if isinstance(error, printing.PrintingError) else f"Não deu para imprimir: {explain('Cartaz manual', error)}", "danger")
 
         run_background(self, lambda: printing.print_pdf(pdf, choice, title="Cartaz manual SR Studio"), done, failed, name="sr-imprimir-manual")
 

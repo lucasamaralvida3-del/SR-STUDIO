@@ -570,3 +570,58 @@ def test_price_that_lost_the_comma_on_an_old_phone_is_pointed_out() -> None:
     assert "R$ 12,90 chegava como R$ 1290,00" in "\n".join(View._request_lines("1", form))
     for right in ("12.90", "5.00", "99.00"):
         assert "vírgula" not in "\n".join(View._request_lines("1", {**form, "price": right}))
+
+
+# ---- Erros em palavras simples -----------------------------------------------------------------------------------------------------
+def test_errors_are_told_in_plain_words() -> None:
+    import errno
+    import json
+    import sqlite3
+    import zipfile
+    from urllib.error import URLError
+
+    from srstudio.core.plain_error import OFFLINE, plain_error
+    from srstudio.posters.printing import PrintingError
+
+    def told(make) -> str:
+        try:
+            make()
+        except Exception as exc:  # noqa: BLE001
+            return plain_error(exc)
+        raise AssertionError("deveria falhar")
+
+    busy = PermissionError(errno.EACCES, "Permission denied", r"C:\Loja\Encarte.pdf")
+
+    def wrapped() -> None:
+        try:
+            raise busy
+        except OSError as exc:
+            raise OSError(f"Não foi possível publicar o arquivo exportado: {exc}") from exc
+
+    assert "Encarte.pdf" in plain_error(busy) and "feche-o" in plain_error(busy)
+    assert told(wrapped) == plain_error(busy)
+    assert "disco está cheio" in plain_error(OSError(errno.ENOSPC, "No space left on device"))
+    assert "Não encontrei sumiu.xlsx" in told(lambda: open("/nao/existe/sumiu.xlsx"))
+    assert plain_error(URLError("getaddrinfo failed")) == OFFLINE == plain_error(TimeoutError("timed out"))
+    assert "outra janela" in plain_error(sqlite3.OperationalError("database is locked"))
+    assert "senha" in plain_error(zipfile.BadZipFile("File is not a zip file"))
+    assert plain_error(ValueError("Escolha uma planilha.")) == "Escolha uma planilha."
+    assert plain_error(PrintingError("Confira a impressora.")) == "Confira a impressora."
+    for strange in (KeyError("price"), json.JSONDecodeError("Expecting value", "", 0), TypeError("unsupported operand")):
+        text = plain_error(strange)
+        assert "inesperado" in text and "price" not in text and "operand" not in text
+
+
+def test_explained_errors_stay_in_the_log(tmp_path, monkeypatch) -> None:
+    from srstudio.diagnostics import error_log
+    monkeypatch.setattr(error_log, "_home", [tmp_path])
+    monkeypatch.setattr(error_log, "_noted", set())
+    try:
+        {}["preco"]
+    except KeyError as exc:
+        failure = exc
+    assert "inesperado" in error_log.explain("Teste da noite", failure)  # fora do except, como nas tarefas de fundo
+    written = "".join(path.read_text(encoding="utf-8") for path in tmp_path.iterdir())
+    assert "Teste da noite" in written and "preco" in written
+    assert error_log.explain("Outro", ValueError("Escolha a foto.")) == "Escolha a foto."
+    assert "Outro" not in "".join(path.read_text(encoding="utf-8") for path in tmp_path.iterdir())

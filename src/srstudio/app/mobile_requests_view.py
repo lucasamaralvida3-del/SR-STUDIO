@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import font, messagebox, simpledialog, ttk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.access import note
 from srstudio.app.design import COLORS, FONT
 from srstudio.mobile.cloud import CloudSync
@@ -243,7 +244,7 @@ class MobileRequestsWindow(tk.Toplevel):
         try:
             self.receiver.store.clear(everything=everything)
         except sqlite3.Error as error:
-            messagebox.showerror("Limpar pedidos", f"A fila está ocupada. Tente de novo.\n\n{error}", parent=self)
+            messagebox.showerror("Limpar pedidos", f"A fila está ocupada. Tente de novo.\n\n{explain('Pedidos do celular', error)}", parent=self)
             return
         for request_id in refused:
             self._note("poster_rejected", request_id)
@@ -265,7 +266,7 @@ class MobileRequestsWindow(tk.Toplevel):
             try:
                 self.receiver.start(self.address.get().strip())
             except (OSError, ValueError) as exc:
-                messagebox.showerror("Conexão Android", f"Não foi possível ativar o recebimento.\n\n{exc}", parent=self)
+                messagebox.showerror("Conexão Android", f"Não foi possível ativar o recebimento.\n\n{explain('Pedidos do celular', exc)}", parent=self)
         self._update_connection()
 
     def _copy_connection(self) -> None:
@@ -334,7 +335,7 @@ class MobileRequestsWindow(tk.Toplevel):
         try:
             action()
         except (OSError, ValueError) as exc:
-            messagebox.showerror("Fila HTTPS", str(exc), parent=self)
+            messagebox.showerror("Fila HTTPS", explain("Pedidos do celular", exc), parent=self)
         self._update_cloud()
 
     def _copy_cloud(self) -> None:
@@ -543,7 +544,7 @@ class MobileRequestsWindow(tk.Toplevel):
             try:
                 warnings = prepare_pdf(request, target)
             except Exception as exc:
-                self.results.put((request_id, [], str(exc)))
+                self.results.put((request_id, [], explain("Pedidos do celular", exc)))
             else:
                 self.results.put((request_id, warnings, ""))
 
@@ -562,7 +563,7 @@ class MobileRequestsWindow(tk.Toplevel):
         try:
             os.startfile(str(path))
         except OSError as exc:
-            messagebox.showerror("PDF do cartaz", str(exc), parent=self)
+            messagebox.showerror("PDF do cartaz", explain("Pedidos do celular", exc), parent=self)
 
     def _print(self) -> None:
         request_id = self._selection()
@@ -583,7 +584,7 @@ class MobileRequestsWindow(tk.Toplevel):
             os.startfile(str(path), "print")
         except OSError as exc:
             store.finish_print(request_id, sent=False, note=f"Falha ao abrir a impressão: {exc}")
-            messagebox.showerror("Impressão", str(exc), parent=self)
+            messagebox.showerror("Impressão", explain("Pedidos do celular", exc), parent=self)
         else:
             store.finish_print(request_id, sent=True)
             self._note("poster_printed", request_id)

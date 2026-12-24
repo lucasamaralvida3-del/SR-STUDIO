@@ -12,6 +12,7 @@ import os
 import tempfile
 import threading
 
+from srstudio.diagnostics.error_log import explain
 from .host_common import _qml_file_path
 
 
@@ -73,7 +74,7 @@ def photo_slots(Base, host):
                 return json.dumps(self._image_bank_inventory(), ensure_ascii=False)
             except Exception as exc:
                 return json.dumps({"images": [], "counts": {}, "error":
-                                   f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)
+                                   explain("Banco de fotos", exc)}, ensure_ascii=False)
 
         @Slot(str, result=str)
         def imageSuggestionsJson(self, product_id: str) -> str:
@@ -129,7 +130,7 @@ def photo_slots(Base, host):
                     self.historicalImageBankDone.emit(True, json.dumps(result))
                 except Exception as exc:
                     self.historicalImageBankDone.emit(
-                        False, f"{type(exc).__name__}: {exc}")
+                        False, explain("Acervo de fotos", exc))
 
             threading.Thread(target=worker, name="sr-beta59-review-bank-download",
                              daemon=True).start()
@@ -151,7 +152,7 @@ def photo_slots(Base, host):
                     result = import_historical_review_zip(target)
                     self.historicalImageBankDone.emit(True, json.dumps(result))
                 except Exception as exc:
-                    self.historicalImageBankDone.emit(False, f"{type(exc).__name__}: {exc}")
+                    self.historicalImageBankDone.emit(False, explain("Acervo de fotos", exc))
 
             threading.Thread(target=worker, name="sr-historic-images-import", daemon=True).start()
 
@@ -236,7 +237,7 @@ def photo_slots(Base, host):
                     entry = {**store_product_image(product_id, name, str(made.path)), "note": "Fundo removido." if made.done else made.note}
                     self.productImageDone.emit(True, product_id, json.dumps(entry), "")
                 except Exception as exc:
-                    self.productImageDone.emit(False, product_id, "", f"{type(exc).__name__}: {exc}")
+                    self.productImageDone.emit(False, product_id, "", explain("Foto do produto", exc))
 
             threading.Thread(target=worker, name="sr-product-image-library", daemon=True).start()
 
@@ -277,7 +278,7 @@ def photo_slots(Base, host):
                     entries = store_product_images_batch(requests)
                     self.productImagesBatchDone.emit(True, json.dumps(entries), "")
                 except Exception as exc:
-                    self.productImagesBatchDone.emit(False, "", f"{type(exc).__name__}: {exc}")
+                    self.productImagesBatchDone.emit(False, "", explain("Fotos em lote", exc))
 
             threading.Thread(target=worker, name="sr-product-image-batch", daemon=True).start()
 
@@ -447,7 +448,7 @@ def photo_slots(Base, host):
                     result = remove_product_background(source)
                     self.backgroundRemovalDone.emit(True, node_id, str(result), "")
                 except Exception as exc:
-                    self.backgroundRemovalDone.emit(False, node_id, "", f"{type(exc).__name__}: {exc}")
+                    self.backgroundRemovalDone.emit(False, node_id, "", explain("Tirar fundo", exc))
             threading.Thread(target=worker, name="sr-g2-withoutbg", daemon=True).start()
 
         def _finish_background_removal(self, ok: bool, node_id: str, output: str, error: str) -> None:

@@ -9,6 +9,7 @@ from pathlib import Path
 import json
 import threading
 
+from srstudio.diagnostics.error_log import explain
 from .host_common import _snapshot_document, _document_digest, import_into_open_editor, _qml_file_path
 from .model import GraphicsDocument
 
@@ -50,7 +51,7 @@ def file_slots(Base, host):
                 self._recovery_point = self._autosave_manager.latest(snapshot.id) or self._autosave_manager.latest_any()
                 self._status = f"Autosave final preservado · {path.name}"
             except Exception as exc:
-                self._status = f"Falha no autosave final: {type(exc).__name__}: {exc}"
+                self._status = f"Falha no autosave final: {explain('Salvamento automático do Estúdio', exc)} Feche de novo para sair sem guardar."
             self.statusChanged.emit()
 
         @Slot(result=bool)
@@ -78,7 +79,7 @@ def file_slots(Base, host):
                 self._publish_scene()
                 return True
             except Exception as exc:
-                self._status = f"Falha ao recuperar autosave: {type(exc).__name__}: {exc}"
+                self._status = f"Falha ao recuperar autosave: {explain('Recuperar encarte', exc)}"
                 self.statusChanged.emit()
                 return False
 
@@ -157,7 +158,7 @@ def file_slots(Base, host):
                 self._publish_scene()
                 self._cut_catalog()
             except Exception as exc:
-                self._status = f"Erro ao importar: {type(exc).__name__}: {exc}"
+                self._status = f"Erro ao importar: {explain('Importar no Estúdio', exc)}"
                 self.statusChanged.emit()
 
         @Slot(str)

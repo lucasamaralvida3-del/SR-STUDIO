@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.app.design import COLORS, FONT
 from srstudio.posters.catalog import PosterModelCatalog, PosterModelEntry
 
@@ -265,7 +266,7 @@ class PosterModelsView(tk.Frame):
         try:
             entry = self.catalog.install_custom(path)
         except Exception as exc:
-            messagebox.showerror("Modelos", f"Não foi possível importar o modelo.\n\n{exc}")
+            messagebox.showerror("Modelos", f"Não foi possível importar o modelo.\n\n{explain('Modelos de cartaz', exc)}")
             return
         self.filter_var.set("Personalizados")
         self.refresh()

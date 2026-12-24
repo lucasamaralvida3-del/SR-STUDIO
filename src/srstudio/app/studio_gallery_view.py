@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from PIL import Image, ImageTk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.app import photo_cutout
 from srstudio.app.background import run_background
 from srstudio.app.components import card, pill
@@ -173,7 +174,7 @@ class StudioGalleryView(tk.Frame):
 
     def _load_failed(self, error: Exception) -> None:
         self.summary.configure(text="Não consegui abrir a biblioteca de fotos.")
-        messagebox.showerror("Biblioteca de fotos", str(error), parent=self)
+        messagebox.showerror("Biblioteca de fotos", explain("Biblioteca de fotos", error), parent=self)
 
     def _typed(self, _event=None) -> None:
         if self._search_after is not None:
@@ -379,7 +380,7 @@ class StudioGalleryView(tk.Frame):
         try:
             choose_photo(name, photo, product_id=product_id)
         except Exception as error:  # noqa: BLE001 - arquivo que não é foto, disco cheio
-            messagebox.showerror("Biblioteca de fotos", f"Não consegui usar esta foto.\n\n{error}", parent=self)
+            messagebox.showerror("Biblioteca de fotos", f"Não consegui usar esta foto.\n\n{explain('Biblioteca de fotos', error)}", parent=self)
             return False
         self._changed(f"{name}: foto atualizada nos próximos encartes.")
         return True
@@ -399,7 +400,7 @@ class StudioGalleryView(tk.Frame):
         try:
             web_search.open_image_search(item.name)
         except ValueError as error:
-            self._notify(str(error), "warning")
+            self._notify(explain("Biblioteca de fotos", error), "warning")
             return
         self._notify("Google Imagens aberto com o nome do produto. Copie a foto e use \"Colar imagem copiada\".", "info")
 
@@ -407,7 +408,7 @@ class StudioGalleryView(tk.Frame):
         try:
             path = web_search.save_clipboard_image(web_search.clipboard_picture())
         except (ValueError, OSError) as error:
-            self._notify(str(error), "warning")
+            self._notify(explain("Biblioteca de fotos", error), "warning")
             return
         self._import(item.name, str(path), item.product_id)
 
@@ -447,7 +448,7 @@ class StudioGalleryView(tk.Frame):
         try:
             self.library.set_review_status(item.id, "accepted")
         except (KeyError, OSError, ValueError) as error:
-            messagebox.showerror("Biblioteca de fotos", f"Não consegui aprovar esta foto.\n\n{error}", parent=self)
+            messagebox.showerror("Biblioteca de fotos", f"Não consegui aprovar esta foto.\n\n{explain('Biblioteca de fotos', error)}", parent=self)
             return
         self._changed("Foto aprovada: o estúdio já pode usar.")
 
@@ -477,6 +478,6 @@ class StudioGalleryView(tk.Frame):
                 else:
                     image.save(target)
         except (OSError, ValueError) as error:
-            messagebox.showerror("Salvar foto", str(error), parent=self)
+            messagebox.showerror("Salvar foto", explain("Biblioteca de fotos", error), parent=self)
             return
         self._notify(f"Foto salva em {target.name}.", "success")

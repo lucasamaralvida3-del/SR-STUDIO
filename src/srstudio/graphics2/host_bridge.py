@@ -10,6 +10,7 @@ from typing import Callable
 import json
 import threading
 
+from srstudio.diagnostics.error_log import explain
 from .autosave import AutosaveManager
 from .host_common import build_editor_diagnostics, prepare_qml_payload, _Canceled, _snapshot_document, _document_digest, _note_flyer, _remember_flyer, _autosave_root, _startup_status, AUTOSAVE_DELAY_MS
 from .model import GraphicsDocument
@@ -62,6 +63,7 @@ def bridge_core(Base, host):
             self._autosave_running = False
             self._autosave_pending = False
             self._autosave_point = None
+            self._saved_digest = ""
             self._tv_open = self._scene_stale = False
             self._cancel_job, self._can_cancel = threading.Event(), False
             self._last_autosave_digest = _document_digest(session.document)
@@ -164,7 +166,7 @@ def bridge_core(Base, host):
                     self._slot_previews_json = json.dumps(build_slot_preview_catalog())
                 except Exception as exc:
                     self._slot_previews_json = "{}"
-                    self._status = f"Prévias dos Smart Slots: {type(exc).__name__}: {exc}"
+                    self._status = f"Prévias dos Smart Slots: {explain('Prévias dos espaços', exc)}"
             return self._slot_previews_json
 
         def _publish_scene(self, update: str = "") -> None:
@@ -307,7 +309,7 @@ def bridge_core(Base, host):
                     self._autosave_point = manager.latest(snapshot.id) or manager.latest_any()
                     self.autosaveDone.emit(True, str(path), digest)
                 except Exception as exc:
-                    self.autosaveDone.emit(False, f"{type(exc).__name__}: {exc}", digest)
+                    self.autosaveDone.emit(False, explain("Salvamento automático do Estúdio", exc), digest)
 
             threading.Thread(target=worker, name="sr-graphics2-autosave", daemon=True).start()
 
@@ -359,15 +361,17 @@ def bridge_core(Base, host):
             def worker() -> None:
                 try:
                     message = task(snapshot, target)
+                    if kind == "save":
+                        self._saved_digest = _document_digest(snapshot)
                     if kind in ("pdf", "images", "app", "video"):
                         _remember_flyer(snapshot, kind, message.partition("\n")[2] or ("" if kind == "app" else str(target.parent)))
                     if kind != "save":
                         _note_flyer(snapshot, kind)
                     self.fileJobDone.emit(True, kind, str(target), message)
                 except _Canceled:
-                    self.fileJobDone.emit(False, kind, str(target), "Cancelado: Gravação cancelada. Nenhum arquivo foi criado.")
+                    self.fileJobDone.emit(False, kind, str(target), "Gravação cancelada. Nenhum arquivo foi criado.")
                 except Exception as exc:
-                    self.fileJobDone.emit(False, kind, str(target), f"{type(exc).__name__}: {exc}")
+                    self.fileJobDone.emit(False, kind, str(target), explain("Exportar do Estúdio", exc))
 
             threading.Thread(target=worker, name=f"sr-graphics2-{kind}", daemon=True).start()
 
@@ -395,6 +399,7 @@ def bridge_core(Base, host):
             if ok and kind == "save":
                 context.source = Path(target)
                 self._reset_autosave_manager(context.source)
+                self._last_autosave_digest = self._saved_digest  # igual ao arquivo que acabou de ser salvo: não precisa de outra cópia
                 self._schedule_autosave()
             if ok and kind in ("pdf", "png", "images", "video", "psd"):
                 # "images" devolve a pasta nova junto com o aviso.
@@ -402,7 +407,7 @@ def bridge_core(Base, host):
                 self._last_export = folder or str(Path(target).parent)
             self._status = message if ok else f"Falha: {message}"
             if not ok and kind in ("app", "video"):
-                self._status = message.partition(": ")[2] or message
+                self._status = message
             self.statusChanged.emit()
             self._publish_scene()
 

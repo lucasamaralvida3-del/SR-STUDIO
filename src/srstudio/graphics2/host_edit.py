@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 
+from srstudio.diagnostics.error_log import explain
 from .host_common import _qml_file_path
 
 
@@ -123,7 +124,7 @@ def edit_slots(Base, host):
             try:
                 return json.dumps(check_flyer(session.document), ensure_ascii=False)
             except Exception as exc:
-                return json.dumps({"rows": [], "errors": 0, "warnings": 0, "error": f"{type(exc).__name__}: {exc}"})
+                return json.dumps({"rows": [], "errors": 0, "warnings": 0, "error": explain("Conferência do encarte", exc)})
 
         @Slot(result=str)
         def layoutOptionsJson(self) -> str:
@@ -133,7 +134,7 @@ def edit_slots(Base, host):
                 from .page_lead import lead_options
                 return json.dumps({**layout_options(session.page), "lead": lead_options(session.page)}, ensure_ascii=False)
             except Exception as exc:
-                return json.dumps({"count": 0, "layouts": [], "error": f"{type(exc).__name__}: {exc}"})
+                return json.dumps({"count": 0, "layouts": [], "error": explain("Layouts da página", exc)})
 
         @Slot(result=str)
         def readyTextsJson(self) -> str:

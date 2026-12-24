@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from tkinter import messagebox, ttk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.app.components import card, pill
 from srstudio.app.design import COLORS, FONT
 from srstudio.graphics2.flyer_log import read_log
@@ -138,7 +139,7 @@ class WeekAgenda(tk.Frame):
             try:
                 save_plan(self.path, plan)
             except OSError as error:
-                messagebox.showerror("Encartes da semana", f"Não consegui salvar.\n\n{error}", parent=dialog)
+                messagebox.showerror("Encartes da semana", f"Não consegui salvar.\n\n{explain('Encartes da semana', error)}", parent=dialog)
                 return
             dialog.destroy()
             self.refresh()

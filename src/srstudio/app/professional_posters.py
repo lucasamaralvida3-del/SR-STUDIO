@@ -8,6 +8,7 @@ from tkinter import filedialog, messagebox, ttk, simpledialog
 
 from PIL import Image, ImageTk
 
+from srstudio.diagnostics.error_log import explain
 from srstudio.app.design import PAGE_META
 from srstudio.app.poster_models_view import PosterModelsView
 from srstudio.app.posters_view import PromotionPostersView, WholesalePostersView
@@ -144,7 +145,7 @@ class _PosterQueueMixin:
             entry = catalog.install_custom(path, self.kind)
             template = catalog.to_template(entry, self.analyzer)
         except Exception as exc:
-            messagebox.showerror("Modelo de cartaz", f"Não foi possível instalar o PPTX.\n\n{exc}")
+            messagebox.showerror("Modelo de cartaz", f"Não foi possível instalar o PPTX.\n\n{explain('Cartazes', exc)}")
             return
 
         self.templates = [
@@ -567,7 +568,7 @@ class _PosterQueueMixin:
         try:
             group = wm.merge_manual(products, name.strip())
         except ValueError as exc:
-            messagebox.showerror("Agrupar", str(exc), parent=self)
+            messagebox.showerror("Agrupar", explain("Cartazes", exc), parent=self)
             return
         data = wm.state(self.project)
         codes = set(wm.codes(group))
@@ -678,7 +679,7 @@ class _PosterQueueMixin:
         try:
             os.startfile(str(path), "print")
         except OSError as exc:
-            messagebox.showerror("Impressão", str(exc), parent=self)
+            messagebox.showerror("Impressão", explain("Cartazes", exc), parent=self)
             return
         self._confirm_wholesale_print(path)
 
@@ -871,7 +872,7 @@ class SRStudioPosterProfessional(SRStudioProfessional):
             return len(imported.products)
         except Exception as exc:
             title = "Importar Atacado" if kind == PosterKind.WHOLESALE else "Importar Promoções"
-            messagebox.showerror(title, f"Não foi possível importar.\n\n{exc}")
+            messagebox.showerror(title, f"Não foi possível importar.\n\n{explain('Cartazes', exc)}")
             return 0
 
     @staticmethod
@@ -920,7 +921,7 @@ class SRStudioPosterProfessional(SRStudioProfessional):
             self._refresh_dirty()
             self.toast.show(result.message or "Importação concluída.", "success", 4200)
         except Exception as exc:
-            messagebox.showerror("Importação", f"Falha na importação.\n\n{exc}")
+            messagebox.showerror("Importação", f"Falha na importação.\n\n{explain('Cartazes', exc)}")
         return "break"
 
 
