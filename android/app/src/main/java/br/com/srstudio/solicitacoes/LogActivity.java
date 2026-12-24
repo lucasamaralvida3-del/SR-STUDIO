@@ -81,7 +81,7 @@ public final class LogActivity extends Activity {
             JSONArray found = null;
             String problem = "";
             try { found = new PosterApi(connection).log(last); }
-            catch (Exception error) { problem = error.getMessage() == null ? "Sem internet. Tente de novo." : error.getMessage(); }
+            catch (Exception error) { problem = PosterApi.words(error); }
             JSONArray rows = found;
             String message = problem;
             runOnUiThread(() -> {

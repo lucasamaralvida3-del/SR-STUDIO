@@ -23,6 +23,12 @@ final class FlashOffer {
         return value > 0 ? value : -1;
     }
 
+    /** O preço digitado do jeito que o PC aceita: "R$ 1.299,9" vira "1299,90". Vazio se não for um preço. */
+    static String plainPrice(String typed) {
+        int cents = parsePrice(typed);
+        return cents < 0 ? "" : whole(cents) + decimals(cents);
+    }
+
     static String whole(int cents) { return String.valueOf(cents / 100); }
 
     static String decimals(int cents) { return String.format(Locale.ROOT, ",%02d", cents % 100); }

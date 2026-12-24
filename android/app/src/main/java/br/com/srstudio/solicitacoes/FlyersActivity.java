@@ -258,7 +258,7 @@ public final class FlyersActivity extends Activity {
                     ? "Toque em uma página para tirar ou incluir. Segure para ampliar." : "Toque em uma página para ampliar."); ready(true); });
             } catch (Exception failure) {
                 post(mine, () -> {
-                    status.setText(failure.getMessage() == null ? "Não foi possível baixar. Tente de novo." : failure.getMessage());
+                    status.setText(PosterApi.words(failure));
                     action("Atualizar lista", true, this::load);
                 });
             }
@@ -287,7 +287,7 @@ public final class FlyersActivity extends Activity {
     }
 
     private void decide(FlyerFiles.Flyer flyer, String decision, String note) {
-        if (busy) return;
+        if (busy) { Toast.makeText(this, "Espere as páginas terminarem de baixar.", Toast.LENGTH_SHORT).show(); return; }
         ready(false);
         status.setText("Enviando a decisão…");
         final int mine = round;

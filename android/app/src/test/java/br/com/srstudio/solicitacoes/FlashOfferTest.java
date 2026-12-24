@@ -14,6 +14,24 @@ public final class FlashOfferTest {
         for (String wrong : new String[] {"", "0", "abc", "4,999", "-5", "12,3,4"}) assertEquals(wrong, -1, FlashOffer.parsePrice(wrong));
     }
 
+    @Test public void manualOrderSendsThePriceThePcUnderstands() {
+        assertEquals("12,90", FlashOffer.plainPrice("12,9"));
+        assertEquals("12,90", FlashOffer.plainPrice("12.90"));
+        assertEquals("1299,90", FlashOffer.plainPrice("R$ 1.299,90"));
+        assertEquals("5,00", FlashOffer.plainPrice("5"));
+        for (String wrong : new String[] {"", "0", ",", "12,905", "1,2,3"}) assertEquals(wrong, "", FlashOffer.plainPrice(wrong));
+    }
+
+    @Test public void failuresAreToldInPortuguese() {
+        String offline = "Sem acesso à internet. Confira a conexão e tente de novo.";
+        assertEquals(offline, PosterApi.words(new java.net.UnknownHostException("Unable to resolve host")));
+        assertEquals(offline, PosterApi.words(new java.net.SocketTimeoutException("timeout")));
+        assertEquals(offline, PosterApi.words(new java.io.IOException("unexpected end of stream on com.android.okhttp.")));
+        assertEquals(offline, PosterApi.words(new java.io.IOException()));
+        assertEquals("Conecte-se ao Wi-Fi para baixar.", PosterApi.words(new java.io.IOException("Conecte-se ao Wi-Fi para baixar.")));
+        assertEquals("Usuário ou senha inválidos.", PosterApi.words(new IllegalArgumentException("Usuário ou senha inválidos.")));
+    }
+
     @Test public void textsForTheArt() {
         FlashOffer offer = new FlashOffer();
         offer.cents = 4990;

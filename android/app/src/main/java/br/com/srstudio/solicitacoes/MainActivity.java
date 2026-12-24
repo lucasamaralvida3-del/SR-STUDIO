@@ -117,7 +117,8 @@ public final class MainActivity extends Activity {
         scroll.setClipToPadding(false);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             shell.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
+                android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return insets;
             });
@@ -405,7 +406,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause(){persistDraft();super.onPause();}
     private void preview(){
-        if(!required("name")||!required("price"))return;
+        if(!required("name")||!required("price")||!price("price")||!price("secondary_price"))return;
         LinearLayout card=column();card.setPadding(dp(20),dp(18),dp(20),dp(20));card.setBackgroundColor(Color.WHITE);
         TextView title=label(kind.getSelectedItem().toString().toUpperCase(java.util.Locale.ROOT),18,Color.BLACK,true);title.setGravity(android.view.Gravity.CENTER);title.setBackgroundColor(YELLOW);card.addView(title);
         TextView product=label(fields.get("name").input.getText().toString(),24,Color.BLACK,true);product.setGravity(android.view.Gravity.CENTER);add(card,product,14);
@@ -512,6 +513,7 @@ public final class MainActivity extends Activity {
             if (kind.getSelectedItemPosition() == 2 && (!required("secondary_price") || !required("quantity"))) {
                 return;
             }
+            if (!price("price") || !price("secondary_price")) return;
             persistDraft();
             pending = values(false);
             put(pending, "id", UUID.randomUUID().toString());
@@ -637,6 +639,21 @@ public final class MainActivity extends Activity {
         return false;
     }
 
+    /** Preço que não dá para entender não vai para a fila; o que dá segue sem "R$" nem ponto de milhar. */
+    private boolean price(String key) {
+        Field field = fields.get(key);
+        String typed = field.input.getText().toString().trim();
+        if (field.box.getVisibility() != View.VISIBLE || typed.isEmpty()) return true;
+        String plain = FlashOffer.plainPrice(typed);
+        if (plain.isEmpty()) {
+            field.input.setError("Digite o preço assim: 12,90");
+            field.input.requestFocus();
+            return false;
+        }
+        if (!plain.equals(typed)) field.input.setText(plain);
+        return true;
+    }
+
     private void showMessage(String message, boolean error) {
         feedback.setText(message);
         feedback.setTextColor(error ? Color.rgb(252, 165, 165) : GREEN);
@@ -700,6 +717,7 @@ public final class MainActivity extends Activity {
         input.setId(View.generateViewId());
         input.setSingleLine(true);
         input.setInputType(type);
+        if (type == DECIMAL) PremiumUi.decimal(input);
         input.setTextSize(16);
         input.setTextColor(NAVY);
         input.setHint(hint);

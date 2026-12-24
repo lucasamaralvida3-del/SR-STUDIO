@@ -288,6 +288,14 @@ final class PosterApi {
         } finally { connection.disconnect(); }
     }
 
+    /** O que mostrar quando não deu certo: as nossas palavras, nunca o texto em inglês do Android. */
+    static String words(Exception error) {
+        String said = error.getMessage();
+        boolean ours = error instanceof IllegalArgumentException || error instanceof IllegalStateException
+            || error.getClass() == java.io.IOException.class && said != null && said.matches("(?s)\\p{Lu}.*[.]") && !said.matches("(?i).*(unexpected|connection|failed|stream|host).*");
+        return ours && said != null ? said : "Sem acesso à internet. Confira a conexão e tente de novo.";
+    }
+
     interface Progress { void update(long bytes); }
 
     /** Baixa uma página inteira ou nada. O endereço já vem assinado e expira sozinho. */

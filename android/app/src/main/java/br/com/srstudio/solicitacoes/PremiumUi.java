@@ -10,6 +10,12 @@ import android.widget.*;
 import android.view.Gravity;
 
 final class PremiumUi {
+    /** Número com vírgula ou ponto. Só com o tipo "decimal" o Android joga a vírgula fora e "12,90" vira "1290". */
+    static void decimal(android.widget.EditText field) {
+        field.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789,."));
+        field.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+    }
+
     static final int BG=0xff090f19, PANEL=0xff141e2c, GOLD=0xffe8b95e, TEXT=0xfff4f6fa, MUTED=0xffa7b2c3, BORDER=0xff2a3748;
     static int dp(Context c,int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
     static GradientDrawable card(Context c, int color,int radius){

@@ -33,3 +33,7 @@ A tela Encartes lista os encartes que o PC (G2 Beta 95 ou mais nova) compartilho
 ## Mobile 2.0 Beta 12
 
 Meus pedidos mostra a situação de cada cartaz pedido (na fila, no PC, aprovado, imprimindo, impresso ou recusado com o motivo) e atualiza sozinho com a tela aberta. Usa `GET /v1/poster-requests`, que depende da migração `sr_relay_order_status` e da função `sr-relay` nova. Com o servidor antigo, a tela avisa e mostra o que o aparelho guardou, como antes. Pacote, certificado e dados locais são mantidos.
+
+## Mobile 2.0 Beta 13
+
+O preço do pedido manual aceita vírgula (12,90 virava 1290). O botão Mostrar do login mostra a senha, o leitor abre o produto lido e o teclado não cobre mais os campos. Mensagens de falta de internet em português. Nada muda no servidor. Pacote, certificado e dados locais são mantidos.
