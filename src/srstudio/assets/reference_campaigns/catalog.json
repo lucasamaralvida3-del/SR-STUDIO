@@ -995,6 +995,138 @@
      0.125
     ]
    ]
+  },
+  {
+   "id": "ref:quinta-file-natal:background",
+   "campaign_id": "quinta-file-natal",
+   "kind": "background",
+   "name": "Quinta Filé · Natal · produto único",
+   "path": "quinta-file-natal-background.webp",
+   "thumbnail": "thumb-quinta-file-natal-background.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "2a8b60fbc256452a402eaa2188b1bbde218aa60b992859e0fdf591b152430ca1"
+  },
+  {
+   "id": "ref:quinta-file-natal:background-multi",
+   "campaign_id": "quinta-file-natal",
+   "kind": "background-multi",
+   "name": "Quinta Filé · Natal · vários produtos",
+   "path": "quinta-file-natal-background-multi.webp",
+   "thumbnail": "thumb-quinta-file-natal-background-multi.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "dd8dfc25b151cf86448a133cbc9e0e384e1a3231442a0ace8fe2898471362022"
+  },
+  {
+   "id": "ref:quinta-file-natal:background-figure",
+   "campaign_id": "quinta-file-natal",
+   "kind": "background-figure",
+   "name": "Quinta Filé · Natal · capa",
+   "path": "quinta-file-natal-background-figure.webp",
+   "thumbnail": "thumb-quinta-file-natal-background-figure.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "bc2759500b9452272837380b2c4bbdc199eb3989f8cf88559d6cfa9a0a2cda0d"
+  },
+  {
+   "id": "ref:quinta-file-natal:seal",
+   "campaign_id": "quinta-file-natal",
+   "kind": "seal",
+   "name": "Quinta Filé · Natal · original",
+   "path": "quinta-file-natal-seal.webp",
+   "thumbnail": "thumb-quinta-file-natal-seal.webp",
+   "rect": [
+    470.0,
+    45.56,
+    485.56,
+    460.0
+   ],
+   "sha256": "3dd020b68262c445e18b8ea7a7dc3f5a5da454d70bbc7f0efaeb1a29dbd77e2d",
+   "cover_rect": [
+    472.22,
+    71.11,
+    485.56,
+    460.0
+   ]
+  },
+  {
+   "id": "ref:quinta-file-natal:figure",
+   "campaign_id": "quinta-file-natal",
+   "kind": "figure",
+   "name": "Quinta Filé · Natal · Papai Noel",
+   "path": "quinta-file-natal-figure.webp",
+   "thumbnail": "thumb-quinta-file-natal-figure.webp",
+   "rect": [
+    876.32,
+    412.11,
+    203.68,
+    635.79
+   ],
+   "sha256": "87ef74928f2b9d3ffbf695ba0fc0c124351de7d8618e6538537355bae8126cf7",
+   "place": "peek",
+   "zones": [
+    [
+     0.8424,
+     0.0,
+     0.1576,
+     0.125
+    ],
+    [
+     0.1085,
+     0.125,
+     0.8915,
+     0.125
+    ],
+    [
+     0.0517,
+     0.25,
+     0.9483,
+     0.125
+    ],
+    [
+     0.0672,
+     0.375,
+     0.9328,
+     0.125
+    ],
+    [
+     0.0775,
+     0.5,
+     0.9225,
+     0.125
+    ],
+    [
+     0.0103,
+     0.625,
+     0.9897,
+     0.125
+    ],
+    [
+     0.0026,
+     0.75,
+     0.9974,
+     0.125
+    ],
+    [
+     0.3566,
+     0.875,
+     0.6434,
+     0.125
+    ]
+   ]
   }
  ]
 }

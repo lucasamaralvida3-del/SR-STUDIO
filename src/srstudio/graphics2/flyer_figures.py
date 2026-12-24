@@ -57,7 +57,7 @@ def _page_record(page: GraphicsPage) -> dict | None:
 
 
 def figure_place(page: GraphicsPage) -> str:
-    """Onde o personagem fica no padrão SR: "side" (lado direito), "corner" (canto de baixo) ou vazio."""
+    """Onde o personagem fica no padrão SR: "side" (lado direito), "edge" e "peek" (espiando na beirada), "corner" (canto de baixo), "front" (atrás da oferta) ou vazio."""
     record = _page_record(page)
     return str(record.get("place") or "side") if record else ""
 

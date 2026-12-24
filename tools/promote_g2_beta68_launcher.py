@@ -97,6 +97,7 @@ RELEASES = {
     130: ("Beta 1.30 - Fundo automático", "Toda foto de produto importada perde o fundo sozinha: o programa reconhece o produto e tira o que está atrás dele, sem internet. Vale para o encarte, a biblioteca, a planilha e o celular, com o botão Devolver fundo para voltar atrás."),
     131: ("Beta 1.31 - Espaço liberado", "As cópias antigas do programa, de quase 1 GB cada, agora são apagadas sozinhas. O recorte do fundo ocupa menos disco e memória, entra em grupo no encarte e um Ctrl+Z desfaz tudo. Correções nos ajustes e nas trocas de oferta."),
     132: ("Beta 1.32 - Seu trabalho guardado", "Preço mudado enquanto os cartazes são preparados não sai mais com o valor antigo no papel. O encarte montado não se perde mais: dá para reabrir um salvo, voltar ao anterior e continuar o que ficou sem salvar. Mudar o preço de uma oferta com Clube não troca mais o preço normal pelo do Clube, e a cor, a foto e o texto mudados à mão ficam. As telas cabem em notebook, a tabela de cartazes anda com Tab e setas, e o programa ocupa menos espaço no computador."),
+    133: ("Beta 1.33 - Quinta Filé de Natal", "Tema novo Quinta Filé · Natal, com capa do Papai Noel, página de vários produtos e página de um produto. Planilha com Quinta e Natal no nome já abre nele."),
 }
 
 

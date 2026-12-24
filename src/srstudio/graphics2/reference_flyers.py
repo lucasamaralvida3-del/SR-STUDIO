@@ -52,6 +52,7 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
     "ofertas-acougue-natal": {"label": "Ofertas do Açougue · Natal", "color": "#7B0807", "strip_name": WHITE,
                               "loose_name": "#FFF3B3"},
     "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
+    "quinta-file-natal": {"label": "Quinta Filé · Natal", "color": "#7B0807", "strip_name": WHITE, "tag_name": "#470000"},
     "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
     # Linha nova dos PPTX originais: mesma estrutura de caixas, com fundo, selo e cor próprios.
     "ofertas-economia": {"label": "Ofertas da Economia", "color": "#105594", "strip_name": "#105594"},
@@ -103,7 +104,7 @@ def reference_campaign_assets() -> tuple[dict, ...]:
             "id": record["id"], "campaign_id": record["campaign_id"], "kind": record["kind"],
             "name": record["name"], "path": str(image), "preview_url": thumb.as_uri(),
             "source": "reference", "rect": list(record["rect"]), "sha256": record["sha256"],
-            **{key: record[key] for key in ("zones", "place", "date") if key in record},
+            **{key: record[key] for key in ("zones", "place", "date", "cover_rect") if key in record},
         })
     return tuple(rows)
 
@@ -873,7 +874,9 @@ def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "",
             if kind == "background":
                 raise ValueError("Arte original da campanha não está disponível na instalação.")
             continue
-        x, y, w, h = (float(v) * scale for v in record["rect"])
+        # Na capa, o selo pode ficar em outra altura.
+        rect = record.get("cover_rect") if figure == "cover" else None
+        x, y, w, h = (float(v) * scale for v in rect or record["rect"])
         node = GraphicsNode(kind=NodeKind.IMAGE, name=f"{style['label']} · {labels[kind]}",
                             z_index=z, locked=kind == "background", asset_id=_asset(session.document, record),
                             transform=Transform(x=x, y=y, width=w, height=h), style={"fit": "fill"},
@@ -992,6 +995,25 @@ EDGE_LAYOUTS: dict[int, ReferenceLayout] = {
     10: FIGURE_LAYOUTS[10],
     11: FIGURE_LAYOUTS[11],
 }
+# O mesmo personagem na beirada, com a oferta principal solta sobre a arte (Quinta Filé de Natal). A de 8 é a capa original.
+_PEEK_TAG = (341.0, 844.0, 246.0, (38.0, 540.0, 530.0, 400.0))
+_PEEK_CARDS = ((610.0, 553.0, 214.0), (608.0, 781.0, 214.0))
+PEEK_LAYOUTS: dict[int, ReferenceLayout] = {
+    1: LAYOUTS[1],
+    2: ReferenceLayout(tags=((520.0, 660.0, 265.0, (50.0, 535.0, 500.0, 370.0)),
+                             (700.0, 1112.0, 265.0, (190.0, 930.0, 560.0, 355.0))), source="derivado"),
+    3: ReferenceLayout(tags=((295.0, 1087.0, 280.0, (28.0, 550.0, 530.0, 580.0)),),
+                       cards=((610.0, 610.0, 214.0), (610.0, 930.0, 214.0)), source="derivado"),
+    4: ReferenceLayout(tags=((295.0, 1096.0, 280.0, (28.0, 530.0, 530.0, 680.0)),),
+                       cards=((610.0, 553.0, 214.0), (610.0, 800.0, 214.0), (610.0, 1047.0, 214.0)), source="derivado"),
+    5: ReferenceLayout(tags=(_PEEK_TAG,), cards=((610.0, 665.0, 214.0),), strip=3, source="derivado"),
+    6: ReferenceLayout(tags=(_PEEK_TAG,), cards=_PEEK_CARDS, strip=3, source="derivado"),
+    7: ReferenceLayout(tags=(_PEEK_TAG,), cards=_PEEK_CARDS, strip=4, source="derivado"),
+    8: ReferenceLayout(tags=(_PEEK_TAG,), cards=_PEEK_CARDS, strip=5, source="original"),
+    9: EDGE_LAYOUTS[9],
+    10: FIGURE_LAYOUTS[10],
+    11: FIGURE_LAYOUTS[11],
+}
 # Personagem de corpo inteiro atrás da oferta: só a página de um produto, com o preço embaixo dele.
 FRONT_LAYOUTS: dict[int, ReferenceLayout] = {
     1: ReferenceLayout(tags=((62.0, 1019.0, 290.0, (408.0, 850.0, 610.0, 400.0)),), source="original"),
@@ -1002,7 +1024,7 @@ def page_layouts(page: GraphicsPage) -> dict[int, ReferenceLayout]:
     """Medidas do padrão SR que valem para a página: com personagem, as que deixam o lugar dele livre."""
     from .flyer_figures import figure_place
     return {"": LAYOUTS, "side": FIGURE_LAYOUTS, "corner": CORNER_LAYOUTS, "edge": EDGE_LAYOUTS,
-            "front": FRONT_LAYOUTS}[figure_place(page)]
+            "peek": PEEK_LAYOUTS, "front": FRONT_LAYOUTS}[figure_place(page)]
 
 
 def _loosen(page: GraphicsPage, slot: SmartSlot, name_color: str) -> None:
@@ -1073,6 +1095,8 @@ def hinted_campaign(text: object) -> str:
     words = set(_tokens(text))
     if "gelada" in words and words & {"natal", "natalina"}:
         return "hora-da-gelada-natal"
+    if "natal" in words and ("quinta" in words or "file" in words and not words & {"acougue", "churrasco", "carnes"}):
+        return "quinta-file-natal"
     if "natal" in words and words & {"acougue", "churrasco", "carnes", "file"}:
         return "ofertas-acougue-natal"
     if "natal" in words and words & {"quarta", "cafe"}:
