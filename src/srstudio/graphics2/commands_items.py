@@ -150,7 +150,11 @@ class ItemCommands:
         return CommandResult(True, bool(node_id), "Texto atualizado.")
 
     def _cmd_add_text(self, name: str, command: dict[str, Any]) -> CommandResult:
-        node = self.session.add_text(str(command.get("text") or "Texto"), x=float(command.get("x") or 0), y=float(command.get("y") or 0), width=float(command.get("width") or 220), height=float(command.get("height") or 60), name=str(command.get("name_value") or "Texto"))
+        from .direct_edit import top_layer
+        above = top_layer(self.session.page) + 1  # nascia atrás das ofertas
+        with self.session.transaction("Adicionar elemento"):
+            node = self.session.add_text(str(command.get("text") or "Texto"), x=float(command.get("x") or 0), y=float(command.get("y") or 0), width=float(command.get("width") or 220), height=float(command.get("height") or 60), name=str(command.get("name_value") or "Texto"))
+            node.z_index = above
         return CommandResult(True, True, "Texto adicionado.", {"node_id": node.id})
 
     def _cmd_add_ready_text(self, name: str, command: dict[str, Any]) -> CommandResult:
@@ -160,6 +164,8 @@ class ItemCommands:
 
     def _cmd_add_rect(self, name: str, command: dict[str, Any]) -> CommandResult:
         node = GraphicsNode(kind=NodeKind.RECT, name=str(command.get("name_value") or "Retângulo"), transform=Transform(x=float(command.get("x") or 0), y=float(command.get("y") or 0), width=float(command.get("width") or 180), height=float(command.get("height") or 120)), style={"fill": str(command.get("fill") or "#FFFFFF"), "stroke": str(command.get("stroke") or "transparent"), "stroke_width": float(command.get("stroke_width") or 0), "radius": float(command.get("radius") or 0)})
+        from .direct_edit import top_layer
+        node.z_index = top_layer(self.session.page) + 1
         self.session.add_node(node, label="Adicionar forma")
         return CommandResult(True, True, "Forma adicionada.", {"node_id": node.id})
 

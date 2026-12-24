@@ -1061,3 +1061,14 @@ def test_loose_text_box_grows_with_the_words() -> None:
     session.page.nodes[key].transform.width = 200  # a pessoa estreitou: a largura é dela, só a altura acompanha
     router.dispatch({"name": "edit_text", "node_id": key, "text": "OFERTAS VÁLIDAS ENQUANTO DURAR O ESTOQUE"})
     assert box()[0] == 200 and box()[1] > 200
+
+
+def test_new_text_is_born_in_front_of_the_offers(tmp_path) -> None:
+    router = GraphicsCommandRouter(_flyer(4))
+    page = router.session.page
+    front = max(node.z_index for node in page.nodes.values() if node.z_index < 900)
+    for name in ("add_text", "add_rect"):
+        key = router.dispatch({"name": name}).payload["node_id"]
+        assert router.session.page.nodes[key].z_index > front
+    assert router.dispatch({"name": "undo"}).ok and router.dispatch({"name": "undo"}).ok
+    assert key not in router.session.page.nodes
