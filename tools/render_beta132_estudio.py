@@ -6,6 +6,7 @@ import argparse
 import os
 import sys
 import time
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,7 +68,7 @@ def main() -> int:
         step, state["step"], state["since"] = state["step"], state["step"] + 1, time.perf_counter()
         if step == 0:
             from srstudio.graphics2.full_studio_bridge import studio_window_open
-            assert os.name != "nt" or studio_window_open(os.getpid()), "o SR Studio reaberto precisa achar esta janela"
+            assert app.platformName() != "windows" or studio_window_open(os.getpid()), "o SR Studio reaberto precisa achar esta janela"
             bridge.saveSceneAs(project.as_uri())
         elif step == 1:
             assert load_package(project).id == host.session.document.id, bridge._status
@@ -126,7 +127,15 @@ def main() -> int:
 
     timer = QTimer()
     timer.setInterval(500)
-    timer.timeout.connect(tick)
+
+    def safely() -> None:  # um erro aqui dentro só era escrito, e a conferência ficava parada até o limite de tempo
+        try:
+            tick()
+        except BaseException:  # noqa: BLE001
+            traceback.print_exc()
+            sys.stdout.flush()
+            os._exit(1)
+    timer.timeout.connect(safely)
     timer.start()
     qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
     assert state.get("closed") and state["step"] == 5, state
