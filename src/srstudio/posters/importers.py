@@ -381,18 +381,22 @@ class WholesaleReportImporter:
         all_text: list[str] = []
         products: list[Product] = []
         pending: tuple[str, str, str] | None = None
+        skipped: list[str] = []
 
         for page_index, page in enumerate(reader.pages, start=1):
             text = page.extract_text() or ""
             all_text.append(text)
             lines = [line.strip() for line in text.splitlines() if line.strip()]
-            pending = None
-            for line in lines:
-                match = re.match(r"^(\d+)\s*-\s*(.*?)\s+(\d*,\d{2})Preço Varejo:\s*$", line, re.I)
+            for line in lines:  # sem zerar o pendente: o produto do pé da página termina na seguinte
+                match = re.match(r"^(\d+)\s*-\s*(.*?)\s+([\d.]*,\d{2})Preço Varejo:\s*$", line, re.I)
                 if not match:
-                    match = re.match(r"^(\d+)\s*-\s*(.*?)\s+Preço Varejo:\s*(\d*,\d{2})\s*$", line, re.I)
-                if match:
-                    pending = (match.group(1), match.group(2).strip(), match.group(3))
+                    match = re.match(r"^(\d+)\s*-\s*(.*?)\s+Preço Varejo:\s*([\d.]*,\d{2})\s*$", line, re.I)
+                if match or "PREÇO VAREJO:" in line.upper():
+                    if pending:  # o anterior ficou sem a linha "A partir de"
+                        skipped.append(pending[1])
+                    pending = (match.group(1), match.group(2).strip(), match.group(3)) if match else None
+                    if not match:
+                        skipped.append(line[:60])
                     continue
                 quantity_match = re.match(
                     r"^A partir de\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)\s*$",
@@ -401,7 +405,9 @@ class WholesaleReportImporter:
                 )
                 if quantity_match and pending:
                     code, description, retail = pending
-                    quantity, discount, wholesale = quantity_match.groups()
+                    # Neste relatório o ponto é sempre de milhar: "1.000" são mil, e não um.
+                    quantity, discount, wholesale = (part.replace(".", "") for part in quantity_match.groups())
+                    retail = retail.replace(".", "")
                     unit = self.infer_unit(description, quantity)
                     quantity_display = self.quantity_display(quantity, unit)
                     wholesale_decimal = to_decimal(wholesale) or Decimal("0")
@@ -428,6 +434,8 @@ class WholesaleReportImporter:
                     )
                     pending = None
 
+        if pending:
+            skipped.append(pending[1])
         full_text = "\n".join(all_text)
         result = PosterImportResult(products=products, metadata={"source_file": str(source), "pages": len(reader.pages)})
         if self.REPORT_MARKER not in full_text:
@@ -441,6 +449,7 @@ class WholesaleReportImporter:
             result.metadata["company_name"] = company.group(2).strip()
         if report_date:
             result.metadata["report_date"] = report_date.group(1)
+        result.warnings.extend(f"{name}: não consegui ler a quantidade e o preço de atacado no relatório." for name in skipped)
         if not result.products:
             result.errors.append("Nenhum produto Atacarejo foi identificado no relatório.")
         return result

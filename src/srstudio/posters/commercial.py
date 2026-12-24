@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from typing import Iterable
 
+from srstudio.core.money import reais
 from srstudio.core.office import load_workbook
 
 from srstudio.core.models import Product, to_decimal
@@ -206,7 +207,7 @@ class PosterCommercialValidator:
 
     @staticmethod
     def money(value: Decimal | None) -> str:
-        return "—" if value is None else f"R$ {value:.2f}".replace(".", ",")
+        return "—" if value is None else f"R$ {reais(value)}"
 
 
 def enrich_promotion_commercial_data(path: str | Path, products: Iterable[Product]) -> None:

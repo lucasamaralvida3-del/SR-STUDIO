@@ -24,7 +24,7 @@ _NOISE = {"o", "a", "os", "as", "um", "uma", "de", "do", "da", "dos", "das", "no
 _VERBS = (r"destac\w+|coloc\w+|p[oõ]e|poe|ponha|bota\w*|adicion\w+|inclu\w+|acrescent\w+|tir\w+|remov\w+|exclu\w+|apag\w+|delet\w+|mud\w+|troc\w+|substitu\w+"
           r"|lev\w+|mov\w+|pass\w+|mand\w+|aument\w+|diminu\w+|reduz\w+|desfa\w+|volt\w+|refa\w+|export\w+|salv\w+|ger\w+|confer\w+|duplic\w+|vai|va|abr\w+|mostr\w+|use|usa|deix\w+|suger\w+|atualiz\w+")
 _SPLIT = re.compile(rf"\s*(?:[;\n]+|\.\s+|,\s*(?:e\s+)?(?=(?:{_VERBS})\b)|,\s+(?!\d)(?:e\s+)?|\be\s+(?:depois\s+)?(?=(?:{_VERBS})\b)|\bdepois\s+(?=(?:{_VERBS})\b))\s*")
-_PRICE = re.compile(r"(?:r\$\s*)?(\d{1,4})(?:[.,](\d{1,2}))?(?:\s*reais)?(?:\s*e\s*(\d{1,2})(?:\s*centavos)?)?")
+_PRICE = re.compile(r"(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?!\d)|\d{1,5})(?:[.,](\d{1,2})(?!\d))?(?:\s*reais)?(?:\s*e\s*(\d{1,2})(?:\s*centavos)?)?")
 _PAGE = re.compile(r"\b(?:para |pra |na |da |a )?(?:a |o )?p[aá]gina\s*(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\b")
 _NUMBERS = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10}
 
@@ -159,7 +159,7 @@ def _price_in(text: str) -> str:
     if not found:
         return ""
     cents = found[2] or found[3] or "00"
-    return f"{int(found[1])}.{cents.ljust(2, '0')}"
+    return f"{int(found[1].replace('.', ''))}.{cents.ljust(2, '0')}"
 
 
 def split_requests(text: str) -> list[str]:

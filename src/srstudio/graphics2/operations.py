@@ -6,7 +6,7 @@ from math import cos, radians, sin
 from typing import Any, Iterator
 import copy
 
-from srstudio.core.money import price_text
+from srstudio.core.money import cents, price_text
 
 from .history import TransactionHistory
 from .image_crop import update_crop
@@ -20,13 +20,19 @@ def _price_parts(value: Any) -> tuple[str, str]:
         return "", ""
     text = price_text(value, unit_tail=True)
     try:
-        amount = Decimal(text).quantize(Decimal("0.01"))
+        amount = cents(Decimal(text))
     except (InvalidOperation, ValueError):
         return "", ""
     if not amount.is_finite():  # "nan"/"inf" vindos da planilha contam como sem preço
         return "", ""
-    whole, cents = f"{amount:.2f}".split(".")
-    return whole, f",{cents}"
+    whole, rest = f"{amount:.2f}".split(".")
+    return whole, f",{rest}"
+
+
+def _full_price(value: Any) -> str:
+    """"R$ 9,90", e não "R$ 9,9"."""
+    whole, rest = _price_parts(value)
+    return f"R$ {whole}{rest}" if whole else "" if value in (None, "") else f"R$ {str(value).replace('.', ',')}"
 
 
 def _role_value(role: BindingRole, product: dict[str, Any]) -> str:
@@ -45,13 +51,13 @@ def _role_value(role: BindingRole, product: dict[str, Any]) -> str:
         return f"LIMITE DE {value} POR CPF" if value else ""
     if role is BindingRole.APP_PRICE:
         value = product.get("app_price")
-        return "" if value in (None, "") else f"R$ {str(value).replace('.', ',')}"
+        return _full_price(value)
     if role is BindingRole.WHOLESALE_PRICE:
         value = product.get("wholesale_price")
-        return "" if value in (None, "") else f"R$ {str(value).replace('.', ',')}"
+        return _full_price(value)
     if role is BindingRole.RETAIL_PRICE:
         value = product.get("retail_price")
-        return "" if value in (None, "") else f"R$ {str(value).replace('.', ',')}"
+        return _full_price(value)
     if role is BindingRole.QUANTITY:
         return str(product.get("quantity") or "")
     if role is BindingRole.VALIDITY:

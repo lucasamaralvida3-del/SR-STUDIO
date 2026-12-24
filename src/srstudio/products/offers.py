@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 
+from srstudio.core.money import reais
 from srstudio.core.models import Product, to_decimal
 from srstudio.core.promo_dates import find_period
 
@@ -53,7 +54,7 @@ def is_wholesale(product: Product) -> bool:
 
 
 def money(value: Decimal | None) -> str:
-    return "" if value is None else f"R$ {value:.2f}".replace(".", ",")
+    return "" if value is None else f"R$ {reais(value)}"
 
 
 def _offer(row: dict) -> Offer | None:

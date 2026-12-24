@@ -15,6 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from srstudio.core.models import Product, to_decimal
+from srstudio.core.money import reais as money_text, typed_price
 from srstudio.core.office import PdfReader, PdfWriter
 from srstudio.posters import live_preview
 from srstudio.posters.auto_model import PosterAutoModelResolver as Auto
@@ -113,13 +114,13 @@ def money(text: str) -> Decimal | None:
     clean = re.sub(r"(?i)r\$|\s", "", str(text or ""))
     if not re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d{1,2})?|\d{1,6}([.,]\d{1,2})?", clean):
         return None
-    amount = to_decimal(clean)
+    amount = to_decimal(typed_price(clean))
     return amount if amount is not None and amount > 0 else None
 
 
 def reais(value) -> str:
     amount = to_decimal(value)
-    return "" if amount is None else f"{amount:.2f}".replace(".", ",")
+    return "" if amount is None else money_text(amount)
 
 
 def problems(poster: ManualPoster) -> dict[str, str]:

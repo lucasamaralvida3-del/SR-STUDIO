@@ -181,7 +181,7 @@ ApplicationWindow {
     function moneyText(value) {
         // "45.9" vira "45,90"; texto que não é número fica como veio.
         var raw = String(value === undefined || value === null ? "" : value)
-        return /^\d+(\.\d+)?$/.test(raw) ? Number(raw).toFixed(2).replace(".", ",") : raw.replace(".", ",")
+        return /^\d+(\.\d+)?$/.test(raw) ? (Math.round(Number(raw) * 100 + 1e-7) / 100).toFixed(2).replace(".", ",") : raw.replace(".", ",")
     }
     function productIdentity(p) {
         return String(p.code || p.ean || p.id || p.product_id || "")
@@ -2231,8 +2231,8 @@ ApplicationWindow {
         var product = propertyProduct()
         if (product) {
             inspectorProductName.text = product.display_name || product.name || product.original_name || ""
-            inspectorPrice.text = String(product.price || "")
-            inspectorAppPrice.text = String(product.app_price || product.club_price || "")
+            inspectorPrice.text = moneyText(product.price)
+            inspectorAppPrice.text = moneyText(product.app_price || product.club_price)
             inspectorUnit.text = String(product.unit || "UN")
         } else {
             inspectorProductName.text = ""

@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from typing import Any
 
 from srstudio import access
+from srstudio.core.money import reais, typed_price
 
 PRICE_FIELDS = ("price", "app_price", "club_price", "promotion_price", "retail_price", "wholesale_price", "regular_price")
 PRICE_ROLES = ("price_reais", "price_cents", "app_price", "wholesale_price", "retail_price")
@@ -17,8 +19,8 @@ def _money(value: object) -> str:
     if "," in text:
         text = text.replace(".", "").replace(",", ".")
     try:
-        return f"{float(text):.2f}".replace(".", ",")
-    except ValueError:
+        return reais(Decimal(text))
+    except ArithmeticError:
         return text
 
 
@@ -51,7 +53,8 @@ def price_change(session, command: dict[str, Any]) -> str:
         before = {key: _money(product.get(key)) for key in PRICE_FIELDS}
         if not before["app_price"]:
             before["app_price"] = before["club_price"]
-        moved = [(before[key], _money(changes[key])) for key in PRICE_FIELDS if key in changes and _money(changes[key]) != before[key]]
+        after = {key: _money(typed_price(changes[key]) if isinstance(changes[key], str) else changes[key]) for key in PRICE_FIELDS if key in changes}
+        moved = [(before[key], value) for key, value in after.items() if value != before[key]]
         return f"{_label(product)}: " + "; ".join(f"{old or 'sem preço'} para {new or 'sem preço'}" for old, new in moved) if moved else ""
     if name == "set_offer_price":
         page = next((item for item in session.document.pages if item.id == command.get("page_id")), session.page)

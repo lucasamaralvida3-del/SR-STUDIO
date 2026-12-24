@@ -22,8 +22,12 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 import os
 
+from srstudio.core.models import to_decimal
+from srstudio.core.money import typed_price
+
 from . import binding_runtime as binding_runtime
 from . import import_bridge as import_bridge
+from .price_guard import PRICE_FIELDS
 
 
 @dataclass(slots=True)
@@ -282,6 +286,11 @@ def _parsed_sheet(path: Path):
         return None
 
 
+def _bad_price(value: Any) -> bool:
+    amount = to_decimal(value, unit_tail=True)
+    return amount is None or amount < 0
+
+
 def _unread_prices(path: Path) -> list[str]:
     parsed = _parsed_sheet(path)
     return [issue.message.split(". Ficou")[0] for issue in parsed.issues if ". Ficou sem" in issue.message] if parsed else []
@@ -342,6 +351,11 @@ def _install_commands(command_module: Any) -> None:
             changes = command.get("changes")
             if not isinstance(changes, dict):
                 return command_module.CommandResult(False, False, "changes precisa ser um objeto.")
+            changes = {key: typed_price(value) if key in PRICE_FIELDS and isinstance(value, str) else value for key, value in changes.items()}
+            wrong = next((value for key, value in changes.items() if key in PRICE_FIELDS and value not in (None, "")
+                          and _bad_price(value)), None)
+            if wrong is not None:
+                return command_module.CommandResult(False, False, f"Preço inválido: {str(wrong)[:20]}. Use por exemplo 4,29.")
 
             if name == "update_product_fields":
                 slot_id = str(command.get("slot_id") or "")

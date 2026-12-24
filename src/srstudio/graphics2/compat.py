@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from srstudio.core.models import StudioProject
-from srstudio.core.money import price_text
+from srstudio.core.money import cents, price_text
 
 from .legacy_sync import LEGACY_SOURCE_FINGERPRINT_KEY, fingerprint_studio_project
 from .model import BindingRole, CoordinateUnit, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, SmartSlot, Transform, _id
@@ -53,13 +53,13 @@ def _price_parts(value: Any) -> tuple[str, str]:
         return "", ""
     text = price_text(value, unit_tail=True)
     try:
-        amount = Decimal(text).quantize(Decimal("0.01"))
+        amount = cents(Decimal(text))
     except (InvalidOperation, ValueError):
         return "", ""
     if not amount.is_finite():
         return "", ""
-    whole, cents = f"{amount:.2f}".split(".")
-    return whole, f",{cents}"
+    whole, rest = f"{amount:.2f}".split(".")
+    return whole, f",{rest}"
 
 
 def _append_card(page: GraphicsPage, card: Any, product: dict[str, Any]) -> None:

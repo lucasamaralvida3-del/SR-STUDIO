@@ -5,9 +5,11 @@ import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from srstudio.core.models import Product
+from srstudio.core.money import reais
 from srstudio.posters.validity import validity_end
 
 ORDER = {"danger": 0, "warning": 1, "info": 2, "success": 3}
@@ -38,7 +40,7 @@ def _listed(names: list[str], limit: int = 3) -> str:
 
 
 def _reais(value: object) -> str:
-    return f"{float(value):.2f}".replace(".", ",")
+    return reais(Decimal(str(value)))
 
 
 def queue(project, kind: str) -> list[Product]:

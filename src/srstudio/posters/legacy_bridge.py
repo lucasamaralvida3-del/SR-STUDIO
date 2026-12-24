@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Iterable
 
+from srstudio.core.money import reais
 from srstudio.core.office import PdfReader, PdfWriter
 
 from srstudio.core.models import Product
@@ -323,7 +324,7 @@ class LegacyPosterBridge:
         decimal = to_decimal(value)
         if decimal is None:
             return ""
-        return f"{decimal:.2f}".replace(".", ",")
+        return reais(decimal)
 
     @staticmethod
     def _legacy_unit(value: str) -> str:

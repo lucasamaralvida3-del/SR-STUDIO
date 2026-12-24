@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+from srstudio.core.money import reais
 from srstudio.core.models import Product, to_decimal
 
 
@@ -352,7 +353,7 @@ class WholesaleHistoryStore:
         amount = to_decimal(value)
         if amount is None:
             return ""
-        return f"{amount:.2f}".replace(".", ",")
+        return reais(amount)
 
     @staticmethod
     def _norm_name(value: str) -> str:

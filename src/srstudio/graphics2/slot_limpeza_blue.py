@@ -10,9 +10,10 @@ PPTX, nao substitui SmartSlots importados e nao altera o formato .srscene.
 """
 
 from copy import deepcopy
+from decimal import Decimal
 from typing import Any
 
-from srstudio.core.money import price_text
+from srstudio.core.money import cents, price_text
 
 from .model import BindingRole, GraphicsNode, NodeKind, Rect, Transform
 from .operations import GraphicsSession, _price_parts
@@ -318,8 +319,8 @@ def _price_variant(product: dict[str, Any]) -> tuple[str, object, object | None]
     distinct = []
     for candidate in candidates:
         try:
-            numeric = round(float(price_text(candidate, unit_tail=True)), 2)
-        except ValueError:
+            numeric = cents(Decimal(price_text(candidate, unit_tail=True)))
+        except (ArithmeticError, ValueError):
             numeric = str(candidate).strip().casefold()
         if numeric not in distinct:
             distinct.append(numeric)

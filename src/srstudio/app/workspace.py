@@ -9,6 +9,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from srstudio import __version__, __version_name__
+from srstudio.core.money import reais
 from srstudio.app.central_view import CentralView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
@@ -757,7 +758,7 @@ class SRStudioWorkspace(tk.Tk):
         tree.pack(side="left", fill="both", expand=True, padx=(12, 0), pady=12)
         products = list(self.project.products)
         for index, product in enumerate(products):
-            price = f"R$ {product.price:.2f}".replace(".", ",") if product.price is not None else "—"
+            price = f"R$ {reais(product.price)}" if product.price is not None else "—"
             tree.insert("", "end", iid=str(index), values=(product.code, product.name, f"{price}  /{product.unit}",
                                                              "Pronta" if product.has_image else "Conferindo..."))
 

@@ -22,6 +22,7 @@ from decimal import Decimal
 from typing import Any
 import copy
 
+from srstudio.core.money import cents, reais
 from srstudio.core.models import Page, Product, ProductCard, StudioProject, to_decimal
 
 from .legacy_sync import fingerprint_studio_project, sync_graphics_to_studio
@@ -602,15 +603,15 @@ def _price_parts(value: Any) -> tuple[str, str]:
     amount = to_decimal(value)
     if amount is None:
         return "", ""
-    whole, cents = f"{amount.quantize(Decimal('0.01')):.2f}".split(".")
-    return whole, f",{cents}"
+    whole, rest = f"{cents(amount):.2f}".split(".")
+    return whole, f",{rest}"
 
 
 def _price_text(value: Any) -> str:
     amount = to_decimal(value)
     if amount is None:
         return ""
-    return f"{amount.quantize(Decimal('0.01')):.2f}".replace(".", ",")
+    return reais(amount)
 
 
 def _normalize(value: Any) -> Any:

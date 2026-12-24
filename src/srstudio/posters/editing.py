@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from time import time
 
+from srstudio.core.money import reais, typed_price
 from srstudio.core.models import Product, to_decimal
 from srstudio.posters.core import PosterKind
 
@@ -79,7 +80,7 @@ class PosterProductEditor:
         elif field == "quantity":
             product.quantity = text.upper()
         elif field in {"price1", "price2"}:
-            value = None if not text else to_decimal(text)
+            value = None if not text else to_decimal(typed_price(text))
             if text and value is None:
                 return PosterEditResult(False, field, "Preço inválido. Use por exemplo 4,29.")
             if kind == PosterKind.WHOLESALE:
@@ -190,7 +191,7 @@ class PosterProductEditor:
 
     @staticmethod
     def decimal_text(value: Decimal | None) -> str:
-        return "" if value is None else f"{value:.2f}".replace(".", ",")
+        return "" if value is None else reais(value)
 
     @staticmethod
     def _signature(product: Product) -> tuple:

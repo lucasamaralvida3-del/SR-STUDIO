@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from srstudio.core.models import to_decimal
+from srstudio.core.money import reais
 
 FIELDS = {
     "name": "Produto", "promo_price": "Preço da promoção", "app_price": "Preço do Clube", "retail_price": "Preço de venda",
@@ -100,6 +101,8 @@ def price_problem(value: Any) -> str:
     text = str(value).strip()
     if text.startswith("#"):
         return f"tem um erro do Excel ({text})"
+    if isinstance(value, str) and re.fullmatch(r"\d{1,3}\.\d{3}", text):  # texto: não dá para saber se o ponto é de milhar
+        return f"pode ser R$ {text.replace('.', '')},00 ou R$ {reais(to_decimal(text))}; escreva com vírgula ({text})"
     amount = to_decimal(value, unit_tail=True)
     if amount is None:
         return f"não é um número ({text[:24]})"
