@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
@@ -78,3 +79,15 @@ class ProjectStore:
         # Future migrations are applied sequentially here.
         payload["schema_version"] = CURRENT_SCHEMA
         return payload
+
+    def prune_autosaves(self, *, keep: int = 20, days: float = 90) -> int:
+        """Cada projeto deixava uma cópia automática para sempre. Ficam as mais novas e as dos últimos meses."""
+        removed = 0
+        for old in self.recovery_candidates()[keep:]:
+            try:
+                if time.time() - old.stat().st_mtime > days * 86400:
+                    old.unlink()
+                    removed += 1
+            except OSError:
+                continue
+        return removed

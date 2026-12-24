@@ -188,7 +188,7 @@ def safety(app, body: tk.Frame) -> None:
         now = app._ui_theme_settings
         place.detail.configure(text=now.backup_folder or "Escolha um pendrive, outro disco ou uma pasta de nuvem")
         last = f"Última em {datetime.fromisoformat(now.backup_last):%d/%m/%Y}." if now.backup_last else "Nenhuma ainda."
-        state.detail.configure(text=f"{last} Leva produtos, histórico, modelos, ajustes e fotos. A senha e a conexão da loja não vão." if now.backup_folder
+        state.detail.configure(text=f"{last} Leva encartes, produtos, histórico, modelos, ajustes e fotos. A senha e a conexão da loja não vão." if now.backup_folder
                                else "Desligada: escolha a pasta para começar.")
         copy.configure(state="normal" if now.backup_folder else "disabled")
         back.configure(state="normal" if now.backup_folder and backup.copies(now.backup_folder) else "disabled")

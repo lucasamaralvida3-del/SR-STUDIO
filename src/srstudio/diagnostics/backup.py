@@ -1,7 +1,7 @@
 """Cópia de segurança do que a loja montou no SR Studio, em uma pasta que a pessoa escolhe.
 
-Uma cópia por dia: os dados (produtos, histórico, modelos, ajustes) em um ``.zip`` com a data, e as fotos em uma pasta
-ao lado, onde só entra o que é novo. A conexão com a loja e o acesso das contas não vão: são chaves, e a pasta pode
+Uma cópia por dia: os dados (produtos, histórico, modelos, ajustes) em um ``.zip`` com a data, e as fotos e os
+encartes em pastas ao lado, onde só entra o que é novo. A conexão com a loja e o acesso das contas não vão: são chaves, e a pasta pode
 ser um pendrive ou uma nuvem. A volta acontece na próxima abertura, antes de o programa usar os arquivos.
 """
 from __future__ import annotations
@@ -11,6 +11,7 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import time
 import zipfile
 from collections.abc import Iterator
 from contextlib import closing
@@ -25,6 +26,8 @@ PENDING = "voltar-copia.json"
 PHOTOS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 DATABASES = {".sqlite3", ".db"}
 SECRET = {"cloud.json", "acesso.json"}  # conexão da loja e acesso das contas
+FLYERS = "graphics2-bridge"  # onde o SR Studio guarda os encartes
+FLYER_DAYS, FLYER_KEEP = 60, 180  # copia os mexidos há até dois meses; na pasta da cópia, ficam seis
 JUNK = (".tmp", ".parte", "-wal", "-shm", "-journal", ".lock")
 
 
@@ -53,6 +56,7 @@ class Report:
     archive: Path
     files: int = 0
     photos: int = 0
+    flyers: int = 0
     skipped: list[str] = field(default_factory=list)
 
 
@@ -110,7 +114,32 @@ def make(target: str | Path, *, today: date | None = None, name: str = "") -> Re
         working.unlink(missing_ok=True)
     for old in copies(chosen)[KEEP:]:
         old.unlink(missing_ok=True)
+    if not name:  # antes de voltar uma cópia, os encartes dela não podem ser trocados pelos de agora
+        _keep_flyers(base / "encartes", report)
     return report
+
+
+def _keep_flyers(folder: Path, report: Report) -> None:
+    """Os encartes ficam ao lado dos dados, um arquivo por encarte com as fotos dentro, e só entra o que mudou."""
+    from srstudio.graphics2.autosave import source_autosave_root
+    now = time.time()
+    for package in sorted((sources()["programa"].root / FLYERS).glob("*.srscene")):
+        if package.name.endswith((".previous.srscene", ".saved.srscene")):
+            continue
+        try:
+            # O estúdio grava sozinho: o trabalho de hoje pode estar só no salvamento automático.
+            ready = [path for path in source_autosave_root(package).glob("*/*.srscene") if path.stat().st_size]
+            newest = max((package, *ready), key=lambda path: path.stat().st_mtime)
+            if now - newest.stat().st_mtime < FLYER_DAYS * 86400:
+                report.flyers += _keep_photo(newest, folder / package.name)
+        except OSError:
+            report.skipped.append(f"encartes/{package.name}")
+    for old in folder.glob("*.srscene"):
+        try:
+            if now - old.stat().st_mtime > FLYER_KEEP * 86400:
+                old.unlink()
+        except OSError:
+            continue
 
 
 def _keep_photo(path: Path, target: Path) -> bool:
@@ -242,6 +271,12 @@ def restore(archive: Path) -> int:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(photo, target)
                 count += 1
+    for flyer in sorted((base / "encartes").glob("*.srscene")):
+        target = allowed["programa"].root / FLYERS / flyer.name
+        if flyer.is_file() and not flyer.is_symlink() and not target.exists():  # o encarte que já está no computador fica como está
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(flyer, target)
+            count += 1
     return count
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import RLock
 import json
 import os
+import time
 
 from .model import GraphicsDocument
 from .package import load_package, save_package
@@ -53,6 +54,8 @@ class AutosaveManager:
     recovery portátil por padrão, verificação pós-gravação, validação de
     identidade ao recuperar e retenção baseada somente em gerações válidas.
     """
+
+    MAX_BYTES = 400 * 1048576
 
     def __init__(
         self,
@@ -165,9 +168,69 @@ class AutosaveManager:
         return sorted(points, key=lambda item: (item.saved_at, item.path.name), reverse=True)
 
     def _prune(self, folder: Path) -> None:
-        valid = self._points(folder)
-        for old in valid[self.generations :]:
-            old.path.unlink(missing_ok=True)
+        valid, total = self._points(folder), 0
+        for index, point in enumerate(valid):
+            total += point.size
+            # Cada ponto leva as fotos junto: um encarte pesado guarda menos pontos, nunca menos de três.
+            if index >= self.generations or (index >= 3 and total > self.MAX_BYTES):
+                point.path.unlink(missing_ok=True)
+
+
+def prune_idle(root: Path | None = None, packages: Path | None = None, now: float | None = None) -> int:
+    """Encarte parado há dois dias fica só com o último ponto salvo; se o arquivo dele já é mais novo, nem esse.
+
+    ``packages`` é a pasta dos encartes do SR Studio, onde também ficam cópias de segurança de cada troca.
+    Devolve quantos bytes foram liberados. Na dúvida (arquivo que não abre, pasta em uso), não apaga.
+    """
+    root, now, freed = root or default_autosave_root(), now or time.time(), 0
+
+    def drop(path: Path) -> None:
+        nonlocal freed
+        try:
+            size = path.stat().st_size
+            path.unlink()
+            freed += size
+        except OSError:
+            pass
+
+    def age(path: Path) -> float:
+        try:
+            return (now - path.stat().st_mtime) / 86400
+        except OSError:
+            return 0.0
+
+    saved: dict[Path, float] = {}
+    for package in packages.glob("*.srscene") if packages is not None and packages.is_dir() else ():
+        if package.name.endswith((".previous.srscene", ".saved.srscene")):
+            if age(package) > 14:
+                drop(package)
+        else:
+            saved[source_autosave_root(package).resolve()] = age(package)
+    for folder in root.glob("*/*") if root.is_dir() else ():
+        if not folder.is_dir() or folder.name == "recovered-assets":
+            continue
+        points = sorted(folder.glob("*.srscene"), key=lambda path: path.name, reverse=True)
+        for leftover in folder.glob("*.tmp"):
+            if age(leftover) > 1:
+                drop(leftover)
+        if not points or min(map(age, points)) < 2:
+            continue
+        kept = next((path for path in points if _opens(path)), None)
+        if kept is None:
+            continue
+        file_age = saved.get(folder.parent.resolve())
+        covered = file_age is not None and file_age <= age(kept) and age(kept) > 7
+        for path in points:
+            if path != kept or covered:
+                drop(path)
+    return freed
+
+
+def _opens(path: Path) -> bool:
+    try:
+        return bool(load_package(path))
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 def _safe_id(value: str) -> str:

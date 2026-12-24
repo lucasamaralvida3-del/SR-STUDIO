@@ -12,6 +12,7 @@ from .model import AssetRef, GraphicsDocument
 from .preflight import assert_document_integrity
 
 PACKAGE_FORMAT = "SR_GRAPHICS_PACKAGE_2"
+_PACKED = {".jpg", ".jpeg", ".png", ".webp"}
 _REQUIRED_MEMBERS = {"manifest.json", "scene.json"}
 _MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 _MAX_SCENE_BYTES = 256 * 1024 * 1024
@@ -196,7 +197,8 @@ def _write_assets(
             digest = sha256(raw).hexdigest()
             suffix = source.suffix.lower() or ".bin"
             stored = f"assets/{asset_id}{suffix}"
-            archive.writestr(stored, raw)
+            # Foto já vem comprimida: apertar de novo só gastava processador a cada salvamento.
+            archive.writestr(stored, raw, zipfile.ZIP_STORED if suffix in _PACKED else None)
             scene["assets"][asset_id]["source"] = stored
             scene["assets"][asset_id]["embedded"] = True
             scene["assets"][asset_id]["sha256"] = digest

@@ -19,6 +19,7 @@ from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.diagnostics.backup import restore_pending
 from srstudio.diagnostics.cache_care import prune_posters
+from srstudio.diagnostics.error_log import note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.studio_gallery_view import StudioGalleryView
@@ -290,7 +291,15 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _prune_poster_cache(self) -> None:
         """Cartazes prontos de ofertas antigas ocupavam o disco para sempre."""
-        run_background(self, prune_posters, lambda _done: None, lambda _error: None, name="sr-limpar-cache")
+        def tidy() -> None:
+            from srstudio.graphics2.autosave import prune_idle
+            for job in (prune_posters, self.store.prune_autosaves, lambda: prune_idle(packages=self.data_dir / "graphics2-bridge")):
+                try:
+                    job()
+                except OSError:  # uma pasta em uso não impede as outras
+                    note_error("Limpeza de cópias antigas")
+
+        run_background(self, tidy, lambda _done: None, lambda _error: None, name="sr-limpar-cache")
         if os.name == "nt" and getattr(sys, "frozen", False):
             from srstudio.updater.old_versions import prune_versions
 

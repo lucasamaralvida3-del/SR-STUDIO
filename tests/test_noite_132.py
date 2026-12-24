@@ -344,3 +344,112 @@ def test_poster_that_came_back_is_no_longer_to_be_removed() -> None:
     wm.state(project)["removed"].append({"identity": wm.identity(offer), "name": offer.name, "codes": ["789"], "date": "", "resolved": False})
     wm.prepare_import(project, [offer], None)
     assert wm.state(project)["removed"][0]["resolved"]
+
+
+# ---- Espaço em disco ---------------------------------------------------------------------------------------------------------------
+def _photo_flyer(tmp_path: Path, name: str):
+    from srstudio.graphics2.model import AssetRef, GraphicsDocument
+    document, photo = GraphicsDocument(name=name), tmp_path / f"{name}.png"
+    photo.write_bytes(bytes(range(256)) * 40)
+    document.assets["foto"] = AssetRef(id="foto", source=str(photo))
+    return document
+
+
+def _aged(path: Path, days: float) -> None:
+    import os
+    import time
+    moment = time.time() - days * 86400
+    os.utime(path, (moment, moment))
+
+
+def test_idle_flyer_keeps_only_the_last_automatic_copy(tmp_path) -> None:
+    from srstudio.graphics2.autosave import AutosaveManager, prune_idle, source_autosave_root
+    from srstudio.graphics2.package import load_package, save_package
+    packages = tmp_path / "graphics2-bridge"
+    root = source_autosave_root(packages / "x.srscene").parent
+    made = {}
+    for name in ("parado", "salvo", "aberto"):
+        document = _photo_flyer(tmp_path, name)
+        package = save_package(document, packages / f"{name}.srscene")
+        save_package(document, packages / f"{name}.previous.srscene")
+        manager = AutosaveManager(source_autosave_root(package))
+        points = [manager.save(document) for _ in range(4)]
+        made[name] = package, points
+    for name, days in (("parado", 10), ("salvo", 10), ("aberto", 0)):
+        package, points = made[name]
+        for index, point in enumerate(points):
+            _aged(point, days + (3 - index) / 100)
+        _aged(package, 30 if name == "parado" else 1)
+        _aged(package.with_name(f"{name}.previous.srscene"), 20 if name == "parado" else 1)
+    made["parado"][1][3].write_bytes(b"")  # a última ficou pela metade: vale a anterior
+    _aged(made["parado"][1][3], 10)
+    outside = tmp_path / "outra"
+    assert prune_idle(outside) == 0
+    assert prune_idle(root, packages) > 0
+    left = {name: [point.exists() for point in points] for name, (_package, points) in made.items()}
+    assert left == {"parado": [False, False, True, False], "salvo": [False] * 4, "aberto": [True] * 4}
+    assert load_package(made["parado"][1][2]).name == "parado"
+    assert sorted(path.name for path in packages.iterdir()) == ["aberto.previous.srscene", "aberto.srscene", "parado.srscene", "salvo.previous.srscene", "salvo.srscene"]
+
+
+def test_heavy_flyer_keeps_fewer_copies_but_never_less_than_three(tmp_path, monkeypatch) -> None:
+    from srstudio.graphics2.autosave import AutosaveManager
+    monkeypatch.setattr(AutosaveManager, "MAX_BYTES", 1)
+    manager, document = AutosaveManager(tmp_path / "auto"), _photo_flyer(tmp_path, "pesado")
+    for _ in range(6):
+        manager.save(document)
+    assert len(manager.list_recovery_points(document.id)) == 3
+
+
+def test_photos_enter_the_package_without_being_squeezed_again(tmp_path) -> None:
+    import zipfile
+
+    from srstudio.graphics2.package import load_package, save_package
+    path = save_package(_photo_flyer(tmp_path, "x"), tmp_path / "x.srscene")
+    with zipfile.ZipFile(path) as pack:
+        kinds = {info.filename: info.compress_type for info in pack.infolist()}
+    assert kinds["assets/foto.png"] == zipfile.ZIP_STORED and kinds["scene.json"] == zipfile.ZIP_DEFLATED
+    opened = load_package(path, extract_assets_to=tmp_path / "fora")
+    assert Path(opened.assets["foto"].source).read_bytes() == (tmp_path / "x.png").read_bytes()
+
+
+def test_old_automatic_project_copies_leave(tmp_path) -> None:
+    from srstudio.projects.store import ProjectStore
+    store = ProjectStore(tmp_path)
+    for index in range(8):
+        path = tmp_path / f"p{index}.autosave.srproject"
+        path.write_text("{}")
+        _aged(path, index * 40)
+    assert store.prune_autosaves(keep=2) == 5
+    assert sorted(path.name[:2] for path in tmp_path.iterdir()) == ["p0", "p1", "p2"]
+
+
+def test_backup_takes_the_flyers_and_brings_them_back(tmp_path, monkeypatch) -> None:
+    from srstudio.diagnostics import backup
+    from srstudio.graphics2.autosave import AutosaveManager, source_autosave_root
+    from srstudio.graphics2.package import load_package, save_package
+    pc, pen = tmp_path / "pc", tmp_path / "pen"
+    pen.mkdir()
+    monkeypatch.setattr(backup.Path, "home", staticmethod(lambda: pc))
+    for name in ("APPDATA", "LOCALAPPDATA"):
+        monkeypatch.setenv(name, str(pc / name))
+    monkeypatch.setenv("SR_STUDIO_G2_AUTOSAVE_ROOT", str(pc / ".srstudio5" / "autosave-g2"))
+    flyers = pc / ".srstudio5" / backup.FLYERS
+    for name, days in (("salvo", 1), ("aberto", 3), ("antigo", 100)):
+        document = _photo_flyer(tmp_path, name)
+        package = save_package(document, flyers / f"{name}.srscene")
+        _aged(package, days)
+        save_package(document, flyers / f"{name}.previous.srscene")
+        if name == "aberto":  # o trabalho de hoje ainda não foi salvo pela pessoa
+            document.name = "aberto hoje"
+            AutosaveManager(source_autosave_root(package)).save(document)
+    first = backup.make(pen)
+    kept = pen / backup.FOLDER / "encartes"
+    assert first.flyers == 2 and sorted(path.name for path in kept.iterdir()) == ["aberto.srscene", "salvo.srscene"]
+    assert backup.make(pen).flyers == 0  # nada mudou
+    (flyers / "aberto.srscene").unlink()
+    (flyers / "salvo.srscene").write_bytes(b"mexido depois")
+    assert backup.restore(first.archive) >= 1
+    assert load_package(flyers / "aberto.srscene").name == "aberto hoje"
+    assert (flyers / "salvo.srscene").read_bytes() == b"mexido depois"  # o que está no computador fica
+    assert load_package(kept / "salvo.srscene").name == "salvo"  # e a cópia não foi trocada pela volta
