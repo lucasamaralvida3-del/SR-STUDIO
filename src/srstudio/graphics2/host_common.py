@@ -9,6 +9,7 @@ from typing import Any
 import copy
 import json
 
+from srstudio.core.filenames import with_extension
 from .autosave import source_autosave_root
 from .command_router import GraphicsCommandRouter
 from .model import GraphicsDocument
@@ -141,7 +142,7 @@ def _qml_file_path(raw: str, suffix: str, QUrl) -> Path | None:
         return None
     path = Path(value).expanduser()
     if suffix and path.suffix.lower() != suffix.lower():
-        path = path.with_suffix(suffix)
+        path = with_extension(path, suffix)
     return path.resolve()
 
 
@@ -179,4 +180,5 @@ class HostParts:
     preview_provider: Any
     photo_sync: Any
     scene_updates: Any
+    home: Any = None  # arquivo do projeto, quando foi o SR Studio que abriu
     player: Any = None  # criado depois da ponte, porque avisa por ela

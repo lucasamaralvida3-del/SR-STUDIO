@@ -29,14 +29,18 @@ def source_autosave_root(source: str | Path | None) -> Path:
 
 
 def newer_autosave(source: str | Path, document_id: str) -> Path | None:
-    """Última gravação automática, se for mais nova que o arquivo. Só olha os nomes: não abre nada."""
-    folder = source_autosave_root(source) / _safe_id(document_id)
+    """Última gravação automática, se for mais nova que o arquivo. Só olha os nomes: não abre nada.
+
+    Vale a de qualquer endereço: até a 1.31, quem salvava o encarte em outra pasta tinha o resto do trabalho guardado lá.
+    """
+    pattern = f"*/{_safe_id(document_id)}/*.srscene"
     try:
         saved = Path(source).stat().st_mtime
-        found = [path for path in folder.glob("*.srscene") if path.stat().st_mtime > saved + 1]
+        found = [(path.stat().st_mtime, path.name, path) for path in default_autosave_root().glob(pattern)]
     except OSError:
         return None
-    return max(found, key=lambda path: path.name, default=None)
+    newest = max(found, default=None)
+    return newest[2] if newest is not None and newest[0] > saved + 1 else None
 
 
 def default_autosave_root() -> Path:

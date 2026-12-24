@@ -11,6 +11,15 @@ from .host_common import _require_reference_prices, _qml_file_path
 from .model import GraphicsDocument
 
 
+def save_folder(settings) -> Path:
+    """A última pasta usada; se ela sumiu (pendrive tirado), Documentos."""
+    from PySide6.QtCore import QStandardPaths
+    last = str(settings("SRStudio", "GraphicsEditor").value("saveFolder", "") or "")
+    if last and Path(last).is_dir():
+        return Path(last)
+    return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation) or Path.home())
+
+
 def export_slots(Base, host):
     from PySide6.QtCore import QSettings, Slot, QUrl
     session = host.session
@@ -22,6 +31,26 @@ def export_slots(Base, host):
             if not self._last_export or not QDesktopServices.openUrl(QUrl.fromLocalFile(self._last_export)):
                 self._status = "Não foi possível abrir a pasta da exportação."
                 self.statusChanged.emit()
+
+        @Slot(str, result=str)
+        def suggestedFile(self, kind: str) -> str:
+            """Nome pronto na janela de salvar, na pasta usada da última vez."""
+            from .export_center import flyer_title
+            from .video_export import video_name
+            from .wall_video import wall_video_name
+            videos = {"video": lambda: video_name(session.document), "wall": lambda: wall_video_name(session.document, "")}
+            if kind in videos:
+                return QUrl.fromLocalFile(str(save_folder(QSettings) / videos[kind]())).toString()
+            page = [session.document.pages.index(session.page)] if kind in ("png", "jpg", "psd") else None
+            name = flyer_title(session.document, page)
+            source = host.context.source
+            if kind == "srscene" and source is not None and source.suffix.lower() == ".srscene" and source != host.home:
+                return QUrl.fromLocalFile(str(source)).toString()  # salvar de novo o mesmo encarte
+            return QUrl.fromLocalFile(str(save_folder(QSettings) / f"{name}.{kind}")).toString()
+
+        @Slot(result=str)
+        def suggestedFolder(self) -> str:
+            return QUrl.fromLocalFile(str(save_folder(QSettings))).toString()
 
         @Slot(str)
         def saveExportChoice(self, raw: str) -> None:

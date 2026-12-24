@@ -14,6 +14,7 @@ import os
 import re
 import uuid
 
+from srstudio.core.filenames import with_extension
 from . import qt_renderer as _renderer
 from .model import GraphicsDocument
 from .qt_render_runtime import ensure_qt_gui_application
@@ -462,7 +463,7 @@ def _prepare_target(output: str | Path, extension: str, *, jpeg_alias: bool = Fa
     if jpeg_alias:
         accepted.add(".jpeg")
     if target.suffix.lower() not in accepted:
-        target = target.with_suffix(extension)
+        target = with_extension(target, extension)
     _validate_filename(target.name)
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.parent.is_dir():
@@ -570,10 +571,15 @@ def _raise_for_fatal_warnings(warnings: Iterable[_renderer.RenderWarning], *, st
         return
     fatal = [warning for warning in warnings if warning.code in _FATAL_RENDER_WARNING_CODES]
     if fatal:
-        details = "; ".join(f"{warning.code}: {warning.message}" for warning in fatal[:5])
-        if len(fatal) > 5:
-            details += f"; +{len(fatal) - 5} erro(s)"
-        raise ExportValidationError(f"Exportação interrompida por recurso obrigatório ausente: {details}")
+        names = list(dict.fromkeys(filter(None, (_missing_name(warning) for warning in fatal))))
+        detail = f": {', '.join(names[:5])}" + (f" e mais {len(names) - 5}" if len(names) > 5 else "") if names else ""
+        raise ExportValidationError(f"Falta recurso obrigatório: há foto que não está mais neste computador{detail}. Coloque a foto de novo e exporte.")
+
+
+def _missing_name(warning: _renderer.RenderWarning) -> str:
+    """O nome do arquivo que falta; "Imagem sem origem local" não tem nenhum."""
+    _before, found, source = warning.message.partition(": ")
+    return Path(source.replace("\\", "/")).name[:60] if found else ""
 
 
 def _remove_if_exists(path: Path) -> None:

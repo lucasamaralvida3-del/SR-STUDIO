@@ -7,6 +7,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from srstudio.core.filenames import with_extension
 from srstudio.core.models import StudioProject
 from srstudio.projects.store import ProjectStore
 
@@ -20,7 +21,7 @@ class ProjectPackage:
     def create(self, project: StudioProject, destination: str | Path) -> Path:
         target = Path(destination)
         if target.suffix.lower() != ".srpack":
-            target = target.with_suffix(".srpack")
+            target = with_extension(target, ".srpack")
         target.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

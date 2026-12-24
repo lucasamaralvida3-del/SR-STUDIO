@@ -10,6 +10,7 @@ full-bleed page background, page transitions and final warning collection.
 from pathlib import Path
 from typing import Iterable
 
+from srstudio.core.filenames import with_extension
 from . import qt_renderer as renderer
 from .model import GraphicsDocument
 from .qt_render_runtime import ensure_qt_gui_application
@@ -35,7 +36,7 @@ def render_pdf(
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.suffix.lower() != ".pdf":
-        target = target.with_suffix(".pdf")
+        target = with_extension(target, ".pdf")
 
     font_report = renderer.register_qt_document_fonts(document)
     warnings: list[renderer.RenderWarning] = [

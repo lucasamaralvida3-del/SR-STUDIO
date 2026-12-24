@@ -41,6 +41,7 @@ from .host_tv import tv_slots
 from .model import GraphicsDocument
 from .operations import GraphicsSession
 from .photo_host import PROVIDER as PHOTO_PROVIDER, create_photo_bridge, create_photo_provider
+from .project_session import project_package
 from .quality import inspect_production_gate
 from .qt_image_provider import (
     PREVIEW_PROVIDER_NAME,
@@ -197,7 +198,7 @@ def launch_qt_quick_editor(
     preview_provider = create_live_scene_image_provider()
 
     # A ponte com a tela em camadas: cada arquivo acrescenta os comandos de um assunto.
-    host = HostParts(session, router, context, gate, requested_api, preview_provider, photo_sync, scene_updates)
+    host = HostParts(session, router, context, gate, requested_api, preview_provider, photo_sync, scene_updates, home=project_package(context.source))
     layer = QObject
     for add in (bridge_core, file_slots, photo_slots, export_slots, tv_slots, edit_slots):
         layer = add(layer, host)

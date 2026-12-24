@@ -26,7 +26,7 @@ def main() -> int:
     from srstudio.graphics2.command_router import GraphicsCommandRouter
     from srstudio.graphics2.model import GraphicsDocument
     from srstudio.graphics2.operations import GraphicsSession
-    from srstudio.graphics2.package import load_package
+    from srstudio.graphics2.package import load_package, save_package
     app = QGuiApplication.instance() or QGuiApplication(["render-132"])
     session = GraphicsSession(GraphicsDocument())
     session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "price": price, "unit": "KG"}
@@ -81,6 +81,28 @@ def main() -> int:
         elif step == 3:
             print("aviso:", bridge._status, flush=True)
             assert bridge._status.startswith("Falha: ") and "Errno" not in bridge._status and "Error:" not in bridge._status, bridge._status
+            # Aberto pelo projeto: trocar o encarte e salvar em outra pasta não tiram o trabalho do endereço do projeto.
+            host.home, state["id"] = root / "projeto.srscene", host.session.document.id
+            host.session.document.metadata["legacy_project_id"] = "p1"
+            other = GraphicsDocument.from_dict(host.session.document.to_dict())
+            other.id, other.metadata = "outro", {**other.metadata, "legacy_project_id": "p2"}
+            other.pages[0].name = "GUARDADO"
+            save_package(other, root / "guardado 24.12.srscene")
+            bridge.openScene((root / "guardado 24.12.srscene").as_uri())
+            assert bridge._status.startswith("Encarte aberto"), bridge._status
+        elif step == 4:
+            opened = host.session.document
+            assert opened.pages[0].name == "GUARDADO" and opened.id == state["id"] and opened.metadata["legacy_project_id"] == "p1"
+            kept = list(autosave.source_autosave_root(host.home).rglob("*.srscene"))
+            assert kept and load_package(max(kept, key=lambda path: path.name)).pages[0].name == "GUARDADO", kept
+            names = {kind: bridge.suggestedFile(kind) for kind in ("pdf", "png", "psd", "video", "wall", "srscene")}
+            print("nomes sugeridos:", names, flush=True)
+            assert names["srscene"].endswith("guardado%2024.12.srscene") or names["srscene"].endswith("guardado 24.12.srscene"), names
+            window().findChild(QObject, "openSavedConfirm").open()
+            for _ in range(30):
+                app.processEvents()
+            window().grabWindow().save(str(root.parent / "noite-132-abrir.png"))
+            window().findChild(QObject, "openSavedConfirm").close()
             autosave.AutosaveManager.save = lambda *_a, **_k: (_ for _ in ()).throw(OSError(28, "No space left on device"))
             bridge.dispatch('{"name":"add_text","text":"DISCO","x":220,"y":320}')
             bridge._autosave_timer.stop()
@@ -105,7 +127,7 @@ def main() -> int:
     timer.timeout.connect(tick)
     timer.start()
     qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
-    assert state.get("closed") and state["step"] == 4, state
+    assert state.get("closed") and state["step"] == 5, state
     print("Estúdio conferido", flush=True)
     return 0
 

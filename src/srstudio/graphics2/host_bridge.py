@@ -274,7 +274,7 @@ def bridge_core(Base, host):
 
         def _reset_autosave_manager(self, source: str | Path | None) -> None:
             self._autosave_manager = AutosaveManager(
-                _autosave_root(source),
+                _autosave_root(host.home or source),
                 generations=8,
                 embed_local_assets=True,
             )
@@ -401,6 +401,8 @@ def bridge_core(Base, host):
                 self._reset_autosave_manager(context.source)
                 self._last_autosave_digest = self._saved_digest  # igual ao arquivo que acabou de ser salvo: não precisa de outra cópia
                 self._schedule_autosave()
+            if ok and kind != "app":
+                QSettings("SRStudio", "GraphicsEditor").setValue("saveFolder", str(target if kind == "images" else Path(target).parent))
             if ok and kind in ("pdf", "png", "images", "video", "psd"):
                 # "images" devolve a pasta nova junto com o aviso.
                 message, _, folder = message.partition("\n")

@@ -14,6 +14,7 @@ import copy
 import math
 import unicodedata
 
+from srstudio.core.filenames import with_extension
 from . import node_effects
 from .fonts import register_qt_document_fonts
 from .image_crop import crop_pixel_box
@@ -85,7 +86,7 @@ def render_png(
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.suffix.lower() != ".png":
-        target = target.with_suffix(".png")
+        target = with_extension(target, ".png")
     # No Qt, qualidade 100 grava o PNG sem compressão (57 MB por página). O padrão
     # tem os mesmos pixels; sem transparência, o canal alpha também não vai.
     if not transparent:
@@ -112,7 +113,7 @@ def render_pdf(
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.suffix.lower() != ".pdf":
-        target = target.with_suffix(".pdf")
+        target = with_extension(target, ".pdf")
     writer = QtGui.QPdfWriter(str(target))
     writer.setResolution(max(72, int(dpi)))
     writer.setCreator("SR Graphics Engine 2.0")

@@ -10,8 +10,9 @@ import json
 import threading
 
 from srstudio.diagnostics.error_log import explain
-from .host_common import _snapshot_document, _document_digest, import_into_open_editor, _qml_file_path
+from .host_common import _autosave_root, _snapshot_document, _document_digest, import_into_open_editor, _qml_file_path
 from .model import GraphicsDocument
+from .project_session import keep_link
 
 
 def _keep_sheet(path: Path, products: list) -> None:
@@ -134,6 +135,9 @@ def file_slots(Base, host):
                 self.statusChanged.emit()
                 return
             try:
+                before = session.document
+                if path.suffix.lower() == ".pptx":
+                    self._keep_before_swap()
                 result = import_into_open_editor(session, router, path)
                 if not result.ok:
                     self._status = result.message or "Falha ao importar arquivo."
@@ -148,9 +152,12 @@ def file_slots(Base, host):
                 if path.suffix.lower() == ".pptx":
                     # PPTX is an explicit new layout. The product catalog is
                     # retained by import_template_source; the session changed.
+                    if host.home is not None:
+                        keep_link(session.document, before)
                     context.document = session.document
                     context.source = path
                     self._reset_autosave_manager(path)
+                    self._schedule_autosave()
                 else:
                     # XLSX updates only products: preserve artwork, slot IDs,
                     # selection, project identity and existing autosave path.
@@ -162,6 +169,49 @@ def file_slots(Base, host):
             except Exception as exc:
                 self._status = f"Erro ao importar: {explain('Importar no Estúdio', exc)}"
                 self.statusChanged.emit()
+
+        def _keep_before_swap(self) -> None:
+            """O encarte que vai sair da tela ganha um último ponto salvo; falhar aqui não impede a troca."""
+            try:
+                if any(page.nodes for page in session.document.pages):
+                    self._autosave_manager.save(_snapshot_document(session))
+            except (OSError, ValueError, RuntimeError):
+                pass
+
+        @Slot(str)
+        def openScene(self, raw_source: str) -> None:
+            """Continua um encarte guardado com Salvar."""
+            source = _qml_file_path(raw_source, "", QUrl)
+            if source is None or not source.is_file():
+                self.set_status("Escolha um encarte salvo.")
+                return
+            if self._busy:
+                self.set_status("Aguarde a operação de arquivo atual terminar.")
+                return
+            try:
+                from .fonts import register_qt_document_fonts
+                from .package import load_package
+                folder = _autosave_root(host.home or source) / "recovered-assets" / f"{source.stem[:40]}-{source.stat().st_mtime_ns:x}"
+                opened = load_package(source, extract_assets_to=folder)
+                before = session.document
+                self._keep_before_swap()
+                if host.home is not None:
+                    keep_link(opened, before)
+                else:
+                    opened.id = GraphicsDocument().id  # não se confunde com o projeto de onde o arquivo saiu
+                register_qt_document_fonts(opened)
+                session.document = opened
+                apply_stored_product_links(session.document)
+                hydrate_legacy_bank(session.document)
+                session.history.clear()
+                session.clear_selection()
+                context.document, context.source = opened, source
+                self._reset_autosave_manager(source)
+                self._schedule_autosave()
+                self.set_status(f"Encarte aberto: {source.stem}")
+                self._publish_scene()
+            except Exception as exc:
+                self.set_status(f"Não consegui abrir o encarte: {explain('Abrir encarte salvo', exc)}")
 
         @Slot(str)
         def saveSceneAs(self, raw_target: str) -> None:

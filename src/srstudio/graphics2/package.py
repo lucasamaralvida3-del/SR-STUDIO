@@ -8,6 +8,7 @@ import json
 import os
 import zipfile
 
+from srstudio.core.filenames import with_extension
 from .model import AssetRef, GraphicsDocument
 from .preflight import assert_document_integrity
 
@@ -25,7 +26,7 @@ def save_package(document: GraphicsDocument, path: str | Path, *, embed_local_as
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.suffix.lower() not in {".srscene", ".zip"}:
-        target = target.with_suffix(".srscene")
+        target = with_extension(target, ".srscene")
     scene = document.to_dict()
     manifest: dict[str, Any] = {
         "format": PACKAGE_FORMAT,

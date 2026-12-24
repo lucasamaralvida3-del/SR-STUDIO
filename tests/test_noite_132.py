@@ -1,6 +1,7 @@
 """Beta 1.32: o preço impresso é sempre o da planilha, igual no cartaz e no encarte."""
 from __future__ import annotations
 
+import os
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -785,3 +786,51 @@ def test_forgotten_timer_never_calls_another_function() -> None:
         assert not problems and ran == ["viva"] * 60
     finally:
         root.destroy()
+
+
+def test_date_with_a_dot_stays_in_the_file_name() -> None:
+    from srstudio.core.filenames import with_extension
+    assert with_extension("Ofertas 24.12", ".pdf").name == "Ofertas 24.12.pdf"
+    assert with_extension("Ofertas 24.12.pdf", ".pdf").name == "Ofertas 24.12.pdf"
+    assert with_extension("Ofertas.png", ".pdf").name == "Ofertas.pdf"
+    assert with_extension("Ofertas", ".srscene").name == "Ofertas.srscene"
+
+
+def test_swapped_flyer_still_belongs_to_the_project(tmp_path, monkeypatch) -> None:
+    """Trocar o layout ou abrir um encarte salvo: ao reabrir pelo SR Studio, é esse que aparece."""
+    from srstudio.core.models import Product, StudioProject
+    from srstudio.graphics2.autosave import AutosaveManager, source_autosave_root
+    from srstudio.graphics2.model import GraphicsDocument, GraphicsPage
+    from srstudio.graphics2.package import load_package
+    from srstudio.graphics2.project_session import keep_link, project_package
+    from srstudio.graphics2.studio_bridge import prepare_studio_project
+    monkeypatch.setenv("SR_STUDIO_G2_AUTOSAVE_ROOT", str(tmp_path / "auto"))
+    project = StudioProject(name="Semana", products=[Product(original_name="ARROZ", price="19.90")])
+    first = prepare_studio_project(project, tmp_path / "dados")
+    before = load_package(first.package_path)
+    swapped = GraphicsDocument(name="Outro", pages=[GraphicsPage(name="NOVO LAYOUT")])
+    keep_link(swapped, before)
+    os.utime(first.package_path, (1, 1))
+    AutosaveManager(source_autosave_root(first.package_path)).save(swapped)
+    again = prepare_studio_project(project, tmp_path / "dados")
+    assert again.reused_session and load_package(again.package_path).pages[0].name == "NOVO LAYOUT"
+
+    os.utime(first.package_path, (1, 1))  # trabalho que a versão antiga guardou no endereço da cópia
+    swapped.pages[0].name = "FEITO DEPOIS DE SALVAR"
+    AutosaveManager(source_autosave_root(tmp_path / "copia.srscene")).save(swapped)
+    prepare_studio_project(project, tmp_path / "dados")
+    assert load_package(first.package_path).pages[0].name == "FEITO DEPOIS DE SALVAR"
+
+    monkeypatch.setenv("SR_GRAPHICS_ENGINE_2_BRIDGE", "1")
+    monkeypatch.delenv("SR_GRAPHICS_ENGINE_2_SOURCE_PROJECT", raising=False)
+    assert project_package(first.package_path) is None  # arquivo solto, aberto direto
+    monkeypatch.setenv("SR_GRAPHICS_ENGINE_2_SOURCE_PROJECT", project.id)
+    assert project_package(first.package_path) == first.package_path and project_package(tmp_path / "x.pptx") is None
+
+
+def test_missing_photo_message_names_the_photo() -> None:
+    from srstudio.graphics2.export_output import ExportValidationError, _raise_for_fatal_warnings
+    from srstudio.graphics2.qt_renderer import RenderWarning
+    warnings = [RenderWarning("IMAGE_NOT_LOCAL", r"Imagem indisponível para exportação: C:\Fotos\ARROZ.png"), RenderWarning("IMAGE_SOURCE_EMPTY", "Imagem sem origem local.")]
+    with pytest.raises(ExportValidationError, match="ARROZ.png. Coloque a foto de novo"):
+        _raise_for_fatal_warnings(warnings, strict_assets=True)

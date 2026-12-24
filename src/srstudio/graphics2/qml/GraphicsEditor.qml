@@ -716,27 +716,35 @@ ApplicationWindow {
             return
         }
         if (kind === "pdf") {
-            exportPdfDialog.open()
+            window.named(exportPdfDialog, "pdf"); exportPdfDialog.open()
             return
         }
         if (kind === "tv" && tvMode === "animado") {
-            exportWallVideoDialog.currentFile = exportWallVideoDialog.currentFolder + "/" + encodeURIComponent(sceneBridge.wallVideoName("") || "Painel.mp4")
-            exportWallVideoDialog.open()
+            window.named(exportWallVideoDialog, "wall"); exportWallVideoDialog.open()
             return
         }
         if (kind === "tv") {
-            exportTvDialog.open()
+            openFolder(exportTvDialog)
             return
         }
         if (kind === "video") {
-            exportVideoDialog.currentFile = exportVideoDialog.currentFolder + "/" + encodeURIComponent(sceneBridge.videoName || "Encarte.mp4")
-            exportVideoDialog.open()
+            window.named(exportVideoDialog, "video"); exportVideoDialog.open()
             return
         }
         if (typeof sceneBridge.setExportQuality === "function")
             sceneBridge.setExportQuality(exportQuality)
-        if (exportAll) exportFolderDialog.open()
-        else if (kind === "png" || kind === "jpg") exportPngDialog.open()
+        if (exportAll) openFolder(exportFolderDialog)
+        else if (kind === "png" || kind === "jpg") { window.named(exportPngDialog, kind); exportPngDialog.open() }
+    }
+    // A janela de salvar já abre com o nome do encarte, na última pasta usada.
+    function named(dialog, kind) {
+        var file = typeof sceneBridge.suggestedFile === "function" ? sceneBridge.suggestedFile(kind) : ""
+        if (file) dialog.currentFile = file
+    }
+    function openFolder(dialog) {
+        var folder = typeof sceneBridge.suggestedFolder === "function" ? sceneBridge.suggestedFolder() : ""
+        if (folder) dialog.currentFolder = folder
+        dialog.open()
     }
     function goToCheck(row) {
         if (!row.page_id)
@@ -1068,11 +1076,13 @@ ApplicationWindow {
         if (pos >= 0 && target >= 0 && target < pages.length)
             sceneBridge.dispatch(JSON.stringify({"name":"reorder_page","page_id":pages[pos].id,"target_index":target}))
     }
+    OpenSaved { id: openSaved; host: window; onSaveFirst: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } }
     FileDialog {
         id: saveProjectDialog
         title: "Salvar projeto SR Studio"
         fileMode: FileDialog.SaveFile
-        nameFilters: ["Cena SR Studio (*.srscene)"]
+        nameFilters: ["Encarte do SR Studio (*.srscene)"]
+        defaultSuffix: "srscene"
         onAccepted: sceneBridge.saveSceneAs(selectedFile.toString())
     }
     FileDialog {
@@ -1080,6 +1090,7 @@ ApplicationWindow {
         title: "Exportar encarte em PDF"
         fileMode: FileDialog.SaveFile
         nameFilters: ["PDF (*.pdf)"]
+        defaultSuffix: "pdf"
         onAccepted: sceneBridge.exportPdf(selectedFile.toString())
     }
     FileDialog {
@@ -2503,7 +2514,7 @@ ApplicationWindow {
 
     // Shortcuts once owned by ProjectActions.qml. Preserve them after
     // eliminating the floating legacy project toolbar.
-    Shortcut { sequence: StandardKey.Save; onActivated: saveProjectDialog.open() }
+    Shortcut { sequence: StandardKey.Save; onActivated: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } }
     Shortcut { sequence: StandardKey.Copy; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"copy"}') }
     Shortcut { sequence: StandardKey.Paste; enabled: studioSection !== 9 && !photoOpen; onActivated: sceneBridge.dispatch('{"name":"paste"}') }
     header: null
@@ -3617,7 +3628,8 @@ ApplicationWindow {
                                     ToolTip.visible: hovered
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
-                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: saveProjectDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
+                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() }; ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
+                                Button { objectName: "projectOpenSaved"; text: "Abrir encarte salvo"; Layout.fillWidth: true; onClicked: openSaved.ask(); ToolTip.visible: hovered; ToolTip.text: "Continua um encarte guardado com Salvar" }
                                 Button { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
                                 Label { Layout.topMargin: 8; text: "Página aberta"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
@@ -3630,7 +3642,7 @@ ApplicationWindow {
                                 Button { objectName: "projectDeleteAll"; text: "Excluir todas as páginas"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: deleteAllDialog.open() }
                                 Label { Layout.topMargin: 8; text: "Photoshop"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Button { text: "Abrir PSD (Photoshop)"; Layout.fillWidth: true; onClicked: psdDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Entra em uma página nova, com as camadas separadas" }
-                                Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: psdSaveDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
+                                Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: { window.named(psdSaveDialog, "psd"); psdSaveDialog.open() }; ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
                                 ColumnLayout {
                                     visible: window.advancedTools
                                     Layout.fillWidth: true

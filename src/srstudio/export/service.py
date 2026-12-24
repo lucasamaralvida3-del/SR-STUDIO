@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from srstudio.core.filenames import with_extension
 from srstudio.core.models import StudioProject
 from srstudio.editor.adaptation import FormatAdaptationEngine
 from srstudio.export.renderer import FlyerRenderer
@@ -55,7 +56,7 @@ class ExportService:
         """Gera PDF multipágina usando o mesmo renderizador do preview."""
         target = Path(output_path)
         if target.suffix.lower() != ".pdf":
-            target = target.with_suffix(".pdf")
+            target = with_extension(target, ".pdf")
         target.parent.mkdir(parents=True, exist_ok=True)
         pages = [self.renderer.render_page(project, page, scale=scale).convert("RGB") for page in project.pages]
         result = ExportResult()
