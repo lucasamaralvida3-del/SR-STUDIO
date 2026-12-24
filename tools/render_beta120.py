@@ -174,7 +174,7 @@ def main() -> int:
             app.set_ui_theme(theme)
             app.navigate("Central 5.0")
             settle(1500)
-            central = app.content.winfo_children()[0]
+            central = render_studio_shell.view_of(app)
             if theme == "light":
                 keys = {item.key for item in central._items()}
                 check({"ended", "ending", "phone_requests"} <= keys, f"a Central achou o que resolver: {sorted(keys)}")
@@ -213,7 +213,7 @@ def main() -> int:
         central_poster = manual.from_product(items[3], wholesale=True)
         app.open_manual_poster(central_poster)
         settle(400)
-        view = app.content.winfo_children()[0]
+        view = render_studio_shell.view_of(app)
         check(view.current().model == "wholesale" and view.current().price == "5,83", "Fazer cartaz leva o produto da Central preenchido")
 
         boxes = []
@@ -248,7 +248,7 @@ def main() -> int:
             app.navigate(name)
             settle(900)
             if name == "Cartaz manual":
-                view = app.content.winfo_children()[0]
+                view = render_studio_shell.view_of(app)
                 view._fill(manual.ManualPoster("two", "Cerveja Skol lata 350ml", "fim de semana", "3,49", "2,99", validity="25/12 A 27/12/2026"))
                 settle(300)
             shot(f"pequena-{slug}")

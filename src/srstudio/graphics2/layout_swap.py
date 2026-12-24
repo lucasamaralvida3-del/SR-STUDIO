@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
+from . import hand_changes
 from . import layout_memory as memory
 from . import reference_flyers as ref
 from .flyer_figures import COVER_LIMIT, STRIP_LIMIT, covered, free_areas, page_figure
@@ -410,6 +411,11 @@ def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
     return {"product": product, "photo": photo, "price_mode": slot.metadata.get("price_mode"), "locked": slot.locked}
 
 
+def _with_hand(page: GraphicsPage, slot: SmartSlot, *, colors: bool = True) -> dict[str, Any]:
+    """Para a oferta que continua no encarte: leva também a cor, o efeito e o que mais foi escolhido na mão. (Na TV, não.)"""
+    return {**_remembered(page, slot), "hand": hand_changes.changes(page, slot, colors=colors)}
+
+
 def _restore(session, slot: SmartSlot, kept: dict[str, Any]) -> None:
     from .photo_clearance import place_product_photo
     page = session.page
@@ -427,6 +433,8 @@ def _restore(session, slot: SmartSlot, kept: dict[str, Any]) -> None:
         image.style = {**photo["style"], "fit": "contain", "zoom": 1.0, "focus_x": .5, "focus_y": .5}
         image.visible, image.metadata["placeholder"] = True, False
         place_product_photo(session.document, page, slot, force=True)
+    if "hand" in kept:
+        hand_changes.wear(page, slot, kept["hand"])
     slot.locked = kept["locked"]
 
 
@@ -506,7 +514,7 @@ def swap_page_layout(session, layout_id: str, *, page_id: str = "") -> dict[str,
         raise ValueError("Este layout não serve para a quantidade de produtos da página.")
     with session.transaction("Trocar layout da página"):
         document.active_page_id = target.id
-        page = _rebuild(session, target.id, [_remembered(target, slot) for slot in filled], layout_id)
+        page = _rebuild(session, target.id, [_with_hand(target, slot) for slot in filled], layout_id)
         session.clear_selection()
     return {"kept": len(filled), "page_id": page.id}
 
@@ -569,7 +577,7 @@ def _take_out(session, page: GraphicsPage, slot: SmartSlot) -> bool:
                 page.remove_node(tree, recursive=True)
             page.slots.pop(slot.id, None)
         return False
-    rest = [_remembered(page, item) for item in _filled(page) if item.id != slot.id]
+    rest = [_with_hand(page, item) for item in _filled(page) if item.id != slot.id]
     if not rest and len(document.pages) > 1:
         document.pages.remove(page)
         if document.active_page_id == page.id:
@@ -595,7 +603,7 @@ def send_to_page(session, *, page_id: str, product_id: str = "", slot_id: str = 
     if origin is not None and origin[1].locked:
         raise ValueError("A oferta está bloqueada na outra página.")
     if origin is not None:
-        item = _remembered(*origin)
+        item = _with_hand(*origin)
     else:
         product = next((p for p in document.metadata.get("products") or [] if isinstance(p, dict)
                         and str(p.get("id") or p.get("product_id") or "") == product_id), None)
@@ -619,7 +627,7 @@ def send_to_page(session, *, page_id: str, product_id: str = "", slot_id: str = 
         if empty is not None:
             _restore(session, empty, item)
         elif automatic:
-            _rebuild(session, target.id, [*(_remembered(target, slot) for slot in filled), item], layout)
+            _rebuild(session, target.id, [*(_with_hand(target, slot) for slot in filled), item], layout)
         else:
             from .layout_library import add_library_slot
             _restore(session, add_library_slot(session, "sr:card")[0], item)

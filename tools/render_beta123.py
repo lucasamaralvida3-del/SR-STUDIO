@@ -77,7 +77,7 @@ def shell(out: Path) -> list[str]:
         check("SR IA" not in app.nav_buttons and "Central 5.0" in app.nav_buttons, "o menu não tem mais a SR IA")
         app.navigate("Central 5.0")
         settle(600)
-        central = app.content.winfo_children()[0]
+        central = render_studio_shell.view_of(app)
         central.query.set("tomate")
         central._search(pick=True)
         shot("central")

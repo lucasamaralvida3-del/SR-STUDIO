@@ -6,7 +6,7 @@ from typing import Any
 
 from . import reference_flyers as ref
 from .grid_flyers import discount
-from .layout_swap import _filled, _is_automatic, _is_grid_page, _rebuild, _remembered, _restore, layout_options
+from .layout_swap import _filled, _is_automatic, _is_grid_page, _rebuild, _restore, _with_hand, layout_options
 from .model import GraphicsPage, SmartSlot
 
 BIGGER = 1.22  # quanto o preço precisa ser maior que o comum da página para ser destaque
@@ -87,7 +87,7 @@ def make_lead(session, slot_id: str, *, instead_of: str = "") -> dict[str, Any]:
     with session.transaction("Escolher o destaque da página"):
         document.active_page_id = page.id
         if target is not None:
-            mine, other = _remembered(page, slot), _remembered(page, target)
+            mine, other = _with_hand(page, slot), _with_hand(page, target)
             modes = slot.metadata.get("price_mode"), target.metadata.get("price_mode")
             _restore(session, target, {**mine, "price_mode": mine["price_mode"] or modes[0]})
             _restore(session, slot, {**other, "price_mode": other["price_mode"] or modes[1]})
@@ -95,7 +95,7 @@ def make_lead(session, slot_id: str, *, instead_of: str = "") -> dict[str, Any]:
             layout = _with_lead(page) if _is_automatic(page) and not _is_grid_page(page) else ""
             if not layout:
                 raise ValueError("Este layout não tem lugar de destaque. Escolha outro em Layouts.")
-            kept = [_remembered(page, item) for item in _filled(page)]
+            kept = [_with_hand(page, item) for item in _filled(page)]
             first = next(item for item in kept if str(item["product"].get("id") or item["product"].get("product_id") or "") == product_id)
             page = _rebuild(session, page.id, [first, *(item for item in kept if item is not first)], layout)
         session.clear_selection()

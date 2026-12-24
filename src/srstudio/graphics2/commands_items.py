@@ -295,12 +295,14 @@ class ItemCommands:
 
     def _cmd_set_opacity(self, name: str, command: dict[str, Any]) -> CommandResult:
         from .effects_desk import targets
+        from .hand_changes import mark
         nodes, value = targets(self.session), max(0.0, min(1.0, float(command.get("opacity") or 0)))
         if not nodes:
             raise ValueError("Selecione um item.")
         last = self.session.history.last
         with self.session.transaction("Transparência"):
             for node in nodes:
+                mark(node, opacity=value)
                 node.opacity = value
         self.session.history.join(str(command.get("drag") or ""), since=last)
         return CommandResult(True, True, f"Transparência: {round(100 - value * 100)}%.", {"count": len(nodes)})

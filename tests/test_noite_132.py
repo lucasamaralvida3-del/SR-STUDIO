@@ -1171,3 +1171,41 @@ def test_unit_typed_on_the_page_survives_a_new_arrangement() -> None:
     assert unit("1") == "CX" and unit("2") == "UN"
     router.dispatch({"name": "change_campaign", "campaign_id": "terca-verde"})
     assert unit("1") == "CX" and unit("2") == "UN"
+
+
+def test_look_chosen_by_hand_stays_with_the_offer() -> None:
+    """Tirar um produto da página, ou só mudar o preço, apagava a cor, o efeito e a transparência escolhidos nas ofertas."""
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    for campaign in ("quinta-file", "limpeza"):
+        session = GraphicsSession(GraphicsDocument())
+        router = ItemSlotCommandRouter(session)
+        session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": f"PRODUTO {n}", "price": 5.9 + n, "unit": "UN"} for n in range(6)]
+        router.dispatch({"name": "apply_reference_promotion", "campaign_id": campaign, "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
+
+        def part(product: str, role: str):
+            slot = next(slot for slot in session.page.slots.values() if slot.product_id == product)
+            return session.page.nodes.get(str(slot.node_by_role.get(role) or ""))
+        plain = part("1", "price_reais").style["color"]
+        for role in ("name", "price_reais"):
+            router.dispatch({"name": "select", "node_id": part("1", role).id})
+            router.dispatch({"name": "text_style", "color": "#00FF00"})
+            router.dispatch({"name": "set_effects", "effects": {"shadow": {"on": True}}})
+            router.dispatch({"name": "set_opacity", "opacity": .5})
+        router.dispatch({"name": "select", "node_id": part("2", "unit").id})
+        router.dispatch({"name": "delete"})
+
+        def worn(product: str) -> bool:
+            return all((node := part(product, role)).style["color"] == "#00FF00" and node.style.get("effects") and node.opacity == .5 for role in ("name", "price_reais"))
+        assert worn("1")
+        router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"price": "3,33"}, "cascade": True})
+        assert worn("1") and part("1", "price_reais").text == "3"
+        gone = next(slot.id for slot in session.page.slots.values() if slot.product_id == "4")
+        router.dispatch({"name": "remove_from_page", "slot_id": gone})
+        assert worn("1") and part("2", "unit") is None and part("3", "unit") is not None
+        assert part("3", "price_reais").style["color"] == part("5", "price_reais").style["color"] != "#00FF00"
+        router.dispatch({"name": "change_campaign", "campaign_id": "terca-verde"})
+        assert part("1", "price_reais").style["color"] != "#00FF00" and part("1", "price_reais").style.get("effects")  # a cor era da arte antiga; o efeito fica
+        while part("1", "price_reais").style["color"] != plain or part("1", "price_reais").style.get("effects"):
+            assert router.dispatch({"name": "undo"}).changed

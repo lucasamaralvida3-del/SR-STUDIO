@@ -17,6 +17,14 @@ SCREENS = ("Início", "Promoções", "Atacado", "Central 5.0", "Banco de Produto
 EXTRA = ("fotos: sem foto", "fotos: busca", "fotos: revisar")
 
 
+def view_of(app):
+    """A tela aberta no programa, por dentro da página que rola."""
+    found = app.content.winfo_children()[0]
+    while type(found).__name__ in ("ScrollPage", "Canvas", "Frame"):
+        found = found.winfo_children()[0]
+    return found
+
+
 def bigger_screen() -> None:
     """O computador do CI abre em 1024x768; a janela do Studio não cabe nisso."""
     if sys.platform != "win32":

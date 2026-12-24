@@ -10,7 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from . import free_text
+from . import free_text, hand_changes
 from .model import AssetRef, GraphicsNode, NodeKind, Rect, Transform
 
 _FONT_KEYS = ("font_size", "letter_spacing", "line_spacing_px", "min_font_size")
@@ -79,6 +79,10 @@ def update_text_style(session, command: dict[str, Any]) -> int:
                 t.width, t.height = t.width * factor, t.height * factor
                 t.x, t.y = cx - t.width / 2, cy - t.height / 2
                 free_text.scaled(node, factor)
+            chosen = {"color": str(command.get("color") or "") or None, "align": align or None, "font_family": str(command.get("font_family") or "") or None,
+                      "font_weight": None if command.get("bold") is None else 700 if command["bold"] else 400,
+                      "italic": None if command.get("italic") is None else bool(command["italic"])}
+            hand_changes.mark(node, **{key: value for key, value in chosen.items() if value is not None})
             if command.get("color"):
                 node.style["color"] = str(command["color"])
             if align:

@@ -6,7 +6,7 @@ from typing import Any
 from . import layout_memory as memory
 from . import reference_flyers as ref
 from .flyer_figures import figure_place, shows_figure
-from .layout_swap import MAX_PRODUCTS, _art_ids, _filled, _is_grid_page, _rebuild, _remembered, _restore, adapted_layout, layout_options
+from .layout_swap import MAX_PRODUCTS, _art_ids, _filled, _is_grid_page, _rebuild, _restore, _with_hand, adapted_layout, layout_options
 from .model import GraphicsPage
 from .product_categories import COVER_PRODUCTS
 
@@ -68,7 +68,7 @@ def change_campaign(session, campaign_id: str, *, page_ids: list[str] | None = N
         for page in pages:
             city = str(page.metadata.get("campaign_city") or document.metadata.get("reference_city") or "")
             date = str(page.metadata.get("campaign_date_display") or "")
-            kept = [_remembered(page, slot) for slot in _filled(page)]
+            kept = [_with_hand(page, slot, colors=False) for slot in _filled(page)]
             old_label = campaign_label(str(page.metadata.get("campaign_id") or ""))
             layout = str((page.metadata.get("reference_layout") or {}).get("layout") or "")
             if _is_grid_page(page):

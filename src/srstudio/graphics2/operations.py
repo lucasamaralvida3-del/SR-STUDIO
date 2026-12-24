@@ -9,6 +9,7 @@ import copy
 from srstudio.core.money import cents, price_text
 
 from . import free_text
+from .hand_changes import note_taken_off
 from .history import TransactionHistory
 from .image_crop import update_crop
 from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id, plain_copy
@@ -191,6 +192,7 @@ class GraphicsSession:
         roots = [nid for nid in targets if not self._ancestor_in(nid, set(targets))]
         count = sum(len(self._tree_ids(nid)) for nid in roots)
         with self.transaction("Excluir elementos"):
+            note_taken_off(self.page, {key for nid in roots for key in self._tree_ids(nid)})
             for nid in roots:
                 self.page.remove_node(nid, recursive=True)
         self.clear_selection()

@@ -726,6 +726,8 @@ def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
     slot.metadata["reference_promo"] = "".join(_price_parts(promo)) if promo is not None else ""
     slot.metadata["price_variant"] = "two" if promo is not None else "one"
     layout_reference_slot(page, slot)
+    from .hand_changes import again
+    again(page, slot)  # a cor escolhida na mão voltava à da campanha quando o preço mudava
 
 
 # --------------------------------------------------------------------------

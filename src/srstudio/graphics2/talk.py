@@ -344,7 +344,7 @@ def run_own(session, command: dict[str, Any]) -> str:
     """Executa e devolve a frase do que foi feito."""
     from . import flyer_check as check
     from . import reference_flyers as ref
-    from .layout_swap import _remembered, _restore, layout_options, swap_page_layout
+    from .layout_swap import _restore, _with_hand, layout_options, swap_page_layout
     document, name = session.document, command["name"]
     if name == "change_campaign":
         from .campaign_change import change_campaign
@@ -422,7 +422,7 @@ def run_own(session, command: dict[str, Any]) -> str:
     other_label = _name(other.metadata.get("product_snapshot") or {})
     active = document.active_page_id
     with session.transaction("Trocar ofertas de lugar"):
-        mine, theirs = _remembered(page, slot), _remembered(other_page, other)
+        mine, theirs = _with_hand(page, slot), _with_hand(other_page, other)
         document.active_page_id = page.id
         _restore(session, slot, theirs)
         document.active_page_id = other_page.id

@@ -109,7 +109,7 @@ def main() -> int:
         check(len(app.sheet_shelf.list()) == 3, "usar de novo não repete a planilha")
         app.navigate("Central 5.0")
         settle(700)
-        central = app.content.winfo_children()[0]
+        central = render_studio_shell.view_of(app)
         central.query.set("abacaxi")
         central._search(pick=True)
         check("Custo R$ 6,10" in central.found.cget("text"), "a consulta mostra o custo")
