@@ -11,6 +11,11 @@ Uma noite de procura e conserto. O que mudou para quem usa, por assunto.
 
 ## Encarte
 
+- Oferta com preço normal e preço Clube: mudar o preço ou o limite no Estúdio e depois tirar outro produto ou trocar a campanha podia
+  deixar só o preço Clube no cartão, como se valesse para todo cliente. Agora a página se rearruma com os dados atuais
+  (`reference_flyers.slot_product`). A TV lia os mesmos dados antigos e foi corrigida junto.
+- Mudar o preço não desfaz mais a foto trocada na página, nem o texto movido, nem o preço digitado em cima do cartão.
+- Foto colada ou escolhida para um produto que já está na página entra na oferta dele (`graphics2/offer_photos.py`).
 - Importar cartazes ou mudar um ajuste no SR Studio não apaga mais o encarte montado. Preço mudado lá aparece em "Planilha mudou".
 - Projeto: "Abrir encarte salvo" e "Voltar ao encarte anterior". No Início, "Continuar o trabalho" abre o que ficou sem salvar.
 - Cor, negrito, transparência e efeito escolhidos em uma oferta ficam nela quando a página se rearruma ou o preço muda
