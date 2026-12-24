@@ -83,7 +83,7 @@ public final class UpdateActivity extends Activity {
                     else {release=r;status.setText("Disponível: "+r.version);detail.setText(r.notes);}
                     setBusy(false);
                 });
-            }catch(Exception e){runOnUiThread(()->{if(!alive())return;status.setText("Não foi possível verificar");detail.setText(e.getMessage());setBusy(false);});}
+            }catch(Exception e){runOnUiThread(()->{if(!alive())return;status.setText("Não foi possível verificar");detail.setText(PosterApi.words(e));setBusy(false);});}
         },"sr-update-manifest").start();
     }
     private void download(){
@@ -110,7 +110,7 @@ public final class UpdateActivity extends Activity {
                         startActivity(intent);
                     }catch(Exception e){detail.setText("Não foi possível abrir o instalador do Android.");}
                 });
-            }catch(Exception e){runOnUiThread(()->{if(!alive())return;status.setText("Atualização não instalada");detail.setText(e.getMessage());setBusy(false);});}
+            }catch(Exception e){runOnUiThread(()->{if(!alive())return;status.setText("Atualização não instalada");detail.setText(PosterApi.words(e));setBusy(false);});}
         },"sr-update-download").start();
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}

@@ -154,7 +154,9 @@ public final class CatalogActivity extends Activity {
             if (raw.isEmpty()) return;
             CatalogDraftState draft = CatalogDraftState.fromJson(raw);
             campaignId = draft.campaign;
-            initialSearch = draft.search;
+            // O código que acabou de ser lido vale mais que a busca de antes.
+            if (initialSearch.isEmpty()) initialSearch = draft.search;
+            else if (draft.copies.isEmpty()) campaignId = "";
             for (Map.Entry<String, String> row : draft.copies.entrySet()) {
                 Choice choice = new Choice();
                 choice.selected = true;

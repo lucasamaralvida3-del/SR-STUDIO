@@ -183,7 +183,7 @@ public final class FlashOfferActivity extends Activity {
         field.setTextSize(16);
         field.setSingleLine();
         field.setInputType(type);
-        if ((type & InputType.TYPE_CLASS_NUMBER) != 0) field.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789,."));
+        if ((type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER) PremiumUi.decimal(field);
         field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(limit)});
         field.setPadding(dp(14), dp(13), dp(14), dp(13));
         field.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 14));

@@ -80,6 +80,12 @@ public final class LoginActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(NAVY);
+        if (android.os.Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener((view, insets) -> {
+            // A foto pode ficar atrás da barra de cima; os campos não podem ficar atrás do teclado.
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+            view.setPadding(bars.left, 0, bars.right, bars.bottom);
+            return insets;
+        });
         setContentView(root);
 
         ImageView warehouse = new ImageView(this);
@@ -140,7 +146,7 @@ public final class LoginActivity extends Activity {
         TextView visibility = label("Mostrar", 13, GOLD, true);
         visibility.setPadding(dp(12), 0, dp(16), 0);
         visibility.setOnClickListener(view -> {
-            boolean visible = (password.getInputType() & InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD) != 0;
+            boolean visible = (password.getInputType() & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
             password.setInputType(InputType.TYPE_CLASS_TEXT |
                 (visible ? InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD));
             password.setSelection(password.length());
@@ -233,7 +239,7 @@ public final class LoginActivity extends Activity {
             try {
                 result = api.login(user, secret);
             } catch (Exception failure) {
-                error = failure.getMessage() == null ? "Login indisponível. Tente novamente." : failure.getMessage();
+                error = PosterApi.words(failure);
             }
             JSONObject response = result;
             String message = error;
