@@ -145,8 +145,10 @@ class ItemCommands:
         return CommandResult(True, count > 0, "Elementos excluídos." if count else "Nada selecionado.", {"count": count})
 
     def _cmd_edit_text(self, name: str, command: dict[str, Any]) -> CommandResult:
-        node_id = str(command.get("node_id") or self.session.anchor_id or "")
-        self.session.set_text(node_id, str(command.get("text") or ""))
+        from .direct_edit import write_name
+        node_id, text = str(command.get("node_id") or self.session.anchor_id or ""), str(command.get("text") or "")
+        if not write_name(self.session, node_id, text):
+            self.session.set_text(node_id, text)
         return CommandResult(True, bool(node_id), "Texto atualizado.")
 
     def _cmd_add_text(self, name: str, command: dict[str, Any]) -> CommandResult:

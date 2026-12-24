@@ -4,6 +4,7 @@ Cada função é uma única ação desfazível, chamada quando o usuário solta 
 """
 from __future__ import annotations
 
+import copy
 import math
 from hashlib import sha256
 from pathlib import Path
@@ -90,6 +91,27 @@ def update_text_style(session, command: dict[str, Any]) -> int:
                 node.style["font_family"] = str(command["font_family"])
             free_text.grow(session.page, node)
     return len(nodes)
+
+
+def write_name(session, node_id: str, text: str) -> bool:
+    """Nome escrito na própria página: a letra se ajusta ao espaço, como nos nomes da planilha. Só o texto é da pessoa; o produto não muda."""
+    from .reference_flyers import refresh_reference_content, set_name_lines
+    page, node = session.page, session.page.node(node_id)
+    slot = next((slot for slot in page.slots.values() if slot.node_by_role.get("name") == node_id), None)
+    if (slot is None or node is None or not text.strip() or not slot.metadata.get("reference_style") or not isinstance(slot.metadata.get("product_snapshot"), dict)
+            or session.effective_locked(node_id) or str(node.text or "") == text):
+        return False
+    with session.transaction("Editar texto"):
+        before, about = copy.deepcopy(page.nodes), copy.deepcopy(slot.metadata)
+        words = " ".join(text.split())
+        slot.metadata["product_snapshot"] = {**slot.metadata["product_snapshot"], "name": words, "display_name": words}
+        refresh_reference_content(page, slot)
+        fitted = page.nodes[node_id]
+        slot.metadata = about
+        page.nodes.clear()
+        page.nodes.update({**before, node_id: fitted})
+        set_name_lines(fitted, text)
+    return True
 
 
 def crop_photo(session, node_id: str, bounds: dict[str, Any]) -> None:

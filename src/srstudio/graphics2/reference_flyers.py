@@ -211,6 +211,25 @@ def _set_text(node: GraphicsNode | None, lines: list[str] | str, *, cx: float, c
     node.metadata["reference_font_ratio"] = size / max(block, 1e-6)
 
 
+def set_name_lines(node: GraphicsNode, text: str) -> None:
+    """``node`` já está ajustado ao espaço. Aqui voltam as maiúsculas e as quebras de linha que a pessoa digitou."""
+    typed, size = [" ".join(line.split()) for line in text.strip().split("\n") if line.strip()], float(node.style["font_size"])
+    rows = str(node.text or "").split("\n")
+    if len(typed) < 2:
+        words, lines = typed[0].split(), []
+        for row in rows:
+            lines.append(" ".join(words[:len(row.split())]))
+            words = words[len(row.split()):]
+        node.text = "\n".join(lines) if not words else typed[0]
+        return
+    room = max(text_width_em(row) for row in rows) * size
+    ink = CAP * size + LINE_SPACING * size * (len(rows) - 1)
+    center = node.transform.y + ASCENT / UPM * size - CAP * size + ink / 2
+    tall = size * 1.5 * len(rows) / len(typed)
+    _set_text(node, typed, cx=node.transform.x + node.transform.width / 2 - LETTER_SPACING * size / 2, cap_center=center,
+              size=min(size if len(typed) <= len(rows) else tall, room / max(text_width_em(row) for row in typed)))
+
+
 def rescale_reference_text(node: GraphicsNode, factor: float) -> None:
     """Mantém letra e caixa proporcionais quando o slot é redimensionado."""
     if "reference_font_ratio" not in node.metadata or factor <= 0:

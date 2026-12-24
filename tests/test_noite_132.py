@@ -1072,3 +1072,33 @@ def test_new_text_is_born_in_front_of_the_offers(tmp_path) -> None:
         assert router.session.page.nodes[key].z_index > front
     assert router.dispatch({"name": "undo"}).ok and router.dispatch({"name": "undo"}).ok
     assert key not in router.session.page.nodes
+
+
+def test_name_written_on_the_page_fits_the_card(tmp_path) -> None:
+    """O nome maior saía cortado dos dois lados na tela e por cima do vizinho no papel."""
+    from test_sheet_update_beta97 import _built, _sheet, _slot
+
+    from srstudio.graphics2.reference_flyers import text_width_em
+    router = _built(_sheet(tmp_path / "a.xlsx"))
+    session = router.session
+    page, slot = _slot(session, 300)
+    session.document.active_page_id = page.id
+    key = slot.node_by_role["name"]
+
+    def ink() -> float:
+        node = session.page.nodes[key]
+        return max(text_width_em(line) for line in node.text.split("\n")) * node.style["font_size"]
+    others = {node.id: node.text for node in page.nodes.values() if node.id != key}
+    about = dict(slot.metadata["product_snapshot"])
+    old = session.page.nodes[key].text
+    router.dispatch({"name": "edit_text", "node_id": key, "text": "Desinfetante Pinho Sol Limão Leve 1,5 Litro Pague 1 Litro"})
+    node = session.page.nodes[key]
+    assert node.text.replace("\n", " ") == "Desinfetante Pinho Sol Limão Leve 1,5 Litro Pague 1 Litro"
+    assert ink() <= node.transform.width and "\n" in node.text
+    assert {item.id: item.text for item in session.page.nodes.values() if item.id != key} == others
+    assert session.page.slots[slot.id].metadata["product_snapshot"] == about  # o produto da planilha continua o mesmo
+    router.dispatch({"name": "edit_text", "node_id": key, "text": "PINHO SOL\n1,5 LITRO"})
+    assert session.page.nodes[key].text == "PINHO SOL\n1,5 LITRO" and ink() <= session.page.nodes[key].transform.width
+    router.dispatch({"name": "undo"})
+    router.dispatch({"name": "undo"})
+    assert session.page.nodes[key].text == old
