@@ -3628,7 +3628,7 @@ ApplicationWindow {
                                     ToolTip.visible: hovered
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
-                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() }; ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
+                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
                                 Button { objectName: "projectOpenSaved"; text: "Abrir encarte salvo"; Layout.fillWidth: true; onClicked: openSaved.ask(); ToolTip.visible: hovered; ToolTip.text: "Continua um encarte guardado com Salvar" }
                                 Button { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
                                 Label { Layout.topMargin: 8; text: "Página aberta"; font.bold: true; color: window.uiColor("#263D71", "auto") }
@@ -3642,7 +3642,7 @@ ApplicationWindow {
                                 Button { objectName: "projectDeleteAll"; text: "Excluir todas as páginas"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: deleteAllDialog.open() }
                                 Label { Layout.topMargin: 8; text: "Photoshop"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Button { text: "Abrir PSD (Photoshop)"; Layout.fillWidth: true; onClicked: psdDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Entra em uma página nova, com as camadas separadas" }
-                                Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: { window.named(psdSaveDialog, "psd"); psdSaveDialog.open() }; ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
+                                Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: { window.named(psdSaveDialog, "psd"); psdSaveDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
                                 ColumnLayout {
                                     visible: window.advancedTools
                                     Layout.fillWidth: true

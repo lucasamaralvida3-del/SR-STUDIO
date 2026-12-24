@@ -206,6 +206,8 @@ def launch_qt_quick_editor(
 
     font_report = register_qt_document_fonts(session.document)
     engine = QQmlApplicationEngine()
+    problems: list[str] = []  # sem isto, uma falha da tela não deixava pista nenhuma no registro
+    engine.warnings.connect(lambda found: problems.extend(item.toString() for item in found[:20] if len(problems) < 20))
     engine.addImageProvider(PREVIEW_PROVIDER_NAME, preview_provider)
     bridge = SceneBridge()
     player = Player(on_frame=bridge.tvFrame.emit, on_thumb=lambda style, _shots: bridge.tvThumb.emit(style),
@@ -254,7 +256,7 @@ def launch_qt_quick_editor(
     engine.load(QUrl.fromLocalFile(str(qml.resolve())))
     roots = engine.rootObjects()
     if not roots:
-        raise RuntimeError("Falha ao carregar a interface Qt Quick do SR Graphics Engine 2.")
+        raise RuntimeError("Falha ao carregar a interface Qt Quick do SR Graphics Engine 2. " + " | ".join(problems[:5]))
 
     root_window = roots[0]
     # All editing controls now live in GraphicsEditor.qml. Attaching these

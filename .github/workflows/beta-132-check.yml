@@ -24,24 +24,6 @@ jobs:
           key: modelos-recorte-${{ hashFiles('tools/fetch_cutout_model.py') }}
           enableCrossOsArchive: true
       - run: python tools/fetch_cutout_model.py --target modelos-recorte
-      - name: Temporizador esquecido chamando outra função
-        continue-on-error: true
-        shell: python
-        run: |
-          import tkinter as tk
-          root = tk.Tk(); wrong = 0; made = []
-          def later(*_): pass
-          root.report_callback_exception = lambda *a: made.append(a[1])
-          for turn in range(300):
-              frame = tk.Frame(root)
-              for _ in range(5):
-                  frame.after(1, lambda: later())
-              frame.destroy(); del frame
-              keep = tk.Frame(root)
-              for _ in range(12):
-                  keep.bind(f"<Control-Key-{turn % 9}>", lambda event: 1, add="+")
-              root.after(3, root.quit); root.mainloop()
-          print("chamadas erradas:", len(made), set(map(str, made)))
       - run: python tools/render_beta132_janela.py --output-dir review
       - if: always()
         run: python tools/render_beta132_estudio.py --output-dir review
