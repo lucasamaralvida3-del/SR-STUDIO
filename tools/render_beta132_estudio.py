@@ -130,6 +130,9 @@ def main() -> int:
             assert opened.pages[0].name == "GUARDADO" and opened.id == state["id"] and opened.metadata["legacy_project_id"] == "p1"
             kept = list(autosave.source_autosave_root(host.home).rglob("*.srscene"))
             assert kept and load_package(max(kept, key=lambda path: path.name)).pages[0].name == "GUARDADO", kept
+            names = {kind: bridge.suggestedFile(kind) for kind in ("pdf", "png", "psd", "video", "wall", "srscene")}
+            print("nomes sugeridos:", names, flush=True)
+            assert names["srscene"].endswith("guardado%2024.12.srscene") or names["srscene"].endswith("guardado 24.12.srscene"), names
             older = GraphicsDocument.from_dict(opened.to_dict())
             older.pages[0].name = "ANTERIOR"
             save_package(older, replaced_flyer(host.home))
@@ -138,9 +141,6 @@ def main() -> int:
                 bridge.openPreviousFlyer()
                 assert host.session.document.pages[0].name == wanted and host.session.document.id == state["id"], bridge._status
                 assert bridge.hasPreviousFlyer
-            names = {kind: bridge.suggestedFile(kind) for kind in ("pdf", "png", "psd", "video", "wall", "srscene")}
-            print("nomes sugeridos:", names, flush=True)
-            assert names["srscene"].endswith("guardado%2024.12.srscene") or names["srscene"].endswith("guardado 24.12.srscene"), names
             made = json.loads(bridge.dispatch('{"name":"add_text","text":"LETRA BRANCA","x":300,"y":700}'))
             node = (made.get("payload") or {})["node_id"]
             host.session.page.nodes[node].style["color"] = "#FFFFFF"
