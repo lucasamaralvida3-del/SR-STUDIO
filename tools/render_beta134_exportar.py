@@ -203,16 +203,14 @@ def main() -> int:
         except Exception:
             traceback.print_exc()
             failures.append("parou no meio")
-        window().setProperty("leaving", True)
-        app.quit()
+        print("FALHAS:", failures, flush=True)
+        os._exit(1 if failures else 0)
 
     import faulthandler
     faulthandler.dump_traceback_later(420, exit=True)  # janela presa: mostra onde e termina
     QTimer.singleShot(4000, start)
     qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
-    print("FALHAS:", failures, flush=True)
-    sys.stdout.flush()
-    os._exit(1 if failures else 0)
+    return 0
 
 
 if __name__ == "__main__":
