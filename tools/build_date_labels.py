@@ -124,7 +124,7 @@ def patch(crop: np.ndarray, mask: np.ndarray, box, text: str, font: Path, *, siz
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fonts", type=Path, required=True)
-    parser.add_argument("--only", nargs="+", default=[], metavar="CAMPANHA", help="campanhas do padrão SR; as outras ficam como estão")
+    parser.add_argument("--only", nargs="+", default=[], metavar="CAMPANHA", help="só estas campanhas; as outras ficam como estão")
     options = parser.parse_args()
     fonts, only = options.fonts, set(options.only)
     plates = json.loads((memory.memory_root() / "date_plates.json").read_text(encoding="utf-8"))
@@ -170,7 +170,7 @@ def main() -> None:
         add(record["id"], record["sha256"], kinds, crop, mask, box, fonts / "HighCruiser.ttf", size=20.53 * K, wide=176 * K,
             color=(0x1E, 0x8F, 0xE0) if baby else (255, 255, 255), glow=glow, room=(0, round(H / 2 + top * K)), plate=(W // 2 - 92 * K, round(H / 2 + (top - 1.5) * K), W // 2 + 92 * K))
     root = memory.memory_root() / "art"
-    for campaign in () if only else memory._memory().values():
+    for campaign in [item for item in memory._memory().values() if not only or item["id"] in only]:
         for layout in campaign["layouts"]:
             image = None
             for index, text in enumerate([item for item in layout["texts"] if item["role"] == "date"]):

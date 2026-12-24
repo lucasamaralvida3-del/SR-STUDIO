@@ -268,4 +268,10 @@
 "terca-verde-hortifruti-7":[{"box":[-119.0,-14.0,239.0,33.0],
 "color":"#C57B49","room":80.0}],
 "terca-verde-hortifruti-9":[{"box":[-119.0,-14.0,239.0,33.0],
-"color":"#C57B49","room":73.0}]}
+"color":"#C57B49","room":73.0}],
+"volta-as-aulas-1":[{"color":"#FE8308","foot":2.5,"room":80.0,"width":150}],
+"volta-as-aulas-2":[{"color":"#FFFFFF","foot":4.9,"room":80.0,"width":241}],
+"volta-as-aulas-3":[{"color":"#FFFFFF","foot":4.9,"room":80.0,"width":241}],
+"volta-as-aulas-verde-1":[{"color":"#3B6C57","foot":2.5,"room":80.0,"width":150}],
+"volta-as-aulas-verde-2":[{"color":"#FFFFFF","foot":4.9,"room":80.0,"width":241}],
+"volta-as-aulas-verde-3":[{"color":"#FFFFFF","foot":4.9,"room":80.0,"width":241}]}

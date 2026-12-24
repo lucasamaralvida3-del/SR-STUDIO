@@ -45,7 +45,7 @@ def _codes(session) -> list[str]:
 
 
 def test_every_campaign_with_figure_is_known():
-    assert len(WITH_FIGURE) == 17
+    assert len(WITH_FIGURE) == 19  # Volta às Aulas, laranja e verde (1.42)
     layouts = {item["id"]: item for value in memory._memory().values() for item in value["layouts"]}
     from srstudio.graphics2.flyer_figures import _learned_figures
     zones, untitled = _learned_figures()

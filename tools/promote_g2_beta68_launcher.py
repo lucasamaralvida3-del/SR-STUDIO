@@ -106,6 +106,7 @@ RELEASES = {
     139: ("Beta 1.39 - Planilha no encarte certo", "A planilha abre no encarte do nome dela: Fim de Semana, Churrasco, Açougue, Limpeza, Cerveja, Quartou, Quintou e Sextou. A frase da validade ganhou sombra e dá para ler em fundo claro. Novo aviso quando o preço parece digitado errado."),
     140: ("Beta 1.40 - Estúdio em peças", "Arrumação por dentro: a tela do Estúdio de Encartes foi dividida em 14 arquivos menores, para as próximas melhorias saírem mais rápidas e seguras. Nada muda no visual nem no jeito de usar."),
     141: ("Beta 1.41 - Mais fotos de produtos", "150 fotos novas de produtos no banco, tiradas dos encartes do Canva e conferidas uma a uma: bebidas, limpeza, higiene, mercearia, congelados e material escolar."),
+    142: ("Beta 1.42 - Volta às Aulas", "Encarte novo Volta às Aulas, nas versões laranja e verde, copiado do Canva da loja. Planilha com Volta às Aulas ou Material Escolar no nome já abre nele."),
 }
 
 

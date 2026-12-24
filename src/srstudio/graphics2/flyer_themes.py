@@ -62,6 +62,7 @@ THEMES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("ano-novo", "Ano Novo de Ofertas", "Ano Novo"),
         ("fim-de-ano", "Fim de Ano", "Ano Novo"),
         ("hohoho-ofertas", "Hohoho de Ofertas", "Natal"),
+        ("volta-as-aulas", "Volta às Aulas", "Laranja"), ("volta-as-aulas-verde", "Volta às Aulas", "Verde"),
         ("pascoa", "Ofertas de Páscoa", "Páscoa"),
         ("aniversario", "Ofertas de Aniversário", "Aniversário"),
         ("rodeio", "Rodeio de Ofertas", "Rodeio"),

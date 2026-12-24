@@ -88,7 +88,7 @@ def _assets_root() -> Path:
 def bundled_font_paths() -> list[Path]:
     root = _assets_root() / "fonts"
     names = ("SRAnton-Regular.ttf", "SRData-Regular.ttf", "ArchivoBlack-Regular.ttf", "RobotoCondensed-Regular.ttf",
-             "SRBarlow-Regular.ttf")
+             "SRBarlow-Regular.ttf", "SRLousa-Regular.ttf")
     return [root / name for name in names if (root / name).is_file()]
 
 
@@ -1096,7 +1096,7 @@ _FILE_HINTS = (
     ({"premiado"}, "acougue-premiado"), ({"relampago"}, "oferta-relampago"),
     ({"economia"}, "ofertas-economia"), ({"baby", "bebe"}, "ofertas-baby"), ({"aniversario"}, "aniversario"),
     ({"rodeio"}, "rodeio"), ({"copa", "selecao"}, "selecao-ofertas"), ({"bebidas", "cerveja", "cervejas"}, "ofertas-bebidas"),
-    ({"pascoa"}, "pascoa"), ({"pescado", "pescados", "peixaria"}, "pescados"),
+    ({"aulas", "escolar"}, "volta-as-aulas"), ({"pascoa"}, "pascoa"), ({"pescado", "pescados", "peixaria"}, "pescados"),
     ({"ano", "reveillon"}, "ano-novo"),
     ({"fds", "domingo", "sabado", "sextou"}, "ofertas-fim-de-semana"), ({"especial", "especiais", "semana"}, "ofertas-especiais"),
     ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "quartou", "cafe"}, "quarta-cafe"),
