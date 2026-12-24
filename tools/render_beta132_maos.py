@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Beta 1.32: uma pessoa usando o Estúdio com o mouse e o teclado. Procura o que atrapalha, e não só o que quebra."""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, required=True)
+    root = parser.parse_args().output_dir.resolve()
+    home = root / "maos132"
+    home.mkdir(parents=True, exist_ok=True)
+    os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(home / "appdata")
+    os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(home / "autosave")
+    from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtTest import QTest
+
+    from srstudio.graphics2 import qt_host
+    from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.graphics2.operations import GraphicsSession
+    app = QGuiApplication.instance() or QGuiApplication(["maos-132"])
+    offers = (("PICANHA BOVINA", "59.90"), ("MAMINHA BOVINA", "39.90"), ("COSTELA BOVINA", "24.90"), ("LINGUICA TOSCANA", "17.90"), ("BACON EM CUBOS", "31.50"),
+              ("ACEM BOVINO", "37.86"), ("FRANGO RESFRIADO", "8.99"))
+    session = GraphicsSession(GraphicsDocument())
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "original_name": name, "price": price, "unit": "KG"} for n, (name, price) in enumerate(offers)]
+    result = ItemSlotCommandRouter(session).dispatch({"name": "apply_reference_promotion", "campaign_id": "quinta-file", "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
+    assert result.ok, result.message
+    hosts: list = []
+    original = qt_host.photo_slots
+
+    def watched(base, host):
+        hosts.append(host)
+        return original(base, host)
+    qt_host.photo_slots = watched
+    qt_host.GraphicsCommandRouter = ItemSlotCommandRouter
+    failures: list[str] = []
+
+    def check(right: bool, text: str) -> None:
+        print(("ok  " if right else "ERRO ") + text, flush=True)
+        if not right:
+            failures.append(text)
+
+    def window():
+        return next((item for item in QGuiApplication.topLevelWindows() if hasattr(item, "grabWindow") and item.isVisible()), None)
+
+    def settle(seconds: float = .5) -> None:
+        limit = time.time() + seconds
+        while time.time() < limit:
+            app.processEvents()
+            time.sleep(.01)
+
+    def find(name: str):
+        waiting = [window().contentItem()]
+        while waiting:
+            item = waiting.pop(0)
+            if not item.isVisible():
+                continue
+            if item.objectName() == name:
+                return item
+            waiting += item.childItems()
+        return None
+
+    def texted(words: str, kind: str = ""):
+        waiting = [window().contentItem()]
+        while waiting:
+            item = waiting.pop(0)
+            if not item.isVisible():
+                continue
+            if words in (str(item.property("placeholderText") or ""), str(item.property("text") or ""), str(item.property("label") or "")) and kind in item.metaObject().className():
+                return item
+            waiting += item.childItems()
+        return None
+
+    def middle(item) -> QPoint:
+        return item.mapToScene(QPointF(item.property("width") / 2, item.property("height") / 2)).toPoint()
+
+    def page():
+        return hosts[-1].session.page
+
+    def offer(name: str):
+        return next(slot for slot in page().slots.values() if name in str((slot.metadata.get("product_snapshot") or {}).get("name") or ""))
+
+    def where(node_id: str) -> QPoint:
+        item = find("sceneNode-" + node_id)
+        assert item is not None, node_id
+        return middle(item)
+
+    def click(at: QPoint, button=Qt.LeftButton, keys=Qt.NoModifier) -> None:
+        QTest.mouseMove(window(), at)
+        settle(.05)
+        QTest.mouseClick(window(), button, keys, at)
+        settle(.3)
+
+    def double(at: QPoint) -> None:
+        click(at)
+        QTest.mouseDClick(window(), Qt.LeftButton, Qt.NoModifier, at)
+        settle(.5)
+
+    def key(value, keys=Qt.NoModifier) -> None:
+        QTest.keyClick(window(), value, keys)
+        settle(.3)
+
+    def write(text: str) -> None:
+        for char in text:
+            QTest.keyClick(window(), char)
+        settle(.2)
+
+    def drag(start: QPoint, end: QPoint, keys=Qt.NoModifier) -> None:
+        QTest.mouseMove(window(), start)
+        QTest.mousePress(window(), Qt.LeftButton, keys, start)
+        for step in range(1, 13):
+            QTest.mouseMove(window(), start + (end - start) * step / 12)
+            settle(.03)
+        QTest.mouseRelease(window(), Qt.LeftButton, keys, end)
+        settle(.6)
+
+    def shot(name: str) -> None:
+        window().grabWindow().save(str(root / f"noite-132-maos-{name}.png"))
+
+    def price(name: str) -> str:
+        slot = offer(name)
+        return "".join(str(page().nodes[slot.node_by_role[role]].text) for role in ("price_reais", "price_cents") if slot.node_by_role.get(role))
+
+    def corner() -> QPoint:
+        sheet = find("sheet")
+        return sheet.mapToScene(QPointF(-30, sheet.height() / 2)).toPoint()
+
+    def session_of_a_person() -> None:
+        nodes = len(page().nodes)
+        # ---- escrever na página
+        click(corner())
+        key(Qt.Key_T)
+        check(window().property("inlineTextId") != "", "T começa um texto na página")
+        write("NATAL SR")
+        shot("escrevendo")
+        click(corner())
+        words = [node for node in page().nodes.values() if str(node.text or "") == "NATAL SR"]
+        check(len(words) == 1 and window().property("inlineTextId") == "", f"clicar fora guarda o texto ({[node.text for node in page().nodes.values() if node.name == 'Texto']})")
+        key(Qt.Key_Z, Qt.ControlModifier)
+        key(Qt.Key_Z, Qt.ControlModifier)
+        check(len(page().nodes) == nodes, "dois Ctrl+Z desfazem o texto novo")
+        key(Qt.Key_Z, Qt.ControlModifier | Qt.ShiftModifier)
+        check(len(page().nodes) == nodes + 1, "Ctrl+Shift+Z refaz")
+        key(Qt.Key_Z, Qt.ControlModifier)
+
+        # ---- digitar em um campo não mexe na página
+        field = texted("⌕  Buscar produtos...")
+        assert field is not None, "campo de busca"
+        click(middle(field))
+        before = hosts[-1].session.document.to_dict()
+        grid = window().property("showGrid")
+        write("TGPE")
+        key(Qt.Key_Backspace)
+        key(Qt.Key_Delete)
+        key(Qt.Key_A, Qt.ControlModifier)
+        key(Qt.Key_D, Qt.ControlModifier)
+        key(Qt.Key_G, Qt.ControlModifier)
+        key(Qt.Key_X, Qt.ControlModifier)
+        key(Qt.Key_V, Qt.ControlModifier)
+        key(Qt.Key_Left)
+        check(hosts[-1].session.document.to_dict() == before and window().property("showGrid") == grid, "digitar na busca não mexe no encarte")
+        key(Qt.Key_A, Qt.ControlModifier)
+        key(Qt.Key_Delete)
+        write("PICANHA")
+        shot("busca")
+        key(Qt.Key_A, Qt.ControlModifier)
+        key(Qt.Key_Delete)
+
+        # ---- preço com dois cliques
+        slot = offer("COSTELA")
+        double(where(slot.node_by_role["price_reais"]))
+        editor = window().findChild(object, "productEditor")
+        check(editor is not None and bool(editor.property("visible")), "dois cliques no preço abrem o produto")
+        settle(.4)
+        key(Qt.Key_A, Qt.ControlModifier)
+        write("12,9")
+        shot("preco")
+        key(Qt.Key_Return)
+        settle(.5)
+        check("12" in price("COSTELA") and "90" in price("COSTELA"), f"Enter guarda o preço ({price('COSTELA')})")
+        check(not bool(editor.property("visible")), "e fecha a janela")
+        key(Qt.Key_Escape)
+        key(Qt.Key_Z, Qt.ControlModifier)
+        check("24" in price("COSTELA"), f"Ctrl+Z devolve ({price('COSTELA')})")
+
+        # ---- nome com dois cliques
+        slot = offer("MAMINHA")
+        name_id = slot.node_by_role["name"]
+        double(where(name_id))
+        check(window().property("inlineTextId") == name_id, "dois cliques no nome deixam escrever")
+        key(Qt.Key_A, Qt.ControlModifier)
+        write("MAMINHA MATURATTA")
+        key(Qt.Key_Escape)
+        check("MATURATTA" not in str(page().nodes[name_id].text), "Esc desiste")
+        double(where(name_id))
+        key(Qt.Key_A, Qt.ControlModifier)
+        write("MAMINHA MATURATTA")
+        click(corner())
+        check("MATURATTA" in str(page().nodes[name_id].text), "clicar fora guarda")
+        shot("nome")
+
+        # ---- setas, tirar e devolver
+        slot = offer("BACON")
+        image = slot.node_by_role["name"]
+        click(where(image))
+        at = page().nodes[image].transform.x
+        anchor = hosts[-1].session.anchor_id
+        key(Qt.Key_Right)
+        check(anchor is not None, f"um clique seleciona ({anchor})")
+        shot("selecionado")
+        key(Qt.Key_Z, Qt.ControlModifier)
+        check(abs(page().nodes[image].transform.x - at) < .01, "seta e Ctrl+Z voltam ao lugar")
+        click(where(offer("BACON").node_by_role["name"]))
+        button = find("removeOfferButton")
+        check(button is not None, "o botão de tirar a oferta aparece")
+        if button is not None:
+            click(middle(button))
+            check(not any("BACON" in str((s.metadata.get("product_snapshot") or {}).get("name") or "") for s in page().slots.values() if s.product_id), "a oferta saiu")
+            shot("tirou")
+            key(Qt.Key_Z, Qt.ControlModifier)
+            check(any("BACON" in str((s.metadata.get("product_snapshot") or {}).get("name") or "") for s in page().slots.values() if s.product_id), "e volta com Ctrl+Z")
+
+        # ---- trocar duas ofertas arrastando
+        first, second = offer("PICANHA"), offer("FRANGO")
+        a, b = where(first.node_by_role["name"]), where(second.node_by_role["name"])
+        drag(a, b)
+        shot("arrastou")
+        print("depois de arrastar:", hosts[-1].session.document.active_page_id == page().id, flush=True)
+        key(Qt.Key_Z, Qt.ControlModifier)
+
+        # ---- botão direito na página
+        if find("pageThumb-0") is not None:
+            click(middle(find("pageThumb-0")), Qt.RightButton)
+            shot("menu-pagina")
+            key(Qt.Key_Escape)
+
+        # ---- janelas de cima
+        for name, slug in (("checkButton", "conferir"), ("exportButton", "exportar"), ("talkButton", "pedir"), ("updatePricesButton", "planilha")):
+            button = find(name)
+            assert button is not None, name
+            click(middle(button))
+            settle(.8)
+            shot(slug)
+            key(Qt.Key_Escape)
+            settle(.4)
+
+    def begin() -> None:
+        try:
+            settle(3)
+            session_of_a_person()
+        except BaseException:  # noqa: BLE001
+            traceback.print_exc()
+            failures.append("a conferência parou")
+            shot("parou")
+        noted = Path.home() / ".srstudio5" / "logs" / "erros.log"
+        screen = [line[:300] for line in (noted.read_text(encoding="utf-8", errors="replace").splitlines() if noted.is_file() else ()) if ".qml" in line]
+        print("FALHAS:", ascii(failures), ascii(screen[:8]), flush=True)
+        sys.stdout.flush()
+        os._exit(int(bool(failures)))
+    QTimer.singleShot(1500, begin)
+    qt_host.launch_qt_quick_editor(session.document, graphics_api="auto" if app.platformName() == "windows" else "software")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
