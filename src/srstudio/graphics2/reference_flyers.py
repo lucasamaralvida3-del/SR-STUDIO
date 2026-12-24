@@ -53,6 +53,8 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
                               "loose_name": "#FFF3B3"},
     "quinta-file": {"label": "Quinta Filé", "color": "#470000", "strip_name": WHITE},
     "quinta-file-natal": {"label": "Quinta Filé · Natal", "color": "#7B0807", "strip_name": WHITE, "tag_name": "#470000"},
+    # Os nomes da barra são verdes no original e somem no fundo vermelho.
+    "hortifruti-natal": {"label": "Ofertas do Hortifruti · Natal", "color": "#0A6004", "strip_name": WHITE},
     "ofertas-especiais": {"label": "Ofertas Especiais", "color": "#C57C49", "strip_name": "#C57C49"},
     # Linha nova dos PPTX originais: mesma estrutura de caixas, com fundo, selo e cor próprios.
     "ofertas-economia": {"label": "Ofertas da Economia", "color": "#105594", "strip_name": "#105594"},
@@ -904,6 +906,7 @@ class ReferenceLayout:
     strip: int = 0
     dense: bool | None = None
     source: str = ""
+    figure_y: float | None = None  # altura do personagem nesta quantidade, quando ele muda de lugar
 
     @property
     def count(self) -> int:
@@ -1016,6 +1019,18 @@ PEEK_LAYOUTS: dict[int, ReferenceLayout] = {
     10: FIGURE_LAYOUTS[10],
     11: FIGURE_LAYOUTS[11],
 }
+# Papai Noel grande no canto direito (Hortifruti de Natal): embaixo na capa de 3 e na de um produto; com a barra, ele sobe.
+_LOW = 494.21
+LOW_LAYOUTS: dict[int, ReferenceLayout] = {
+    1: LAYOUTS[1],
+    2: ReferenceLayout(tags=((488.0, 640.0, 280.0, (34.0, 470.0, 560.0, 400.0)),
+                             (500.0, 1105.0, 280.0, (34.0, 900.0, 560.0, 385.0))), figure_y=_LOW, source="derivado"),
+    3: ReferenceLayout(tags=((486.0, 691.8, 287.3, (34.0, 480.0, 600.0, 410.0)),),
+                       cards=((121.1, 915.1, 285.9), (487.4, 915.1, 285.9)), figure_y=_LOW, source="original"),
+    4: ReferenceLayout(tags=((486.0, 691.8, 287.3, (34.0, 480.0, 600.0, 430.0)),),
+                       cards=((22.0, 965.0, 194.0), (284.0, 965.0, 194.0), (546.0, 965.0, 194.0)), figure_y=_LOW, source="derivado"),
+    **{count: FIGURE_LAYOUTS[count] for count in range(5, 12)},
+}
 # Personagem de corpo inteiro atrás da oferta: só a página de um produto, com o preço embaixo dele.
 FRONT_LAYOUTS: dict[int, ReferenceLayout] = {
     1: ReferenceLayout(tags=((62.0, 1019.0, 290.0, (408.0, 850.0, 610.0, 400.0)),), source="original"),
@@ -1026,7 +1041,7 @@ def page_layouts(page: GraphicsPage) -> dict[int, ReferenceLayout]:
     """Medidas do padrão SR que valem para a página: com personagem, as que deixam o lugar dele livre."""
     from .flyer_figures import figure_place
     return {"": LAYOUTS, "side": FIGURE_LAYOUTS, "corner": CORNER_LAYOUTS, "edge": EDGE_LAYOUTS,
-            "peek": PEEK_LAYOUTS, "front": FRONT_LAYOUTS}[figure_place(page)]
+            "peek": PEEK_LAYOUTS, "low": LOW_LAYOUTS, "front": FRONT_LAYOUTS}[figure_place(page)]
 
 
 def _loosen(page: GraphicsPage, slot: SmartSlot, name_color: str) -> None:
@@ -1038,10 +1053,20 @@ def _loosen(page: GraphicsPage, slot: SmartSlot, name_color: str) -> None:
     page.node(slot.node_by_role[BindingRole.NAME.value]).style["color"] = name_color
 
 
+def _move_figure(page: GraphicsPage, y: float | None) -> None:
+    """Altura do personagem para esta quantidade; sem altura própria, a da peça."""
+    record = next((item for item in reference_campaign_assets() if item["id"] == page.metadata.get("campaign_figure_asset")), None)
+    node = page.node(str(page.metadata.get("campaign_figure_node") or ""))
+    if record is not None and node is not None:
+        node.transform.y = (float(record["rect"][1]) if y is None else y) * page.width / PAGE_W
+
+
 def build_reference_slots(session, count: int, campaign_id: str) -> list[SmartSlot]:
     layout = page_layouts(session.page)[count]
     style = CAMPAIGN_STYLE[campaign_id]
     color = style["color"]
+    if layout.figure_y is not None or page_layouts(session.page) is LOW_LAYOUTS:
+        _move_figure(session.page, layout.figure_y)
     slots: list[SmartSlot] = []
     for index, (x, y, width, image) in enumerate(layout.tags):
         slots.append(create_tag(session, x, y, width, color, Rect(*image), image_z=10 + index))
@@ -1097,6 +1122,8 @@ def hinted_campaign(text: object) -> str:
     words = set(_tokens(text))
     if "gelada" in words and words & {"natal", "natalina"}:
         return "hora-da-gelada-natal"
+    if "natal" in words and "hortifruti" in words:
+        return "hortifruti-natal"
     if "natal" in words and ("quinta" in words or "file" in words and not words & {"acougue", "churrasco", "carnes"}):
         return "quinta-file-natal"
     if "natal" in words and words & {"acougue", "churrasco", "carnes", "file"}:

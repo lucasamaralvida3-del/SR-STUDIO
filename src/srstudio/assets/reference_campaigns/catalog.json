@@ -1127,6 +1127,198 @@
      0.125
     ]
    ]
+  },
+  {
+   "id": "ref:hortifruti-natal:background",
+   "campaign_id": "hortifruti-natal",
+   "kind": "background",
+   "name": "Ofertas do Hortifruti · Natal · produto único",
+   "path": "hortifruti-natal-background.webp",
+   "thumbnail": "thumb-hortifruti-natal-background.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "73ee6f7f1efbb50294b3b5a94f18187fae861b8f337568f95fb048cad0b27a78"
+  },
+  {
+   "id": "ref:hortifruti-natal:background-multi",
+   "campaign_id": "hortifruti-natal",
+   "kind": "background-multi",
+   "name": "Ofertas do Hortifruti · Natal · vários produtos",
+   "path": "hortifruti-natal-background-multi.webp",
+   "thumbnail": "thumb-hortifruti-natal-background-multi.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "39362f9922c47a8efc2d921f2d73b4014e42c52f124245be504fd7d6ccdb0049"
+  },
+  {
+   "id": "ref:hortifruti-natal:background-figure",
+   "campaign_id": "hortifruti-natal",
+   "kind": "background-figure",
+   "name": "Ofertas do Hortifruti · Natal · capa",
+   "path": "hortifruti-natal-background-figure.webp",
+   "thumbnail": "thumb-hortifruti-natal-background-figure.webp",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ],
+   "sha256": "2fe8c7f8792488b7d8d278a45fbf7348b6c69e1db0b8cc0e6f870ba9e66f016e"
+  },
+  {
+   "id": "ref:hortifruti-natal:seal",
+   "campaign_id": "hortifruti-natal",
+   "kind": "seal",
+   "name": "Ofertas do Hortifruti · Natal · original",
+   "path": "hortifruti-natal-seal.webp",
+   "thumbnail": "thumb-hortifruti-natal-seal.webp",
+   "rect": [
+    432.78,
+    11.11,
+    597.22,
+    452.22
+   ],
+   "sha256": "fe8e9bec1d6658fbeb2bb7809a4e2add7b1dd62f5ea9785ec798bb4541e4f744"
+  },
+  {
+   "id": "ref:hortifruti-natal:figure",
+   "campaign_id": "hortifruti-natal",
+   "kind": "figure",
+   "name": "Ofertas do Hortifruti · Natal · Papai Noel",
+   "path": "hortifruti-natal-figure.webp",
+   "thumbnail": "thumb-hortifruti-natal-figure.webp",
+   "rect": [
+    811.58,
+    248.21,
+    268.42,
+    802.63
+   ],
+   "sha256": "9298c764b04ba8df03150a3553b5afcecd0bf59971206b4bb6487934be788828",
+   "place": "low",
+   "zones": [
+    [
+     0.8373,
+     0.0,
+     0.1627,
+     0.125
+    ],
+    [
+     0.1176,
+     0.125,
+     0.8824,
+     0.125
+    ],
+    [
+     0.051,
+     0.25,
+     0.9471,
+     0.125
+    ],
+    [
+     0.0608,
+     0.375,
+     0.9373,
+     0.125
+    ],
+    [
+     0.0765,
+     0.5,
+     0.9235,
+     0.125
+    ],
+    [
+     0.0745,
+     0.625,
+     0.9255,
+     0.125
+    ],
+    [
+     0.002,
+     0.75,
+     0.998,
+     0.125
+    ],
+    [
+     0.2843,
+     0.875,
+     0.7157,
+     0.125
+    ]
+   ]
+  },
+  {
+   "id": "ref:hortifruti-natal:figure-single",
+   "campaign_id": "hortifruti-natal",
+   "kind": "figure-single",
+   "name": "Ofertas do Hortifruti · Natal · Papai Noel do produto único",
+   "path": "hortifruti-natal-figure-single.webp",
+   "thumbnail": "thumb-hortifruti-natal-figure-single.webp",
+   "rect": [
+    811.58,
+    494.21,
+    268.42,
+    802.63
+   ],
+   "sha256": "9298c764b04ba8df03150a3553b5afcecd0bf59971206b4bb6487934be788828",
+   "place": "low",
+   "zones": [
+    [
+     0.8373,
+     0.0,
+     0.1627,
+     0.125
+    ],
+    [
+     0.1176,
+     0.125,
+     0.8824,
+     0.125
+    ],
+    [
+     0.051,
+     0.25,
+     0.9471,
+     0.125
+    ],
+    [
+     0.0608,
+     0.375,
+     0.9373,
+     0.125
+    ],
+    [
+     0.0765,
+     0.5,
+     0.9235,
+     0.125
+    ],
+    [
+     0.0745,
+     0.625,
+     0.9255,
+     0.125
+    ],
+    [
+     0.002,
+     0.75,
+     0.998,
+     0.125
+    ],
+    [
+     0.2843,
+     0.875,
+     0.7157,
+     0.125
+    ]
+   ]
   }
  ]
 }

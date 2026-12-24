@@ -134,6 +134,8 @@
 "hora-da-gelada-natal-9":[{"foot":3.7,"room":80.0,"width":212.0}],
 "hora-gelada-nova":[{"box":[-88.0,-8.0,178.0,19.0],
 "color":"#F5B107","ring":"#FFFFFF","room":80.0}],
+"hortifruti-natal":[{"box":[-88.0,-8.0,177.0,18.0],
+"color":"#0A6003","room":80.0}],
 "limpeza-1":[{"box":[-108.0,-16.0,212.0,31.0],
 "color":"#02A0C3","room":80.0}],
 "limpeza-2":[{"box":[-97.0,-12.0,196.0,28.0],
