@@ -1069,13 +1069,17 @@ class SRStudioWorkspace(tk.Tk):
         except Exception as exc:
             messagebox.showerror("Abrir projeto", f"Não foi possível abrir.\n\n{explain('SR Studio', exc)}")
 
+    def _ask_project_file(self) -> str:
+        """Onde guardar um projeto que ainda não tem arquivo; o nome do projeto já vem escrito."""
+        from srstudio.core.filenames import with_extension
+        name = "".join(" " if char in '<>:"/\\|?*' else char for char in str(self.project.name or "")).strip(" .")[:80]
+        path = filedialog.asksaveasfilename(parent=self, initialfile=name, defaultextension=".srproject", filetypes=[("Projeto SR", "*.srproject")])
+        return str(with_extension(path, ".srproject")) if path else ""
+
     def save_project(self, _event=None) -> str:
         path = self.session.state.project_path
         if not path:
-            path = filedialog.asksaveasfilename(
-                defaultextension=".srproject",
-                filetypes=[("Projeto SR", "*.srproject")],
-            )
+            path = self._ask_project_file()
         if not path:
             return "break"
         try:

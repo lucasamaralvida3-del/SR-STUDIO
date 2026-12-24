@@ -259,7 +259,7 @@ class SRStudioProfessional(SRStudioWorkspace):
     def save_project(self, _event=None) -> str:
         path = self.session.state.project_path
         if not path:
-            path = filedialog.asksaveasfilename(defaultextension=".srproject", filetypes=[("Projeto SR", "*.srproject")])
+            path = self._ask_project_file()
         if not path:
             return "break"
         try:
