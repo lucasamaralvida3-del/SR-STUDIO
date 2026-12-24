@@ -130,6 +130,10 @@ def main() -> int:
     timer.start()
     qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
     assert state.get("closed") and state["step"] == 5, state
+    noted = Path.home() / ".srstudio5" / "logs" / "erros.log"
+    screen = [line for line in (noted.read_text(encoding="utf-8", errors="replace").splitlines() if noted.is_file() else ()) if ".qml" in line]
+    print("avisos da tela no registro:", screen[:12], flush=True)
+    assert not screen
     print("Estúdio conferido", flush=True)
     return 0
 
