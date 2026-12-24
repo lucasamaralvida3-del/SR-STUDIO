@@ -123,6 +123,37 @@ def test_photo_found_later_enters_the_offer_already_on_the_page(campaign, tmp_pa
     assert bring(session) == 0 and bring(session, {"1"}) == 1 and _photo(session, "1") == "b.png"
 
 
+def test_price_typed_over_the_card_is_the_price_of_the_offer() -> None:
+    session, router = _flyer("quinta-file")
+    slot = _find(session, "1")[1]
+    router.dispatch({"name": "edit_text", "node_id": slot.node_by_role["price_reais"], "text": "33"})
+    assert slot.metadata["product_snapshot"]["price"] == "33.90"  # é o que a janela do produto mostra
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"cpf_limit": "2"}, "cascade": True})
+    router.dispatch({"name": "remove_from_page", "slot_id": _find(session, "4")[1].id})
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"cpf_limit": "4"}, "cascade": True})
+    assert flyer_check._printed(*_find(session, "1")) == ("33,90", "") and "LIMITE 4" in _words(session, "1")
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"price": "5,55"}, "cascade": True})
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"cpf_limit": "3"}, "cascade": True})
+    assert flyer_check._printed(*_find(session, "1")) == ("5,55", "")
+
+
+@pytest.mark.parametrize("campaign", ["quinta-file", "limpeza"])
+def test_text_moved_by_hand_stays_when_the_price_changes(campaign) -> None:
+    session, router = _flyer(campaign)
+    page, slot = _find(session, "1")
+    session.document.active_page_id = page.id
+
+    def center(role: str) -> tuple[int, int]:
+        place = _find(session, "1")[0].nodes[slot.node_by_role[role]].transform
+        return round(place.x + place.width / 2), round(place.y + place.height / 2)
+    for role in ("name", "unit"):
+        router.dispatch({"name": "select", "node_id": slot.node_by_role[role]})
+        router.dispatch({"name": "move", "node_ids": [slot.node_by_role[role]], "dx": 25, "dy": -18})
+    before = center("name"), center("unit")
+    router.dispatch({"name": "update_product_data", "product_id": "1", "changes": {"price": "8,88"}, "cascade": True})
+    assert all(abs(a - b) <= 2 for one, two in zip(before, (center("name"), center("unit")), strict=True) for a, b in zip(one, two, strict=True))
+
+
 @pytest.mark.parametrize("seed", range(14))
 def test_nothing_chosen_by_hand_is_lost_in_a_random_session(seed) -> None:
     rng = random.Random(seed)

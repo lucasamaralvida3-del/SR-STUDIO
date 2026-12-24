@@ -144,6 +144,26 @@ def write_date(session, node_id: str, text: str) -> bool:
     return True
 
 
+def write_offer(session, node_id: str, text: str) -> None:
+    """Unidade e preço digitados em cima do cartão passam a ser os desta oferta. A janela do produto mostra o mesmo valor, e mudar outra
+    coisa nela não traz o antigo de volta; a Conferência continua comparando com a planilha."""
+    from .layout_swap import written_price
+    from .reference_flyers import STYLE_KEY, TYPED, slot_product
+    page = session.page
+    slot, role = next(((slot, role) for slot in page.slots.values() for role, key in slot.node_by_role.items() if key == node_id), (None, ""))
+    if slot is None or not slot.metadata.get(STYLE_KEY):
+        return
+    if role == "unit":
+        slot.metadata[TYPED] = {**(slot.metadata.get(TYPED) or {}), "unit": " ".join(text.split())}
+    elif role in ("price_reais", "price_cents"):
+        price = written_price(page, slot, slot_product(slot))
+        for key in ("product_snapshot", "original_product_snapshot"):
+            if price is not None and isinstance(slot.metadata.get(key), dict):
+                slot.metadata[key] = {**slot.metadata[key], price[0]: price[1]}
+        if price is not None:
+            slot.metadata[TYPED] = {**(slot.metadata.get(TYPED) or {}), "price": list(price)}
+
+
 def write_city(session, node_id: str, text: str) -> None:
     """A frase da cidade fica como foi escrita; se ela fala de outra cidade nossa, a página passa a ser de lá."""
     from .reference_flyers import CITIES

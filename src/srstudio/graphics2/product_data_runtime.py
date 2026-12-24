@@ -421,6 +421,8 @@ def _forget_typed(slot: Any, changes: dict[str, Any]) -> None:
         value = next((changes[name] for name in names if name in changes), None)
         if key in typed and value is not None and " ".join(str(value).split()) != " ".join(str(typed[key]).split()):
             typed.pop(key)
+    if set(PRICE_FIELDS) & set(changes):
+        typed.pop("price", None)
     if typed != (slot.metadata.get("typed") or {}):
         slot.metadata["typed"] = typed
 
@@ -435,44 +437,56 @@ def _apply_product_to_slot(session: Any, page: Any, slot: Any, product: dict[str
         picture = page.node(str(slot.node_by_role.get("image") or ""))
         if picture is not None:
             picture.metadata.pop("manual_image_override", None)
+    price = (slot.metadata.get("typed") or {}).get("price")
+    if price:  # o preço digitado em cima do cartão; quem muda o preço na janela já tirou este daqui
+        product = {**product, price[0]: price[1]}
     old = slot.metadata.get("product_snapshot")
     # Só o preço ou o nome mudou: a foto trocada, recortada ou sem fundo na página fica. Ela voltava à da planilha.
     same_photo = fresh_id == slot.product_id and isinstance(old, dict) and bool(old) and _photo_of(old) == _photo_of(product)
-    slot.product_id = fresh_id
-    slot.metadata["product_snapshot"] = deepcopy(product)
-    if same_photo and old.get("image_asset_id") and not product.get("image_asset_id"):
-        slot.metadata["product_snapshot"]["image_asset_id"] = old["image_asset_id"]
-    if slot.metadata.get("reference_style") and slot.metadata.get("original_product_snapshot"):
-        slot.metadata["original_product_snapshot"] = {key: deepcopy(value) for key, value in product.items() if key != "image_asset_id"}
+    def change() -> None:
+        slot.product_id = fresh_id
+        slot.metadata["product_snapshot"] = deepcopy(product)
+        if same_photo and old.get("image_asset_id") and not product.get("image_asset_id"):
+            slot.metadata["product_snapshot"]["image_asset_id"] = old["image_asset_id"]
+        if slot.metadata.get("reference_style") and slot.metadata.get("original_product_snapshot"):
+            slot.metadata["original_product_snapshot"] = {key: deepcopy(value) for key, value in product.items() if key != "image_asset_id"}
 
-    for role, node_ids in bindings.items():
-        for node_id in node_ids:
-            node = page.node(node_id)
-            if node is None:
-                continue
-            if role in binding_runtime._IMAGE_ROLES and (same_photo or slot.metadata.get("reference_style")):
-                continue
-            binding_runtime._reactivate_binding_node(node)
-            if role in binding_runtime._IMAGE_ROLES:
-                binding_runtime._bind_image(import_bridge, session, node, product)
-                continue
-            if node.kind is not import_bridge.NodeKind.TEXT:
-                continue
+        for role, node_ids in bindings.items():
+            for node_id in node_ids:
+                node = page.node(node_id)
+                if node is None:
+                    continue
+                if role in binding_runtime._IMAGE_ROLES and (same_photo or slot.metadata.get("reference_style")):
+                    continue
+                binding_runtime._reactivate_binding_node(node)
+                if role in binding_runtime._IMAGE_ROLES:
+                    binding_runtime._bind_image(import_bridge, session, node, product)
+                    continue
+                if node.kind is not import_bridge.NodeKind.TEXT:
+                    continue
 
-            binding_runtime._assign_binding_role(import_bridge, node, role)
-            template_text = binding_runtime._stable_template_text(node)
-            value = import_bridge._binding_text(role, product, template_text=template_text)
-            node.text = value
-            if role in binding_runtime._OPTIONAL_TEXT_ROLES:
-                node.visible = bool(value)
-            elif value:
-                node.visible = True
+                binding_runtime._assign_binding_role(import_bridge, node, role)
+                template_text = binding_runtime._stable_template_text(node)
+                value = import_bridge._binding_text(role, product, template_text=template_text)
+                node.text = value
+                if role in binding_runtime._OPTIONAL_TEXT_ROLES:
+                    node.visible = bool(value)
+                elif value:
+                    node.visible = True
 
     if slot.metadata.get("reference_style"):
-        from .reference_flyers import change_offer_photo, refresh_reference_content
-        refresh_reference_content(page, slot)
+        from .flyer_check import relayout_keeping_edits
+        from .reference_flyers import change_offer_photo
+        if fresh_id == slot.product_id:  # o preço muda, e o que a pessoa moveu ou aumentou nesta oferta fica no lugar
+            relayout_keeping_edits(page, slot, change)
+        else:
+            from .reference_flyers import refresh_reference_content
+            change()
+            refresh_reference_content(page, slot)
         if not same_photo:
             change_offer_photo(session, page, slot, _photo_of(product))
+    else:
+        change()
 
     return before != _slot_state(page, slot, bindings)
 

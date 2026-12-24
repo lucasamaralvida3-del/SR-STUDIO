@@ -145,7 +145,7 @@ class ItemCommands:
         return CommandResult(True, count > 0, "Elementos excluídos." if count else "Nada selecionado.", {"count": count})
 
     def _cmd_edit_text(self, name: str, command: dict[str, Any]) -> CommandResult:
-        from .direct_edit import write_city, write_date, write_name
+        from .direct_edit import write_city, write_date, write_name, write_offer
         node_id, text = str(command.get("node_id") or self.session.anchor_id or ""), str(command.get("text") or "")
         if write_date(self.session, node_id, text):
             others = len(self.session.document.pages) > 1
@@ -155,9 +155,7 @@ class ItemCommands:
             with self.session.transaction("Editar texto"):
                 self.session.set_text(node_id, text)
                 write_city(self.session, node_id, text)
-                slot = next((slot for slot in self.session.page.slots.values() if slot.node_by_role.get("unit") == node_id), None)
-                if slot is not None:  # a página que se rearruma não volta à unidade da planilha
-                    slot.metadata["typed"] = {**(slot.metadata.get("typed") or {}), "unit": " ".join(text.split())}
+                write_offer(self.session, node_id, text)
         return CommandResult(True, self.session.history.last is not last, "Texto atualizado.")
 
     def _cmd_add_text(self, name: str, command: dict[str, Any]) -> CommandResult:

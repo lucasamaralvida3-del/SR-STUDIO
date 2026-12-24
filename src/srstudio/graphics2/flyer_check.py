@@ -340,7 +340,7 @@ def _placement(page: GraphicsPage, slot: SmartSlot) -> dict[str, tuple]:
     return found
 
 
-def _relayout_keeping_edits(page: GraphicsPage, slot: SmartSlot, change) -> None:
+def relayout_keeping_edits(page: GraphicsPage, slot: SmartSlot, change) -> None:
     """Compara com a posição automática antiga e reaplica no resultado novo o que o usuário mexeu."""
     current = _placement(page, slot)
     ref.refresh_reference_content(page, slot)
@@ -385,6 +385,8 @@ def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, An
         fresh = renamed(written, before, product)
 
     def change() -> None:
+        if slot.metadata.get(ref.TYPED):
+            slot.metadata[ref.TYPED] = {key: value for key, value in slot.metadata[ref.TYPED].items() if key != "price"}
         for key in ("product_snapshot", "original_product_snapshot"):
             snapshot = dict(slot.metadata.get(key) or before)
             for field in PRICE_FIELDS:
@@ -404,7 +406,7 @@ def _reprice(session, page: GraphicsPage, slot: SmartSlot, product: dict[str, An
         for key in ("product_snapshot", "original_product_snapshot"):
             if isinstance(slot.metadata.get(key), dict):
                 slot.metadata[key]["display_name"] = name
-    _relayout_keeping_edits(page, slot, change)
+    relayout_keeping_edits(page, slot, change)
     slot.product_id = _id(product) or slot.product_id
     whole = _node_text(page, slot, "price_reais")
     slot.metadata["price_missing"] = not whole
@@ -433,7 +435,7 @@ def _rename(document, page: GraphicsPage, slot: SmartSlot) -> bool:
                 slot.metadata[key] = copy.deepcopy(slot.metadata[key])
                 right(slot.metadata[key])
 
-    _relayout_keeping_edits(page, slot, change)
+    relayout_keeping_edits(page, slot, change)
     for product in document.metadata.get("products") or []:
         if isinstance(product, dict) and pid and _id(product) == pid and changed_by_corrector(product, _name(product)):
             right(product)

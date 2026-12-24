@@ -662,6 +662,8 @@ def bind_reference_product(session, slot_id: str, product: dict[str, Any], *, ty
             slot.metadata.pop(TYPED, None)
             if typed:
                 slot.metadata[TYPED] = dict(typed)
+        elif slot.metadata.get(TYPED):  # o preço que chega aqui vale mais do que o digitado antes em cima do cartão
+            slot.metadata[TYPED] = {key: value for key, value in slot.metadata[TYPED].items() if key != "price"}
         slot.metadata["product_snapshot"] = copy.deepcopy(payload)
         slot.metadata["original_product_snapshot"] = copy.deepcopy(product)
         refresh_reference_content(page, slot)

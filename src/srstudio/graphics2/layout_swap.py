@@ -379,9 +379,20 @@ def _toggle_item_bars(page: GraphicsPage, *, visible: bool) -> None:
             node.metadata["hidden_by_layout"] = not visible
 
 
+def written_price(page: GraphicsPage, slot: SmartSlot, product: dict[str, Any]) -> tuple[str, str] | None:
+    """(campo, valor) do preço digitado em cima do cartão, quando ele não é o do produto."""
+    from .operations import _price_parts
+    nodes = [page.node(str(slot.node_by_role.get(role) or "")) for role in ("price_reais", "price_cents")]
+    digits = tuple(" ".join(str(node.text or "").split()) if node is not None else "" for node in nodes)
+    main, _promo = ref.reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))
+    if not all(value.strip(",. ").isdigit() for value in digits) or digits == tuple(_price_parts(main)):
+        return None
+    key = next((k for k in ("app_price", "price") if product.get(k) not in (None, "") and product[k] == main), "price")
+    return key, f"{digits[0]}.{digits[1].strip(',. ')}"
+
+
 def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
     """Produto com o que o usuário mudou na página: nome, preço e foto."""
-    from .operations import _price_parts
     product = ref.slot_product(slot)
 
     def text(role: str) -> str:
@@ -391,14 +402,14 @@ def _remembered(page: GraphicsPage, slot: SmartSlot) -> dict[str, Any]:
     shown = str(product.get("display_name") or product.get("name") or product.get("original_name") or "")
     if text("name") and text("name").casefold() != " ".join(shown.split()).casefold():
         product["display_name"] = text("name")
-    main, _promo = ref.reference_prices(product, str(slot.metadata.get("price_mode") or "auto"))
-    digits = (text("price_reais"), text("price_cents"))
-    if all(value.strip(",. ").isdigit() for value in digits) and digits != tuple(_price_parts(main)):
-        key = next((k for k in ("app_price", "price") if product.get(k) not in (None, "") and product[k] == main), "price")
-        product[key] = f"{digits[0]}.{digits[1].strip(',. ')}"
+    price = written_price(page, slot, product)
+    if price is not None:
+        product[price[0]] = price[1]
     typed = {key: value for key, value in (slot.metadata.get(ref.TYPED) or {}).items() if value and text(key) == " ".join(str(value).split())}
     if typed.get("unit"):
         product["unit"] = typed["unit"]
+    if (slot.metadata.get(ref.TYPED) or {}).get("price"):
+        typed["price"] = list(slot.metadata[ref.TYPED]["price"])
     image = page.node(str(slot.node_by_role.get("image") or ""))
     photo = None
     if image is not None and ref.has_photo(image):
