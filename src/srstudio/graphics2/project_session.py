@@ -11,6 +11,8 @@ from pathlib import Path
 from .legacy_merge import LEGACY_SOURCE_SNAPSHOT_KEY
 from .model import GraphicsDocument
 
+COPIES = (".previous.srscene", ".saved.srscene", ".anterior.srscene")  # cópias de segurança ao lado do encarte do projeto
+STARTED_OVER = "started_over"
 LINKS = ("legacy_project_id", "legacy_source_fingerprint", LEGACY_SOURCE_SNAPSHOT_KEY)
 
 
@@ -32,4 +34,9 @@ def keep_link(new: GraphicsDocument, old: GraphicsDocument) -> None:
             new.metadata.pop(key, None)
 
 
-__all__ = ["keep_link", "project_package"]
+def replaced_flyer(package: Path) -> Path:
+    """O encarte que saiu de cena quando a lista do projeto virou outra promoção."""
+    return package.with_name(package.stem + ".anterior.srscene")
+
+
+__all__ = ["COPIES", "STARTED_OVER", "keep_link", "project_package", "replaced_flyer"]

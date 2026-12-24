@@ -10,6 +10,7 @@ import os
 import time
 
 from .model import GraphicsDocument
+from .project_session import COPIES
 from .package import load_package, save_package
 
 
@@ -205,7 +206,7 @@ def prune_idle(root: Path | None = None, packages: Path | None = None, now: floa
 
     saved: dict[Path, float] = {}
     for package in packages.glob("*.srscene") if packages is not None and packages.is_dir() else ():
-        if package.name.endswith((".previous.srscene", ".saved.srscene")):
+        if package.name.endswith(COPIES):
             if age(package) > 14:
                 drop(package)
         else:

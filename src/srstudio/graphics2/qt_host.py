@@ -41,7 +41,7 @@ from .host_tv import tv_slots
 from .model import GraphicsDocument
 from .operations import GraphicsSession
 from .photo_host import PROVIDER as PHOTO_PROVIDER, create_photo_bridge, create_photo_provider
-from .project_session import project_package
+from .project_session import STARTED_OVER, project_package
 from .quality import inspect_production_gate
 from .qt_image_provider import (
     PREVIEW_PROVIDER_NAME,
@@ -295,6 +295,8 @@ def launch_qt_quick_editor(
     if bridge._recovery_point is not None:
         details.append("recovery disponível")
     bridge.set_status(" · ".join(details))
+    if session.document.metadata.pop(STARTED_OVER, False):
+        bridge.set_status("A lista de produtos é de outra promoção: começamos um encarte novo. O anterior está em Projeto, Voltar ao encarte anterior.")
     fresh = session.document.metadata.pop(NEW_PHOTOS_KEY, False)
     if fresh or (context.source is not None and context.source.suffix.lower() in {".xlsx", ".xlsm", ".pptx"}):
         bridge._cut_catalog()

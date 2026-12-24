@@ -15,6 +15,7 @@ from srstudio.diagnostics.error_log import explain
 from .autosave import AutosaveManager
 from .host_common import build_editor_diagnostics, prepare_qml_payload, _Canceled, _snapshot_document, _document_digest, _note_flyer, _remember_flyer, _autosave_root, _startup_status, AUTOSAVE_DELAY_MS
 from .model import GraphicsDocument
+from .project_session import replaced_flyer
 from .qt_image_provider import inject_preview_image_urls
 
 
@@ -441,6 +442,10 @@ def bridge_core(Base, host):
             return str(QSettings("SRStudio", "GraphicsEditor").value("exportChoice", "") or "{}")
 
         psdReady = Signal(str, str)
+
+        @Property(bool, notify=sceneChanged)
+        def hasPreviousFlyer(self) -> bool:
+            return host.home is not None and replaced_flyer(host.home).is_file()
 
         @Property(str, notify=sceneChanged)
         def videoName(self) -> str:

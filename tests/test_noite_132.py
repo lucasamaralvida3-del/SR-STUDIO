@@ -1005,3 +1005,40 @@ def test_weekday_next_to_the_date(written: str, text: str) -> None:
 
     from srstudio.core.promo_dates import read_period
     assert read_period(written, today=date(2026, 12, 24)) == text
+
+
+def test_flyer_replaced_by_another_promotion_can_come_back(tmp_path) -> None:
+    from test_sheet_update_beta97 import BLOCKS, _assembled, _project, _reopen, _row, _sheet
+
+    from srstudio.graphics2.package import load_package, save_package
+    from srstudio.graphics2.project_session import STARTED_OVER, replaced_flyer
+    from srstudio.posters.importers import PromotionWorkbookImporter
+    project = _project(_sheet(tmp_path / "a.xlsx"))
+    package, router = _assembled(project, tmp_path / "data")
+    save_package(router.session.document, package)
+    kept = [page.name for page in router.session.document.pages]
+    other = (("OFERTA DAS CARNES SANJU 20/12/2026", BLOCKS[0][1], [_row(0, 900 + i, f"PICANHA {i}", 70 + i) for i in range(5)]),)
+    project.products = PromotionWorkbookImporter().import_file(_sheet(tmp_path / "c.xlsx", other)).products
+    prepared, router = _reopen(project, tmp_path / "data")
+    assert not prepared.reused_session and router.session.document.metadata[STARTED_OVER]
+    assert [page.name for page in load_package(replaced_flyer(package)).pages] == kept
+    # Ainda em branco, a lista muda de novo: o encarte guardado não é trocado por um vazio.
+    project.products = PromotionWorkbookImporter().import_file(_sheet(tmp_path / "a.xlsx")).products
+    _reopen(project, tmp_path / "data")
+    assert [page.name for page in load_package(replaced_flyer(package)).pages] == kept
+
+
+def test_price_changed_in_the_shell_waits_for_a_decision(tmp_path) -> None:
+    """Metade do encarte saiu do projeto e um preço mudou: o encarte fica, e o preço aparece em "Planilha mudou"."""
+    from test_sheet_update_beta97 import _assembled, _project, _reopen, _sheet
+
+    from srstudio.graphics2.package import save_package
+    project = _project(_sheet(tmp_path / "a.xlsx"))
+    package, router = _assembled(project, tmp_path / "data")
+    save_package(router.session.document, package)
+    project.products = project.products[:12]
+    project.products[0].price = Decimal("1.23")
+    prepared, router = _reopen(project, tmp_path / "data")
+    assert prepared.reused_session and router.payload()["editor"]["sheet_waiting"]
+    seen = router.dispatch({"name": "preview_sheet_update"})
+    assert seen.ok and len(seen.payload["changes"]) == 1, seen.message

@@ -122,9 +122,10 @@ def make(target: str | Path, *, today: date | None = None, name: str = "") -> Re
 def _keep_flyers(folder: Path, report: Report) -> None:
     """Os encartes ficam ao lado dos dados, um arquivo por encarte com as fotos dentro, e só entra o que mudou."""
     from srstudio.graphics2.autosave import source_autosave_root
+    from srstudio.graphics2.project_session import COPIES
     now = time.time()
     for package in sorted((sources()["programa"].root / FLYERS).glob("*.srscene")):
-        if package.name.endswith((".previous.srscene", ".saved.srscene")):
+        if package.name.endswith(COPIES):
             continue
         try:
             # O estúdio grava sozinho: o trabalho de hoje pode estar só no salvamento automático.

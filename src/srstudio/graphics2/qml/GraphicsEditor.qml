@@ -3631,6 +3631,7 @@ ApplicationWindow {
                                 }
                                 Button { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
                                 Button { objectName: "projectOpenSaved"; text: "Abrir encarte salvo"; Layout.fillWidth: true; onClicked: openSaved.ask(); ToolTip.visible: hovered; ToolTip.text: "Continua um encarte guardado com Salvar" }
+                                Button { objectName: "projectPrevious"; text: "Voltar ao encarte anterior"; visible: sceneBridge.hasPreviousFlyer; Layout.fillWidth: true; onClicked: sceneBridge.openPreviousFlyer(); ToolTip.visible: hovered; ToolTip.text: "O que estava aqui antes de a lista virar outra promoção. Este fica guardado no lugar dele" }
                                 Button { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
                                 Label { Layout.topMargin: 8; text: "Página aberta"; font.bold: true; color: window.uiColor("#263D71", "auto") }
                                 Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }

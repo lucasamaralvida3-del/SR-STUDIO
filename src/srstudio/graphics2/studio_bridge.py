@@ -24,6 +24,7 @@ from srstudio.settings.features import FeatureFlagStore
 
 from .compat import _without_repeats, from_studio_project
 from .cutout_queue import NEW_PHOTOS_KEY
+from .project_session import STARTED_OVER, replaced_flyer
 from .host_runtime import RUNTIME_MANIFEST_NAME, validate_runtime_host
 from .legacy_merge import LEGACY_SOURCE_SNAPSHOT_KEY, LegacyMergeReport, merge_graphics_to_studio_non_conflicting
 from .legacy_sync import LegacySyncReport, fingerprint_studio_project, sync_graphics_to_studio
@@ -86,6 +87,7 @@ def prepare_studio_project(
     package_path = _bridge_package_path(project, data_dir)
     source_fingerprint = fingerprint_studio_project(project)
     previous_path: Path | None = None
+    started_over = False
 
     if package_path.is_file():
         try:
@@ -125,6 +127,9 @@ def prepare_studio_project(
         previous_path = package_path.with_name(package_path.stem + ".previous.srscene")
         try:
             shutil.copy2(package_path, previous_path)
+            if existing is not None and any(page.nodes for page in existing.pages):
+                shutil.copy2(package_path, replaced_flyer(package_path))  # o Estúdio oferece este de volta, em Projeto
+                started_over = True
         except OSError:
             previous_path = None
 
@@ -135,6 +140,8 @@ def prepare_studio_project(
     document.metadata["legacy_source_fingerprint"] = source_fingerprint
     document.metadata[LEGACY_SOURCE_SNAPSHOT_KEY] = copy.deepcopy(project.to_dict())
     document.metadata[NEW_PHOTOS_KEY] = True  # o Estúdio tira o fundo das fotos dos produtos ao abrir
+    if started_over:
+        document.metadata[STARTED_OVER] = True
     gate = inspect_production_gate(document, require_visual_fidelity=False)
     # O snapshot é local e persistente por projeto. Assets que pertencem ao SR
     # Scene são empacotados; image_path legado continua apontando ao Banco SR.
@@ -174,7 +181,7 @@ def _carry_flyer(document, project: StudioProject) -> bool:
 
     Importar uma lista de cartazes ou mudar um ajuste também muda o projeto, e isso apagava da tela o encarte montado.
     """
-    from .sheet_update import same_promotion
+    from .sheet_update import SAME_PROMOTION, same_promotion
     if any(page.cards for page in project.pages):
         return False
     snapshot = document.metadata.get(LEGACY_SOURCE_SNAPSHOT_KEY)
@@ -192,10 +199,20 @@ def _carry_flyer(document, project: StudioProject) -> bool:
         return True
     if _keep_flyer_for_new_sheet(document, project):
         return True
-    if own and not same_promotion(document, before):
+    # Uma parte saiu do projeto. Recomeça só se a maior parte do encarte era dela.
+    if own and (not same_promotion(document, before) or _still_there(document, before, after) >= SAME_PROMOTION):
         _refresh_list(document, before, after)
         return True
     return False
+
+
+def _still_there(document, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> float:
+    """Quanto do encarte continua valendo: o que ainda está no projeto e o que nunca foi dele."""
+    keys = lambda rows: {str(row.get(key) or "") for row in rows for key in ("id", "code")} - {""}  # noqa: E731
+    slots = [slot for page in document.pages for slot in page.slots.values() if slot.product_id]
+    gone = keys(before) - keys(after)
+    own = [{str(slot.product_id), str((slot.metadata.get("product_snapshot") or {}).get("code") or "")} for slot in slots]
+    return sum(not key & gone for key in own) / len(own) if own else 0.0
 
 
 def _placed(document) -> set[str]:
@@ -215,6 +232,7 @@ def offers_mark(project: StudioProject) -> str:
 
 def _refresh_list(document, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
     """Põe na lista do Estúdio o que entrou no projeto e tira o que saiu dele. As páginas não mudam."""
+    from .sheet_update import PENDING
     placed = _placed(document)
     old, new = {str(row.get("id") or ""): row for row in before}, {str(row.get("id") or ""): row for row in after}
     rows = []
@@ -228,6 +246,13 @@ def _refresh_list(document, before: list[dict[str, Any]], after: list[dict[str, 
     have = {str(row.get("id") or "") for row in rows if isinstance(row, dict)}
     added = [row for identity, row in new.items() if identity not in have and identity not in old]
     document.metadata["products"] = _without_repeats([*rows, *added], placed)
+    waiting = document.metadata.get(PENDING)
+    if isinstance(waiting, list):  # a planilha que ainda espera a decisão acompanha
+        left = [row for row in waiting if not isinstance(row, dict) or str(row.get("id") or "") not in set(old) - set(new)]
+        document.metadata[PENDING] = _without_repeats([*left, *added], placed)
+    newer = {identity: new[identity] for identity in placed & set(old) & set(new) if _offer(new[identity]) != _offer(old[identity])}
+    if newer:  # preço mudado no SR Studio em produto que está na página: quem decide é a pessoa, em "Planilha mudou"
+        document.metadata[PENDING] = [newer.get(str(row.get("id") or ""), row) for row in document.metadata["products"] if isinstance(row, dict)]
     if added:
         document.metadata[NEW_PHOTOS_KEY] = True
 

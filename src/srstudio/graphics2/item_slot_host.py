@@ -431,6 +431,7 @@ def _bridge_save_wrapper(
                 save_fn(document, canonical, embed_local_assets=embed_local_assets)
         return written
 
+    save.direct = save_fn
     return save
 
 

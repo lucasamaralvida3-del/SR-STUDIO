@@ -12,7 +12,7 @@ import threading
 from srstudio.diagnostics.error_log import explain
 from .host_common import _autosave_root, _snapshot_document, _document_digest, import_into_open_editor, _qml_file_path
 from .model import GraphicsDocument
-from .project_session import keep_link
+from .project_session import keep_link, replaced_flyer
 
 
 def _keep_sheet(path: Path, products: list) -> None:
@@ -185,16 +185,32 @@ def file_slots(Base, host):
             if source is None or not source.is_file():
                 self.set_status("Escolha um encarte salvo.")
                 return
+            self._open_flyer(source, source, f"Encarte aberto: {source.stem}")
+
+        @Slot()
+        def openPreviousFlyer(self) -> None:
+            """O encarte de antes de a lista virar outra promoção. O que está na tela fica guardado no lugar dele: dá para ir e voltar."""
+            if host.home is None or not replaced_flyer(host.home).is_file():
+                self.set_status("Não há encarte anterior guardado.")
+                return
+            self._open_flyer(replaced_flyer(host.home), host.home, "Este é o encarte anterior. O outro ficou guardado no lugar dele.", swap=True)
+
+        def _open_flyer(self, source: Path, address: Path, said: str, *, swap: bool = False) -> None:
             if self._busy:
                 self.set_status("Aguarde a operação de arquivo atual terminar.")
                 return
             try:
                 from .fonts import register_qt_document_fonts
-                from .package import load_package
+                from .package import load_package, save_package
                 folder = _autosave_root(host.home or source) / "recovered-assets" / f"{source.stem[:40]}-{source.stat().st_mtime_ns:x}"
                 opened = load_package(source, extract_assets_to=folder)
                 before = session.document
                 self._keep_before_swap()
+                if swap:
+                    if any(page.nodes for page in before.pages):
+                        getattr(save_package, "direct", save_package)(_snapshot_document(session), source)  # sem o espelho no arquivo do projeto
+                    else:
+                        source.unlink(missing_ok=True)
                 if host.home is not None:
                     keep_link(opened, before)
                 else:
@@ -205,10 +221,10 @@ def file_slots(Base, host):
                 hydrate_legacy_bank(session.document)
                 session.history.clear()
                 session.clear_selection()
-                context.document, context.source = opened, source
-                self._reset_autosave_manager(source)
+                context.document, context.source = opened, address
+                self._reset_autosave_manager(address)
                 self._schedule_autosave()
-                self.set_status(f"Encarte aberto: {source.stem}")
+                self.set_status(said)
                 self._publish_scene()
             except Exception as exc:
                 self.set_status(f"Não consegui abrir o encarte: {explain('Abrir encarte salvo', exc)}")
