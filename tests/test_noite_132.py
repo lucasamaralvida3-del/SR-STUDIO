@@ -753,7 +753,7 @@ Write-Output "BATCH_DONE|3"
     result = LegacyBatchRenderer()._run(script, ["-OutputDir", str(out)], out, on_progress=lambda *event: seen.append(event))
     assert not result.batch_error and sorted(result.files) == [1, 2, 3] and all(path.is_file() for path in result.files.values())
     assert [event[1] for event in seen if event[0] == "ok" and Path(event[2]).is_file()] == [1, 2, 3]
-    assert result.errors == {4: "Não abriu: É"}
+    assert list(result.errors) == [4] and result.errors[4].endswith("abriu: É")  # o Windows em inglês não tem o "ã" no console
 
 
 def test_forgotten_timer_never_calls_another_function() -> None:
