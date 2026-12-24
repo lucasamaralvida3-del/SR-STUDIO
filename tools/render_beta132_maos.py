@@ -363,6 +363,19 @@ def main() -> int:
         check("49" in price("PICANHA"), f"o pedido escrito muda o preço ({price('PICANHA')})")
         key(Qt.Key_Escape)
 
+        # ---- montar com vários enunciados: a janela é a mais alta do Estúdio
+        kept = hosts[-1].session.document.metadata["products"]
+        hosts[-1].session.document.metadata["products"] = [
+            {"id": f"{part}-{n}", "code": f"{part}{n}", "name": f"PRODUTO {part} {n}", "price": 5.9 + n, "unit": "UN", "metadata": {"section": title, "section_number": part}}
+            for part, title in enumerate(("OFERTAS DA LIMPEZA", "OFERTA DAS CERVEJAS", "HORTIFRUTI", "PADARIA", "OFERTAS DO AÇOUGUE", "MERCEARIA")) for n in range(6)]
+        click(middle(find("autoAssembleButton")))
+        settle(1.2)
+        shot("montar")
+        hidden_buttons("montar com seis enunciados")
+        check(find("cardConfirm") is not None and find("cardCancel") is not None, "os botões da janela aparecem")
+        click(middle(find("cardCancel")))
+        hosts[-1].session.document.metadata["products"] = kept
+
         # ---- janelas de cima
         for name, slug in (("checkButton", "conferir"), ("exportButton", "exportar"), ("talkButton", "pedir"), ("updatePricesButton", "planilha")):
             button = find(name)

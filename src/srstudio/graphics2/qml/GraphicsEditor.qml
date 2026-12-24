@@ -229,10 +229,22 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: parent
         width: 560
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        height: Math.min(implicitHeight, window.height - 24)  // com muitos enunciados os botões saíam da tela
+        padding: 20; topPadding: 4; bottomPadding: 4
+        background: CardBack { host: window }
+        header: CardHead { host: window; text: autoPromotionDialog.title }
+        footer: CardFoot { host: window; card: autoPromotionDialog; confirm: "Montar encarte" }
         onAccepted: window.confirmAutoPromotion()
+        contentItem: Flickable {
+            id: autoBody
+            implicitHeight: autoColumn.implicitHeight
+            contentHeight: autoColumn.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: autoBody.contentHeight > autoBody.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         ColumnLayout {
-            width: parent.width
+            id: autoColumn
+            width: autoBody.width - (autoBody.contentHeight > autoBody.height + 1 ? 14 : 0)
             spacing: 10
             Label {
                 Layout.fillWidth: true
@@ -433,7 +445,7 @@ ApplicationWindow {
                 Layout.preferredHeight: Math.min(window.autoSections.length ? 240 : 450, window.autoPages().length * 112)
                 clip: true
                 ColumnLayout {
-                    width: 515
+                    width: autoColumn.width - 16
                     Repeater {
                         model: window.autoPages()
                         delegate: RowLayout {
@@ -465,6 +477,7 @@ ApplicationWindow {
                 text: "A confirmação cria páginas novas editáveis. O encarte atual é preservado e a ação pode ser desfeita."
                 color: window.uiColor("#64748B", "auto")
             }
+        }
         }
     }
     // ListView virtualizes delegates, so all spreadsheet products remain scrollable.

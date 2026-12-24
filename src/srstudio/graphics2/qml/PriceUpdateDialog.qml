@@ -12,7 +12,9 @@ Dialog {
     closePolicy: waiting ? Popup.NoAutoClose : Popup.CloseOnEscape
     anchors.centerIn: parent
     width: 640
-    padding: 18
+    padding: 20; topPadding: 6
+    background: CardBack { host: priceUpdateDialog.host }
+    header: CardHead { host: priceUpdateDialog.host; text: priceUpdateDialog.title }
     // A lista veio do SR Studio: a pessoa escolhe entre atualizar e deixar como está.
     readonly property bool waiting: !!host.priceUpdate && !host.priceUpdate.source
     readonly property var found: host.priceUpdate || ({"changes": [], "names": [], "new": [], "gone": [], "added": [], "matched": 0, "same": 0, "file": ""})

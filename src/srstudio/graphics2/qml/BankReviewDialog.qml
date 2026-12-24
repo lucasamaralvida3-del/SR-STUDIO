@@ -9,10 +9,13 @@ Dialog {
     modal: true
     title: "Confirmar imagem da embalagem"
     width: 440
-    height: 360
+    height: 410
     x: Math.max(0, (host.width - width) / 2)
     y: Math.max(0, (host.height - height) / 2)
-    standardButtons: Dialog.Ok | Dialog.Cancel
+    leftPadding: 20; rightPadding: 20
+    background: CardBack { host: bankReviewConfirm.host }
+    header: CardHead { host: bankReviewConfirm.host; text: bankReviewConfirm.title }
+    footer: CardFoot { host: bankReviewConfirm.host; card: bankReviewConfirm; confirm: "Usar esta foto" }
     onAccepted: {
         if (!host.imageBankTargetProductId || !host.bankSelectedImage)
             return

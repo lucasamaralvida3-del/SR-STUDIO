@@ -9,10 +9,13 @@ Dialog {
     modal: true
     title: "Revisar e confirmar imagens em lote"
     width: 530
-    height: 510
+    height: Math.min(560, host.height - 24)
     x: Math.max(0, (host.width - width) / 2)
     y: Math.max(0, (host.height - height) / 2)
-    standardButtons: Dialog.Ok | Dialog.Cancel
+    leftPadding: 20; rightPadding: 20
+    background: CardBack { host: bankBatchConfirm.host }
+    header: CardHead { host: bankBatchConfirm.host; text: bankBatchConfirm.title }
+    footer: CardFoot { host: bankBatchConfirm.host; card: bankBatchConfirm; confirm: "Usar estas fotos" }
     onAccepted: {
         sceneBridge.attachProductImagesBatch(JSON.stringify(host.bankReviewQueue))
         host.bankReviewQueue = []
