@@ -151,7 +151,7 @@ def main() -> int:
             os._exit(1)
     timer.timeout.connect(safely)
     timer.start()
-    qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
+    qt_host.launch_qt_quick_editor(session.document, graphics_api="auto" if app.platformName() == "windows" else "software")
     assert state.get("closed") and state["step"] == 5, state
     noted = Path.home() / ".srstudio5" / "logs" / "erros.log"
     screen = [line for line in (noted.read_text(encoding="utf-8", errors="replace").splitlines() if noted.is_file() else ()) if ".qml" in line]
