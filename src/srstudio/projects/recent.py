@@ -47,14 +47,15 @@ class RecentProjectsStore:
         normalized = str(Path(project_path).resolve())
         items = self.load()
         existing = next((item for item in items if item.path == normalized), None)
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         if existing is None:
             existing = RecentProject(normalized, name or Path(normalized).stem, now, thumbnail=thumbnail)
-            items.append(existing)
         else:
+            items.remove(existing)
             existing.last_opened = now
             existing.name = name or existing.name
             existing.thumbnail = thumbnail or existing.thumbnail
+        items.insert(0, existing)  # o relógio do Windows repete o horário: no empate vale quem foi aberto agora
         items = self._trim(self._sort(items))
         self._save(items)
         return items

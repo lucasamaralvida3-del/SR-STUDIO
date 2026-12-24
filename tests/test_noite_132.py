@@ -111,6 +111,18 @@ A partir de 10 1,00 7,00""")
 
 
 # ---- Projetos e banco ------------------------------------------------------------------------------------------------
+def test_recent_projects_show_the_newest_even_when_the_clock_repeats(tmp_path, monkeypatch) -> None:
+    from datetime import datetime, timezone
+
+    from srstudio.projects import recent
+    fixed = datetime(2026, 12, 24, tzinfo=timezone.utc)
+    monkeypatch.setattr(recent, "datetime", type("Clock", (), {"now": staticmethod(lambda _zone: fixed)}))
+    store = recent.RecentProjectsStore(tmp_path / "recentes.json")
+    for name in ("a", "b", "c", "a"):
+        store.touch(tmp_path / f"{name}.srproject")
+    assert [item.name for item in store.load()] == ["a", "c", "b"]
+
+
 def test_recent_projects_show_the_newest_and_keep_the_unplugged_ones(tmp_path) -> None:
     from srstudio.projects.recent import RecentProjectsStore
     store = RecentProjectsStore(tmp_path / "recentes.json", limit=5)
