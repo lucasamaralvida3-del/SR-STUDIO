@@ -22,7 +22,7 @@ def main() -> int:
     os.environ["APPDATA"] = os.environ["LOCALAPPDATA"] = str(home / "appdata")
     os.environ["SR_STUDIO_G2_AUTOSAVE_ROOT"] = str(home / "autosave")
     from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtGui import QGuiApplication, QImage
     from PySide6.QtTest import QTest
 
     from srstudio.graphics2 import qt_host
@@ -40,7 +40,7 @@ def main() -> int:
         picture.save(home / f"foto{n}.png")
         pictures.append(str(home / f"foto{n}.png"))
     session = GraphicsSession(GraphicsDocument())
-    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "original_name": name, "price": price, "unit": "KG", "image_path": pictures[n]} for n, (name, price) in enumerate(offers)]
+    session.document.metadata["products"] = [{"id": str(n), "code": f"T{n}", "name": name, "original_name": name, "price": price, "unit": "KG", "image_path": pictures[n] if n < 6 else ""} for n, (name, price) in enumerate(offers)]
     result = ItemSlotCommandRouter(session).dispatch({"name": "apply_reference_promotion", "campaign_id": "quinta-file", "city": "santa-juliana", "date": "24/12/2026", "model": "original"})
     assert result.ok, result.message
     hosts: list = []
@@ -288,6 +288,28 @@ def main() -> int:
             key(Qt.Key_Z, Qt.ControlModifier)
             back = [str((slot.metadata.get("product_snapshot") or {}).get("name") or "") for slot in page().slots.values() if slot.product_id]
             check(any("PICANHA" in name for name in back), "um Ctrl+Z devolve quem estava no lugar")
+        click(middle(texted("⌕  Buscar produtos...")))
+        key(Qt.Key_A, Qt.ControlModifier)
+        key(Qt.Key_Delete)
+        click(corner())
+
+        # ---- foto copiada da internet para um produto que já está na página
+        empty = offer("FRANGO").node_by_role["image"]
+        check(not page().nodes[empty].asset_id, "o frango está sem foto")
+        QGuiApplication.clipboard().setImage(QImage(pictures[6]))
+        click(middle(texted("⌕  Buscar produtos...")))
+        write("FRANGO")
+        settle(.4)
+        paste = find("pasteProductImage")
+        check(paste is not None, "aparece Colar imagem copiada")
+        if paste is not None:
+            click(middle(paste))
+            for _ in range(20):
+                settle(.5)
+                if page().nodes[offer("FRANGO").node_by_role["image"]].asset_id:
+                    break
+            check(bool(page().nodes[offer("FRANGO").node_by_role["image"]].asset_id), f"a foto colada entra na oferta da página ({window().property('title') and ''}{hosts[-1].session.history.undo_label})")
+            shot("colou-foto")
         click(middle(texted("⌕  Buscar produtos...")))
         key(Qt.Key_A, Qt.ControlModifier)
         key(Qt.Key_Delete)
