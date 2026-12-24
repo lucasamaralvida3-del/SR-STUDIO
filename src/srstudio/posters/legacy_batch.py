@@ -15,6 +15,7 @@ import pypdfium2 as pdfium
 from PIL import Image
 
 from srstudio.core.models import Product
+from srstudio.core.windows_text import CONSOLE_TEXT
 from srstudio.posters.core import PosterKind
 from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_engines_root, legacy_models_root, wholesale_model_path
 
@@ -167,6 +168,7 @@ class LegacyBatchRenderer:
             startupinfo.wShowWindow = 0
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
+        errors = tempfile.TemporaryFile()  # noqa: SIM115 - fechado no fim, com o processo
         process = subprocess.Popen(
             [
                 shell,
@@ -179,8 +181,9 @@ class LegacyBatchRenderer:
                 *args,
             ],
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=errors,  # num arquivo: um erro comprido enchia o cano e os dois lados ficavam esperando
             text=True,
+            **CONSOLE_TEXT,
             startupinfo=startupinfo,
             creationflags=creationflags,
         )
@@ -218,6 +221,8 @@ class LegacyBatchRenderer:
                 except ValueError:
                     continue
                 pdf = Path(parts[2])
+                if not pdf.is_file():  # letra que a página do console não tem: o número do cartaz acha o arquivo
+                    pdf = next(iter(output_dir.glob(f"{index:03d}_*.pdf")), pdf)
                 if pdf.is_file():
                     result.files[index] = pdf
                 if on_progress is not None:
@@ -233,8 +238,10 @@ class LegacyBatchRenderer:
                 if on_progress is not None:
                     on_progress("err", index, detail)
 
-        stderr = process.stderr.read() if process.stderr is not None else ""
         returncode = process.wait()
+        errors.seek(0)
+        stderr = errors.read().decode(**CONSOLE_TEXT)
+        errors.close()
 
         # Recover already-written PDFs even if the promotion engine stopped on a later item.
         for candidate in output_dir.glob("*.pdf"):

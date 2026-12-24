@@ -16,6 +16,8 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+from srstudio.core.windows_text import CONSOLE_TEXT
+
 NAME = re.compile(r"^SR_Studio_Beta[^\\/]*\.exe$", re.IGNORECASE)
 MAX_BYTES = 20 * 1024 * 1024
 ALLOWED_PREFIX = "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/"
@@ -101,7 +103,7 @@ def find_copies(home: Path, search: Callable[[], str] | None = None) -> dict[Pat
 
 def _powershell_search() -> str:
     result = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", FIND_SCRIPT],
-                            capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                            capture_output=True, text=True, **CONSOLE_TEXT, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return result.stdout.strip()
 
 

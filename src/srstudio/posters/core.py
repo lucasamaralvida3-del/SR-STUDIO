@@ -19,6 +19,7 @@ from typing import Iterable
 from PIL import Image, ImageDraw, ImageFont
 from srstudio.core import safe_xml
 from srstudio.core.office import PdfReader, PdfWriter
+from srstudio.core.windows_text import CONSOLE_TEXT
 
 from srstudio.core.models import Product, to_decimal
 from srstudio.pricing.engine import PriceEngine
@@ -555,7 +556,7 @@ class PowerPointBridge:
         completed = subprocess.run(
             [shell, "-NoProfile", "-NonInteractive", "-Command", command],
             capture_output=True,
-            text=True,
+            text=True, **CONSOLE_TEXT,
             timeout=120,
             check=False,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),

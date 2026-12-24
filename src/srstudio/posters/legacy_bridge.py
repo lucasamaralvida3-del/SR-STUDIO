@@ -10,10 +10,11 @@ from typing import Iterable
 
 from srstudio.core.money import reais
 from srstudio.core.office import PdfReader, PdfWriter
+from srstudio.core.windows_text import CONSOLE_TEXT
 
 from srstudio.core.models import Product
 from srstudio.posters.auto_model import PosterAutoModelResolver
-from srstudio.posters.core import PosterBatchResult, PosterKind, PosterTemplate
+from srstudio.posters.core import PosterBatchResult, PosterKind, PosterTemplate, write_pdf
 from srstudio.posters.legacy import SRPosterEngine
 
 
@@ -109,9 +110,9 @@ class LegacyPosterBridge:
             )
             jobs_path.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8-sig")
             if kind == PosterKind.WHOLESALE:
-                self._run_wholesale(jobs_path, output_dir)
+                self._run_wholesale(jobs_path, output_dir, seconds=120 + 20 * len(jobs))
             else:
-                self._run_promotion(jobs_path, output_dir, forced_model)
+                self._run_promotion(jobs_path, output_dir, forced_model, seconds=120 + 20 * len(jobs))
             pdfs = self._manifest_files(output_dir)
             if not pdfs:
                 raise RuntimeError("O engine histórico terminou sem produzir arquivos PDF.")
@@ -191,7 +192,7 @@ class LegacyPosterBridge:
             )
         return jobs
 
-    def _run_promotion(self, jobs: Path, output: Path, forced_model: str = "") -> None:
+    def _run_promotion(self, jobs: Path, output: Path, forced_model: str = "", *, seconds: int = 300) -> None:
         models = legacy_models_root()
         script = legacy_engines_root() / "PowerPointEngine.ps1"
         paths = {
@@ -238,14 +239,15 @@ class LegacyPosterBridge:
             "-SaleModel",
             str(paths["sale"]),
         ]
-        self._run_script(script, args)
+        self._run_script(script, args, seconds=seconds)
 
-    def _run_wholesale(self, jobs: Path, output: Path) -> None:
+    def _run_wholesale(self, jobs: Path, output: Path, *, seconds: int = 300) -> None:
         script = legacy_engines_root() / "AtacadoEngine.ps1"
         model = wholesale_model_path()
         self._run_script(
             script,
             ["-JobsJson", str(jobs), "-OutputDir", str(output), "-Model", str(model)],
+            seconds=seconds,
         )
 
     @staticmethod
@@ -265,7 +267,7 @@ class LegacyPosterBridge:
         return mapping.get(name)
 
     @staticmethod
-    def _run_script(script: Path, args: list[str]) -> None:
+    def _run_script(script: Path, args: list[str], *, seconds: int = 300) -> None:
         shell = shutil.which("powershell.exe") or shutil.which("pwsh.exe")
         if not shell:
             raise RuntimeError("Windows PowerShell não encontrado para o engine de cartazes.")
@@ -282,8 +284,8 @@ class LegacyPosterBridge:
         completed = subprocess.run(
             command,
             capture_output=True,
-            text=True,
-            timeout=300,
+            text=True, **CONSOLE_TEXT,
+            timeout=max(300, seconds),  # um lote de 200 cartazes passa de cinco minutos
             check=False,
             # Sem isto uma janela preta do PowerShell aparece na frente a cada lote.
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -314,8 +316,7 @@ class LegacyPosterBridge:
             reader = PdfReader(str(file))
             for page in reader.pages:
                 writer.add_page(page)
-        with destination.open("wb") as handle:
-            writer.write(handle)
+        write_pdf(writer, destination)
 
     @staticmethod
     def _money(value) -> str:

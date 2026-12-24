@@ -24,6 +24,17 @@ jobs:
           key: modelos-recorte-${{ hashFiles('tools/fetch_cutout_model.py') }}
           enableCrossOsArchive: true
       - run: python tools/fetch_cutout_model.py --target modelos-recorte
+      - name: Como era lida a saída do PowerShell
+        continue-on-error: true
+        shell: python
+        run: |
+          import subprocess
+          command = ["powershell", "-NoProfile", "-Command", "Write-Output 'OK|1|C:\\x\\001_CAF\u00c9 PIL\u00c3O.pdf'"]
+          print("bytes:", subprocess.run(command, capture_output=True, creationflags=0x08000000).stdout)
+          try:
+              print("lido:", ascii(subprocess.run(command, capture_output=True, text=True, creationflags=0x08000000).stdout))
+          except Exception as exc:
+              print("erro:", type(exc).__name__, ascii(str(exc)))
       - run: python tools/render_beta132_janela.py --output-dir review
       - if: always()
         run: python tools/render_beta132_estudio.py --output-dir review

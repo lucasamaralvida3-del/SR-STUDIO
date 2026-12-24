@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
 from srstudio.core.models import Product
+from srstudio.core.windows_text import CONSOLE_TEXT
 from srstudio.posters.core import PosterKind
 from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_engines_root, legacy_models_root, wholesale_model_path
 
@@ -123,7 +124,7 @@ class LegacyPosterPreviewService:
                     *arguments,
                 ],
                 capture_output=True,
-                text=True,
+                text=True, **CONSOLE_TEXT,
                 timeout=120,
                 check=False,
                 startupinfo=startupinfo,
@@ -158,7 +159,7 @@ class LegacyPosterPreviewService:
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            text=True, **CONSOLE_TEXT,
             startupinfo=startupinfo,
             creationflags=creationflags,
         )

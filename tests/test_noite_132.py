@@ -1,6 +1,7 @@
 """Beta 1.32: o preço impresso é sempre o da planilha, igual no cartaz e no encarte."""
 from __future__ import annotations
 
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -715,3 +716,29 @@ def test_same_product_with_two_prices_is_pointed_out() -> None:
     found = rows(("59.90", "54.90"))
     assert len(found) == 1 and found[0]["level"] == "warning" and "59,90" in found[0]["detail"] and "54,90" in found[0]["detail"]
     assert not rows(("59.90", "59.90"))
+
+
+# ---- PowerPoint em lote ---------------------------------------------------------------------------------------------------------------
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell do Windows")
+def test_accents_in_the_file_name_do_not_stop_the_batch(tmp_path) -> None:
+    """O motor escreve o caminho do PDF com o nome do produto; "CAFÉ" derrubava a leitura e o resto saía um por um."""
+    from srstudio.posters.legacy_batch import LegacyBatchRenderer
+    out, script, seen = tmp_path / "pdfs", tmp_path / "motor.ps1", []
+    out.mkdir()
+    script.write_text("""param([string]$OutputDir)
+$i = 0
+foreach($nome in @("CAFÉ PILÃO 500G", "AÇÚCAR – ESPECIAL", "MAÇÃ ÀS TERÇAS ÉÊÔÚ")) {
+    $i++
+    $pdf = Join-Path $OutputDir ("{0:D3}_OFERTA_{1}.pdf" -f $i, $nome)
+    Set-Content -LiteralPath $pdf -Value "pdf"
+    Write-Output ("STAGE|{0}|SALVANDO_PDF" -f $i)
+    Write-Output ("OK|{0}|{1}|SEM LIMITE" -f $i, $pdf)
+}
+[Console]::Error.WriteLine("É " * 20000)
+Write-Output "ERR|4|Não abriu: É"
+Write-Output "BATCH_DONE|3"
+""", encoding="utf-8-sig")
+    result = LegacyBatchRenderer()._run(script, ["-OutputDir", str(out)], out, on_progress=lambda *event: seen.append(event))
+    assert not result.batch_error and sorted(result.files) == [1, 2, 3] and all(path.is_file() for path in result.files.values())
+    assert [event[1] for event in seen if event[0] == "ok" and Path(event[2]).is_file()] == [1, 2, 3]
+    assert result.errors == {4: "Não abriu: É"}
