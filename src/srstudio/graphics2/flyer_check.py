@@ -189,7 +189,7 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
             printed = _printed(page, slot)
             places.setdefault(_id(placed), []).append((index, page, slot))
             if printed[0]:
-                only_club = str((placed.get("metadata") or {}).get("promotion_type") or "") == "3" or str(slot.metadata.get("price_mode") or "") == "club"
+                only_club = str((placed.get("metadata") or {}).get("promotion_type") or "") == "3"
                 offers.setdefault((str(placed.get("code") or "").strip(), _plain(_name(placed)), str(page.metadata.get("campaign_date_display") or ""), only_club),
                                   []).append((_price_text(printed), index, page, slot))
             if not printed[0]:
