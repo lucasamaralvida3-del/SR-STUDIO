@@ -294,7 +294,7 @@ Dialog {
             Layout.maximumWidth: 330
             spacing: 8
             Heading { text: "Nome do estilo" }
-            TextField {
+            Field {
                 id: styleName
                 objectName: "styleName"
                 Layout.fillWidth: true
@@ -311,7 +311,7 @@ Dialog {
                 currentIndex: !dialog.proposal || !dialog.proposal.seal ? 0 : 1 + dialog.seals.findIndex(function(s) { return s.id === dialog.proposal.seal })
                 onActivated: function(index) { dialog.change("seal", index ? dialog.seals[index - 1].id : "") }
             }
-            TextField {
+            Field {
                 Layout.fillWidth: true
                 maximumLength: 40
                 visible: !!dialog.proposal && (dialog.proposal.seal === "" || dialog.proposal.seal === "sr:logo:103" || dialog.proposal.seal === "sr:logo:123")
@@ -360,7 +360,7 @@ Dialog {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dialog.changeIn("colors", dialog.colorKey, tone.modelData) }
                     }
                 }
-                TextField {
+                Field {
                     width: 92; height: 26
                     font.pixelSize: 11
                     placeholderText: "#RRGGBB"

@@ -333,7 +333,7 @@ ApplicationWindow {
                     onActivated: function(index) { window.autoCity = String(autoProposal.cities[index].id) }
                 }
                 Label { text: "Data"; color: window.uiColor("#243B64", "auto") }
-                TextField {
+                Field {
                     id: autoDateField
                     Layout.fillWidth: true
                     placeholderText: autoProposal && autoProposal.date ? autoProposal.date : "Ex.: 16/12/2026 ou 16 A 18/12/2026"
@@ -992,40 +992,7 @@ ApplicationWindow {
                 sceneBridge.dispatch(JSON.stringify({"name":"replace_image","node_id":anchorNode.id,"source":selectedFile.toString()}))
         }
     }
-    Dialog {
-        id: productEditor
-        objectName: "productEditor"
-        property string slotId: ""
-        title: "Produto e preço"
-        modal: true
-        anchors.centerIn: parent
-        width: 380
-        onOpened: { editMessage.text = ""; editPrice.forceActiveFocus(); editPrice.selectAll() }
-        ColumnLayout {
-            width: parent.width
-            spacing: 8
-            Label { text: "Nome" }
-            TextField { id: editName; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
-            GridLayout {
-                columns: 2
-                Layout.fillWidth: true
-                Label { text: "Preço (R$)" }
-                Label { text: "Clube SR / App" }
-                TextField { id: editPrice; objectName: "editPrice"; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
-                TextField { id: editClub; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
-                Label { text: "Unidade" }
-                Label { text: "Limite por CPF" }
-                TextField { id: editUnit; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
-                TextField { id: editLimit; Layout.fillWidth: true; onAccepted: window.saveProductEditor() }
-            }
-            Label { id: editMessage; visible: text !== ""; color: "#A52C19"; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                Button { text: "Cancelar"; onClicked: productEditor.close() }
-                Button { text: "Salvar"; highlighted: true; onClicked: window.saveProductEditor() }
-            }
-        }
-    }
+    ProductEditor { id: productEditor; objectName: "productEditor"; host: window }
     FileDialog {
         id: freeImageDialog
         title: "Adicionar imagem à página"
@@ -1519,29 +1486,12 @@ ApplicationWindow {
         // O preço muda no produto, e não só no desenho: continua certo se a página for refeita.
         var slot = slotOfNode(String(node.id))
         var p = slotProduct(slot)
-        if (!p)
-            return
-        productEditor.slotId = String(slot.id)
-        editName.text = p.display_name || p.name || p.original_name || ""
-        editPrice.text = moneyText(p.price)
-        editClub.text = moneyText(p.app_price || p.club_price)
-        editUnit.text = String(p.unit || "UN")
-        editLimit.text = String(p.cpf_limit || p.limit || "")
-        productEditor.open()
+        if (p)
+            productEditor.edit(slot, p)
     }
 
     function saveProductEditor() {
-        var changes = {
-            "display_name": editName.text.trim(), "price": editPrice.text.trim(), "app_price": editClub.text.trim(),
-            "unit": editUnit.text.trim(), "cpf_limit": editLimit.text.trim()}
-        var slot = page && page.slots ? page.slots[productEditor.slotId] : null
-        var result = run(slot && slot.product_id
-            ? {"name": "update_product_data", "product_id": String(slot.product_id), "changes": changes, "cascade": true}
-            : {"name": "update_product_fields", "slot_id": productEditor.slotId, "changes": changes})
-        if (result.ok)
-            productEditor.close()
-        else
-            editMessage.text = result.message || "Confira os valores."
+        productEditor.save()
     }
 
     function prepareSnap(ids) {
@@ -2508,8 +2458,8 @@ ApplicationWindow {
     Shortcut { sequence: "Backspace"; enabled: window.canvasKeys; onActivated: window.run({"name": "delete"}) }
     Shortcut {
         sequence: "Escape"
-        enabled: !window.typing && (!!anchorNode || smartSlotEditMode)
-        onActivated: { smartSlotEditMode = false; smartSlotInspectionMode = false; window.run({"name": "clear_selection"}) }
+        enabled: !window.typing && (window.showCheck || !!anchorNode || smartSlotEditMode)
+        onActivated: if (window.showCheck) { window.showCheck = false; window.pendingExport = "" } else { smartSlotEditMode = false; smartSlotInspectionMode = false; window.run({"name": "clear_selection"}) }
     }
 
 
@@ -2753,7 +2703,7 @@ ApplicationWindow {
                             }
                             RowLayout {
                                 Layout.fillWidth: true
-                                TextField { Layout.fillWidth: true; placeholderText: "⌕  Buscar produtos..."; text: productQuery; onTextChanged: productQuery = text; font.pixelSize: 11 }
+                                Field { Layout.fillWidth: true; placeholderText: "⌕  Buscar produtos..."; text: productQuery; onTextChanged: productQuery = text; font.pixelSize: 11 }
                             }
                             ComboBox {
                                 Layout.fillWidth: true
@@ -3130,7 +3080,7 @@ ApplicationWindow {
                             }
                             RowLayout {
                                 Layout.fillWidth: true
-                                TextField {
+                                Field {
                                     Layout.fillWidth: true
                                     placeholderText: "Buscar imagens ou códigos..."
                                     text: imageBankQuery
@@ -3950,7 +3900,7 @@ ApplicationWindow {
                                         text: "Uma data única e válida na planilha é necessária para preenchimento automático."
                                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: window.uiColor("#64748B", "auto")
                                     }
-                                    TextField {
+                                    Field {
                                         id: campaignManualDate
                                         Layout.fillWidth: true; placeholderText: "DD/MM/AAAA"
                                         visible: campaignDateMode.currentIndex === 1
@@ -5337,25 +5287,25 @@ ApplicationWindow {
                                 anchors.fill: parent
                                 spacing: 8
                                 Label { text: "Nome do produto"; color: window.uiColor("#53617A", "auto"); font.pixelSize: 10 }
-                                TextField { id: inspectorProductName; Layout.fillWidth: true; placeholderText: "Nome completo"; font.pixelSize: 12 }
+                                Field { id: inspectorProductName; Layout.fillWidth: true; placeholderText: "Nome completo"; font.pixelSize: 12 }
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 6
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         Label { text: "Preço (R$)"; font.pixelSize: 10; color: window.uiColor("#53617A", "auto") }
-                                        TextField { id: inspectorPrice; Layout.fillWidth: true; placeholderText: "0,00" }
+                                        Field { id: inspectorPrice; Layout.fillWidth: true; placeholderText: "0,00" }
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         Label { text: "Clube SR / App"; font.pixelSize: 10; color: window.uiColor("#53617A", "auto") }
-                                        TextField { id: inspectorAppPrice; Layout.fillWidth: true; placeholderText: "0,00" }
+                                        Field { id: inspectorAppPrice; Layout.fillWidth: true; placeholderText: "0,00" }
                                     }
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Label { text: "Unidade"; color: window.uiColor("#53617A", "auto") }
-                                    TextField { id: inspectorUnit; Layout.fillWidth: true; placeholderText: "UN ou KG" }
+                                    Field { id: inspectorUnit; Layout.fillWidth: true; placeholderText: "UN ou KG" }
                                 }
                                 Button {
                                     text: "Salvar dados do produto"
@@ -5426,7 +5376,7 @@ ApplicationWindow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Label { text: "Cor"; color: window.uiColor("#53617A", "auto") }
-                                    TextField {
+                                    Field {
                                         id: inspectorFontColor
                                         Layout.fillWidth: true
                                         text: "#B32D18"
@@ -5492,16 +5442,16 @@ ApplicationWindow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Label { text: "X"; color: window.uiColor("#53617A", "auto") }
-                                    TextField { id: geometryX; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                                    Field { id: geometryX; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
                                     Label { text: "Y"; color: window.uiColor("#53617A", "auto") }
-                                    TextField { id: geometryY; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                                    Field { id: geometryY; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Label { text: "L"; color: window.uiColor("#53617A", "auto") }
-                                    TextField { id: geometryWidth; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                                    Field { id: geometryWidth; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
                                     Label { text: "A"; color: window.uiColor("#53617A", "auto") }
-                                    TextField { id: geometryHeight; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                                    Field { id: geometryHeight; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
                                 }
                                 Button { text: "Aplicar posição e tamanho"; Layout.fillWidth: true; onClicked: window.applyGeometry() }
                             }

@@ -274,6 +274,9 @@ def main() -> int:
         click(where(offer("ACEM").node_by_role["name"]))
         click(middle(find("removeOfferButton")))
         total = sum(bool(slot.product_id) for slot in page().slots.values())
+        click(middle(texted("⌕  Buscar produtos...")))
+        write("ACEM")
+        settle(.4)
         row = texted("ACEM BOVINO")
         shot("lista")
         check(row is not None, "o produto continua na lista")
@@ -282,7 +285,12 @@ def main() -> int:
             shot("da-lista")
             names = [str((slot.metadata.get("product_snapshot") or {}).get("name") or "") for slot in page().slots.values() if slot.product_id]
             check(any("ACEM" in name for name in names), f"arrastar da lista põe na página ({len(names)} de {total + 1})")
+            click(corner())
             key(Qt.Key_Z, Qt.ControlModifier)
+        click(middle(texted("⌕  Buscar produtos...")))
+        key(Qt.Key_A, Qt.ControlModifier)
+        key(Qt.Key_Delete)
+        click(corner())
 
         # ---- foto: dois cliques, ajustar, voltar
         image = offer("COSTELA").node_by_role.get("image")
@@ -337,10 +345,11 @@ def main() -> int:
         check(text.id not in page().nodes, "Delete apaga o texto")
 
         # ---- botão direito na página
-        if find("pageThumb-0") is not None:
-            click(middle(find("pageThumb-0")), Qt.RightButton)
-            shot("menu-pagina")
-            key(Qt.Key_Escape)
+        thumb = find("pageLayoutButton-0")
+        click(middle(thumb) - QPoint(0, 30), Qt.RightButton)
+        settle(.4)
+        shot("menu-pagina")
+        key(Qt.Key_Escape)
 
         # ---- janelas de cima
         for name, slug in (("checkButton", "conferir"), ("exportButton", "exportar"), ("talkButton", "pedir"), ("updatePricesButton", "planilha")):
@@ -349,8 +358,21 @@ def main() -> int:
             click(middle(button))
             settle(.8)
             shot(slug)
+            hidden_buttons(slug)
             key(Qt.Key_Escape)
             settle(.4)
+            check(not bool(window().property("showCheck")), f"Esc fecha ({slug})")
+
+        # ---- pedir escrevendo
+        key(Qt.Key_K, Qt.ControlModifier)
+        settle(.5)
+        write("picanha a 49,90")
+        shot("pedido")
+        key(Qt.Key_Return)
+        settle(1)
+        shot("pedido-feito")
+        check("49" in price("PICANHA"), f"o pedido escrito muda o preço ({price('PICANHA')})")
+        key(Qt.Key_Escape)
 
     def begin() -> None:
         try:

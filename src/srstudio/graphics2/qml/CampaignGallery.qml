@@ -42,7 +42,7 @@ ColumnLayout {
     Label { text: "Validade da oferta"; font.bold: true; font.pixelSize: 13; color: gallery.host.uiColor("#152033", "auto") }
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        Field {
             id: dateField
             objectName: "flyerDateField"
             Layout.fillWidth: true
@@ -71,7 +71,7 @@ ColumnLayout {
         RadioButton { text: "Todas as páginas"; checked: gallery.wholeFlyer; onClicked: gallery.wholeFlyer = true; font.pixelSize: 11 }
         RadioButton { text: "Só esta"; checked: !gallery.wholeFlyer; onClicked: gallery.wholeFlyer = false; font.pixelSize: 11 }
     }
-    TextField { objectName: "campaignSearch"; Layout.fillWidth: true; placeholderText: "Buscar campanha"; onTextChanged: gallery.search = text }
+    Field { objectName: "campaignSearch"; Layout.fillWidth: true; placeholderText: "Buscar campanha"; onTextChanged: gallery.search = text }
     GridLayout {
         id: cards
         Layout.fillWidth: true

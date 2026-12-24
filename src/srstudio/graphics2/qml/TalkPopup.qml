@@ -53,7 +53,7 @@ Popup {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            TextField {
+            Field {
                 id: talkField
                 objectName: "talkField"
                 Layout.fillWidth: true

@@ -306,7 +306,7 @@ Rectangle {
             }
         }
     }
-    component Phrase: TextField {
+    component Phrase: Field {
         property string key: ""
         Layout.fillWidth: true
         implicitHeight: 32
