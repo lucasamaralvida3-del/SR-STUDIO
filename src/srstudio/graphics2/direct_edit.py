@@ -141,6 +141,8 @@ def write_date(session, node_id: str, text: str) -> bool:
             page.nodes.update(kept)
             page.nodes[node_id].text = new
             page.metadata["campaign_date_display"] = new
+        from .date_label import show_label
+        show_label(session.document, page)
     return True
 
 

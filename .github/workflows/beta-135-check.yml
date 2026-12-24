@@ -1,0 +1,152 @@
+name: Beta 1.35 - validacao
+on:
+  push:
+    branches: [dev/g2beta135-um-dia]
+permissions:
+  contents: read
+jobs:
+  telas:  # o programa e o Estúdio com janela de verdade
+    if: contains(github.event.head_commit.message, '[telas]')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      QT_QPA_PLATFORM: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2]"
+      - run: python tools/render_beta135.py --output-dir review
+      - if: always()
+        run: python tools/render_beta134_exportar.py --output-dir review
+      - if: always()
+        shell: python
+        run: |
+          import base64, io, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path('review').glob('*-135*.png')):
+              image = Image.open(f).convert('RGB'); buffer = io.BytesIO(); image.thumbnail((2200, 1700)); image.save(buffer, 'JPEG', quality=80)
+              text = base64.b64encode(buffer.getvalue()).decode()
+              for k in range(0, len(text), 8000):
+                  print(f'IMG:{f.stem}:{text[k:k + 8000]}')
+  visual:
+    if: ${{ !contains(github.event.head_commit.message, '[telas]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        parte: [testes, telas]  # lado a lado: a conferência leva o tempo da mais demorada
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 xvfb
+      - run: python -m pip install -e ".[dev,graphics2,video]" onnxruntime
+      - id: motor
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            src/srstudio/graphics2/native/*sr_foto*
+            src/srstudio/graphics2/native/COMPONENTES.txt
+          key: motor-pronto-${{ runner.os }}-${{ hashFiles('native/foto/**/*.rs', 'native/foto/Cargo.lock', 'tools/build_photo_engine.py') }}
+      - if: steps.motor.outputs.cache-hit != 'true'
+        run: python tools/build_photo_engine.py
+      - if: steps.motor.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            src/srstudio/graphics2/native/*sr_foto*
+            src/srstudio/graphics2/native/COMPONENTES.txt
+          key: ${{ steps.motor.outputs.cache-primary-key }}
+      - if: matrix.parte == 'testes'
+        uses: actions/cache@v4
+        with:
+          path: modelos-recorte
+          key: modelos-recorte-${{ hashFiles('tools/fetch_cutout_model.py') }}
+          enableCrossOsArchive: true
+      - if: matrix.parte == 'testes'
+        run: python tools/fetch_cutout_model.py --target modelos-recorte
+      - if: matrix.parte == 'testes'
+        name: O recorte com os modelos de verdade
+        env:
+          SR_STUDIO_RECORTE: ${{ github.workspace }}/modelos-recorte
+        run: python -m pytest -q tests/test_fundo_automatico_130.py tests/test_varredura_131.py tests/test_noite_132.py tests/test_quinta_natal_133.py tests/test_exportar_134.py tests/test_um_dia_135.py
+      - if: matrix.parte == 'testes'
+        run: python -m ruff check src tests
+      - if: (always() && runner.os == 'Linux') && matrix.parte == 'telas'
+        run: xvfb-run -s "-screen 0 1920x1080x24" sh -c "python tools/render_beta122.py --output-dir review && python tools/render_beta123.py --output-dir review && python tools/render_beta124.py --output-dir review && python tools/render_beta125.py --output-dir review && python tools/render_beta126.py --output-dir review && python tools/render_beta128.py --output-dir review && python tools/render_beta129.py --output-dir review && python tools/render_beta133.py --output-dir review && python tools/render_beta132_janela.py --output-dir review && python tools/render_beta132_estudio.py --output-dir review"
+        timeout-minutes: 20
+      - if: (always() && runner.os == 'Windows') && matrix.parte == 'telas'
+        run: python tools/render_beta122.py --output-dir review && python tools/render_beta123.py --output-dir review && python tools/render_beta124.py --output-dir review && python tools/render_beta125.py --output-dir review && python tools/render_beta126.py --output-dir review && python tools/render_beta128.py --output-dir review && python tools/render_beta129.py --output-dir review && python tools/render_beta133.py --output-dir review && python tools/render_beta132_janela.py --output-dir review && python tools/render_beta132_estudio.py --output-dir review
+        timeout-minutes: 16
+      - if: (always()) && matrix.parte == 'telas'
+        name: Janela do Estudio ja nasce maximizada
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then QT_QPA_PLATFORM=xcb xvfb-run python tools/check_studio_maximized.py || true; else QT_QPA_PLATFORM=windows python tools/check_studio_maximized.py; fi
+      - if: matrix.parte == 'telas'
+        name: Velocidade e selecao no Estudio
+        run: python tools/measure_speed.py studio
+        timeout-minutes: 16
+      - if: (always()) && matrix.parte == 'telas'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encartes-${{ matrix.os }}
+          path: review/*.png
+      - if: (always()) && matrix.parte == 'telas'
+        shell: python
+        run: |
+          import base64, io, os, pathlib
+          from PIL import Image
+          files = sorted(pathlib.Path('review').glob('*.png'))
+          shots = [(f.stem, Image.open(f).convert('RGB')) for f in files if f.name.startswith('acougue-129-tela')]
+          for name, image in shots:
+              buffer = io.BytesIO(); image.thumbnail((1280, 1280)); image.save(buffer, 'JPEG', quality=72)
+              text = base64.b64encode(buffer.getvalue()).decode()
+              for k in range(0, len(text), 8000):
+                  print(f'IMG:{name}:{text[k:k + 8000]}')
+      - if: (always()) && matrix.parte == 'testes'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run python -m pytest -q; else python -m pytest -q; fi
+  servidor:
+    if: ${{ !contains(github.event.head_commit.message, '[telas]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      RELAY_DB: host=localhost user=postgres dbname=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: deno check supabase/functions/sr-relay/index.ts
+      - name: Migrações e regras no banco
+        run: |
+          set -e
+          run() { psql "$RELAY_DB" -v ON_ERROR_STOP=1 -q "$@"; }
+          run -c 'create schema extensions; create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema extensions, public to service_role'
+          for file in supabase/migrations/*.sql; do run -f "$file"; done
+          for file in tools/test_sr_relay_*.sql; do echo "== $file"; run -f "$file"; done
+      - name: A função de verdade falando com o banco de verdade
+        run: node --experimental-strip-types tools/test_sr_relay_e2e.ts

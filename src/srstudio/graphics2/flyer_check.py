@@ -13,6 +13,7 @@ from typing import Any, Iterable
 from . import reference_flyers as ref
 from .model import GraphicsPage, NodeKind, SmartSlot
 from .sheet_sections import _section_of, section_key, split_sections
+from .date_label import show_label
 from srstudio.posters.validity import is_over, validity_note
 
 # Campos que mandam no preço impresso; nome, foto e categoria não entram.
@@ -468,6 +469,7 @@ def use_sheet_prices(session, *, slot_id: str = "", page_id: str = "", kinds: It
                 date, city = _expected(document, [p for slot in _filled(page) if (p := catalog.find(_snapshot(slot)))], sections)
                 if row["kind"] == "date" and date:
                     ref.set_reference_date(page, date)
+                    show_label(document, page)
                     page.metadata["campaign_date_mode"] = "auto"
                 elif row["kind"] == "city" and city:
                     ref.set_reference_city(page, city)
@@ -583,6 +585,7 @@ def apply_price_update(session, source: str | Path, *, install=None, rename: boo
                 old_date, old_city = expected[page.id]
                 if date and date != old_date and str(page.metadata.get("campaign_date_display") or "") in {"", old_date}:
                     ref.set_reference_date(page, date)
+                    show_label(document, page)
                 if city in ref.CITIES and city != old_city and page.metadata.get("campaign_city") == old_city:
                     ref.set_reference_city(page, city)
         session.clear_selection()

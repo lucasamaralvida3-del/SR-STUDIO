@@ -353,12 +353,14 @@ def run_own(session, command: dict[str, Any]) -> str:
         return f"Fundo trocado para {found['label']}.{more}"
     if name == "set_flyer_date":
         command = {**command, "value": checked_date(command.get("value"))}
+        from .date_label import show_label
         with session.transaction("Mudar a validade"):
             for page in document.pages:
                 if page.metadata.get("reference_flyer"):
                     page.metadata["campaign_date_mode"] = "manual"
                     page.metadata["campaign_manual_date"] = str(command["value"])
                     ref.set_reference_date(page, str(command["value"]))
+                    show_label(document, page)
         return f"Validade mudada para {command['value']} em todas as páginas."
     if name == "next_page_layout":
         rows = layout_options(session.page)

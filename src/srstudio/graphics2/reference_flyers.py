@@ -888,6 +888,8 @@ def apply_reference_art(session, campaign_id: str, *, city: str, date: str = "",
                           "slot_theme_color": style["color"]})
     set_reference_city(page, city)
     set_reference_date(page, date)
+    from .date_label import show_label
+    show_label(session.document, page)
 
 
 # --------------------------------------------------------------------------

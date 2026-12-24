@@ -803,8 +803,10 @@ def set_learned_date(page: GraphicsPage, text: str) -> None:
             if role == "date" and show_date(page, node, shown, key=str(page.metadata["layout_memory"]), cx=spec["cx"], cy=spec["cy"],
                                             rotation=float(spec.get("rot") or 0.0), color=str(spec.get("color") or "#FFFFFF"), index=index):
                 continue
+            from .date_label import wanted
+            how = {"one": "somente dia ", "span": "de "}.get(wanted(shown), "") if role == "footer" else ""
             value = shown if role == "date" else (
-                f"Ofertas válidas {shown}, ou enquanto durarem os estoques." if shown else "")
+                f"Ofertas válidas {how}{shown}, ou enquanto durarem os estoques." if shown else "")
             # A fonte da data só tem algarismos e maiúsculas do calendário.
             family, spacing = ("Roboto Condensed", 0.06) if role == "footer" else (DATE_FONT, 0.04)
             spec.update({"font": family, "ls": spacing})
@@ -855,6 +857,8 @@ def build_learned_page(session, campaign_id: str, layout_id: str, *, city: str, 
             page.metadata.setdefault("campaign_date_node", node.id)
     set_learned_city(page, city)
     set_learned_date(page, date)
+    from .date_label import show_label
+    show_label(session.document, page)
     return slots
 
 

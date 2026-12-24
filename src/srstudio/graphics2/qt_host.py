@@ -204,6 +204,8 @@ def launch_qt_quick_editor(
     from .offer_photos import bring
     if bring(session):  # a foto escolhida na Biblioteca depois da montagem: entra ao abrir, e não é um passo do Ctrl+Z
         session.history.clear()
+    from .date_label import show_labels
+    show_labels(session.document)  # "Válidas somente dia" nos encartes montados antes
     from .legacy_image_bank_bridge import ProductPhotoSync
     from .scene_update import SceneUpdates
     from .tv_player import Player

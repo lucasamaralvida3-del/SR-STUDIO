@@ -99,6 +99,7 @@ RELEASES = {
     132: ("Beta 1.32 - Seu trabalho guardado", "Preço mudado enquanto os cartazes são preparados não sai mais com o valor antigo no papel. O encarte montado não se perde mais: dá para reabrir um salvo, voltar ao anterior e continuar o que ficou sem salvar. Mudar o preço de uma oferta com Clube não troca mais o preço normal pelo do Clube, e a cor, a foto e o texto mudados à mão ficam. As telas cabem em notebook, a tabela de cartazes anda com Tab e setas, e o programa ocupa menos espaço no computador."),
     133: ("Beta 1.33 - Quinta Filé de Natal", "Tema novo Quinta Filé · Natal, com capa do Papai Noel, página de vários produtos e página de um produto. Planilha com Quinta e Natal no nome já abre nele."),
     134: ("Beta 1.34 - Exportar corrigido", "Exportar todas as páginas em JPG ou PNG volta a abrir a janela para escolher a pasta. A promoção que termina hoje não aparece mais como vencida, e a validade com horário, como 24/12 até 23h, é lida certo."),
+    135: ("Beta 1.35 - Válidas somente dia", "Promoção de um dia só sai com Válidas somente dia em cima da data, e a de vários dias com Válidas de. O programa percebe sozinho pela data, em todos os temas que trazem a frase."),
 }
 
 
