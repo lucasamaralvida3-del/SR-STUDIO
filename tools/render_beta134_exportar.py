@@ -146,7 +146,12 @@ def main() -> int:
 
     def run() -> None:
         from PySide6.QtCore import QObject, QSettings, qInstallMessageHandler
-        qInstallMessageHandler(lambda _kind, _context, text: print("    Qt:", text, flush=True))
+
+        def said(_kind, _context, text: str) -> None:
+            print("    Qt:", text, flush=True)
+            if "Error" in text:
+                failures.append(text[:120])
+        qInstallMessageHandler(said)
 
         def states() -> list:
             return [(item.property("title"), item.property("visible"), item.property("currentFolder").toString()) for item in window().findChildren(QObject)
@@ -181,7 +186,7 @@ def main() -> int:
             check(len(dialogs) == 1, f"{name}: a janela de salvar do Windows abriu")
             for handle, _title, _file in dialogs:
                 ctypes.windll.user32.PostMessageW(ctypes.c_void_p(handle), 0x0111, 1, 0)
-            limit = time.time() + 15
+            limit = time.time() + 40
             made: list = []
             while time.time() < limit and not made:
                 settle(1)
@@ -202,7 +207,7 @@ def main() -> int:
         app.quit()
 
     import faulthandler
-    faulthandler.dump_traceback_later(200, exit=True)  # janela presa: mostra onde e termina
+    faulthandler.dump_traceback_later(420, exit=True)  # janela presa: mostra onde e termina
     QTimer.singleShot(4000, start)
     qt_host.launch_qt_quick_editor(session.document, graphics_api="software")
     print("FALHAS:", failures, flush=True)

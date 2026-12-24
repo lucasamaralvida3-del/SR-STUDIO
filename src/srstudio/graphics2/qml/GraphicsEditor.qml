@@ -738,7 +738,7 @@ ApplicationWindow {
             return
         }
         if (kind === "tv") {
-            openFolder(exportTvDialog)
+            window.pickFolder(exportTvDialog)
             return
         }
         if (kind === "video") {
@@ -747,15 +747,17 @@ ApplicationWindow {
         }
         if (typeof sceneBridge.setExportQuality === "function")
             sceneBridge.setExportQuality(exportQuality)
-        if (exportAll) openFolder(exportFolderDialog)
+        if (exportAll) window.pickFolder(exportFolderDialog)
         else if (kind === "png" || kind === "jpg") { window.named(exportPngDialog, kind); exportPngDialog.open() }
     }
     // A janela de salvar já abre com o nome do encarte, na última pasta usada.
     function named(dialog, kind) {
         var file = typeof sceneBridge.suggestedFile === "function" ? sceneBridge.suggestedFile(kind) : ""
+        var folder = typeof sceneBridge.suggestedFolder === "function" ? sceneBridge.suggestedFolder() : ""
+        if (folder) dialog.currentFolder = folder
         if (file) dialog.currentFile = file
     }
-    function openFolder(dialog) {
+    function pickFolder(dialog) {
         var folder = typeof sceneBridge.suggestedFolder === "function" ? sceneBridge.suggestedFolder() : ""
         if (folder) dialog.currentFolder = folder
         dialog.open()

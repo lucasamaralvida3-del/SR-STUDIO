@@ -13,7 +13,7 @@ from typing import Any, Iterable
 from . import reference_flyers as ref
 from .model import GraphicsPage, NodeKind, SmartSlot
 from .sheet_sections import _section_of, section_key, split_sections
-from srstudio.posters.validity import validity_note
+from srstudio.posters.validity import is_over, validity_note
 
 # Campos que mandam no preço impresso; nome, foto e categoria não entram.
 PRICE_FIELDS = ("price", "app_price", "club_price", "promotion_price", "retail_price", "wholesale_price", "unit", "cpf_limit",
@@ -215,7 +215,7 @@ def check_flyer(document, *, page_id: str = "") -> dict[str, Any]:
                 # A mesma conferência comercial dos cartazes: abaixo do custo, acima da venda, Clube maior.
                 for level, text in commercial_notes(sheet_product(product)):
                     note("commercial", level, _name(placed), text, page, slot, index)
-                if validity_note(str(product.get("validity") or "")):
+                if is_over(str(product.get("validity") or "")):  # a que termina hoje ainda vale o dia inteiro
                     late.append((product, page, slot, index))
             right_name = changed_by_corrector(placed, _node_text(page, slot, "name"))
             if right_name:

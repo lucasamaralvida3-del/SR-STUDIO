@@ -10,7 +10,7 @@ Item {
     signal saveFirst()
 
     function ask() {
-        if (host.flyerEmpty) host.openFolder(openSceneDialog)
+        if (host.flyerEmpty) host.pickFolder(openSceneDialog)
         else openSavedConfirm.open()
     }
 
@@ -48,7 +48,7 @@ Item {
                 LifeButton { host: root.host
                     objectName: "openSavedChoose"
                     label: "Escolher o encarte"
-                    onClicked: { openSavedConfirm.close(); root.host.openFolder(openSceneDialog) }
+                    onClicked: { openSavedConfirm.close(); root.host.pickFolder(openSceneDialog) }
                 }
             }
         }

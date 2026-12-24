@@ -80,7 +80,7 @@ jobs:
         name: O recorte com os modelos de verdade
         env:
           SR_STUDIO_RECORTE: ${{ github.workspace }}/modelos-recorte
-        run: python -m pytest -q tests/test_fundo_automatico_130.py tests/test_varredura_131.py tests/test_noite_132.py tests/test_quinta_natal_133.py
+        run: python -m pytest -q tests/test_fundo_automatico_130.py tests/test_varredura_131.py tests/test_noite_132.py tests/test_quinta_natal_133.py tests/test_exportar_134.py
       - if: matrix.parte == 'testes'
         run: python -m ruff check src tests
       - if: (always() && runner.os == 'Linux') && matrix.parte == 'telas'

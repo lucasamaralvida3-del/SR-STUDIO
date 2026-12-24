@@ -16,7 +16,7 @@ _NAMED = re.compile(r"(?<!\d)(\d{1,2})(\s*(?:O|º|°)?\s*(?:DE\s+)?)(" + "|".joi
                     + r")\b\.?((?:\s*(?:/|DE\s|\s)\s*\d{4}\b)?)")
 _DAY = r"\d{1,2}(?:/\d{1,2}(?:/(?:\d{4}|\d{2})(?!\d))?)?"
 _JOIN = r"\s*(?:,\s*E\s|,|ATE|A|E|&|\+|(?<=\d)\s*-\s*(?=\d))\s*"
-_SPAN = re.compile(rf"(?<![\d/,.]){_DAY}(?:{_JOIN}{_DAY})*(?![\d/]|\s*(?:KG|G|GR|L|LT|ML|UN|CX|%)\b)")
+_SPAN = re.compile(rf"(?<![\d/,.]){_DAY}(?:{_JOIN}{_DAY})*(?![\d/]|\s*(?:KG|G|GR|L|LT|ML|UN|CX|H|HS|HRS|HORAS?|%)\b)")
 _PIECES = re.compile(rf"({_DAY})")
 # Sem o ano escrito, "1/2" pode ser meia unidade: só vale perto de uma destas palavras, ou sozinho no texto.
 _ABOUT_DATES = re.compile(r"\b(DATAS?|DIAS?|VALID\w*|ATE|SOMENTE|OFERTAS?|PROMOCAO|PROMOCOES|HOJE)\b")
@@ -111,6 +111,8 @@ def _read(value: str, match: re.Match, today: date, *, sure: bool) -> Period | N
     except ValueError:
         return None
     full.reverse()
+    if len(full) == 2 and full[0] == full[1]:  # "24/12/2026 A 24/12/2026" é um dia só
+        full, days, joins = full[1:], [[full[1].day, full[1].month, full[1].year]], []
     if any(later <= earlier for earlier, later in zip(full, full[1:], strict=False)) or not 2000 <= full[-1].year <= 2100:
         return None
     text = ""

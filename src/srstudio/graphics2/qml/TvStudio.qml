@@ -487,9 +487,9 @@ Rectangle {
                         id: timeMouse
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        function go(x) { studio.seek(Math.max(0, Math.min(timeline.total - .05, x / width * timeline.total))) }
-                        onPressed: function(mouse) { go(mouse.x) }
-                        onPositionChanged: function(mouse) { if (pressed) go(mouse.x) }
+                        function seekTo(x) { studio.seek(Math.max(0, Math.min(timeline.total - .05, x / width * timeline.total))) }
+                        onPressed: function(mouse) { seekTo(mouse.x) }
+                        onPositionChanged: function(mouse) { if (pressed) seekTo(mouse.x) }
                     }
                 }
                 Repeater {
