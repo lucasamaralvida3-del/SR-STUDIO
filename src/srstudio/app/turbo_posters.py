@@ -22,6 +22,7 @@ from srstudio.diagnostics.cache_care import prune_opened, prune_posters, prune_r
 from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
+from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.studio_gallery_view import StudioGalleryView
 from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
@@ -414,6 +415,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if name == "Encartes Studio":
             self._set_active_navigation(name)
             self._clear()
+            if "tk" in self.__dict__:
+                self._studio_page()
             self._show_graphics2_studio_entrypoint()
             return
 
@@ -464,9 +467,9 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._active_nav = name
         self._paint_nav(name)
         if hasattr(self, "topbar_title"):
-            self.topbar_title.configure(text="Studio de Encartes")
+            self.topbar_title.configure(text="Estúdio de Encartes")
         if hasattr(self, "topbar_subtitle"):
-            self.topbar_subtitle.configure(text="Graphics Engine 2 · importação, edição e exportação")
+            self.topbar_subtitle.configure(text="Montagem, conferência e exportação")
 
     def _show_graphics2_studio_entrypoint(self) -> None:
         """Launch the only Studio de Encartes destination: Graphics Engine 2."""
@@ -502,6 +505,23 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
         self._open_graphics2(lambda: launch_studio_project(project, self.data_dir),
                              retry=self._show_graphics2_studio_entrypoint, then=opened_now)
+
+    def _studio_page(self) -> None:
+        """O Estúdio é outra janela: aqui a tela ficava em branco enquanto ele estava aberto."""
+        page = tk.Frame(self.content, bg=COLORS.bg)
+        page.pack(fill="both", expand=True, padx=28, pady=24)
+        body = card(page)
+        body.pack(fill="x")
+        inner = tk.Frame(body, bg=COLORS.surface)
+        inner.pack(fill="x", padx=24, pady=22)
+        tk.Label(inner, text="O Estúdio de Encartes abre em outra janela", bg=COLORS.surface, fg=COLORS.text,
+                 font=(FONT["family"], FONT["section"], "bold"), anchor="w").pack(fill="x")
+        tk.Label(inner, text="O que você faz lá é guardado sozinho. Pode deixar as duas abertas e continuar os cartazes aqui.", bg=COLORS.surface,
+                 fg=COLORS.text_muted, font=(FONT["family"], FONT["body"]), anchor="w").pack(fill="x", pady=(4, 14))
+        row = tk.Frame(inner, bg=COLORS.surface)
+        row.pack(fill="x")
+        ttk.Button(row, text="Ir para o Estúdio", style="Primary.TButton", command=self._show_graphics2_studio_entrypoint).pack(side="left")
+        ttk.Button(row, text="Voltar ao Início", style="Ghost.TButton", command=lambda: self.navigate("Início")).pack(side="left", padx=(8, 0))
 
     def _studio_window(self) -> tuple[int, str] | None:
         """O Estúdio já aberto com este projeto, mesmo que o SR Studio tenha sido fechado e aberto de novo."""

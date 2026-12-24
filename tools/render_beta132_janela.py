@@ -169,6 +169,14 @@ def main() -> int:
         check(saved.is_file() and app.project.name == "Natal 24.12" and not app.session.refresh_dirty(), f"salvou com o nome escolhido (sugeriu {suggested})")
         check(any(item.name == "Natal 24.12" for item in app.recent.load()), "e com esse nome ele aparece nos recentes")
 
+        from srstudio.graphics2.studio_bridge import StudioBridgeLaunchResult
+        opened: list[str] = []
+        turbo_posters.launch_studio_project = lambda project, *_args, **_options: opened.append(project.id) or StudioBridgeLaunchResult(ok=True, launched=True, message="")
+        app.navigate("Encartes Studio")
+        settle(900)
+        shot("estudio")
+        check(opened == [app.project.id] and len(list(labels(app.content))) > 5, "a tela explica que o Estúdio abre em outra janela")
+
         # ---- avisos
         try:
             raise PermissionError(13, "Permission denied", str(home / "Controle_Atacado.xlsx"))
