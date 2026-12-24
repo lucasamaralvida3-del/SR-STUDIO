@@ -185,7 +185,9 @@ def _carry_flyer(document, project: StudioProject) -> bool:
         not {str(row.get("id") or ""), str(row.get("code") or "")} & (known - {""})
         for row in document.metadata.get("products") or [] if isinstance(row, dict))
     offers = {str(row.get("id") or ""): _offer(row) for row in after}
-    if own and all(offers.get(str(row.get("id") or "")) == _offer(row) for row in before):
+    placed = _placed(document)
+    used = [row for row in before if str(row.get("id") or "") in placed]  # se os do encarte continuam iguais, o resto da lista pode mudar à vontade
+    if own and all(offers.get(str(row.get("id") or "")) == _offer(row) for row in used or before):
         _refresh_list(document, before, after)
         return True
     if _keep_flyer_for_new_sheet(document, project):
@@ -194,6 +196,10 @@ def _carry_flyer(document, project: StudioProject) -> bool:
         _refresh_list(document, before, after)
         return True
     return False
+
+
+def _placed(document) -> set[str]:
+    return {str(slot.product_id or "") for page in document.pages for slot in page.slots.values()} - {""}
 
 
 def _offer(row: dict[str, Any]) -> dict[str, Any]:
@@ -209,7 +215,7 @@ def offers_mark(project: StudioProject) -> str:
 
 def _refresh_list(document, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
     """Põe na lista do Estúdio o que entrou no projeto e tira o que saiu dele. As páginas não mudam."""
-    placed = {str(slot.product_id or "") for page in document.pages for slot in page.slots.values()} - {""}
+    placed = _placed(document)
     old, new = {str(row.get("id") or ""): row for row in before}, {str(row.get("id") or ""): row for row in after}
     rows = []
     for row in document.metadata.get("products") or []:

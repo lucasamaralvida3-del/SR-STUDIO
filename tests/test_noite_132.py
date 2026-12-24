@@ -899,6 +899,14 @@ def test_printing_posters_does_not_erase_the_flyer(tmp_path) -> None:
     prepared, router = _reopen(project, tmp_path / "a")
     assert prepared.reused_session and len(_codes(router.session)) == 20
 
+    # Outra lista de cartazes no lugar daquela: também não é "planilha nova" do encarte.
+    project.products.append(Product(code="901", original_name="AMACIANTE 2L", price="9.90"))
+    assert _reopen(project, tmp_path / "a")[0].reused_session
+    project.products[-1] = Product(code="902", original_name="ESPONJA", price="1.90")
+    prepared, router = _reopen(project, tmp_path / "a")
+    names = {row["original_name"] for row in router.session.document.metadata["products"]}
+    assert prepared.reused_session and not router.payload()["editor"]["sheet_waiting"] and "ESPONJA" in names and "AMACIANTE 2L" not in names
+
     # A planilha foi importada dentro do Estúdio: o projeto só conhece os cartazes.
     project = StudioProject(name="Semana", pages=[Page()], products=[Product(code="1", original_name="CAFE 500G", price="10")])
     prepared = prepare_studio_project(project, tmp_path / "b")
