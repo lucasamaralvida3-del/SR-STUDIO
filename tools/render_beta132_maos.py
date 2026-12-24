@@ -377,6 +377,7 @@ def main() -> int:
         hosts[-1].session.document.metadata["products"] = kept
 
         flyer_with_many_pages()
+        photo_and_tv()
 
         # ---- janelas de cima
         for name, slug in (("checkButton", "conferir"), ("exportButton", "exportar"), ("talkButton", "pedir"), ("updatePricesButton", "planilha")):
@@ -407,6 +408,10 @@ def main() -> int:
         def pages_of(name: str) -> list[int]:
             return [n for n, item in enumerate(document().pages) for slot in item.slots.values()
                     if slot.product_id and name in str((slot.metadata.get("product_snapshot") or {}).get("name") or "")]
+
+        def priced() -> dict:
+            return {str(slot.product_id): "".join(str(item.nodes[slot.node_by_role[role]].text) for role in ("price_reais", "price_cents"))
+                    for item in document().pages for slot in item.slots.values() if slot.product_id}
 
         def thumb(index: int) -> QPoint:
             strip = find("pageFlick")
@@ -486,11 +491,11 @@ def main() -> int:
         if card is None:
             print("campanhas à vista:", [name for name in ("campaign_natal", "campaign_quinta-file") if find(name)], flush=True)
         else:
-            prices = [str(node.text) for item in document().pages for node in item.nodes.values() if node.name.startswith("Preço")]
+            prices = priced()
             click(middle(card))
             settle(1.5)
-            after = [str(node.text) for item in document().pages for node in item.nodes.values() if node.name.startswith("Preço")]
-            check(sorted(prices) == sorted(after), "trocar a campanha não muda preço")
+            after = priced()
+            check(len(prices) > 5 and prices == after, "trocar a campanha não muda preço")
             shot("campanha")
         window().setProperty("studioSection", 0)
         settle(.4)
@@ -512,6 +517,87 @@ def main() -> int:
         key(Qt.Key_Z, Qt.ControlModifier)
         settle(.6)
         check(len(document().pages) == total + 1, f"um Ctrl+Z traz todas ({len(document().pages)} de {total + 1})")
+
+    def photo_and_tv() -> None:
+        """Editor de foto e painel da TV, com o mouse."""
+        def scan(prefix: str, root_item=None) -> list:
+            found, waiting = [], [root_item or window().contentItem()]
+            while waiting:
+                item = waiting.pop(0)
+                if item.isVisible():
+                    if item.objectName().startswith(prefix):
+                        found.append(item)
+                    waiting += item.childItems()
+            return found
+        slot = next(item for item in page().slots.values() if item.product_id)
+        image = slot.node_by_role["image"]
+        before = page().nodes[image].asset_id
+        source = hosts[-1].session.document.assets[before].source
+        double(where(image))
+        settle(1.5)
+        view = find("photoStage")
+        check(view is not None, "o editor de foto abre")
+        center = middle(view)
+        click(middle(find("photoTool_erase") or scan("photoTool_")[4]))
+        drag(center - QPoint(60, 0), center + QPoint(60, 0))
+        settle(.8)
+        shot("foto-borracha")
+        undo = find("photoUndo")
+        check(undo.isEnabled(), "a borracha entra no Desfazer da foto")
+        key(Qt.Key_Z, Qt.ControlModifier)
+        settle(.5)
+        check(not find("photoUndo").isEnabled(), "Ctrl+Z desfaz só a foto")
+        drag(center - QPoint(60, 0), center + QPoint(60, 0))
+        settle(.6)
+        key(Qt.Key_Escape)
+        settle(.6)
+        shot("foto-sair")
+        stay = texted("Continuar editando")
+        check(stay is not None, "Esc com mudança pergunta antes de sair")
+        if stay is not None:
+            click(middle(stay))
+        click(middle(find("photoUse")))
+        settle(2)
+        check(not bool(window().property("photoOpen")), "Usar no encarte volta para a página")
+        node = page().nodes[image]
+        check(hosts[-1].session.document.assets[node.asset_id].source != source, "e a foto nova está na página")
+        shot("foto-usada")
+        key(Qt.Key_Z, Qt.ControlModifier)
+        check(hosts[-1].session.document.assets[page().nodes[image].asset_id].source == source, "Ctrl+Z devolve a foto")
+
+        # ---- TV
+        click(middle(find("rail_9")))
+        settle(4)
+        shot("tv")
+        hidden_buttons("na TV")
+        for name in ("tvModeStill", "tvModeVideo", "tvShelfStyles", "tvShelfEffects", "tvShelfLayouts"):
+            click(middle(find(name)))
+            settle(.8)
+            shot(name.lower())
+        offers = scan("tvOffer")
+        check(len(offers) > 1, f"a TV mostra as ofertas ({len(offers)})")
+        if len(offers) > 1:
+            click(middle(offers[1]))
+            settle(.5)
+            shot("tv-oferta")
+            hidden_buttons("na TV com uma oferta escolhida")
+            hide = find("tvHideOffer")
+            check(hide is not None, "dá para tirar a oferta da TV")
+            if hide is not None:
+                click(middle(hide))
+                settle(1)
+                check(len(scan("tvOffer")) == len(offers) - 1, f"a oferta saiu da TV ({len(scan('tvOffer'))})")
+                key(Qt.Key_Z, Qt.ControlModifier)
+                settle(1)
+                check(len(scan("tvOffer")) == len(offers), "Ctrl+Z devolve a oferta à TV")
+        click(middle(find("tvBig")))
+        settle(1)
+        shot("tv-grande")
+        key(Qt.Key_Escape)
+        settle(.5)
+        check(find("tvBig") is not None, "Esc sai da tela cheia")
+        click(middle(find("rail_0")))
+        settle(.6)
 
     def begin() -> None:
         try:

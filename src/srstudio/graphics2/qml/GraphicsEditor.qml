@@ -5528,6 +5528,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.maximumWidth: contentWidth
+                    Layout.horizontalStretchFactor: 1000  // o vão ao lado do zoom só cresce depois que todas as páginas cabem
                     contentWidth: pageRow.implicitWidth + 16
                     contentHeight: height
                     clip: true
@@ -5746,7 +5747,7 @@ ApplicationWindow {
                     }
                     MouseArea { id: deleteAllMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deleteAllDialog.open() }
                 }
-                Item { Layout.fillWidth: true }
+                Item { Layout.fillWidth: true; Layout.horizontalStretchFactor: 1 }
                 ToolButton { visible: window.advancedTools; text: "▦"; checkable: true; checked: showGrid; onClicked: showGrid = checked; ToolTip.text: "Grade"; ToolTip.visible: hovered }
                 Label {
                     visible: productDragActive
