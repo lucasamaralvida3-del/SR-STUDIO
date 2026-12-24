@@ -847,17 +847,23 @@ Rectangle {
                     }
                 }
                 Rectangle {
-                    // O que fazer com a oferta escolhida.
+                    // O que fazer com a oferta escolhida. Em janela estreita os botões descem: ficavam por baixo da coluna da direita.
+                    id: pickCard
+                    readonly property bool narrow: width < 230 + picks.natural
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 62
+                    Layout.preferredHeight: pickGrid.implicitHeight + 16
                     visible: !!studio.pickedItem
                     radius: 10
                     color: studio.ink("#FFFFFF")
                     border.color: "#2C4BFA"
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 8
+                    GridLayout {
+                        id: pickGrid
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                        columns: pickCard.narrow ? 1 : 2
+                        columnSpacing: 8; rowSpacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
                         Image { Layout.preferredWidth: 46; Layout.preferredHeight: 46; source: studio.pickedItem ? studio.pickedItem.photo : ""; asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.width: 120; sourceSize.height: 120 }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -866,6 +872,17 @@ Rectangle {
                             Label { Layout.fillWidth: true; text: studio.pickedItem ? studio.pickedItem.name : ""; elide: Text.ElideRight; font.bold: true; font.pixelSize: 12; color: studio.ink("#152033") }
                             Label { text: studio.pickedItem ? studio.pickedItem.price : ""; font.pixelSize: 12; color: studio.ink("#5B6E96") }
                         }
+                        }
+                        Flow {
+                        id: picks
+                        readonly property real natural: {
+                            var total = 0
+                            for (var i = 0; i < children.length; ++i) if (children[i].visible) total += children[i].width + spacing
+                            return total
+                        }
+                        Layout.fillWidth: pickCard.narrow
+                        Layout.preferredWidth: pickCard.narrow ? pickCard.width - 16 : natural
+                        spacing: 8
                         Tap {
                             objectName: "tvLead"
                             text: "★ Destaque da tela"
@@ -909,6 +926,7 @@ Rectangle {
                             }
                         }
                         Tap { objectName: "tvHideOffer"; text: "Tirar da TV"; hint: "Sai só do painel. No encarte continua."; onClicked: { var key = studio.picked; studio.picked = ""; studio.act({"name": "tv_hide", "key": key}) } }
+                        }
                     }
                 }
                 Rectangle {

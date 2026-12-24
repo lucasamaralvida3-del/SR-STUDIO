@@ -538,7 +538,7 @@ def main() -> int:
         view = find("photoStage")
         check(view is not None, "o editor de foto abre")
         center = middle(view)
-        click(middle(find("photoTool_erase") or scan("photoTool_")[4]))
+        click(middle(texted("Borracha")))
         drag(center - QPoint(60, 0), center + QPoint(60, 0))
         settle(.8)
         shot("foto-borracha")
@@ -552,7 +552,7 @@ def main() -> int:
         key(Qt.Key_Escape)
         settle(.6)
         shot("foto-sair")
-        stay = texted("Continuar editando")
+        stay = find("photoStay")
         check(stay is not None, "Esc com mudança pergunta antes de sair")
         if stay is not None:
             click(middle(stay))

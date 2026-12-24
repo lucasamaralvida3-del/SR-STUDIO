@@ -503,11 +503,20 @@ Rectangle {
         id: leaving
         anchors.centerIn: parent
         modal: true
+        width: 380
         title: "Sair sem usar as mudanças?"
-        Label { text: "A foto do encarte continua como estava."; color: desk.ink("#152033") }
-        footer: DialogButtonBox {
-            Push { text: "Continuar editando"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            Push { objectName: "photoLeave"; text: "Sair"; DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        padding: 20; topPadding: 4
+        background: CardBack { host: desk.host }
+        header: CardHead { host: desk.host; text: leaving.title }
+        contentItem: ColumnLayout {
+            spacing: 14
+            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "A foto do encarte continua como estava."; font.pixelSize: 13; color: desk.ink("#425072") }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: 9
+                Push { objectName: "photoLeave"; text: "Sair"; implicitHeight: 32; onClicked: leaving.accept() }
+                LifeButton { host: desk.host; objectName: "photoStay"; label: "Continuar editando"; onClicked: leaving.reject() }
+            }
         }
         onAccepted: photoBridge.close()
     }
