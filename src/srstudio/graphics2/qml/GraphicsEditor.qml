@@ -1659,8 +1659,9 @@ ApplicationWindow {
     function addTextHere() {
         var result = run({"name": "add_text", "text": "Seu texto", "x": viewCenter("x") - 170, "y": viewCenter("y") - 40,
                           "width": 340, "height": 80})
-        if (result.ok && anchorNode)
-            startInlineText(anchorNode)
+        var made = result.ok && page ? page.nodes[(result.payload || {}).node_id || ""] : null
+        if (made)
+            startInlineText(made)
     }
 
     function dropFiles(urls, docX, docY) {
@@ -4088,6 +4089,13 @@ ApplicationWindow {
                         id: world
                         width: viewport.contentWidth
                         height: viewport.contentHeight
+
+                        MouseArea {
+                            // Fora da página: termina o texto que estava sendo escrito e solta a seleção.
+                            anchors.fill: parent
+                            onPressed: { window.finishInlineText(true); sheet.forceActiveFocus() }
+                            onClicked: if (anchorNode && !smartSlotEditMode) window.run({"name": "clear_selection"})
+                        }
 
                         Rectangle {
                             id: topRuler

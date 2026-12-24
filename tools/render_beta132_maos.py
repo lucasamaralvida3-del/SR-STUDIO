@@ -140,7 +140,13 @@ def main() -> int:
         nodes = len(page().nodes)
         # ---- escrever na página
         click(corner())
-        key(Qt.Key_T)
+        QTest.keyClick(window(), Qt.Key_T)
+        trail = []
+        for _ in range(12):
+            focus = window().activeFocusItem()
+            trail.append((window().property("inlineTextId")[-6:], focus.metaObject().className()[:24] if focus else None, len(page().nodes), str(hosts[-1].session.anchor_id)[-6:]))
+            settle(.04)
+        print("depois do T:", trail, flush=True)
         check(window().property("inlineTextId") != "", "T começa um texto na página")
         write("NATAL SR")
         shot("escrevendo")
