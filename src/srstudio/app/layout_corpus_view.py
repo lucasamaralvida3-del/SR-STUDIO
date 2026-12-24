@@ -5,6 +5,7 @@ from tkinter import messagebox
 
 from srstudio.app.components import card, metric_card, page_header, pill
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.fitting import wrap
 from srstudio.core.models import Page, ProductCard, StudioProject
 from srstudio.templates.corpus import LayoutCorpus, LayoutProfile
 from srstudio.templates.registry import TemplateRegistry
@@ -124,15 +125,18 @@ class LayoutCorpusView(tk.Frame):
             tk.Label(native, text="Nenhum template nativo cadastrado.", bg=COLORS.surface, fg=COLORS.text_muted).pack(anchor="w", padx=16, pady=(0, 14))
         else:
             text = "   ·   ".join(f"{template.name} ({int(template.page_width)}×{int(template.page_height)})" for template in templates[:8])
-            tk.Label(
+            names = tk.Label(
                 native,
                 text=text,
                 bg=COLORS.surface,
                 fg=COLORS.text_muted,
                 font=(FONT["family"], 8),
-                wraplength=1120,
+                wraplength=600,
                 justify="left",
-            ).pack(anchor="w", padx=16, pady=(0, 14))
+                anchor="w",
+            )
+            names.pack(fill="x", padx=16, pady=(0, 14))
+            wrap(names)
 
     def _profile_card(self, parent: tk.Widget, profile: LayoutProfile) -> tk.Frame:
         item = tk.Frame(parent, bg=COLORS.surface_alt, highlightbackground=COLORS.border, highlightthickness=1)

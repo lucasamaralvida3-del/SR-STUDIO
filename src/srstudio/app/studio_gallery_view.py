@@ -311,6 +311,9 @@ class StudioGalleryView(tk.Frame):
                 child.destroy()
         box = tk.Frame(self.side, bg=COLORS.surface)
         box.pack(fill="both", expand=True, padx=16, pady=16)
+        buttons = tk.Frame(box, bg=COLORS.surface)  # primeiro o lugar dos botões: em tela baixa eles ficavam sem espaço
+        if item is not None:
+            buttons.pack(side="bottom", fill="x")
         if item is None:
             tk.Label(box, text="Clique em uma foto para ver maior, trocar ou salvar.", bg=COLORS.surface, fg=COLORS.text_muted,
                      font=(FONT["family"], FONT["small"]), wraplength=250, justify="left").pack(anchor="w", pady=20)
@@ -331,14 +334,14 @@ class StudioGalleryView(tk.Frame):
                  justify="left").pack(anchor="w", pady=(6, 12))
 
         def action(text: str, command: Callable[[], None], style: str = "TButton") -> None:
-            ttk.Button(box, text=text, style=style, command=command).pack(fill="x", pady=3)
+            ttk.Button(buttons, text=text, style=style, command=command).pack(fill="x", pady=3)
 
         if item.group == "missing":
             action("Escolher na biblioteca", lambda: self._choose_for(item), "Primary.TButton")
             action("Pesquisar no Google Imagens", lambda: self._search_web(item))
             action("Colar imagem copiada", lambda: self._paste(item))
             action("Usar foto do computador", lambda: self._replace(item))
-            tk.Label(box, text="No Google, clique com o botão direito na foto e escolha \"Copiar imagem\". Depois volte aqui e cole.",
+            tk.Label(buttons, text="No Google, clique com o botão direito na foto e escolha \"Copiar imagem\". Depois volte aqui e cole.",
                      bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), wraplength=262,
                      justify="left").pack(anchor="w", pady=(8, 0))
             return

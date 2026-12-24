@@ -15,6 +15,7 @@ from srstudio.access import note
 from srstudio.app.background import run_background
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
+from srstudio.app.fitting import wrap
 from srstudio.app.ui_kit import Tooltip
 from srstudio.diagnostics.day_panel import plural, search_prices
 from srstudio.posters import made, manual, printing
@@ -100,6 +101,7 @@ class ManualPosterView(tk.Frame):
                               justify="left", wraplength=150, cursor="hand2")
             detail.pack(fill="x")
             words.bind("<Configure>", lambda event, label=detail: label.configure(wraplength=max(60, event.width - 4)))
+            wrap(name, words)
             parts = [box, thumb, words, name, detail]
             for part in parts:
                 part.bind("<Button-1>", lambda _event, key=model.id: self.choose(key))
@@ -360,12 +362,12 @@ class ManualPosterView(tk.Frame):
         top = tk.Frame(panel, bg=COLORS.surface)
         top.pack(fill="x", padx=16, pady=(10, 6))
         self.list_title = tk.Label(top, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"))
-        self.list_title.pack(side="left")
         self.list_buttons = []
         for text, command in (("Esvaziar", self._empty), ("Tirar", self._take_out), ("Editar", self._edit)):
             button = ttk.Button(top, text=text, style="Toolbar.TButton", command=command)
             button.pack(side="right", padx=(6, 0))
             self.list_buttons.append(button)
+        self.list_title.pack(side="left")  # depois dos botões: em janela estreita quem encurta é a frase
         columns = (("name", "Produto", 230, True), ("model", "Modelo", 130, True), ("price", "Preço", 110, False), ("copies", "Cópias", 55, False))
         self.tree = ttk.Treeview(panel, columns=[item[0] for item in columns], show="headings", height=3, selectmode="browse")
         for key, title, width, stretch in columns:

@@ -4,7 +4,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
-from PIL import Image, ImageTk
+from PIL import Image
 
 import srstudio.app.advanced_posters as advanced
 from srstudio.app.design import FONT
@@ -202,7 +202,7 @@ class _ResponsivePosterViewMixin:
         self._render_responsive_staged_preview()
 
     def _schedule_preview_reflow(self, _event=None) -> None:
-        if self._responsive_preview_path is None:
+        if self._responsive_preview_path is None and getattr(self, "_preview_source", None) is None:
             return
         if self._preview_resize_after is not None:
             try:
@@ -215,14 +215,12 @@ class _ResponsivePosterViewMixin:
         self._preview_resize_after = None
         path = self._responsive_preview_path
         if path is None or not path.is_file():
+            if getattr(self, "_preview_source", None) is not None and str(self.preview.cget("image")):
+                self._put_preview(*self._preview_source)
             return
         try:
-            max_w, max_h = preview_bounds(self.preview.winfo_width(), self.preview.winfo_height())
             with Image.open(path) as source:
-                image = source.convert("RGB")
-                image.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
-            self._preview_photo = ImageTk.PhotoImage(image, master=self.preview)
-            self.preview.configure(image=self._preview_photo, text="")
+                self._put_preview(source.convert("RGB"), preview_bounds(self.preview.winfo_width(), self.preview.winfo_height()))
             self.template_status.configure(text=f"AUTO · {self._responsive_preview_label} · PRONTO")
         except Exception:
             # The existing official-preview fallback remains available when a cached

@@ -50,6 +50,8 @@ def inspect(top) -> list[str]:
             part = max(0, seen[2] - seen[0]) * max(0, seen[3] - seen[1]) / area
             if clickable and not rolls and part < .6 and area > 60:
                 problems.append(f"fora da vista {part:.0%}: {kind} {name!r}")
+            if clickable and child.winfo_height() < child.winfo_reqheight() * .75:
+                problems.append(f"espremido {child.winfo_height()}/{child.winfo_reqheight()}: {kind} {name!r}")
             if name and kind in ("Label", "TLabel", "Button", "TButton", "Checkbutton", "TCheckbutton") and child.winfo_reqwidth() > child.winfo_width() + 4 and child.winfo_width() > 1:
                 problems.append(f"cortado {child.winfo_width()}/{child.winfo_reqwidth()}: {kind} {name!r}")
             moves = isinstance(child, tk.Canvas) and bool(str(child.cget("yscrollcommand")) or str(child.cget("scrollregion")))
@@ -90,7 +92,8 @@ def main() -> int:
     app.project.settings["poster_queues"] = {"promotion": [str(n) for n in range(14)], "wholesale": [str(n) for n in range(6)]}
     total = 0
     pages = ["Início", "Promoções", "Atacado", "Cartaz manual", "Banco de Produtos", "Banco de Imagens", "Planilhas", "Modelos", "Central 5.0", "Configurações"]
-    for wide, tall in ((1024, 700), (1366, 728), (1920, 1000)):
+    app.minsize(1024, 600)  # como em uma tela pequena
+    for wide, tall in ((1280, 660), (1366, 690), (1920, 1000)):
         if os.name == "nt":
             app.state("normal")
         app.geometry(f"{wide}x{tall}+0+0")

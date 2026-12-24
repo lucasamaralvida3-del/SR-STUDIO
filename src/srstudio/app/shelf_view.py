@@ -38,11 +38,13 @@ class ShelfView(tk.Frame):
         entry.bind("<KeyRelease>", lambda _event: self.refresh())
         tk.Label(top, text="Procurar", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(side="right", padx=(0, 6))
 
+        bottom = tk.Frame(panel, bg=COLORS.surface)
+        bottom.pack(side="bottom", fill="x", padx=16, pady=(9, 13))  # antes da tabela: em tela baixa quem encolhe é ela
         middle = tk.Frame(panel, bg=COLORS.surface)
         middle.pack(fill="both", expand=True, padx=16)
         columns = (("day", "Oferta de", 90, False), ("title", "Enunciado", 330, True), ("validity", "Validade", 170, False), ("products", "Produtos", 75, False),
                    ("kind", "Usada em", 90, False), ("name", "Arquivo", 230, True))
-        self.table = ttk.Treeview(middle, columns=[item[0] for item in columns], show="headings", height=9, selectmode="browse")
+        self.table = ttk.Treeview(middle, columns=[item[0] for item in columns], show="headings", height=4, selectmode="browse")
         for key, title, width, stretch in columns:
             self.table.heading(key, text=title, anchor="w")
             self.table.column(key, width=width, minwidth=60, stretch=stretch, anchor="w")
@@ -53,8 +55,6 @@ class ShelfView(tk.Frame):
         self.table.bind("<<TreeviewSelect>>", lambda _event: self._enable())
         self.table.bind("<Double-1>", lambda _event: self._posters())
 
-        bottom = tk.Frame(panel, bg=COLORS.surface)
-        bottom.pack(fill="x", padx=16, pady=(9, 13))
         self.buttons = [ttk.Button(bottom, text=text, style=style, command=command) for text, style, command in (
             ("Fazer os cartazes", "Primary.TButton", self._posters), ("Usar no encarte", "Secondary.TButton", self._flyer),
             ("Abrir", "Secondary.TButton", self._open), ("Salvar uma cópia", "Secondary.TButton", self._copy), ("Tirar da lista", "Ghost.TButton", self._remove))]

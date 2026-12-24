@@ -5,6 +5,7 @@ from tkinter import ttk
 from typing import Callable
 
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.fitting import wrap
 from srstudio.app.look import icon_label, round_card
 
 
@@ -165,6 +166,8 @@ def action_tile(
         cursor="hand2",
     )
     detail_label.pack(fill="x", pady=(3, 0))
+    wrap(title_label, text)
+    wrap(detail_label, text)
     arrow = tk.Label(
         frame,
         text="›",

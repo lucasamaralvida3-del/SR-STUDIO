@@ -310,13 +310,9 @@ class _CartazesProductivityMixin:
                 self.tree.delete(product.id)
 
         if hasattr(self, "filter_summary"):
-            self.filter_summary.configure(
-                text=(
-                    f"{visible}/{len(products)} visíveis · "
-                    f"{errors} erro(s) · {attentions} atenção · "
-                    f"{problems} problema(s) · {edited} alterado(s)"
-                )
-            )
+            found = ((errors, "erro", "erros"), (attentions, "atenção", "atenções"), (problems, "problema", "problemas"), (edited, "alterado", "alterados"))
+            self.filter_summary.configure(text=" · ".join(  # só o que existe: a linha de zeros não cabia ao lado dos filtros
+                [f"{visible}/{len(products)} visíveis", *(f"{number} {one if number == 1 else many}" for number, one, many in found if number)]))
 
     def _selection_changed(self, event=None) -> None:
         super()._selection_changed(event)

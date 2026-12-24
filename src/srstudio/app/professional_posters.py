@@ -6,10 +6,11 @@ import os
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk, simpledialog
 
-from PIL import Image, ImageTk
+from PIL import Image
 
 from srstudio.diagnostics.error_log import explain
 from srstudio.app.design import PAGE_META
+from srstudio.app.fitting import shorten
 from srstudio.app.poster_models_view import PosterModelsView
 from srstudio.app.posters_view import PromotionPostersView, WholesalePostersView
 from srstudio.app.professional import SRStudioProfessional, _show_splash
@@ -64,6 +65,8 @@ class _PosterQueueMixin:
                 ttk.Button(controls, text="Desmarcar todos", style="Ghost.TButton",
                            command=self._clear_print_selection).pack(side="left", padx=7, pady=12)
                 self._build_wholesale_actions(controls)
+            shorten(controls)
+            shorten(footer)
 
     def _load_saved_templates(self) -> None:
         super()._load_saved_templates()
@@ -282,14 +285,7 @@ class _PosterQueueMixin:
         try:
             preview_path = Path(future.result())
             with Image.open(preview_path) as raw:
-                image = raw.convert("RGB")
-                available_w = self.preview.winfo_width()
-                available_h = self.preview.winfo_height()
-                max_w = min(440, max(260, available_w - 24)) if available_w > 80 else 440
-                max_h = min(550, max(300, available_h - 24)) if available_h > 80 else 520
-                image.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
-            self._preview_photo = ImageTk.PhotoImage(image, master=self.preview)
-            self.preview.configure(image=self._preview_photo, text="")
+                self._put_preview(raw.convert("RGB"), (440, 550))
             self.template_status.configure(text=f"AUTO · {decision.short_label} · prévia oficial pronta")
         except Exception as exc:
             self.template_status.configure(text=f"AUTO · {decision.short_label} · prévia simplificada")

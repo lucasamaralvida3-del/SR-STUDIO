@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from PIL import Image, ImageTk
+from PIL import Image
 
 import srstudio.app.professional_posters as base
 from srstudio.app.professional import _show_splash
@@ -40,14 +40,7 @@ class _StagedPosterViewMixin:
     def _show_staged_preview(self, path: Path, label: str) -> None:
         try:
             with Image.open(path) as source:
-                image = source.convert("RGB")
-                available_w = self.preview.winfo_width()
-                available_h = self.preview.winfo_height()
-                max_w = min(440, max(260, available_w - 24)) if available_w > 80 else 440
-                max_h = min(550, max(300, available_h - 24)) if available_h > 80 else 520
-                image.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
-            self._preview_photo = ImageTk.PhotoImage(image, master=self.preview)
-            self.preview.configure(image=self._preview_photo, text="")
+                self._put_preview(source.convert("RGB"), (440, 550))
             self.template_status.configure(text=f"AUTO · {label} · PRONTO")
         except Exception:  # noqa: BLE001 - a prévia volta na próxima seleção
             note_error("Prévia do cartaz pronto")

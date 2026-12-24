@@ -17,6 +17,7 @@ from srstudio.app import settings_view
 from srstudio.app import shell_look as shell
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
 from srstudio.app.background import run_background
+from srstudio.app.fitting import shorten
 from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
 from srstudio.app.manual_poster_view import ManualPosterView
@@ -83,7 +84,8 @@ class SRStudioWorkspace(tk.Tk):
         self._backup_warned: date | None = None
         self.title(f"SR Studio {__version_name__ or __version__} Professional")
         self.geometry("1580x960")
-        self.minsize(1280, 800)
+        # Em notebook de 768 linhas a altura mínima de 800 jogava o rodapé, com o Imprimir, para fora da tela.
+        self.minsize(min(1280, self.winfo_screenwidth() - 16), min(800, self.winfo_screenheight() - 100))
         self.configure(bg=COLORS.bg)
 
         self.data_dir = Path.home() / ".srstudio5"
@@ -442,6 +444,7 @@ class SRStudioWorkspace(tk.Tk):
             cursor="hand2",
         )
         command.pack(fill="both", expand=True, padx=3, pady=3, ipady=5)
+        shorten(command, {command: "   Buscar"})
 
         right = tk.Frame(topbar, bg=COLORS.surface)
         right.grid(row=0, column=2, padx=(12, 22), pady=12, sticky="e")

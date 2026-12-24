@@ -6,9 +6,10 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
-from PIL import ImageTk
+from PIL import Image, ImageTk
 
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.fitting import room
 from srstudio.core.models import StudioProject
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.posters import (
@@ -372,6 +373,14 @@ class PosterGeneratorView(tk.Frame):
             if not any(existing.source_pptx == template.source_pptx for existing in self.templates):
                 self.templates.append(template)
 
+    def _put_preview(self, image: Image.Image, most: tuple[int, int]) -> None:
+        """A prévia inteira, no tamanho do painel. Em janela estreita ela aparecia cortada dos dois lados."""
+        self._preview_source = (image, most)
+        fitted = image.copy()
+        fitted.thumbnail(room(self.preview, most), Image.Resampling.LANCZOS)
+        self._preview_photo = ImageTk.PhotoImage(fitted, master=self.preview)
+        self.preview.configure(image=self._preview_photo, text="")
+
     def _refresh_preview(self) -> None:
         product = self._current_product()
         if product is None or not self.templates:
@@ -382,10 +391,7 @@ class PosterGeneratorView(tk.Frame):
         template = self._current_template()
         campaign = self._campaign_override()
         try:
-            image = self.service.preview(product, template, campaign, dpi=72)
-            image.thumbnail((440, 590))
-            self._preview_photo = ImageTk.PhotoImage(image)
-            self.preview.configure(image=self._preview_photo, text="")
+            self._put_preview(self.service.preview(product, template, campaign, dpi=72), (440, 590))
         except Exception as exc:
             self.preview.configure(image="", text=f"Prévia indisponível\n{explain('Cartazes', exc)}")
         source = "PPTX importado · fidelidade via PowerPoint ao gerar" if template.uses_pptx else "Renderer interno 300 dpi"
