@@ -625,3 +625,15 @@ def test_explained_errors_stay_in_the_log(tmp_path, monkeypatch) -> None:
     assert "Teste da noite" in written and "preco" in written
     assert error_log.explain("Outro", ValueError("Escolha a foto.")) == "Escolha a foto."
     assert "Outro" not in "".join(path.read_text(encoding="utf-8") for path in tmp_path.iterdir())
+
+
+def test_print_again_never_sends_another_batch(tmp_path) -> None:
+    """O "Imprimir" usa sempre o mesmo arquivo: dois lotes seguidos não podem trocar de lugar no histórico."""
+    from datetime import datetime, timedelta
+
+    from srstudio.posters import made
+    pdf, now = tmp_path / "Plaquinhas.pdf", datetime.now()
+    pdf.write_bytes(b"pdf")
+    made.record(tmp_path, pdf, ["LOTE 1"], 1, now=now - timedelta(seconds=40))
+    made.record(tmp_path, pdf, ["LOTE 2"], 1, now=now)
+    assert [(item.names[0], item.available) for item in made.recent(tmp_path)] == [("LOTE 2", True), ("LOTE 1", False)]

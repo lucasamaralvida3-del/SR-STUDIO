@@ -23,6 +23,7 @@ class MadePosters:
     names: tuple[str, ...]
     pdf: Path
     sheet: Path
+    replaced: bool = False  # um lote mais novo saiu com este mesmo nome de arquivo
 
     @property
     def title(self) -> str:
@@ -32,7 +33,7 @@ class MadePosters:
     def available(self) -> bool:
         """O botão Imprimir usa sempre o mesmo arquivo: se ele mudou depois, já é outro lote."""
         try:
-            return self.pdf.is_file() and self.pdf.stat().st_mtime <= self.at.timestamp() + 90
+            return not self.replaced and self.pdf.is_file() and self.pdf.stat().st_mtime <= self.at.timestamp() + 90
         except OSError:
             return False
 
@@ -57,6 +58,7 @@ def recent(data_dir: Path, limit: int = 12) -> list[MadePosters]:
     except OSError:
         return []
     found: list[MadePosters] = []
+    seen: set[str] = set()
     for sheet in sheets:
         if len(found) >= limit:
             break
@@ -65,7 +67,8 @@ def recent(data_dir: Path, limit: int = 12) -> list[MadePosters]:
             at = datetime.fromisoformat(data["generated_at"])
             names = tuple(dict.fromkeys(str(item.get("name") or "") for item in data.get("products", [])))
             found.append(MadePosters(at.astimezone(), str(data.get("kind") or ""), int(data.get("generated") or 0),
-                                     tuple(name for name in names if name), Path(str(data["output"])), sheet))
+                                     tuple(name for name in names if name), Path(str(data["output"])), sheet, str(data["output"]) in seen))
+            seen.add(str(data["output"]))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue  # ficha incompleta não esconde as outras
     return found
