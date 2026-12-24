@@ -4,7 +4,7 @@ import gc
 import sys
 import tkinter as tk
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -41,6 +41,7 @@ from srstudio.projects.package import ProjectPackage
 from srstudio.projects.recent import RecentProjectsStore
 from srstudio.projects.session import ProjectSession
 from srstudio.projects.store import ProjectStore
+from srstudio.projects.unsaved import last_unsaved
 from srstudio.settings.store import SettingsStore
 from srstudio.templates.learning import LayoutLearningEngine
 from srstudio.templates.registry import TemplateRegistry
@@ -1222,6 +1223,7 @@ class SRStudioWorkspace(tk.Tk):
         panel = card(parent)
         panel.pack(fill="both", expand=True)
         self._panel_title(panel, "Projetos recentes", "Continue de onde parou.")
+        self._show_unsaved_work(panel, [item.path for item in items])
         if not items:
             self._empty_table(panel, "Nenhum projeto recente", "Salve um projeto para ele aparecer aqui.")
             return
@@ -1266,6 +1268,38 @@ class SRStudioWorkspace(tk.Tk):
             if index < len(items) - 1:
                 divider(panel).pack(fill="x", padx=16)
         tk.Frame(panel, bg=COLORS.surface, height=8).pack()
+
+    def _show_unsaved_work(self, panel: tk.Widget, saved: list[str]) -> None:
+        """Fechou sem salvar? O último trabalho fica no alto da lista. A procura é fora da janela."""
+        place = tk.Frame(panel, bg=COLORS.surface)
+        place.pack(fill="x")
+        copies, packages, current = self.store.recovery_candidates(), self.data_dir / "graphics2-bridge", self.project.id
+
+        def show(found) -> None:
+            if found is None or not place.winfo_exists():
+                return
+            days = (datetime.now().date() - found.when.date()).days
+            day = {0: "Hoje", 1: "Ontem"}.get(days, found.when.strftime("%d/%m"))
+            count = plural(found.products, "produto", "produtos") if found.products else "encarte"
+            action_tile(place, title="Continuar o que não foi salvo", detail=f"{day} às {found.when:%H:%M}, {count}", icon="▤",
+                        command=lambda: self._continue_unsaved(found), tone="warning").pack(fill="x", padx=16, pady=(0, 10))
+            self._queue_ui_theme_refresh()
+
+        run_background(self, lambda: last_unsaved(copies, saved, packages, current=current), show, lambda _error: None, name="sr-nao-salvo")
+
+    def _continue_unsaved(self, found) -> None:
+        if not self._may_leave_project("Continuar o que não foi salvo", "Abrir o trabalho anterior mesmo assim?"):
+            return
+        try:
+            project = self.store.load(found.path)
+        except Exception as exc:
+            messagebox.showerror("Continuar o que não foi salvo", f"Não foi possível abrir.\n\n{explain('SR Studio', exc)}")
+            return
+        self._attach_project(project)
+        self.session.state.project_path = found.saved_as
+        self.session.mark_unsaved()
+        self._refresh_dirty()
+        self.navigate("Início")
 
     def _panel_title(self, parent: tk.Widget, title: str, subtitle: str, icon: str = "") -> None:
         heading = tk.Frame(parent, bg=COLORS.surface)

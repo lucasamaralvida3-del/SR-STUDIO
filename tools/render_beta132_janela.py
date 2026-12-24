@@ -139,6 +139,21 @@ def main() -> int:
         check(app.project.name == "Outro", "com o sim, abriu o outro projeto")
         check((app.store.autosave_dir / f"{before}.autosave.srproject").is_file(), "o que não foi salvo ficou guardado")
 
+        app.navigate("Início")
+        settle(1200)
+        shot("continuar")
+
+        def labels(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from labels(child)
+        offer = [item for item in labels(app.content) if item.winfo_class() == "Label" and str(item.cget("text")) == "Continuar o que não foi salvo"]
+        check(len(offer) == 1, "o Início oferece o trabalho que não foi salvo")
+        if offer:
+            offer[0].event_generate("<Button-1>")
+            settle(900)
+            check(app.project.id == before and len(app.project.products) == 3 and app.session.refresh_dirty(), "um clique traz o trabalho de volta, ainda por salvar")
+
         # ---- avisos
         try:
             raise PermissionError(13, "Permission denied", str(home / "Controle_Atacado.xlsx"))

@@ -40,6 +40,11 @@ class ProjectSession:
     def mark_dirty(self) -> None:
         self.state.dirty = True
 
+    def mark_unsaved(self) -> None:
+        """O que está na tela veio de uma cópia automática: ainda falta salvar."""
+        self._saved_signature = ""
+        self.state.dirty = True
+
     def refresh_dirty(self) -> bool:
         self.state.dirty = self._signature() != self._saved_signature
         return self.state.dirty

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -834,3 +835,40 @@ def test_missing_photo_message_names_the_photo() -> None:
     warnings = [RenderWarning("IMAGE_NOT_LOCAL", r"Imagem indisponível para exportação: C:\Fotos\ARROZ.png"), RenderWarning("IMAGE_SOURCE_EMPTY", "Imagem sem origem local.")]
     with pytest.raises(ExportValidationError, match="ARROZ.png. Coloque a foto de novo"):
         _raise_for_fatal_warnings(warnings, strict_assets=True)
+
+
+def test_work_closed_without_saving_is_offered_again(tmp_path) -> None:
+    from srstudio.core.models import Product, StudioProject
+    from srstudio.projects.session import ProjectSession
+    from srstudio.projects.store import ProjectStore
+    from srstudio.projects.unsaved import last_unsaved
+    copies = tmp_path / "autosave"
+    store = ProjectStore(copies)
+
+    def close(project: StudioProject, age: int) -> Path:
+        path = store.autosave(project)
+        os.utime(path, (time.time() - age, time.time() - age))
+        return path
+    saved = StudioProject(name="Salvo", products=[Product(original_name="CAFE", price="10")])
+    store.save(saved, tmp_path / "salvo.srproject")
+    close(saved, 10)  # fechou já salvo
+    close(StudioProject(name="Vazio"), 20)  # abriu e fechou
+    work = StudioProject(name="Novo Projeto SR", products=[Product(original_name="ARROZ", price="19.90")])
+    path = close(work, 86400)
+
+    def look(current: str = ""):
+        return last_unsaved(store.recovery_candidates(), [str(tmp_path / "salvo.srproject")], tmp_path / "encartes", current=current)
+    found = look()
+    assert (found.path, found.products, found.saved_as) == (path, 1, "")
+    assert look(current=work.id) is None
+    saved.products.append(Product(original_name="LEITE", price="5"))
+    close(saved, 5)  # mudou depois de salvar
+    assert (look().products, look().saved_as) == (2, str(tmp_path / "salvo.srproject"))
+    close(work, 40 * 86400)
+    assert look(current=saved.id) is None  # velho demais
+
+    session = ProjectSession(work, store, copies)
+    session.mark_unsaved()
+    assert session.refresh_dirty()
+    session.save(tmp_path / "trabalho.srproject")
+    assert not session.refresh_dirty()
