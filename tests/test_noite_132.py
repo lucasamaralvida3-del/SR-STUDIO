@@ -562,3 +562,11 @@ def test_old_pdf_reports_leave(tmp_path) -> None:
         _aged(tmp_path / f"{name}.json", days)
     assert prune_reports(tmp_path) == 1 and [path.name for path in tmp_path.iterdir()] == ["novo.json"]
     assert prune_reports(tmp_path / "nao existe") == 0
+
+
+def test_price_that_lost_the_comma_on_an_old_phone_is_pointed_out() -> None:
+    from srstudio.app.mobile_requests_view import MobileRequestsWindow as View
+    form = {"kind": "promotion", "name": "CAFÉ", "price": "1290.00", "secondary_price": "", "unit": "UN", "requester": "ANA"}
+    assert "R$ 12,90 chegava como R$ 1290,00" in "\n".join(View._request_lines("1", form))
+    for right in ("12.90", "5.00", "99.00"):
+        assert "vírgula" not in "\n".join(View._request_lines("1", {**form, "price": right}))

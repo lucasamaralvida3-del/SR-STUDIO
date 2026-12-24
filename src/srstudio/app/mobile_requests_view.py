@@ -469,6 +469,10 @@ class MobileRequestsWindow(tk.Toplevel):
         lines.append(f"{main}: R$ {data['price'].replace('.', ',')}")
         if data.get("secondary_price"):
             lines[-1] += f"   |   {second}: R$ {data['secondary_price'].replace('.', ',')}"
+        lost = [value for value in (data["price"], data.get("secondary_price") or "") if value.endswith(".00") and len(value) >= 6]
+        if lost:  # o aplicativo do celular perdia a vírgula até o Mobile Beta 12
+            shown = lost[0].replace(".", ",")
+            lines.append(f"Confira o preço antes de aprovar: em celular desatualizado a vírgula se perdia (R$ {lost[0][:-5]},{lost[0][-5:-3]} chegava como R$ {shown}).")
         return [*lines, "", protocol]
 
     def _check_report(self, request_id: str) -> bool:
