@@ -206,8 +206,8 @@ Item {
             spacing: 10
             Label { anchors.verticalCenter: parent.verticalCenter; color: "#FFFFFF"; font.pixelSize: 12
                     text: layer.editing ? "Arraste os pontos. Clique no traço põe um ponto; duplo clique curva; Delete tira." : "Clique: canto. Arrastar: curva. Clique no ponto verde: fecha." }
-            Button { objectName: "penDone"; text: "Concluir"; highlighted: true; enabled: layer.points.length > 1; onClicked: layer.finish() }
-            Button { text: "Cancelar"; onClicked: layer.cancel() }
+            Push { objectName: "penDone"; text: "Concluir"; highlighted: true; enabled: layer.points.length > 1; onClicked: layer.finish() }
+            Push { text: "Cancelar"; onClicked: layer.cancel() }
         }
     }
 }

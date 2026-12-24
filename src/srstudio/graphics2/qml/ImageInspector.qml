@@ -231,7 +231,7 @@ Rectangle {
                 }
             }
 
-            Button {
+            Push {
                 Layout.fillWidth: true
                 text: "Substituir imagem…"
                 onClicked: if (imageNode) replaceImageDialog.open()
@@ -242,7 +242,7 @@ Rectangle {
                 text: "Remover fundo automaticamente ao substituir"
                 checked: true
             }
-            Button {
+            Push {
                 Layout.fillWidth: true
                 enabled: !!imageNode
                 text: "Remover fundo com withoutBG (offline)"
@@ -259,7 +259,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 Label { text: "Encaixe"; color: "#475569"; font.bold: true; Layout.preferredWidth: 56 }
-                ComboBox {
+                Choice {
                     id: fitCombo
                     Layout.fillWidth: true
                     model: ["Conter", "Cobrir", "Preencher"]
@@ -380,17 +380,17 @@ Rectangle {
 
             RowLayout {
                 Layout.fillWidth: true
-                Button {
+                Push {
                     text: "↔ Espelhar"
                     Layout.fillWidth: true
                     onClicked: if (imageNode) cropCommand({"flip_x": !Boolean(styleValue("flip_x", false))})
                 }
-                Button {
+                Push {
                     text: "↕ Inverter"
                     Layout.fillWidth: true
                     onClicked: if (imageNode) cropCommand({"flip_y": !Boolean(styleValue("flip_y", false))})
                 }
-                Button {
+                Push {
                     text: "Reset"
                     onClicked: if (imageNode) cropCommand({
                         "fit": "contain",

@@ -105,7 +105,7 @@ Dialog {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             spacing: 8
-            Button {
+            Push {
                 objectName: "keepFlyer"
                 text: priceUpdateDialog.waiting ? "Deixar como está" : "Cancelar"
                 onClicked: priceUpdateDialog.waiting ? host.keepFlyerAsIs() : priceUpdateDialog.close()

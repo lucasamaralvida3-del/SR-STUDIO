@@ -286,7 +286,7 @@ ApplicationWindow {
                         font.bold: true
                         color: window.uiColor("#243B64", "auto")
                     }
-                    ComboBox {
+                    Choice {
                         Layout.fillWidth: true
                         textRole: "label"
                         model: autoProposal ? autoProposal.campaigns : []
@@ -303,7 +303,7 @@ ApplicationWindow {
                 columnSpacing: 10
                 rowSpacing: 6
                 Label { text: "Campanha"; visible: !window.autoSections.length; color: window.uiColor("#243B64", "auto") }
-                ComboBox {
+                Choice {
                     visible: !window.autoSections.length
                     Layout.fillWidth: true
                     textRole: "label"
@@ -315,7 +315,7 @@ ApplicationWindow {
                     text: "Modelo"; color: window.uiColor("#243B64", "auto")
                     visible: !window.autoCampaignLearned()
                 }
-                ComboBox {
+                Choice {
                     objectName: "autoModelChoice"
                     Layout.fillWidth: true
                     visible: !window.autoCampaignLearned()
@@ -325,7 +325,7 @@ ApplicationWindow {
                     onActivated: function(index) { window.autoModel = String(autoProposal.models[index].id) }
                 }
                 Label { text: "Oferta válida para"; color: window.uiColor("#243B64", "auto") }
-                ComboBox {
+                Choice {
                     Layout.fillWidth: true
                     textRole: "label"
                     model: autoProposal ? autoProposal.cities : []
@@ -358,7 +358,7 @@ ApplicationWindow {
                 ToolTip.visible: hovered
                 ToolTip.text: "Sem marcar, as páginas novas entram depois das que já estão no encarte"
             }
-            Button {
+            Push {
                 objectName: "autoCopyStyle"
                 text: "Criar estilo a partir de uma foto"
                 onClicked: window.copyStyle(true)
@@ -1195,7 +1195,7 @@ ApplicationWindow {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: 9
-                Button { text: "Sair assim mesmo"; objectName: "leaveAnyway"; onClicked: { window.leaving = true; leaveDialog.close(); window.close() } }
+                Push { text: "Sair assim mesmo"; objectName: "leaveAnyway"; onClicked: { window.leaving = true; leaveDialog.close(); window.close() } }
                 LifeButton { host: window
                     objectName: "leaveStay"
                     label: "Continuar aqui"
@@ -1227,7 +1227,7 @@ ApplicationWindow {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: 9
-                Button { text: "Cancelar"; onClicked: deleteAllDialog.close() }
+                Push { text: "Cancelar"; onClicked: deleteAllDialog.close() }
                 LifeButton { host: window
                     objectName: "deleteAllConfirm"
                     label: "Excluir tudo"
@@ -2707,7 +2707,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Field { Layout.fillWidth: true; placeholderText: "⌕  Buscar produtos..."; text: productQuery; onTextChanged: productQuery = text; font.pixelSize: 11 }
                             }
-                            ComboBox {
+                            Choice {
                                 Layout.fillWidth: true
                                 model: ["Todos os produtos","Fora do encarte","Em outra página","Com imagem","Aguardando confirmação","Sem imagem disponível"]
                                 onActivated: productFilter = currentText
@@ -2738,7 +2738,7 @@ ApplicationWindow {
                                 }
                             }
                             Label { visible: window.advancedTools; text: "Destino do produto"; font.pixelSize: 10; color: window.uiColor("#79849A", "auto") }
-                            ComboBox {
+                            Choice {
                                 id: slotCombo
                                 visible: window.advancedTools
                                 Layout.fillWidth: true
@@ -3096,7 +3096,7 @@ ApplicationWindow {
                                     onClicked: refreshImageBank()
                                 }
                             }
-                            ComboBox {
+                            Choice {
                                 Layout.fillWidth: true
                                 model: ["Todos", "Aprovadas", "Pendentes", "Vinculadas"]
                                 onActivated: imageBankStatus = currentText
@@ -3106,7 +3106,7 @@ ApplicationWindow {
                                 text: "Escolha um produto da planilha para revisar as fotos:"
                                 font.pixelSize: 10; color: window.uiColor("#64748B", "auto")
                             }
-                            ComboBox {
+                            Choice {
                                 id: imageBankTargetCombo
                                 Layout.fillWidth: true
                                 model: [{"label":"Selecione um produto...", "id":"", "name":""}]
@@ -3129,7 +3129,7 @@ ApplicationWindow {
                                 color: window.uiColor("#64748B", "auto"); font.pixelSize: 10
                                 text: "Somente fotos do produto selecionado são sugeridas. As pendentes exigem sua confirmação após conferir a embalagem."
                             }
-                            Button {
+                            Push {
                                 Layout.fillWidth: true
                                 text: "Revisar lote (" + bankReviewQueue.length + ")"
                                 enabled: bankReviewQueue.length > 0
@@ -3199,7 +3199,7 @@ ApplicationWindow {
                                                 text: String(modelData.reason || "")
                                                 color: window.uiColor("#284F8F", "auto"); font.pixelSize: 9
                                             }
-                                            Button {
+                                            Push {
                                                 text: "Conferir e vincular"
                                                 Layout.fillWidth: true
                                                 font.pixelSize: 10
@@ -3209,7 +3209,7 @@ ApplicationWindow {
                                                     bankReviewConfirm.open()
                                                 }
                                             }
-                                            Button {
+                                            Push {
                                                 text: "Adicionar ao lote"
                                                 Layout.fillWidth: true
                                                 font.pixelSize: 10
@@ -3241,7 +3241,7 @@ ApplicationWindow {
                                           "Nenhuma foto disponível neste filtro. Use Baixar acervo histórico ou importe seu ZIP."
                                 }
                             }
-                            Button {
+                            Push {
                                 Layout.fillWidth: true
                                 text: bankDownloadStarted ? "Recuperando acervo..." : "Baixar acervo histórico verificado (36 MB)"
                                 enabled: !bankDownloadStarted
@@ -3250,19 +3250,19 @@ ApplicationWindow {
                                     sceneBridge.downloadHistoricalReviewBank()
                                 }
                             }
-                            Button {
+                            Push {
                                 Layout.fillWidth: true
                                 text: "Importar ZIP histórico já baixado"
                                 onClicked: historicalReviewZipDialog.open()
                             }
                             RowLayout {
                                 Layout.fillWidth: true
-                                Button {
+                                Push {
                                     Layout.fillWidth: true
                                     text: "Abrir pasta do Banco SR"
                                     onClicked: sceneBridge.openImageBankFolder()
                                 }
-                                Button {
+                                Push {
                                     text: "Atualizar"
                                     onClicked: refreshImageBank()
                                 }
@@ -3344,7 +3344,7 @@ ApplicationWindow {
                                     anchors.margins: 9
                                     spacing: 6
                                     Label { text: "Destaque da página"; font.bold: true; font.pixelSize: 12; color: window.uiColor("#152033", "auto") }
-                                    ComboBox {
+                                    Choice {
                                         id: leadChoice
                                         objectName: "leadChoice"
                                         Layout.fillWidth: true
@@ -3362,13 +3362,13 @@ ApplicationWindow {
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Button {
+                                        Push {
                                             objectName: "useLeadSuggestion"
                                             visible: !!leadBox.lead.suggestion
                                             text: "Usar este"
                                             onClicked: window.setPageLead(leadBox.lead.suggestion.slot_id)
                                         }
-                                        Button {
+                                        Push {
                                             visible: (scene.pages || []).length > 1
                                             text: "Sugerir em todas"
                                             ToolTip.visible: hovered; ToolTip.text: "Não mexe nas páginas em que você já escolheu"
@@ -3491,13 +3491,13 @@ ApplicationWindow {
                                 color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
                                 wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
-                            ComboBox {
+                            Choice {
                                 id: layoutGroupChoice
                                 visible: !window.swapMode
                                 Layout.fillWidth: true
                                 model: ["Todos os encartes"].concat(window.libraryGroups(window.libraryCatalog.layouts))
                             }
-                            ComboBox {
+                            Choice {
                                 id: layoutCountChoice
                                 visible: !window.swapMode
                                 Layout.fillWidth: true
@@ -3575,40 +3575,40 @@ ApplicationWindow {
                                 width: Math.max(235, parent ? parent.width - 14 : 235)
                                 spacing: 7
                                 Label { text: "Arquivo"; font.bold: true; color: window.uiColor("#263D71", "auto") }
-                                Button {
+                                Push {
                                     text: "Importar PPTX / Planilha"
                                     Layout.fillWidth: true
                                     onClicked: sourceImportDialog.open()
                                     ToolTip.visible: hovered
                                     ToolTip.text: "XLSX/XLSM adiciona produtos sem apagar o encarte; PPTX troca o layout."
                                 }
-                                Button { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
-                                Button { objectName: "projectOpenSaved"; text: "Abrir encarte salvo"; Layout.fillWidth: true; onClicked: openSaved.ask(); ToolTip.visible: hovered; ToolTip.text: "Continua um encarte guardado com Salvar" }
-                                Button { objectName: "projectPrevious"; text: "Voltar ao encarte anterior"; visible: sceneBridge.hasPreviousFlyer; Layout.fillWidth: true; onClicked: sceneBridge.openPreviousFlyer(); ToolTip.visible: hovered; ToolTip.text: "O que estava aqui antes de a lista virar outra promoção. Este fica guardado no lugar dele" }
-                                Button { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
+                                Push { text: "Salvar"; Layout.fillWidth: true; onClicked: { window.named(saveProjectDialog, "srscene"); saveProjectDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Guarda o encarte para continuar depois (Ctrl+S)" }
+                                Push { objectName: "projectOpenSaved"; text: "Abrir encarte salvo"; Layout.fillWidth: true; onClicked: openSaved.ask(); ToolTip.visible: hovered; ToolTip.text: "Continua um encarte guardado com Salvar" }
+                                Push { objectName: "projectPrevious"; text: "Voltar ao encarte anterior"; visible: sceneBridge.hasPreviousFlyer; Layout.fillWidth: true; onClicked: sceneBridge.openPreviousFlyer(); ToolTip.visible: hovered; ToolTip.text: "O que estava aqui antes de a lista virar outra promoção. Este fica guardado no lugar dele" }
+                                Push { text: "Recuperar"; Layout.fillWidth: true; onClicked: sceneBridge.recoverLatest(); ToolTip.visible: hovered; ToolTip.text: "Volta o último salvamento automático" }
                                 Label { Layout.topMargin: 8; text: "Página aberta"; font.bold: true; color: window.uiColor("#263D71", "auto") }
-                                Button { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
+                                Push { text: "Duplicar página"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"duplicate_page"}') }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Button { text: "← Mover"; Layout.fillWidth: true; onClicked: window.moveActivePage(-1); ToolTip.visible: hovered; ToolTip.text: "Mover página para esquerda" }
-                                    Button { text: "Mover →"; Layout.fillWidth: true; onClicked: window.moveActivePage(1); ToolTip.visible: hovered; ToolTip.text: "Mover página para direita" }
+                                    Push { text: "← Mover"; Layout.fillWidth: true; onClicked: window.moveActivePage(-1); ToolTip.visible: hovered; ToolTip.text: "Mover página para esquerda" }
+                                    Push { text: "Mover →"; Layout.fillWidth: true; onClicked: window.moveActivePage(1); ToolTip.visible: hovered; ToolTip.text: "Mover página para direita" }
                                 }
-                                Button { objectName: "projectDeletePage"; text: "Excluir esta página"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: window.removePage(String(scene.active_page_id || "")) }
-                                Button { objectName: "projectDeleteAll"; text: "Excluir todas as páginas"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: deleteAllDialog.open() }
+                                Push { objectName: "projectDeletePage"; text: "Excluir esta página"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: window.removePage(String(scene.active_page_id || "")) }
+                                Push { objectName: "projectDeleteAll"; text: "Excluir todas as páginas"; Layout.fillWidth: true; enabled: !window.flyerEmpty; onClicked: deleteAllDialog.open() }
                                 Label { Layout.topMargin: 8; text: "Photoshop"; font.bold: true; color: window.uiColor("#263D71", "auto") }
-                                Button { text: "Abrir PSD (Photoshop)"; Layout.fillWidth: true; onClicked: psdDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Entra em uma página nova, com as camadas separadas" }
-                                Button { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: { window.named(psdSaveDialog, "psd"); psdSaveDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
+                                Push { text: "Abrir PSD (Photoshop)"; Layout.fillWidth: true; onClicked: psdDialog.open(); ToolTip.visible: hovered; ToolTip.text: "Entra em uma página nova, com as camadas separadas" }
+                                Push { text: "Salvar página em PSD"; Layout.fillWidth: true; onClicked: { window.named(psdSaveDialog, "psd"); psdSaveDialog.open() } ToolTip.visible: hovered; ToolTip.text: "Para abrir no Photoshop, com cada item em uma camada" }
                                 ColumnLayout {
                                     visible: window.advancedTools
                                     Layout.fillWidth: true
                                     spacing: 7
                                     Label { Layout.topMargin: 8; text: "Avançado"; font.bold: true; color: window.uiColor("#263D71", "auto") }
-                                    Button { text: "+ Espaço único"; Layout.fillWidth: true; onClicked: createBlueSlot() }
-                                    Button { text: "Ajustar espaços"; Layout.fillWidth: true; checkable: true; checked: smartSlotEditMode; onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked } }
-                                    Button { text: "Copiar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"copy"}') }
-                                    Button { text: "Colar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"paste"}') }
-                                    Button { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
-                                    Button { text: "PNG"; Layout.fillWidth: true; onClicked: { window.exportFormat = "png"; window.startExport("png") } }
+                                    Push { text: "+ Espaço único"; Layout.fillWidth: true; onClicked: createBlueSlot() }
+                                    Push { text: "Ajustar espaços"; Layout.fillWidth: true; checkable: true; checked: smartSlotEditMode; onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked } }
+                                    Push { text: "Copiar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"copy"}') }
+                                    Push { text: "Colar"; Layout.fillWidth: true; onClicked: sceneBridge.dispatch('{"name":"paste"}') }
+                                    Push { text: "PDF"; Layout.fillWidth: true; onClicked: window.startExport("pdf") }
+                                    Push { text: "PNG"; Layout.fillWidth: true; onClicked: { window.exportFormat = "png"; window.startExport("png") } }
                                 }
                             }
                         }
@@ -3622,7 +3622,7 @@ ApplicationWindow {
                                 color: window.uiColor("#64748B", "auto"); font.pixelSize: 11
                                 wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
-                            ComboBox {
+                            Choice {
                                 id: slotGroupChoice
                                 Layout.fillWidth: true
                                 model: ["Todos os modelos"].concat(window.libraryGroups(window.libraryCatalog.slots))
@@ -3707,7 +3707,7 @@ ApplicationWindow {
                                     }
                                 }
                             }
-                            Button {
+                            Push {
                                 Layout.fillWidth: true
                                 checkable: true
                                 checked: smartSlotEditMode
@@ -3715,7 +3715,7 @@ ApplicationWindow {
                                 onClicked: { smartSlotEditMode = checked; smartSlotInspectionMode = checked }
                             }
                             // Só aparece com um slot selecionado.
-                            ComboBox {
+                            Choice {
                                 id: slotPriceMode
                                 visible: selectedSlotId !== ""
                                 Layout.fillWidth: true
@@ -3749,7 +3749,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     spacing: 12
                                     Label { text: "Campanha"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                    ComboBox {
+                                    Choice {
                                         id: campaignCampaignChoice
                                         Layout.fillWidth: true
                                         model: ["Terça Verde", "Quarta Café com Pão", "Quinta Filé", "Churrasco / Açougue"]
@@ -3841,7 +3841,7 @@ ApplicationWindow {
                                     }
                                 }
                                 Label { text: "Logos, personagens e enfeites"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                ComboBox {
+                                Choice {
                                     id: flyerGalleryKind
                                     Layout.fillWidth: true
                                     model: ["Fundos", "Logos de promoção", "Personagens e enfeites"]
@@ -3893,7 +3893,7 @@ ApplicationWindow {
                                     spacing: 12
                                     Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#E5EAF4", "auto") }
                                     Label { text: "Data da Promoção"; color: window.uiColor("#284F8F", "auto"); font.bold: true }
-                                    ComboBox {
+                                    Choice {
                                         id: campaignDateMode
                                         Layout.fillWidth: true
                                         model: ["Automática · planilha", "Manual"]
@@ -3908,7 +3908,7 @@ ApplicationWindow {
                                         visible: campaignDateMode.currentIndex === 1
                                         inputMask: "99/99/9999"
                                     }
-                                    Button {
+                                    Push {
                                         Layout.fillWidth: true; text: "Aplicar data"
                                         onClicked: sceneBridge.dispatch(JSON.stringify({
                                             "name":"set_campaign_date",
@@ -5309,7 +5309,7 @@ ApplicationWindow {
                                     Label { text: "Unidade"; color: window.uiColor("#53617A", "auto") }
                                     Field { id: inspectorUnit; Layout.fillWidth: true; placeholderText: "UN ou KG" }
                                 }
-                                Button {
+                                Push {
                                     text: "Salvar dados do produto"
                                     Layout.fillWidth: true
                                     highlighted: true
@@ -5334,7 +5334,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 9
-                                Button {
+                                Push {
                                     text: "Duplicar espaço  ·  Ctrl + D"
                                     Layout.fillWidth: true
                                     onClicked: window.duplicateSelectedSmartSlot()
@@ -5348,7 +5348,7 @@ ApplicationWindow {
                                             {"label":"☷", "alignment":"center"},
                                             {"label":"◨", "alignment":"right"}
                                         ]
-                                        delegate: Button {
+                                        delegate: Push {
                                             required property var modelData
                                             Layout.fillWidth: true
                                             text: modelData.label
@@ -5363,7 +5363,7 @@ ApplicationWindow {
                                 Label { text: "Tipografia"; color: window.uiColor("#12295A", "auto"); font.bold: true }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    ComboBox {
+                                    Choice {
                                         id: inspectorFont
                                         Layout.fillWidth: true
                                         model: ["Impact", "Arial", "Poppins", "Segoe UI", "Anton"]
@@ -5385,7 +5385,7 @@ ApplicationWindow {
                                         placeholderText: "#RRGGBB"
                                     }
                                 }
-                                Button {
+                                Push {
                                     text: "Aplicar tipografia"
                                     Layout.fillWidth: true
                                     onClicked: sceneBridge.dispatch(JSON.stringify({
@@ -5399,7 +5399,7 @@ ApplicationWindow {
                                     }))
                                 }
                                 Label { text: "Estilo do preço"; font.bold: true; color: window.uiColor("#12295A", "auto") }
-                                ComboBox {
+                                Choice {
                                     id: inspectorPriceStyle
                                     Layout.fillWidth: true
                                     model: ["Automático", "1 preço", "2 preços"]
@@ -5410,7 +5410,7 @@ ApplicationWindow {
                                     }))
                                 }
                                 Label { text: "Cores da campanha"; font.bold: true; color: window.uiColor("#12295A", "auto") }
-                                ComboBox {
+                                Choice {
                                     id: inspectorTheme
                                     Layout.fillWidth: true
                                     model: ["Azul SR", "Verde Terça", "Marrom Café", "Vinho Filé", "Vermelho Churrasco"]
@@ -5455,7 +5455,7 @@ ApplicationWindow {
                                     Label { text: "A"; color: window.uiColor("#53617A", "auto") }
                                     Field { id: geometryHeight; Layout.fillWidth: true; inputMethodHints: Qt.ImhFormattedNumbersOnly }
                                 }
-                                Button { text: "Aplicar posição e tamanho"; Layout.fillWidth: true; onClicked: window.applyGeometry() }
+                                Push { text: "Aplicar posição e tamanho"; Layout.fillWidth: true; onClicked: window.applyGeometry() }
                             }
                         }
                         Rectangle {
@@ -5471,11 +5471,11 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             spacing: 7
                             Label { text: "Imagem selecionada"; font.bold: true; color: window.uiColor("#334155", "auto") }
-                            Button { text: "Substituir imagem"; Layout.fillWidth: true; onClicked: replaceSelectedImageDialog.open() }
-                            Button { text: "Remover fundo"; Layout.fillWidth: true; onClicked: removeCurrentBackground() }
+                            Push { text: "Substituir imagem"; Layout.fillWidth: true; onClicked: replaceSelectedImageDialog.open() }
+                            Push { text: "Remover fundo"; Layout.fillWidth: true; onClicked: removeCurrentBackground() }
                             RowLayout {
                                 Label { text: "Ajuste"; color: window.uiColor("#475569", "auto") }
-                                ComboBox {
+                                Choice {
                                     Layout.fillWidth: true
                                     model: ["contain","cover","fill"]
                                     onActivated: if (anchorNode) sceneBridge.dispatch(JSON.stringify({"name":"crop","node_id":anchorNode.id,"fit":currentText}))
@@ -5487,7 +5487,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Label { text: "Texto"; color: window.uiColor("#475569", "auto"); font.bold: true }
                             TextArea { id: textEditor; Layout.fillWidth: true; Layout.preferredHeight: 90; wrapMode: TextEdit.Wrap }
-                            Button { text: "Aplicar texto"; Layout.fillWidth: true; onClicked: if (anchorNode) sceneBridge.editText(anchorNode.id, textEditor.text) }
+                            Push { text: "Aplicar texto"; Layout.fillWidth: true; onClicked: if (anchorNode) sceneBridge.editText(anchorNode.id, textEditor.text) }
                         }
 
                         Rectangle { Layout.fillWidth: true; height: 1; color: window.uiColor("#E6ECF4", "auto") }

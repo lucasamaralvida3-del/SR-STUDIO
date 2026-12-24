@@ -49,7 +49,7 @@ ColumnLayout {
             placeholderText: gallery.until ? "Agora: " + gallery.until : "Ex.: 28/12/2026"
             onAccepted: gallery.saveDate()
         }
-        Button { objectName: "flyerDateSave"; text: "Mudar"; enabled: dateField.text.trim() !== ""; onClicked: gallery.saveDate() }
+        Push { objectName: "flyerDateSave"; text: "Mudar"; enabled: dateField.text.trim() !== ""; onClicked: gallery.saveDate() }
     }
     Label {
         visible: gallery.assembled

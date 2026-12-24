@@ -48,7 +48,7 @@ Popup {
                     Label { text: stepRow.modelData.title; font.bold: true; font.pixelSize: 14; color: help.host.uiColor("#152033", "auto") }
                     Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: stepRow.modelData.text; font.pixelSize: 12; color: help.host.uiColor("#5B6E96", "auto") }
                 }
-                Button {
+                Push {
                     objectName: "helpStep_" + stepRow.modelData.id
                     Layout.preferredWidth: 140
                     text: stepRow.modelData.button

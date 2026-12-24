@@ -152,7 +152,7 @@ def main() -> int:
                 continue
             kind = item.metaObject().className()
             rolls = rolls or any(word in kind for word in ("Flickable", "ListView", "GridView", "ScrollView"))
-            if ("Button" in kind or "TextField" in kind or "ComboBox" in kind) and not rolls and item.width() > 4:
+            if ("Button" in kind or "Push" in kind or "Field" in kind or "ComboBox" in kind) and not rolls and item.width() > 4:
                 at = middle(item)
                 if not (0 <= at.x() < window().width() and 0 <= at.y() < window().height()):
                     lost.append((item.objectName() or str(item.property("label") or item.property("text") or kind), at.x(), at.y()))
@@ -352,6 +352,17 @@ def main() -> int:
         shot("menu-pagina")
         key(Qt.Key_Escape)
 
+        # ---- pedir escrevendo
+        key(Qt.Key_K, Qt.ControlModifier)
+        settle(.5)
+        write("picanha a 49,90")
+        shot("pedido")
+        key(Qt.Key_Return)
+        settle(1)
+        shot("pedido-feito")
+        check("49" in price("PICANHA"), f"o pedido escrito muda o preço ({price('PICANHA')})")
+        key(Qt.Key_Escape)
+
         # ---- janelas de cima
         for name, slug in (("checkButton", "conferir"), ("exportButton", "exportar"), ("talkButton", "pedir"), ("updatePricesButton", "planilha")):
             button = find(name)
@@ -363,17 +374,6 @@ def main() -> int:
             key(Qt.Key_Escape)
             settle(.4)
             check(not bool(window().property("showCheck")), f"Esc fecha ({slug})")
-
-        # ---- pedir escrevendo
-        key(Qt.Key_K, Qt.ControlModifier)
-        settle(.5)
-        write("picanha a 49,90")
-        shot("pedido")
-        key(Qt.Key_Return)
-        settle(1)
-        shot("pedido-feito")
-        check("49" in price("PICANHA"), f"o pedido escrito muda o preço ({price('PICANHA')})")
-        key(Qt.Key_Escape)
 
     def begin() -> None:
         try:

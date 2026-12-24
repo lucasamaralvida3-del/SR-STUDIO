@@ -506,8 +506,8 @@ Rectangle {
         title: "Sair sem usar as mudanças?"
         Label { text: "A foto do encarte continua como estava."; color: desk.ink("#152033") }
         footer: DialogButtonBox {
-            Button { text: "Continuar editando"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            Button { objectName: "photoLeave"; text: "Sair"; DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+            Push { text: "Continuar editando"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Push { objectName: "photoLeave"; text: "Sair"; DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
         }
         onAccepted: photoBridge.close()
     }

@@ -43,8 +43,8 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: 9
-                Button { text: "Cancelar"; onClicked: openSavedConfirm.close() }
-                Button { text: "Salvar este"; onClicked: { openSavedConfirm.close(); root.saveFirst() } }
+                Push { text: "Cancelar"; onClicked: openSavedConfirm.close() }
+                Push { text: "Salvar este"; onClicked: { openSavedConfirm.close(); root.saveFirst() } }
                 LifeButton { host: root.host
                     objectName: "openSavedChoose"
                     label: "Escolher o encarte"

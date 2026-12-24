@@ -66,7 +66,7 @@ Dialog {
             Layout.alignment: Qt.AlignRight
             Layout.topMargin: 8
             spacing: 9
-            Button { text: "Cancelar"; onClicked: editor.close() }
+            Push { text: "Cancelar"; onClicked: editor.close() }
             LifeButton { host: editor.host; objectName: "editSave"; label: "Salvar"; onClicked: editor.save() }
         }
     }

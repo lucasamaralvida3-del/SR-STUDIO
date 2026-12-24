@@ -265,7 +265,7 @@ Rectangle {
         enabled: usable
         opacity: usable ? 1 : .45
         Label { text: part.title; font.pixelSize: 11; color: studio.ink("#425072") }
-        ComboBox {
+        Choice {
             objectName: "tvPart_" + part.key
             Layout.fillWidth: true
             implicitHeight: 30

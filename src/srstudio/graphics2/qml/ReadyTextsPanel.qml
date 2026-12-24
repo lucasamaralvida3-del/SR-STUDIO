@@ -44,7 +44,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label { Layout.fillWidth: true; text: "Formas"; font.bold: true; font.pixelSize: 13; color: host.uiColor("#152033", "auto") }
-        Button { objectName: "penButton"; highlighted: true; text: "Caneta"; onClicked: penLayer.start()
+        Push { objectName: "penButton"; highlighted: true; text: "Caneta"; onClicked: penLayer.start()
                  ToolTip.visible: hovered; ToolTip.text: "Desenhe a sua própria forma, ponto a ponto (P)" }
     }
     GridView {

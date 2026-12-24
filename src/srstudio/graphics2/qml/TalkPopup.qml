@@ -39,7 +39,7 @@ Popup {
             spacing: 6
             Repeater {
                 model: host.talkChoices
-                delegate: Button {
+                delegate: Push {
                     required property var modelData
                     text: modelData.label
                     onClicked: {
@@ -62,7 +62,7 @@ Popup {
                 placeholderText: "Destaca a picanha e muda o fundo para churrasco"
                 onAccepted: host.sendTalk(text, {})
             }
-            Button {
+            Push {
                 visible: sceneBridge.canDictate === true
                 implicitHeight: 40
                 text: "Falar"

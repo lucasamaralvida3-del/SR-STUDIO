@@ -132,8 +132,8 @@ Dialog {
         }
         RowLayout {
             spacing: 10
-            Button { objectName: "stylePhotoButton"; implicitHeight: 42; text: "Escolher foto"; highlighted: true; onClicked: photoFile.open() }
-            Button { implicitHeight: 42; text: "Colar imagem (Ctrl+V)"; onClicked: dialog.read("clipboard:") }
+            Push { objectName: "stylePhotoButton"; implicitHeight: 42; text: "Escolher foto"; highlighted: true; onClicked: photoFile.open() }
+            Push { implicitHeight: 42; text: "Colar imagem (Ctrl+V)"; onClicked: dialog.read("clipboard:") }
         }
         Label { Layout.fillWidth: true; visible: dialog.problem !== ""; text: dialog.problem; wrapMode: Text.WordWrap; font.pixelSize: 13; font.bold: true; color: dialog.host.uiColor("#B42318", "auto") }
         Heading { Layout.topMargin: 6; text: dialog.styles.length ? "Seus estilos" : "Os estilos que você criar ficam aqui" }
@@ -304,7 +304,7 @@ Dialog {
                 onTextEdited: dialog.change("name", text)
             }
             Heading { text: "Topo do encarte" }
-            ComboBox {
+            Choice {
                 objectName: "styleSeal"
                 Layout.fillWidth: true
                 model: ["Título escrito"].concat(dialog.seals.map(function(s) { return s.name }))
@@ -415,10 +415,10 @@ Dialog {
             Label { Layout.fillWidth: true; visible: dialog.problem !== ""; text: dialog.problem; wrapMode: Text.WordWrap; font.pixelSize: 12; font.bold: true; color: dialog.host.uiColor("#B42318", "auto") }
             RowLayout {
                 Layout.fillWidth: true
-                Button { text: "Outra foto"; onClicked: { dialog.proposal = null; dialog.problem = "" } }
+                Push { text: "Outra foto"; onClicked: { dialog.proposal = null; dialog.problem = "" } }
                 Item { Layout.fillWidth: true }
-                Button { objectName: "saveStyle"; text: "Salvar"; highlighted: !dialog.assembled; enabled: !!dialog.proposal && dialog.proposal.name.trim() !== ""; onClicked: dialog.save(false) }
-                Button {
+                Push { objectName: "saveStyle"; text: "Salvar"; highlighted: !dialog.assembled; enabled: !!dialog.proposal && dialog.proposal.name.trim() !== ""; onClicked: dialog.save(false) }
+                Push {
                     objectName: "saveAndUseStyle"
                     visible: dialog.assembled
                     highlighted: true
