@@ -22,10 +22,10 @@ SAYS_ONE = {"terca-verde", "quarta-cafe", "quinta-file", "quarta-cafe-natal", "t
 SAYS_UNTIL = {"ofertas-especiais"}  # "VÁLIDAS ATÉ DIA" não combina com "21 A 23/12"
 _BLUE, _GREEN, _BROWN, _AMBER = (0x0B, 0x3F, 0x73), (0x07, 0x48, 0x02), (0x55, 0x35, 0x22), (0x80, 0x55, 0x00)
 GLOW = {  # letra branca em fundo claro: sombra na cor escura do tema, para dar para ler
-    "reveillon-ofertas": (0xE8, 0x89, 0x0C), "terca-verde": _GREEN, "selecao-ofertas": _GREEN, "quarta-cafe": _BROWN, "ofertas-especiais": (0x8A, 0x4E, 0x20),
+    "reveillon-ofertas": (0xE8, 0x89, 0x0C), "natal-de-ofertas": (0x8A, 0x4E, 0x20), "ofertas-especiais-natal": (0x8A, 0x4E, 0x20), "dia-do-consumidor": _BLUE, "terca-verde": _GREEN, "selecao-ofertas": _GREEN, "quarta-cafe": _BROWN, "ofertas-especiais": (0x8A, 0x4E, 0x20),
     "ofertas-bebidas": _AMBER, "hora-gelada-nova": _AMBER, "aniversario": _BLUE, "ofertas-economia": _BLUE, "ofertas-limpeza": _BLUE, "ofertas-fim-de-semana": _BLUE}
 GLOW.update({f"{key}-ano-novo": GLOW[key] for key in ref.NEW_YEAR if key in GLOW})
-SAYS_FROM = {"reveillon-ofertas", *(f"{key}-ano-novo" for key in ref.NEW_YEAR)} - SAYS_ONE  # as outras dizem só "VALIDADE"
+SAYS_FROM = {"dia-do-consumidor", "natal-de-ofertas", "ofertas-especiais-natal", "reveillon-ofertas", *(f"{key}-ano-novo" for key in ref.NEW_YEAR)} - SAYS_ONE  # as outras dizem só "VALIDADE"
 OVERFLOW = {"acougue-premiado-7", "acougue-premiado-11", "quinta-do-file-7"}  # o "V" original passa da ponta da etiqueta
 BASE = -11.9  # linha de base da frase nos fundos do padrão SR, a partir do centro da data
 K = 2  # recorte com o dobro da página de 1080
@@ -142,7 +142,9 @@ def main() -> None:
             piece, rect = patch(crop, mask, box, (ONE if kind == "one" else SPAN).lower() if "Cruiser" in font.name else ONE if kind == "one" else SPAN, font, **options)
             name = f"{key.replace(':', '-')}-{kind}.webp"
             piece.save(folder / name, quality=88, method=6)
-            result.setdefault(key, {"art": art})[kind] = {"file": name, "rect": rect}
+            if result.get(key, {}).get("art") != art:  # fundo refeito: os recortes antigos não servem mais
+                result[key] = {"art": art}
+            result[key][kind] = {"file": name, "rect": rect}
 
     for record in ref.reference_campaign_assets():
         if not record["kind"].startswith("background") or only and record["campaign_id"] not in only:

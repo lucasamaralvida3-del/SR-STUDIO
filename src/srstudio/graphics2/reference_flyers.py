@@ -72,6 +72,9 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
     "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": "#402700"},
     # Dourado vivo: no PPTX os nomes da barra e o rodapé quase não se leem, então vão nos tons escuros da Oferta de Bebidas.
     "reveillon-ofertas": {"label": "Réveillon de Ofertas", "color": "#FFBE00", "strip_name": "#946A04", "footer": "#4A3502"},
+    "dia-do-consumidor": {"label": "Dia do Consumidor", "color": "#105594", "strip_name": "#105594"},
+    "natal-de-ofertas": {"label": "Natal de Ofertas · claro", "color": "#C57C49", "strip_name": "#C57C49"},
+    "ofertas-especiais-natal": {"label": "Ofertas Especiais · Natal", "color": "#C57C49", "strip_name": "#C57C49"},
 }
 # O mesmo tema com o logo do SR dourado, para a semana do Ano Novo.
 NEW_YEAR = ("ofertas-fim-de-semana", "ofertas-limpeza", "terca-verde", "quarta-cafe", "quinta-file", "ofertas-economia", "ofertas-churrasco")
@@ -88,7 +91,7 @@ def _assets_root() -> Path:
 def bundled_font_paths() -> list[Path]:
     root = _assets_root() / "fonts"
     names = ("SRAnton-Regular.ttf", "SRData-Regular.ttf", "ArchivoBlack-Regular.ttf", "RobotoCondensed-Regular.ttf",
-             "SRBarlow-Regular.ttf", "SRLousa-Regular.ttf")
+             "SRBarlow-Regular.ttf", "SRLousa-Regular.ttf", "SRBloco-Regular.ttf")
     return [root / name for name in names if (root / name).is_file()]
 
 
@@ -1096,6 +1099,8 @@ _FILE_HINTS = (
     ({"premiado"}, "acougue-premiado"), ({"relampago"}, "oferta-relampago"),
     ({"economia"}, "ofertas-economia"), ({"baby", "bebe"}, "ofertas-baby"), ({"aniversario"}, "aniversario"),
     ({"rodeio"}, "rodeio"), ({"copa", "selecao"}, "selecao-ofertas"), ({"bebidas", "cerveja", "cervejas"}, "ofertas-bebidas"),
+    ({"consumidor"}, "dia-do-consumidor"), ({"black"}, "black-friday"), ({"pais"}, "dia-dos-pais"), ({"show"}, "show-de-ofertas"),
+    ({"tabua"}, "acougue-tabua"), ({"madeira"}, "oferta-especial"),
     ({"aulas", "escolar"}, "volta-as-aulas"), ({"pascoa"}, "pascoa"), ({"pescado", "pescados", "peixaria"}, "pescados"),
     ({"ano", "reveillon"}, "ano-novo"),
     ({"fds", "domingo", "sabado", "sextou"}, "ofertas-fim-de-semana"), ({"especial", "especiais", "semana"}, "ofertas-especiais"),
@@ -1151,6 +1156,10 @@ def hinted_campaign(text: object) -> str:
         return "ofertas-acougue-natal"
     if "natal" in words and words & {"quarta", "cafe"}:
         return "quarta-cafe-natal"
+    if "natal" in words and "claro" in words:
+        return "natal-de-ofertas"
+    if "natal" in words and words & {"especial", "especiais"}:
+        return "ofertas-especiais-natal"
     if "natal" in words and (words & {"semana", "fds", "sabado", "domingo"} or "ofertas" in words and "economia" not in words):
         return "fim-de-semana-natal"
     for hints, campaign in _FILE_HINTS:

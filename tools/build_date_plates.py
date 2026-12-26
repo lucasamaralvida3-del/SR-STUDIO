@@ -21,7 +21,7 @@ from srstudio.graphics2 import reference_flyers as ref  # noqa: E402
 WIDTH, HEIGHT, MIDDLE = 480, 240, 120
 SAFE = 8.0  # distância das ofertas
 EDGE = 3.0  # distância da borda da página
-RINGS = {"reveillon-ofertas": "#FFBE00"}  # etiqueta com filete colorido
+RINGS = {"reveillon-ofertas": "#FFBE00", "natal-de-ofertas": "#EAC14A"}  # etiqueta com filete colorido
 UNLABELED = ("bateu-a-fome",)  # sem a palavra "Validade" em cima e com as ofertas logo embaixo: cresce para cima
 
 

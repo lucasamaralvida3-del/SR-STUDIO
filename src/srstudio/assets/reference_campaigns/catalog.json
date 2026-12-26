@@ -1559,6 +1559,111 @@
     704.0,
     418.0
    ]
+  },
+  {
+   "id": "ref:dia-do-consumidor:background",
+   "campaign_id": "dia-do-consumidor",
+   "kind": "background",
+   "name": "Dia do Consumidor · original",
+   "path": "dia-do-consumidor-background.webp",
+   "thumbnail": "thumb-dia-do-consumidor-background.webp",
+   "sha256": "ad868dae8ca96f4521bd8d34ef678d3f9636174268428b63be26f530dd6d6e7e",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:dia-do-consumidor:seal",
+   "campaign_id": "dia-do-consumidor",
+   "kind": "seal",
+   "name": "Dia do Consumidor · original",
+   "path": "dia-do-consumidor-seal.webp",
+   "thumbnail": "thumb-dia-do-consumidor-seal.webp",
+   "sha256": "37395dce806c8ab041f7f09aa37958ac74ed9fd817db84aecd4166a2133c59d5",
+   "rect": [
+    426.0,
+    33.33,
+    563.33,
+    484.0
+   ]
+  },
+  {
+   "id": "ref:natal-de-ofertas:background",
+   "campaign_id": "natal-de-ofertas",
+   "kind": "background",
+   "name": "Natal de Ofertas · original",
+   "path": "natal-de-ofertas-background.webp",
+   "thumbnail": "thumb-natal-de-ofertas-background.webp",
+   "sha256": "5aa566a1df2989b570ee3c1f42ddd7fac69f40d3d77aba41141ff58cefaea131",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:natal-de-ofertas:seal",
+   "campaign_id": "natal-de-ofertas",
+   "kind": "seal",
+   "name": "Natal de Ofertas · original",
+   "path": "natal-de-ofertas-seal.webp",
+   "thumbnail": "thumb-natal-de-ofertas-seal.webp",
+   "sha256": "c3d65ed3ae52c6f892b88db44f38fd8ebcf59bd7d462e7ac4f870b6db4a45875",
+   "rect": [
+    406.67,
+    0.0,
+    528.0,
+    530.0
+   ]
+  },
+  {
+   "id": "ref:ofertas-especiais-natal:background",
+   "campaign_id": "ofertas-especiais-natal",
+   "kind": "background",
+   "name": "Ofertas Especiais · Natal · original",
+   "path": "ofertas-especiais-natal-background.webp",
+   "thumbnail": "thumb-ofertas-especiais-natal-background.webp",
+   "sha256": "87325bf02cc9f95c60970250c4f0b1b640c88ab9ddd9f13368b2999749f96af5",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-especiais-natal:background-multi",
+   "campaign_id": "ofertas-especiais-natal",
+   "kind": "background-multi",
+   "name": "Ofertas Especiais · Natal · vários produtos",
+   "path": "ofertas-especiais-natal-background-multi.webp",
+   "thumbnail": "thumb-ofertas-especiais-natal-background-multi.webp",
+   "sha256": "e259287163e94d4f28891a2b7668c3be42a83ed7cdad424c90037a8a01f31b70",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-especiais-natal:seal",
+   "campaign_id": "ofertas-especiais-natal",
+   "kind": "seal",
+   "name": "Ofertas Especiais · Natal · original",
+   "path": "ofertas-especiais-natal-seal.webp",
+   "thumbnail": "thumb-ofertas-especiais-natal-seal.webp",
+   "sha256": "450f52e34228fde453c88b02d4ed949ae64cf57d0fe6d94d962cc8ae7374f01c",
+   "rect": [
+    471.33,
+    0.0,
+    476.0,
+    523.33
+   ]
   }
  ]
 }
