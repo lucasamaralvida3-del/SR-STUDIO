@@ -32,6 +32,7 @@ from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app import self_check
 from srstudio.app.professional import _show_splash
 from srstudio.app.profile_view import ProfileOption
+from srstudio.app.tutorial_view import SeenTutorial, Tutorial, steps_for
 from srstudio.app.window import show_maximized
 from srstudio.graphics2.full_studio_bridge import (
     focus_host_window,
@@ -77,6 +78,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._g2_opening = False
         self._g2_open: dict[str, tuple[int, str]] = {}
         self._door = access.Door()
+        self._seen_tutorial = SeenTutorial(self._door)  # antes do login: quem entra passa a ser conhecido neste PC
+        self._tutorial = self._pin_window = None
         self._sign_in = None
         access.use(None)
         restored = restore_pending()  # antes de qualquer arquivo ser aberto
@@ -143,7 +146,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             show_maximized(self)
             self.navigate(self.start_page())
             self.toast.book.use(person.username or person.display_name)
-            self.toast.welcome(person.display_name)
+            if self._seen_tutorial.pending(person.username):  # o tutorial já dá as boas-vindas
+                self.after(900, self._first_steps)
+            else:
+                self.toast.welcome(person.display_name)
 
         def left() -> None:
             self._sign_in = None
@@ -177,9 +183,34 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             relay, instance = _relay(self._mobile_cloud)
             return relay.call("POST", "pin", data, instance, explain=True)
 
-        PinWindow(self, self._door, person, ask, typed=typed,
-                  done=lambda _pin: self.toast.show("Senha trocada. No celular, entre de novo com a senha nova.", "success", 6000))
+        self._pin_window = PinWindow(self, self._door, person, ask, typed=typed,
+                                     done=lambda _pin: self.toast.show("Senha trocada. No celular, entre de novo com a senha nova.", "success", 6000))
         self._apply_ui_theme()
+
+    # ---- Tutorial --------------------------------------------------------------
+    def _first_steps(self) -> None:
+        """Primeira vez da pessoa neste PC: o tutorial vem depois da pergunta da senha."""
+        person = access.current()
+        if person is None or not self._seen_tutorial.pending(person.username):
+            return
+        if self._pin_window is not None and self._pin_window.winfo_exists() or self._g2_opening or self.state() in ("iconic", "withdrawn"):
+            self.after(400, self._first_steps)
+            return
+        self._show_tutorial()
+
+    def _show_tutorial(self) -> None:
+        if self._tutorial is not None and not self._tutorial.closed:
+            return
+        person = access.current()
+
+        def done() -> None:
+            if person is not None:
+                self._seen_tutorial.done(person.username)
+
+        self._tutorial = Tutorial(self, steps_for(self._may_open, person.display_name if person else ""), self._tutorial_target, done)
+
+    def _tutorial_target(self, name: str) -> tk.Misc | None:
+        return {"@celular": self._mobile_button, "@perfil": self.person_chip.frame}.get(name) or self.nav_buttons.get(name)
 
     def _paint_person(self) -> None:
         person = access.current()
@@ -200,6 +231,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             options.append(ProfileOption("usuarios", "Gerenciar usuários", self._open_users))
         if access.current() is not None:
             options.append(ProfileOption("conferir", "Trocar minha senha", self._change_pin))
+        options.append(ProfileOption("varinha", "Ver o tutorial", lambda: self.after(200, self._show_tutorial)))
         options.append(ProfileOption("inicio", "Trocar de usuário", self._switch_person))
         return options
 
@@ -236,9 +268,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _build_topbar(self) -> None:
         super()._build_topbar()
-        ttk.Button(
+        self._mobile_button = ttk.Button(
             self.dirty_label.master, text="Solicitações Android", image=icon_photo(self, "celular", "#7C3AED", 18) or "", compound="left", command=self._open_mobile_requests,
-        ).pack(side="left", before=self.dirty_label, padx=(0, 8))
+        )
+        self._mobile_button.pack(side="left", before=self.dirty_label, padx=(0, 8))
 
     def _open_users(self) -> None:
         if not self._allowed("users") or not self._ready_cloud("Contas e acesso"):
