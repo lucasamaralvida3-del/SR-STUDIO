@@ -21,6 +21,7 @@ THEMES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("limpeza", "Semana da Limpeza", "Antigo")),
     "Terça Verde": (
         ("terca-verde", "Terça Verde", "Novo"),
+        ("ofertas-hortifruti", "Ofertas do Hortifruti", "Novo"),
         ("terca-verde-ano-novo", "Terça Verde", "Ano Novo"),
         ("hortifruti-natal", "Ofertas do Hortifruti", "Natal"),
         ("terca-verde-hortifruti", "Terça Verde Hortifruti", "Antigo")),

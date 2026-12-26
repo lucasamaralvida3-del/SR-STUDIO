@@ -72,6 +72,7 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
     "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": "#402700"},
     # Dourado vivo: no PPTX os nomes da barra e o rodapé quase não se leem, então vão nos tons escuros da Oferta de Bebidas.
     "reveillon-ofertas": {"label": "Réveillon de Ofertas", "color": "#FFBE00", "strip_name": "#946A04", "footer": "#4A3502"},
+    "ofertas-hortifruti": {"label": "Ofertas do Hortifruti", "color": "#0A6004", "strip_name": "#0A6004"},
     "dia-do-consumidor": {"label": "Dia do Consumidor", "color": "#105594", "strip_name": "#105594"},
     "natal-de-ofertas": {"label": "Natal de Ofertas · claro", "color": "#C57C49", "strip_name": "#C57C49"},
     "ofertas-especiais-natal": {"label": "Ofertas Especiais · Natal", "color": "#C57C49", "strip_name": "#C57C49"},
@@ -1150,6 +1151,8 @@ def hinted_campaign(text: object) -> str:
         return "hora-da-gelada-natal"
     if "natal" in words and "hortifruti" in words:
         return "hortifruti-natal"
+    if {"ofertas", "hortifruti"} <= words and not words & {"terca", "verde"}:
+        return "ofertas-hortifruti"
     if "natal" in words and ("quinta" in words or "file" in words and not words & {"acougue", "churrasco", "carnes"}):
         return "quinta-file-natal"
     if "natal" in words and words & {"acougue", "churrasco", "carnes", "file"}:

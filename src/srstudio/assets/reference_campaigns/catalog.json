@@ -1664,6 +1664,36 @@
     476.0,
     523.33
    ]
+  },
+  {
+   "id": "ref:ofertas-hortifruti:background",
+   "campaign_id": "ofertas-hortifruti",
+   "kind": "background",
+   "name": "Ofertas do Hortifruti · original",
+   "path": "ofertas-hortifruti-background.webp",
+   "thumbnail": "thumb-ofertas-hortifruti-background.webp",
+   "sha256": "8a75a700998b6907ec8658f97b0b97b0c05dfe106543c1b7a5acd2c1036de8ad",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-hortifruti:seal",
+   "campaign_id": "ofertas-hortifruti",
+   "kind": "seal",
+   "name": "Ofertas do Hortifruti · original",
+   "path": "ofertas-hortifruti-seal.webp",
+   "thumbnail": "thumb-ofertas-hortifruti-seal.webp",
+   "sha256": "d919fa1df27a502b31bf8044e6453d74d33eceb8da573bb4443195627ff2aab4",
+   "rect": [
+    370.67,
+    65.33,
+    684.0,
+    463.33
+   ]
   }
  ]
 }
