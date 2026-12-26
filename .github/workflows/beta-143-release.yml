@@ -83,7 +83,7 @@ jobs:
           __version__ = "5.0.0-beta7.post143"
           __channel__ = "beta"
           __version_name__ = "Beta 1.43"
-          __release_label__ = "Beta 1.43 - Tutorial e Volta às Aulas"
+          __release_label__ = "Beta 1.43 - Tutorial do primeiro acesso"
           __distribution_version__ = "5.0.0-hybrid.g2beta.143"
           '@ | Set-Content -LiteralPath src/srstudio/__init__.py -Encoding utf8
           python -c "import srstudio; assert srstudio.__distribution_version__ == '5.0.0-hybrid.g2beta.143'"
@@ -186,8 +186,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" > promotion/beta-before-response.json
           gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha > promotion/stable-before.txt
           python -c 'import base64,json;d=json.load(open("promotion/beta-before-response.json"));open("promotion/old.json","wb").write(base64.b64decode(d["content"]))'
-          gh release download g2-beta-141 --repo "$GITHUB_REPOSITORY" --pattern SR_STUDIO_G2_BETA_141_LAUNCHER_BUNDLE.zip --dir promotion
-          python tools/promote_g2_beta68_launcher.py --beta 143 --input promotion/SR_STUDIO_G2_BETA_143_PROFESSIONAL_WIN64.zip --bundle-output promotion/SR_STUDIO_G2_BETA_143_LAUNCHER_BUNDLE.zip --existing-manifest promotion/old.json --manifest-output promotion/new.json --delta-base promotion/SR_STUDIO_G2_BETA_141_LAUNCHER_BUNDLE.zip --delta-output promotion/SR_STUDIO_G2_BETA_143_DELTA.zip
+          gh release download g2-beta-142 --repo "$GITHUB_REPOSITORY" --pattern SR_STUDIO_G2_BETA_142_LAUNCHER_BUNDLE.zip --dir promotion
+          python tools/promote_g2_beta68_launcher.py --beta 143 --input promotion/SR_STUDIO_G2_BETA_143_PROFESSIONAL_WIN64.zip --bundle-output promotion/SR_STUDIO_G2_BETA_143_LAUNCHER_BUNDLE.zip --existing-manifest promotion/old.json --manifest-output promotion/new.json --delta-base promotion/SR_STUDIO_G2_BETA_142_LAUNCHER_BUNDLE.zip --delta-output promotion/SR_STUDIO_G2_BETA_143_DELTA.zip
           # O SR Studio Beta usa isto para trocar sozinho o SR_Studio_Beta.exe antigo pela tela de atualização nova.
           python - <<'PY'
           import hashlib, json, pathlib, re, sys
@@ -217,7 +217,7 @@ jobs:
           test -n "$GH_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
           # A versão sai do próprio ramo, que tem de estar neste commit validado.
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
-          gh release create g2-beta-143 promotion/SR_STUDIO_G2_BETA_143_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_143_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_143_DELTA.zip promotion/SR_STUDIO_G2_BETA_143_SHA256.txt promotion/beta143-provenance.txt promotion/SR_Studio_Beta.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.43 - Tutorial e Volta às Aulas" --notes "Mini tutorial no primeiro acesso: depois da pergunta da senha, o SR Studio mostra cada aba do menu, uma por vez. Dá para pular e ver de novo clicando no seu nome. Encarte novo Volta às Aulas, nas versões laranja e verde: planilha com Volta às Aulas ou Material Escolar no nome já abre nele." --prerelease --latest=false
+          gh release create g2-beta-143 promotion/SR_STUDIO_G2_BETA_143_PROFESSIONAL_WIN64.zip promotion/SR_STUDIO_G2_BETA_143_LAUNCHER_BUNDLE.zip promotion/SR_STUDIO_G2_BETA_143_DELTA.zip promotion/SR_STUDIO_G2_BETA_143_SHA256.txt promotion/beta143-provenance.txt promotion/SR_Studio_Beta.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --title "SR Studio Beta 1.43 - Tutorial do primeiro acesso" --notes "Mini tutorial no primeiro acesso: depois da pergunta da senha, o SR Studio mostra cada aba do menu, uma por vez. Dá para pular e ver de novo clicando no seu nome." --prerelease --latest=false
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/g2-beta-143" --jq .object.sha)" = "$GITHUB_SHA"
           for asset in SR_STUDIO_G2_BETA_143_PROFESSIONAL_WIN64.zip SR_STUDIO_G2_BETA_143_LAUNCHER_BUNDLE.zip SR_STUDIO_G2_BETA_143_DELTA.zip SR_Studio_Beta.exe; do
             expected="$(stat -c%s "promotion/$asset")"
@@ -238,7 +238,7 @@ jobs:
           test "$before" = "$current"
           test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
           # O manifesto lista cada arquivo alterado e pode passar do limite de argumento do shell.
-          python -c 'import base64,json,sys;json.dump({"message":"Publicar Beta 1.43 Tutorial e Volta às Aulas","branch":"main","sha":sys.argv[1],"content":base64.b64encode(open("promotion/new.json","rb").read()).decode()},open("promotion/put.json","w"))' "$current"
+          python -c 'import base64,json,sys;json.dump({"message":"Publicar Beta 1.43 Tutorial do primeiro acesso","branch":"main","sha":sys.argv[1],"content":base64.b64encode(open("promotion/new.json","rb").read()).decode()},open("promotion/put.json","w"))' "$current"
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" --input promotion/put.json >/dev/null
           # A API pode devolver a versão anterior por alguns segundos após o PUT.
           ok=0

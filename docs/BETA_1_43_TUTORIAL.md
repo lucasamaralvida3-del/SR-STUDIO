@@ -1,7 +1,5 @@
 # Beta 1.43: tutorial do primeiro acesso
 
-Vai junto com a Beta 1.42 (Volta às Aulas), que não teve publicação separada: a atualização parte da 1.41.
-
 Na primeira vez que a pessoa entra num PC, o SR Studio explica cada aba do menu, uma por vez. `app/tutorial_view.py`.
 
 - **Quando:** depois do login e, se a senha foi criada por outra pessoa, depois da pergunta "Quer trocar por uma só sua?".
