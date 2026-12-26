@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.145",
+  "version": "5.0.0-hybrid.g2beta.146",
   "product_version": "5.0.0",
-  "release_label": "Beta 1.45 - Encartes que faltavam do Canva",
-  "published_at": "2026-12-26T14:17:00.965222+00:00",
+  "release_label": "Beta 1.46 - Ofertas do Hortifruti",
+  "published_at": "2026-12-26T16:21:34.830972+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-145/SR_STUDIO_G2_BETA_145_LAUNCHER_BUNDLE.zip",
-    "sha256": "805c8cc034a3ff42425cb5b6c6c927b03c288f59ef2110947ea8ff07df3607ed",
-    "size": 456249885,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-146/SR_STUDIO_G2_BETA_146_LAUNCHER_BUNDLE.zip",
+    "sha256": "972fe1eb1a94549b08cea0381b42c55388c509700ed219fdf5eea09a2d37d54d",
+    "size": 456674100,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-145/SR_STUDIO_G2_BETA_145_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-145/SR_STUDIO_G2_BETA_145_LAUNCHER_BUNDLE.zip",
-  "sha256": "805c8cc034a3ff42425cb5b6c6c927b03c288f59ef2110947ea8ff07df3607ed",
-  "size": 456249885,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-146/SR_STUDIO_G2_BETA_146_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-146/SR_STUDIO_G2_BETA_146_LAUNCHER_BUNDLE.zip",
+  "sha256": "972fe1eb1a94549b08cea0381b42c55388c509700ed219fdf5eea09a2d37d54d",
+  "size": 456674100,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.144",
+  "previous_version": "5.0.0-hybrid.g2beta.145",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "f067be0a0db16f97ec3d3b3f52f7bdcce6f04f5b",
+  "source_commit": "36b6b820e5b02e7da4b3cbaee875d027770bf760",
   "public_asset_verified": true,
-  "tag": "g2-beta-145",
-  "asset": "SR_STUDIO_G2_BETA_145_LAUNCHER_BUNDLE.zip",
-  "notes": "Nove encartes do Canva que faltavam: Bateu a Fome Aí da lanchonete, com espaço para escrever os sabores no banner de um produto, Dia do Consumidor, Black Friday, Dia dos Pais, Natal de Ofertas claro, Ofertas Especiais de Natal, Show de Ofertas, Ofertas do Açougue na tábua e Oferta Especial na placa de madeira.",
+  "tag": "g2-beta-146",
+  "asset": "SR_STUDIO_G2_BETA_146_LAUNCHER_BUNDLE.zip",
+  "notes": "Encarte Ofertas do Hortifruti (o normal, sem Natal), com o fundo e o título do original e páginas para qualquer quantidade de produtos.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.144",
-    "target_version": "5.0.0-hybrid.g2beta.145",
+    "from_version": "5.0.0-hybrid.g2beta.145",
+    "target_version": "5.0.0-hybrid.g2beta.146",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.145",
       "5.0.0-hybrid.g2beta.144",
       "5.0.0-hybrid.g2beta.143",
       "5.0.0-hybrid.g2beta.142",
@@ -41,47 +42,51 @@
       "5.0.0-hybrid.g2beta.139",
       "5.0.0-hybrid.g2beta.138",
       "5.0.0-hybrid.g2beta.137",
-      "5.0.0-hybrid.g2beta.136",
-      "5.0.0-hybrid.g2beta.135"
+      "5.0.0-hybrid.g2beta.136"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-145/SR_STUDIO_G2_BETA_145_DELTA.zip",
-    "size": 46114200,
-    "sha256": "46df81e4bf9500cf9921a5d5d745d0721cd00cc417f7412f6ff43b6c883ac33b",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-146/SR_STUDIO_G2_BETA_146_DELTA.zip",
+    "size": 45487653,
+    "sha256": "9afd28844cf866d6e681115f4aa58961784b47902f0d5f6e07cb1dcf523e8d30",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18031666,
-        "sha256": "d8573ecbfae3ad5621dc5a99777726688c8eed736b2b989f3c19f499be1d22b0"
+        "size": 18032604,
+        "sha256": "539000c09a3f01ce2d8647a8af3d1206c54c2aaaf598e89091c52a2938c39044"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "16a1e48340345c7e0ffd15594ef6ca88d7adc9e42dcbf069a0cec18dde10cfcd"
+        "sha256": "da95ba291d8b8fd8e05825b7ad870bef08c93574659b4a731253b44965d5b894"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "bc7316f5fd3d78f08f9d07e0446a58e13b46877670d476b72322b8bf4c52914e"
+        "sha256": "b2db643b2d75a50af924fda38be43bc99e275220dbf57f2aef2fa0d8bb7ae8d7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "cfd26f6f88cb712cd97bcede826488c6840f93dc453d671426ea265c696f1eed"
+        "sha256": "5ac7b8ddcafe5f985a813599f66c08cbb119ecba7ee138fbca2dd1a355f4cd60"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
         "size": 4667,
-        "sha256": "8398bed482f80c024524385834142ad3a6c8bf8f006afe22f00c62bbe5eeb78a"
+        "sha256": "77f46c620a33b0543bba65a36909ae64bc816677fc76cbdcf0a7e8002c4b218a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "7aaeacf09276e096fc546e5133723c718965961497b919102b992c7b79f300d8"
+        "sha256": "fd05fa9574212af6a3cfeb80843e625aa87bb4be99b779cedd89007b7b69970e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "2232dba7f3498f808ae296a1b20b70d98e82907b633e1b17f0292d8b14bc58bd"
+        "sha256": "2542c087c7d95fdf44cdb448758c352b331e37a49906e117c6f4d770aa7919a3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/pypdfium2/version.json",
+        "size": 171,
+        "sha256": "258d48dab8f923990e85c83b4430664f6e91d0606af4649d64c76f3f6fd88e6e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/atacado.webp",
@@ -420,13 +425,13 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-        "size": 32737,
-        "sha256": "287d527eb5693831677cdf83856c049dd4bb2014164886c56db48672ce331b3e"
+        "size": 33036,
+        "sha256": "12ef2f6cc4fee7022d85d4e62db78e734645bfbefcb11692b59c06a8a97e4a6d"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-        "size": 17064,
-        "sha256": "d1e94dab4c58f8c6d1641875f724392ed020463a0d99dba84a1a014e119227fb"
+        "size": 17153,
+        "sha256": "d167cc7d7752269c328af03380776055c0bdffd86c2c12643e1038c04359fffa"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/figures.json",
@@ -589,21 +594,6 @@
         "sha256": "bc1b157b7cfe51c03db61ec38351ffa33f9405c7fa25554de9ebd9979ad294f6"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-figure-one.webp",
-        "size": 5130,
-        "sha256": "6a4a0f2b2d5e838c742d072d0f2aaf3de1b2357e1e2073e8c0386f1acefde969"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-multi-one.webp",
-        "size": 5104,
-        "sha256": "8c763fa575ef97c126aff90af57626993f5b5b5a5b3e246c4b7824545d40ea29"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-one.webp",
-        "size": 5106,
-        "sha256": "89eb2ae0410bce1cac3896155e90cd121e6f73f363ed96e8ff137df686b701e3"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-natal-de-ofertas-background-one.webp",
         "size": 5638,
         "sha256": "8027ffc00ce9ea3a95fef5ba8c65831c27b04c8ceb1c88adc12897d897a82665"
@@ -707,6 +697,16 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-fim-de-semana-background-span.webp",
         "size": 4380,
         "sha256": "aced109936b35a4ae46f271a9d3eb682fd2cbd54a97e31fec6f2d4189f0c9b13"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-hortifruti-background-one.webp",
+        "size": 7316,
+        "sha256": "f940aa6aae7d92f5d77e4bfdde0b8644191c88b261fe6299ce7a706730e99856"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-hortifruti-background-span.webp",
+        "size": 5102,
+        "sha256": "d8b2a081d50525f7966681e6d4a251c3a405d3a28005ebf4203aa4041739c582"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-limpeza-ano-novo-background-one.webp",
@@ -1850,8 +1850,8 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-        "size": 40103,
-        "sha256": "13d38a0ad2400d796589f3591dc3f74ba344540d058dbefb3415391aaf234bdf"
+        "size": 40939,
+        "sha256": "53dce6365ee0d6472920639fc7e9e353572818a41f6bafde77da3e71e8d4eceb"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/dia-do-consumidor-background.webp",
@@ -1862,36 +1862,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/dia-do-consumidor-seal.webp",
         "size": 97778,
         "sha256": "37395dce806c8ab041f7f09aa37958ac74ed9fd817db84aecd4166a2133c59d5"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-figure.webp",
-        "size": 232528,
-        "sha256": "2fe8c7f8792488b7d8d278a45fbf7348b6c69e1db0b8cc0e6f870ba9e66f016e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-multi.webp",
-        "size": 231796,
-        "sha256": "39362f9922c47a8efc2d921f2d73b4014e42c52f124245be504fd7d6ccdb0049"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background.webp",
-        "size": 230676,
-        "sha256": "73ee6f7f1efbb50294b3b5a94f18187fae861b8f337568f95fb048cad0b27a78"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure-single.webp",
-        "size": 102734,
-        "sha256": "9298c764b04ba8df03150a3553b5afcecd0bf59971206b4bb6487934be788828"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure.webp",
-        "size": 100118,
-        "sha256": "9a9e8a08f1ca1d28231da3cdab68396f1d22bfff3e3d6868da94247d5c58bad1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-seal.webp",
-        "size": 206260,
-        "sha256": "fe8e9bec1d6658fbeb2bb7809a4e2add7b1dd62f5ea9785ec798bb4541e4f744"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/natal-de-ofertas-background.webp",
@@ -1932,6 +1902,16 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-fim-de-semana-ano-novo-background.webp",
         "size": 204728,
         "sha256": "0137fdefcda9c55a8031f8a3713cc6137c4300f3a04dbd59c0b81f28d1434eb7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-background.webp",
+        "size": 274002,
+        "sha256": "8a75a700998b6907ec8658f97b0b97b0c05dfe106543c1b7a5acd2c1036de8ad"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-seal.webp",
+        "size": 109304,
+        "sha256": "d919fa1df27a502b31bf8044e6453d74d33eceb8da573bb4443195627ff2aab4"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-ano-novo-background.webp",
@@ -1979,36 +1959,6 @@
         "sha256": "bce73df458a94f41d269490d172e2c2a519ac0da7f498da333aee33c376da478"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-figure.webp",
-        "size": 18560,
-        "sha256": "804a550f512896bd898583a7d86340eb73aca38819129f83e828cd413fd9da37"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-multi.webp",
-        "size": 17290,
-        "sha256": "68dc8a81fccc313604f9178a319e8418909fb096bb76083b9584d8b8d8a62da3"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background.webp",
-        "size": 18394,
-        "sha256": "1254dd7e7592eb8e3fa714af03386568b25237ab10ed6c91f94c30ef424ed27e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure-single.webp",
-        "size": 7504,
-        "sha256": "7a1b9664962972aac41a77965183744884613aa514f9bf1485c64c977ed51b58"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure.webp",
-        "size": 6914,
-        "sha256": "fc4ea3514be4e4750cb6c1420bdcf05633f27a967b0cd8248dc0e4d61f8098d7"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-seal.webp",
-        "size": 16470,
-        "sha256": "a141a6117ce53038df27d4164a555a56027f8c86af42bf9e4988a812b9130886"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-natal-de-ofertas-background.webp",
         "size": 10108,
         "sha256": "bc3edd2c86428e7a2c16a6453ffaa6e3705e2425116df3c318361c18ccf2151f"
@@ -2049,6 +1999,16 @@
         "sha256": "89b5c33a62ea2e43529e03d32819e73fbd2a8a3da17b9832ccdf70666cd532de"
       },
       {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-background.webp",
+        "size": 9484,
+        "sha256": "764eb2877b45a741d75535e1bce557c4c052c87551b3f41013ffd50db770277e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-seal.webp",
+        "size": 14450,
+        "sha256": "d57db4b0b7a4e7a0f05ecac9196d66420245c424d35e894cfba7e7b5893c879d"
+      },
+      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-ano-novo-background.webp",
         "size": 8050,
         "sha256": "cae9dc543e505d0620b9edc1a3146ffb170325fb9ff512740ccdf7eaaf68ae46"
@@ -2086,7 +2046,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "0d1edfe66d610ec013b3f3b7348ebfe7c24b5ddb1ea2fd5b63dd9339810226f9"
+        "sha256": "f976a3eca99ef80957c2e0c8b92dbc58b80f51e854dc3700162df020347b4fd7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/AdvancedPanel.qml",
@@ -2271,37 +2231,277 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "1f5ce4d8b85d5eb26a7ec85fba78a1ed70dd8ad7d919ab0eb7b2464e9c1be8b2"
+        "sha256": "347f2e74898323c9de5579b45fcd8a46fcf58124e0ff0b7ba9ac6d69a46d0370"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "95504d26736e2bbef4a4aa2be52ed7cc22ee0b32b8ede3d0c667383641d79036"
+        "sha256": "e4180625861c233f84a8c0aa5923d73ca40e4123bf62eccfc4d99252bba3a024"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1315845,
-        "sha256": "b7381d636873bdfca3bf1be09354aa44fcd9ffffcc52e3497f2e96b3dff9975d"
+        "size": 1317183,
+        "sha256": "8439fb4abce6b8a9c741d320c8a6b0445a7085ffd18d1bdc9d82b961a50f9e5a"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 10600826,
-        "sha256": "107181391b8243433a9f541136fecaa678848def46f55055e44b3f4923886481"
+        "size": 10601764,
+        "sha256": "21695e9ad426d3af64a2746abcd76cb8f4ff378e4523a5fe4d634a18406913c0"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "2593f9952768a4c3a50e135f87be6209447e0bd3ffdd55373163cc66591b8d17"
+        "sha256": "f30ad0871adfdf0c0c79b0ef064dd37ff6661a3f2d1fb2cd8fad7badbf6dca4b"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "7aaeacf09276e096fc546e5133723c718965961497b919102b992c7b79f300d8"
+        "sha256": "fd05fa9574212af6a3cfeb80843e625aa87bb4be99b779cedd89007b7b69970e"
       },
       {
-        "path": "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/INSTALLER",
+        "size": 4,
+        "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/METADATA",
+        "size": 66065,
+        "sha256": "e708a5164c0b50386145746ae677ea2e567f76236adbdefaaafd4aa2fbcc0acd"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "110ae960217ae1c0c3ee4f1023d88f084af22acf9fee431dedf985f216671b7d"
+        "sha256": "009c116f0092aeabf3f6f4ec17819334156a010ec777432d7f1fc2d0c1963533"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/WHEEL",
+        "size": 98,
+        "sha256": "efd042ceb5c124e6b6615eae80aacae7d76a5a27cc1a302481577fe8042ba9b5"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/entry_points.txt",
+        "size": 62,
+        "sha256": "39f3e2f656f1c386b806c26ecf2b9f92dd0e1927b6db2d496c8ddd014d779a27"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+        "size": 11562,
+        "sha256": "e8de1a7393457e9c88768b78e6ba790622fbefb040ce48194c2cb0f1b6d4e9ff"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+        "size": 34,
+        "sha256": "2b6958687fd4b5127aaa0398910ea51a33ec501e99b1043884ae2422b48f5120"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+        "size": 739,
+        "sha256": "000aa4a787d3f3e5e02ebb02e55560bb1f04fa383a4ea262eed60c7e2bcc1d11"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+        "size": 3872,
+        "sha256": "6016472d2a5cada75c572758af89b2d0acbb8ca50f54471ede2304e2150e9911"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+        "size": 1510,
+        "sha256": "eb09f5a3f8ad0e302f5a9212f77b2360bce8b56ad7539294fd38ad16d6ff4101"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+        "size": 1581,
+        "sha256": "7d14bd360e234545369b9cf0df2043642dfacf22f29913e54d3c1c53aee259d8"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+        "size": 5471,
+        "sha256": "6f26e5314b2437de6860ef81700271ee4d58acc560ef940206f5b65bc20a216b"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+        "size": 36563,
+        "sha256": "46a0436acebcd76e074f6a4a518ece8262ec1e23a4f986ccc97f07ebe727955b"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+        "size": 933,
+        "sha256": "2be7ca5745e68fd3534f124b44970fbb5d506053f0a2e81fb490d6e0d360e62f"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+        "size": 1361,
+        "sha256": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+        "size": 1106,
+        "sha256": "bf1b57355feca8fce77ee95f48002f8d4789fb71b30ec7599c06cda4901fbb2b"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+        "size": 6910,
+        "sha256": "93db264e083fa85b7494b3dd47a214a4043b37170d7079cd4b16eb05842f5eac"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+        "size": 2013,
+        "sha256": "bd836c0ddca8ea0bab54a03cd32b6ff7256cbb3840fca2edc1249a4ed92c5b02"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/highway.txt",
+        "size": 32,
+        "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/icu.txt",
+        "size": 25697,
+        "sha256": "fcd7d69d457ebec8024269777c5d9cf3afc554592484d3dc7d9e619872f89c9c"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+        "size": 1381,
+        "sha256": "295009507fa4dae3cf8e30b4487a5b16d69714a8e4176eef6c42a9143f490751"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+        "size": 13059,
+        "sha256": "db16a04128171879c60708d171b88d97345a2dd20f9bfc173680a4497c73f704"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+        "size": 5755,
+        "sha256": "be2b2b5ab168bce87bc3e31f2a5c5adba4b7f6e9e51d618e958d1d46972ebd95"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+        "size": 1826,
+        "sha256": "f24f5b3d732a99ae41f2307626289ceffdf4f8a28e4d0cd4c07d58d7a8005d4a"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+        "size": 5479,
+        "sha256": "0ad3bfee8be10e5519949e7af492e36bc349376b75fbeb412229a5967e3e9434"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+        "size": 1160,
+        "sha256": "8eeab3915f97f6f7b62a8008bf77e7ac3bfbb034b04d93cd63aafa10b2dd6614"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libyuv.txt",
+        "size": 1535,
+        "sha256": "91b2be0a4696a7f98e38ec95d53fb3c1e8a476ce7246f54390276f94d9508ec2"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+        "size": 1103,
+        "sha256": "60ae0f13e76cc2eaaa108677eefa4ce16b647f6bbe8cf0a1ac9429d82eca7248"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+        "size": 6389,
+        "sha256": "78b7299d4ca6d7cb8927e957b83e4bc85fd3a86f2c2c97f8b802a34ac512d775"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+        "size": 1186,
+        "sha256": "ae10144a9b76a631144bb743737e63ef4c9521572affbad4f26cb5cb98b03ff7"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+        "size": 1596,
+        "sha256": "d8a7290709944ec857b508f663d983cc051464e48cec11040240bcc14c566765"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+        "size": 1077,
+        "sha256": "c172a0ba936ff31230febb5dad869e25cb7c1a07480c7a381be8cf011bb52719"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+        "size": 3438,
+        "sha256": "e6c59961fac76abbcdfba5868e85f7fe7eb4f710de816bae63302e4315951121"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+        "size": 256,
+        "sha256": "9117ecd79d00160524d0c923aa41c10cd3cab3753bc985e3069eaa9f1481cc17"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+        "size": 1170,
+        "sha256": "379a933d79d62910b33cc9f17f63a3430c16a8ee216a82e824e9e0169c0e1702"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+        "size": 1564,
+        "sha256": "947e007730399c016f392ecbfcfa9e2c1bfa227924fd2823e74ec1e10964e47d"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+        "size": 1511,
+        "sha256": "45d1dff3ad3ed6aec8947f7ce6a4781c535f1d73450b703c594d8bc6285c7736"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+        "size": 1553,
+        "sha256": "befd10530f302b2108022be94d74eed4943880fc0626ab762ca7b53521813eeb"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+        "size": 1357,
+        "sha256": "254398acc7ecebe67b2cab0582f82dac00557b959f75cdff19c00885758fc141"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/LICENSES/Apache-2.0.txt",
+        "size": 11560,
+        "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+        "size": 1485,
+        "sha256": "ad9a9e823df025f42389c1812eae28019f657d1ed7b3a4ebfd5010b0736a0da4"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+        "size": 14844,
+        "sha256": "f1b1748301cd4274f46733c218d510929661b4990855de5fc645dacd69c4371c"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/top_level.txt",
+        "size": 52,
+        "sha256": "07e2cb6d8ff0e395a284a74697fa4ceab81bfb3dbe45886aca406b5d7fc90fc5"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2/_helpers/bitmap.py",
+        "size": 20801,
+        "sha256": "7f99f3100c7578befaca0374e67da0ee6af5ed8e5a682229baf298888ab23dc3"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2/_helpers/page.py",
+        "size": 24326,
+        "sha256": "5860aa9460a324e9875b245691995980548978a5bf960436caa8300ed8799622"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2/_helpers/sysfontinfo.py",
+        "size": 12738,
+        "sha256": "06ac5665182d23a673cce6161c66a3e9cd6d25e67a9533588e41c600c726f2dc"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2/internal/consts.py",
+        "size": 8327,
+        "sha256": "c21c1a0566636987e10087a8e0ebab1c7eb60dc7ec5608bf268c825e309d224e"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2/version.json",
+        "size": 171,
+        "sha256": "258d48dab8f923990e85c83b4430664f6e91d0606af4649d64c76f3f6fd88e6e"
+      },
+      {
+        "path": "SRStudio5/_internal/pypdfium2_raw/bindings.py",
+        "size": 153874,
+        "sha256": "025f9ffa3e5275be72cdd4e22ec41e84d2661a36c7cdcac381efc786387c3275"
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/atacado.webp",
@@ -2376,58 +2576,60 @@
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "cd954f9b4715673c68df04b52e47d43f85b0827e16de4a9c478ebdce02a7c5e4"
+        "sha256": "c206dbd093a97fcad715f114bba3c8fbe4775b6d6c36dd5b92cae34bcc39eed9"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "47cf3094d7d59e7b8fd13691ffb2372283e16594eeee0d05f869d4805aabcde5"
+        "sha256": "f6d8e4041183218bc786113c2ff6c3f6dda98efb0053d826d8f6bcafc5e1be8f"
       }
     ],
-    "delete": [],
+    "delete": [
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/INSTALLER",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/METADATA",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/WHEEL",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/entry_points.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/highway.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/icu.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libyuv.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/Apache-2.0.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+      "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/top_level.txt"
+    ],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.135",
-        "to": "5.0.0-hybrid.g2beta.136",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-figure-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-multi-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-hortifruti-natal-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-figure.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background-multi.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure-single.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-figure.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/hortifruti-natal-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-figure.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background-multi.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure-single.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-figure.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-hortifruti-natal-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.136",
         "to": "5.0.0-hybrid.g2beta.137",
@@ -3097,11 +3299,137 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.145",
+        "to": "5.0.0-hybrid.g2beta.146",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/pypdfium2/version.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-hortifruti-background-one.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-hortifruti-background-span.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-background.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-seal.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-background.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-seal.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/INSTALLER",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/METADATA",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/WHEEL",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/entry_points.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/highway.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/icu.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libyuv.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/LICENSES/Apache-2.0.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/top_level.txt",
+          "SRStudio5/_internal/pypdfium2/_helpers/bitmap.py",
+          "SRStudio5/_internal/pypdfium2/_helpers/page.py",
+          "SRStudio5/_internal/pypdfium2/_helpers/sysfontinfo.py",
+          "SRStudio5/_internal/pypdfium2/internal/consts.py",
+          "SRStudio5/_internal/pypdfium2/version.json",
+          "SRStudio5/_internal/pypdfium2_raw/bindings.py",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": [
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/INSTALLER",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/METADATA",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/WHEEL",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/entry_points.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/highway.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/icu.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/libyuv.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/Apache-2.0.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/top_level.txt"
+        ]
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-145/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-146/SR_Studio_Beta.exe",
     "sha256": "4fde2dd05691137d8c666c482d9382c5c97f143a8d5d1a9841d6502a667182fd",
     "size": 211456,
     "version": "1.5.0.0"
