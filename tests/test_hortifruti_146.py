@@ -1,6 +1,9 @@
 """Beta 1.46: Ofertas do Hortifruti, sem Natal."""
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 from test_personagem_118 import _boxes, _codes, _flyer
 
@@ -37,3 +40,16 @@ def test_it_is_in_the_list_with_the_other_green_ones():
     ("OFERTAS DO HORTIFRUTI RÉVEILLON.xlsx", "terca-verde-ano-novo")])
 def test_sheet_name_opens_the_right_one(name, campaign):
     assert ref.hinted_campaign(name) == campaign
+
+
+def test_every_release_starts_from_the_beta_before_it():
+    """A 1.46 quase saiu apontando para a 1.44: a atualização pequena é sempre feita a partir da versão anterior."""
+    folder = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+    for path in folder.glob("beta-*-release.yml"):
+        number = int(path.name.split("-")[1])
+        if number < 142:
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert set(re.findall(r"gh release download g2-beta-(\d+)", text)) == {str(number - 1)}, path.name
+        assert set(re.findall(r"--delta-base promotion/SR_STUDIO_G2_BETA_(\d+)_", text)) == {str(number - 1)}, path.name
+        assert set(re.findall(r"--beta (\d+)", text)) == {str(number)}, path.name
