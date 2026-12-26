@@ -7,6 +7,7 @@ Dialog {
     id: editor
     required property var host
     property string slotId: ""
+    property bool withFlavors: false  // só o banner individual que tem o lugar dos sabores
     modal: true
     anchors.centerIn: parent
     width: 400
@@ -23,6 +24,8 @@ Dialog {
         editClub.text = host.moneyText(product.app_price || product.club_price)
         editUnit.text = String(typed.unit || product.unit || "UN")
         editLimit.text = String(product.cpf_limit || product.limit || "")
+        withFlavors = !!(slot.metadata || {}).flavor_nodes
+        editFlavors.text = Array.isArray(product.flavors) ? product.flavors.join(", ") : String(product.flavors || "")
         open()
     }
 
@@ -30,6 +33,8 @@ Dialog {
         var changes = {
             "display_name": editName.text.trim(), "price": editPrice.text.trim(), "app_price": editClub.text.trim(),
             "unit": editUnit.text.trim(), "cpf_limit": editLimit.text.trim()}
+        if (withFlavors)
+            changes.flavors = editFlavors.text.trim()
         var page = host.page
         var slot = page && page.slots ? page.slots[slotId] : null
         var result = host.run(slot && slot.product_id
@@ -63,6 +68,8 @@ Dialog {
             Field { id: editUnit; objectName: "editUnit"; Layout.fillWidth: true; font.pixelSize: 14; onAccepted: editor.save() }
             Field { id: editLimit; objectName: "editLimit"; Layout.fillWidth: true; font.pixelSize: 14; placeholderText: "sem limite"; onAccepted: editor.save() }
         }
+        Caption { visible: editor.withFlavors; text: "Sabores (separe por vírgula)"; Layout.topMargin: 4 }
+        Field { id: editFlavors; objectName: "editFlavors"; visible: editor.withFlavors; Layout.fillWidth: true; font.pixelSize: 14; placeholderText: "Ex.: Chocolate, Morango"; onAccepted: editor.save() }
         Label { id: editMessage; objectName: "editMessage"; visible: text !== ""; color: editor.host.uiColor("#A52C19", "auto"); font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true; Layout.topMargin: 4 }
         RowLayout {
             Layout.alignment: Qt.AlignRight

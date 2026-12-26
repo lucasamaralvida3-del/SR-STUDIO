@@ -77,7 +77,7 @@ jobs:
         name: O recorte com os modelos de verdade
         env:
           SR_STUDIO_RECORTE: ${{ github.workspace }}/modelos-recorte
-        run: python -m pytest -q tests/test_fundo_automatico_130.py tests/test_varredura_131.py tests/test_noite_132.py tests/test_quinta_natal_133.py tests/test_exportar_134.py tests/test_um_dia_135.py tests/test_hortifruti_natal_136.py tests/test_escolher_encarte_137.py tests/test_reveillon_138.py tests/test_dia_a_dia_139.py tests/test_estudio_em_partes_140.py tests/test_fotos_canva_141.py tests/test_volta_as_aulas_142.py tests/test_tutorial_143.py tests/test_tutorial_estudio_144.py tests/test_sete_encartes_145.py
+        run: python -m pytest -q tests/test_fundo_automatico_130.py tests/test_varredura_131.py tests/test_noite_132.py tests/test_quinta_natal_133.py tests/test_exportar_134.py tests/test_um_dia_135.py tests/test_hortifruti_natal_136.py tests/test_escolher_encarte_137.py tests/test_reveillon_138.py tests/test_dia_a_dia_139.py tests/test_estudio_em_partes_140.py tests/test_fotos_canva_141.py tests/test_volta_as_aulas_142.py tests/test_tutorial_143.py tests/test_tutorial_estudio_144.py tests/test_sete_encartes_145.py tests/test_sabores_145.py
       - if: matrix.parte == 'testes'
         run: python -m ruff check src tests
       - if: (always() && runner.os == 'Linux') && matrix.parte == 'telas'

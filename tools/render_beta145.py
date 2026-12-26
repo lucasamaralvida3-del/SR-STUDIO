@@ -18,8 +18,10 @@ MEAT = (("SUAN BOVINO", 18.79), ("FRANGO A PASSARINHO", 13.86), ("FÍGADO BOVINO
 BAKERY = (("BISCOITO NHOQUE", 31.64), ("BOLINHO DE ARROZ", 29.68), ("BOLO DE CHOCOLATE REDONDO GRANDE SR", 16.78), ("BROA TEMPERADA", 28.77), ("BISCOITO DA VOVÓ", 34.76), ("BOLACHA DE NATA", 33.64))
 TOOLS = (("VODKA ASKOV SABORES 900ML", 18.72), ("VENTILADOR MONDIAL PRETO 40CM 110V", 229.42), ("LIQUIDIFICADOR MONDIAL PRETO L-99 110V", 136.69), ("WHISKY OLD PARR 12 ANOS 750ML", 157.86),
          ("CAMPARI BITTER 900ML", 66.74), ("CERVEJA HEINEKEN LT 350ML", 5.86), ("CAIXA DE BOMBOM GAROTO 250G", 13.87), ("CHAMPANHE CHUVA DE PRATA 660ML", 16.87))
+SNACK = (("MILK SHAKE OVOMALTINE 400ML", 11.85, "Chocolate, Morango"), ("SUCO DE LARANJA NATURAL 400ML", 7.70), ("ACHOCOLATADO EXPRESSO FRADES", 6.70), ("CHOCOLATE QUENTE EUROPEU SR", 7.80), ("PÃO COM FRANGO", 11.89))
 SETS = {"show-de-ofertas": (FOOD, "UN", (12, 1, 8, 6, 4, 2)), "oferta-especial": (BAKERY, "KG", (2, 1, 4, 6)), "dia-dos-pais": (TOOLS, "UN", (8, 4, 1, 2)),
         "black-friday": (FOOD, "UN", (6, 8, 10, 1, 4, 2)), "acougue-tabua": (MEAT, "KG", (4, 6, 8, 9, 1, 2)),
+        "bateu-a-fome-novo": (SNACK, "UN", (1, 4, 5, 3, 2)),
         "dia-do-consumidor": (FOOD, "UN", (11, 6, 1)), "natal-de-ofertas": (FOOD, "UN", (10, 6, 1)), "ofertas-especiais-natal": (BAKERY, "KG", (2, 1, 6))}
 
 
@@ -47,7 +49,7 @@ def main() -> int:
             rows = [goods[i % len(goods)] for i in range(count)]
             session.document.metadata["products"] = [
                 {"id": str(i), "code": f"T{i}", "name": name, "price": price, "unit": unit, "image_path": str((find_bank_photo(name) or {}).get("path") or ""),
-                 **({"app_price": round(price * .9, 2), "cpf_limit": 3} if club and i % 2 == 0 else {})} for i, (name, price) in enumerate(rows)]
+                 **({"app_price": round(price * .9, 2), "cpf_limit": 3} if club and i % 2 == 0 else {}), **({"flavors": more[0]} if more else {})} for i, (name, price, *more) in enumerate(rows)]
             result = GraphicsCommandRouter(session).dispatch({"name": "apply_reference_promotion", "campaign_id": theme, "city": "nova-ponte", "date": "26 A 28/03/2027" if turn % 2 else "15/03/2027"})
             assert result.ok, result.message
             for index, page in enumerate(session.document.pages, 1):

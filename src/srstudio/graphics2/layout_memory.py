@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .date_plate import show_date
+from .flavors import add_nodes, layout_flavors
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
 from .photo_parts import follow_photo, marks
 from .price_group import arrange
@@ -478,6 +479,8 @@ def create_learned_slot(session, spec: dict[str, Any], color: str, *, photo_area
         })
     root.metadata["item_slot_id"] = slot.id
     page.slots[slot.id] = slot
+    if "flavors" in spec:
+        add_nodes(page, slot, spec["flavors"], root.id)
     layout_learned_slot(page, slot)
     return slot
 
@@ -485,7 +488,7 @@ def create_learned_slot(session, spec: dict[str, Any], color: str, *, photo_area
 def _geometry(spec: dict[str, Any]) -> dict[str, Any]:
     """Só o que o relayout usa; o resto já está nos nós."""
     keep = {key: json.loads(json.dumps(value)) for key, value in spec.items()
-            if key in {"name", "currency", "integer", "cents", "unit", "promo", "club", "limit", "lean", "behind"}}
+            if key in {"name", "currency", "integer", "cents", "unit", "promo", "club", "limit", "lean", "behind", "flavors"}}
     keep["image"] = list(spec["image"])
     name = spec["name"]
     # Plaqueta que contém o nome e o preço: define a área útil do texto.
@@ -737,6 +740,9 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             root.x + (box[0] - ox) * sx, root.y + (box[1] - oy) * sy, box[2] * sx, box[3] * sy))
     else:
         hide_second_price(page, slot)
+    if "flavors" in spec:
+        below = pill.transform.y + pill.transform.height if pill is not None and pill.visible else 0.0
+        layout_flavors(page, slot, spec["flavors"], root, (ox, oy), (sx, sy), below=below)
 
 
 

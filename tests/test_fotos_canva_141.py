@@ -12,9 +12,9 @@ from srstudio.graphics2.product_bank import bank_root, find_bank_photo
 def test_every_name_has_its_photo_and_nothing_is_loose() -> None:
     items = json.loads((bank_root() / "index.json").read_text(encoding="utf-8"))["items"]
     names = [item["name"] for item in items]
-    assert len(items) == len(set(names)) == 1215
+    assert len(items) == len(set(names)) == 1224
     files = {path.name for path in (bank_root() / "images").glob("*.webp")}
-    assert {item["image"] for item in items} <= files and len(files) == 1202
+    assert {item["image"] for item in items} <= files and len(files) == 1211
     for item in items:
         assert sha256((bank_root() / "images" / item["image"]).read_bytes()).hexdigest() == item["sha256"], item["name"]
 

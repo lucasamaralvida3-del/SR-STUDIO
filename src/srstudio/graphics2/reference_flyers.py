@@ -1100,7 +1100,7 @@ _FILE_HINTS = (
     ({"economia"}, "ofertas-economia"), ({"baby", "bebe"}, "ofertas-baby"), ({"aniversario"}, "aniversario"),
     ({"rodeio"}, "rodeio"), ({"copa", "selecao"}, "selecao-ofertas"), ({"bebidas", "cerveja", "cervejas"}, "ofertas-bebidas"),
     ({"consumidor"}, "dia-do-consumidor"), ({"black"}, "black-friday"), ({"pais"}, "dia-dos-pais"), ({"show"}, "show-de-ofertas"),
-    ({"tabua"}, "acougue-tabua"), ({"madeira"}, "oferta-especial"),
+    ({"fome", "lanchonete", "lanche", "lanches"}, "bateu-a-fome-novo"), ({"tabua"}, "acougue-tabua"), ({"madeira"}, "oferta-especial"),
     ({"aulas", "escolar"}, "volta-as-aulas"), ({"pascoa"}, "pascoa"), ({"pescado", "pescados", "peixaria"}, "pescados"),
     ({"ano", "reveillon"}, "ano-novo"),
     ({"fds", "domingo", "sabado", "sextou"}, "ofertas-fim-de-semana"), ({"especial", "especiais", "semana"}, "ofertas-especiais"),

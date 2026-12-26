@@ -13,7 +13,7 @@ from srstudio.graphics2.flyer_figures import covered, page_figure
 from srstudio.graphics2.model import BindingRole
 
 STANDARD = ("dia-do-consumidor", "natal-de-ofertas", "ofertas-especiais-natal")
-LEARNED = ("show-de-ofertas", "oferta-especial", "dia-dos-pais", "black-friday", "acougue-tabua")
+LEARNED = ("show-de-ofertas", "oferta-especial", "dia-dos-pais", "black-friday", "acougue-tabua", "bateu-a-fome-novo")
 
 
 @pytest.fixture(autouse=True)
@@ -72,7 +72,7 @@ def test_the_art_is_all_there():
         assert Image.open(rows["background"]["path"]).size == (1620, 2025)
     counts = {campaign: sorted(layout["count"] for layout in layout_memory._memory()[campaign]["layouts"]) for campaign in LEARNED}
     assert counts == {"show-de-ofertas": [1, 2, 4, 6, 8, 12], "oferta-especial": [1, 2, 4, 6], "dia-dos-pais": [1, 2, 4, 8],
-                      "black-friday": [1, 2, 4, 6, 8, 10], "acougue-tabua": [1, 2, 4, 6, 8, 9]}
+                      "black-friday": [1, 2, 4, 6, 8, 10], "acougue-tabua": [1, 2, 4, 6, 8, 9], "bateu-a-fome-novo": [1, 2, 3, 4, 5]}
 
 
 def test_every_one_has_the_phrase_for_a_day_and_for_a_period():
@@ -103,7 +103,7 @@ def test_file_name(source, campaign):
 def test_they_are_where_the_flyer_is_chosen():
     where = {row["id"]: row for row in flyer_themes.flyer_themes()}
     groups = {"dia-do-consumidor": "Datas e festas", "dia-dos-pais": "Datas e festas", "black-friday": "Datas e festas", "natal-de-ofertas": "Datas e festas",
-              "acougue-tabua": "Açougue", "show-de-ofertas": "Outros", "oferta-especial": "Outros", "ofertas-especiais-natal": "Outros"}
+              "acougue-tabua": "Açougue", "bateu-a-fome-novo": "Outros", "show-de-ofertas": "Outros", "oferta-especial": "Outros", "ofertas-especiais-natal": "Outros"}
     assert {key: where[key]["group"] for key in groups} == groups and all(where[key]["picture"] for key in groups)
     assert set(where) <= {row["id"] for row in mobile_job.options()["campaigns"]}
 

@@ -79,6 +79,7 @@ THEMES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("show-de-ofertas", "Show de Ofertas", "Antigo"),
         ("ofertas-baby", "Ofertas Baby", "Novo"),
         ("pescados", "Oferta de Pescados", "Antigo"),
+        ("bateu-a-fome-novo", "Bateu a Fome Aí?", "Novo"),
         ("bateu-a-fome", "Bateu a Fome Aí?", "Antigo"),
         ("oferta-quente", "Oferta Quente de Verão", "Verão")),
 }

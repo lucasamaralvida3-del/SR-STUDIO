@@ -16,6 +16,13 @@ Tudo copiado das peças do PPTX da loja, conferido lado a lado com a página do 
 | `acougue-tabua` | 4, 6, 8, 9 e 1 | 2 |
 | `oferta-especial` | 2 e 1 | 4 e 6 |
 | `dia-dos-pais` | 8 | 4, 2 e 1 |
+| `bateu-a-fome-novo` | 4, 5, 3 e 1 | 2 |
+
+**Sabores** (`flavors.py`): só o layout de 1 produto do `bateu-a-fome-novo` tem o lugar (`flavors` na vaga). A janela Produto e preço ganha ali o campo
+"Sabores (separe por vírgula)"; o texto fica no produto (`flavors`), então acompanha desfazer, salvar e troca de encarte. Vazio, o bloco some. Com muitos, a letra diminui
+e a lista abre em duas colunas (até 12); o selo do Clube empurra o bloco para baixo.
+
+Entraram 9 fotos de lanches no banco, tiradas do mesmo arquivo.
 
 Diferenças de propósito:
 - **Validade:** etiquetas e frase maiores que no original, onde quase não se liam. Rodapé sem data escrita na arte.
