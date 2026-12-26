@@ -108,6 +108,7 @@ RELEASES = {
     141: ("Beta 1.41 - Mais fotos de produtos", "150 fotos novas de produtos no banco, tiradas dos encartes do Canva e conferidas uma a uma: bebidas, limpeza, higiene, mercearia, congelados e material escolar."),
     142: ("Beta 1.42 - Volta às Aulas", "Encarte novo Volta às Aulas, nas versões laranja e verde, copiado do Canva da loja. Planilha com Volta às Aulas ou Material Escolar no nome já abre nele."),
     143: ("Beta 1.43 - Tutorial do primeiro acesso", "Mini tutorial no primeiro acesso: depois da pergunta da senha, o SR Studio mostra cada aba do menu, uma por vez. Dá para pular e ver de novo clicando no seu nome."),
+    144: ("Beta 1.44 - Tutorial do Estúdio", "Tutorial do Estúdio de Encartes no primeiro acesso: como gerar o encarte, separar por categoria, ajustar, conferir e exportar, e o que faz cada aba. Para ver de novo: Ajuda, Ver o tutorial."),
 }
 
 

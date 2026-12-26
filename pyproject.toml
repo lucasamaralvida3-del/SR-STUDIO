@@ -50,6 +50,7 @@ srstudio = [
   "assets/poster_templates/legacy/engines/*.ps1",
   "graphics2/qml/*.qml",
   "graphics2/qml/icons/*.png",
+  "graphics2/qml/tutorial/*.webp",
   "graphics2/native/*"
 ]
 

@@ -1047,6 +1047,19 @@ ApplicationWindow {
             else if (step === "check") window.openCheck()
             else if (step === "export") window.openExport()
         }
+        onTutorialAsked: studioTutorial.start(true)
+    }
+    StudioTutorial {
+        id: studioTutorial
+        host: window
+        onFinished: if (typeof sceneBridge.tutorialSeen === "function") sceneBridge.tutorialSeen()
+    }
+    Timer {
+        // Primeira vez da pessoa neste PC: espera a tela assentar e qualquer aviso fechar.
+        interval: 900
+        repeat: true
+        running: sceneBridge.tutorialPending === true && !studioTutorial.visible
+        onTriggered: if (window.active && !photoOpen && !sceneBridge.busy && window.Overlay.overlay.visibleChildren.length === 0) studioTutorial.start()
     }
     property real gridStep: 50
     property string selectedSlotId: ""

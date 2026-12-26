@@ -97,6 +97,7 @@ def bridge_core(Base, host):
             self._mark_alive()
             self.psdReady.connect(self._finish_psd)
             self._slot_previews_json: str | None = None
+            self._tutorial_people, self._tutorial_person = None, ""
             # Vários painéis leem a mesma cena a cada mudança: ela é montada uma vez só.
             self._scene_json_cache: str | None = None
             self._scene_update_cache: str | None = None
@@ -164,6 +165,25 @@ def bridge_core(Base, host):
         @Slot(bool)
         def saveAdvancedTools(self, value: bool) -> None:
             QSettings("SRStudio", "GraphicsEditor").setValue("advancedTools", "true" if value else "false")
+
+        tutorialChanged = Signal()
+
+        @Property(bool, notify=tutorialChanged)
+        def tutorialPending(self) -> bool:
+            """A pessoa que entrou ainda não viu o tutorial do Estúdio neste PC."""
+            if self._tutorial_people is None:
+                from srstudio import access
+                from srstudio.tutorial_seen import SeenTutorial
+                person = access.current()
+                self._tutorial_person = person.username if person else ""
+                self._tutorial_people = SeenTutorial(access.Door(), key="studio") if person else False
+            return bool(self._tutorial_people) and self._tutorial_people.pending(self._tutorial_person)
+
+        @Slot()
+        def tutorialSeen(self) -> None:
+            if self.tutorialPending:
+                self._tutorial_people.done(self._tutorial_person)
+                self.tutorialChanged.emit()
 
         @Property(str, notify=libraryChanged)
         def libraryCatalogJson(self) -> str:

@@ -8,6 +8,7 @@ import QtQuick.Dialogs
 // Faixa de baixo: as páginas do encarte.
 // Peça do GraphicsEditor.qml: usa o que a janela oferece (window, scene, sceneBridge).
 Rectangle {
+    objectName: "pagesBar"
     // Usados pelo resto do Estúdio.
     property alias pageStrip: pageStrip
     Layout.fillWidth: true

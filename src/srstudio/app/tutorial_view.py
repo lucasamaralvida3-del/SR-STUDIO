@@ -5,12 +5,10 @@ perfil abre de novo quando quiser. Só mostra as abas que a conta da pessoa pode
 """
 from __future__ import annotations
 
-import json
 import os
 import tkinter as tk
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageGrab, ImageTk
 
@@ -19,6 +17,7 @@ from srstudio.app import shell_look as shell
 from srstudio.app.brand import brand_dir
 from srstudio.app.look import icon_image, rounded
 from srstudio.app.notices import _face, wrap
+from srstudio.tutorial_seen import SeenTutorial
 
 INK, MUTED, WHITE = "#152033", "#5B6880", (255, 255, 255, 255)
 SHADE = (8, 18, 44)
@@ -75,37 +74,6 @@ def steps_for(may_open: Callable[[str], bool], name: str = "") -> list[Step]:
         hello = found[0]
         found[0] = Step(hello.target, f"Olá, {first}!", f"Este é o SR Studio. {hello.text}", hello.tips, hello.art, hello.color, hello.icon)
     return found
-
-
-class SeenTutorial:
-    """Quem já viu o tutorial neste PC."""
-
-    def __init__(self, door: access.Door, path: Path | None = None) -> None:
-        self.path = path or door.path.with_name("tutorial.json")
-        try:
-            found = json.loads(self.path.read_text(encoding="utf-8"))
-            self.people = {str(item) for item in found["seen"]}
-        except (OSError, ValueError, KeyError, TypeError):
-            # Primeira vez desta versão: quem já entrava neste PC não está começando agora.
-            self.people = set(door.data.get("known") or {})
-            self._save()
-
-    def pending(self, username: str) -> bool:
-        return bool(username) and username not in self.people
-
-    def done(self, username: str) -> None:
-        if self.pending(username):
-            self.people.add(username)
-            self._save()
-
-    def _save(self) -> None:
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = self.path.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"seen": sorted(self.people)}, ensure_ascii=False), encoding="utf-8")
-            os.replace(temporary, self.path)
-        except OSError:
-            pass  # sem gravar, o tutorial aparece de novo; não pode impedir a pessoa de trabalhar
 
 
 def _rgb(color: str) -> tuple[int, int, int]:

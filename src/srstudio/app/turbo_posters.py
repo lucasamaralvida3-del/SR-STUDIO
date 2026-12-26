@@ -79,6 +79,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._g2_open: dict[str, tuple[int, str]] = {}
         self._door = access.Door()
         self._seen_tutorial = SeenTutorial(self._door)  # antes do login: quem entra passa a ser conhecido neste PC
+        SeenTutorial(self._door, key="studio")  # o do Estúdio segue a mesma regra, e o Estúdio só abre depois do login
         self._tutorial = self._pin_window = None
         self._sign_in = None
         access.use(None)

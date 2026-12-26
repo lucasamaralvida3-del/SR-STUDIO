@@ -21,11 +21,13 @@ Popup {
         {"id": "check", "tone": "#0F9D63", "title": "Confira com a planilha", "text": "Mostra preço diferente, produto sem foto e o que ficou de fora.", "button": "Conferir", "ready": hasFlyer, "done": false},
         {"id": "export", "tone": "#EA580C", "title": "Exporte", "text": "JPG para o WhatsApp, PDF para imprimir ou vídeo para a TV.", "button": "Exportar", "ready": hasFlyer, "done": false}]
     signal chosen(string step)
+    signal tutorialAsked()
     contentItem: ColumnLayout {
         spacing: 12
         RowLayout {
             Layout.fillWidth: true
             Label { Layout.fillWidth: true; text: "Como fazer um encarte"; font.pixelSize: 20; font.bold: true; color: help.host.uiColor("#152033", "auto") }
+            Push { objectName: "helpTutorial"; text: "Ver o tutorial"; onClicked: { help.close(); help.tutorialAsked() } }
             ToolButton { text: "✕"; onClicked: help.close() }
         }
         Repeater {
