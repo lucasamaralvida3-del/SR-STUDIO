@@ -48,6 +48,7 @@ srstudio = [
   "assets/poster_templates/legacy/manifest.json",
   "assets/poster_templates/legacy/models/*.pptx",
   "assets/poster_templates/legacy/engines/*.ps1",
+  "assets/poster_templates/half/*",
   "graphics2/qml/*.qml",
   "graphics2/qml/icons/*.png",
   "graphics2/qml/tutorial/*.webp",

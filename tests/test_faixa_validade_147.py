@@ -140,6 +140,9 @@ def test_the_screen_has_the_choice_in_every_model(tmp_path):
         for model in manual.BY_ID:
             view.choose(model)
             root.update()
+            if not manual.has_band(manual.BY_ID[model]):  # o "Meio a meio" (1.48) é de verdura: não tem a faixa
+                assert not view.near_box.winfo_ismapped()
+                continue
             assert "PRÓXIMO À VALIDADE" in str(view.near_box.cget("text")) and view.near_box.winfo_ismapped()
         view._fill(replace(ALL["one"]))
         assert not view.current().near_expiry

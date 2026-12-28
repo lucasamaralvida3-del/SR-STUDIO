@@ -54,6 +54,7 @@ PRIMARY_WORKFLOWS = {
 # Não entra nos fluxos de cima: ele não troca o modo do projeto nem depende de planilha.
 MANUAL_TILE = {"title": "CARTAZ MANUAL", "heading": "CARTAZ MANUAL", "about": "Escolha o modelo e preencha na mão, sem planilha.",
                "bg": "#A16207", "hover": "#854D0E"}
+GREENS_TILE = {"title": "VERDURAS", "heading": "VERDURAS", "about": "Os preços do relatório 208, dois por folha.", "bg": "#4D7C0F", "hover": "#3F6212"}
 
 
 class SRStudioProfessional(SRStudioWorkspace):
@@ -107,7 +108,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 self._nav_section(section)
             for label in labels:
                 self._nav_item(label)
-                if section == "CRIAR":  # o Cartaz manual fica junto de Promoções e Atacado
+                if section == "CRIAR":  # Cartaz manual e Verduras ficam junto de Promoções e Atacado
                     self.nav_indicators[label].pack_configure(after=last)
                     last = self.nav_indicators[label]
         self._sidebar_footer()
@@ -119,6 +120,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 StudioCommand("cartaz.promocao", "Criar cartaz de Promoção", "Criar cartaz", "Alt+1", ("promocao", "oferta", "cartaz", "campanha"), lambda: self.navigate("Promoções")),
                 StudioCommand("cartaz.atacado", "Criar cartaz de Atacado", "Criar cartaz", "Alt+2", ("atacado", "varejo", "quantidade", "dois precos"), lambda: self.navigate("Atacado")),
                 StudioCommand("cartaz.manual", "Fazer cartaz manual", "Criar cartaz", "Alt+3", ("manual", "cartaz", "digitar", "avulso", "plaquinha"), lambda: self.navigate("Cartaz manual")),
+                StudioCommand("cartaz.verduras", "Fazer cartazes de verduras", "Criar cartaz", "Alt+4", ("verdura", "legume", "fruta", "hortifruti", "208", "meio a meio"), lambda: self.navigate("Verduras")),
                 StudioCommand("canva.train", "Treinar biblioteca com Canva/PPTX", "Encartes", "", ("canva", "treinar", "zip", "imagens", "layouts"), self.train_canva_library),
                 StudioCommand("images.bank", "Abrir Banco de Imagens", "Encartes", "", ("imagens", "produtos", "fotos"), lambda: self.navigate("Banco de Imagens")),
             )
@@ -129,6 +131,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         self.bind_all("<Alt-Key-1>", lambda _e=None: self.navigate("Promoções"))
         self.bind_all("<Alt-Key-2>", lambda _e=None: self.navigate("Atacado"))
         self.bind_all("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
+        self.bind_all("<Alt-Key-4>", lambda _e=None: self.navigate("Verduras"))
 
     def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
         if tab == "Imagens":
@@ -142,7 +145,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         tk.Label(launch, text="O QUE VOCÊ QUER GERAR AGORA?", bg=COLORS.bg, fg=COLORS.text_subtle, font=(FONT["family"], 8, "bold")).pack(anchor="w", pady=(0, 7))
         row = tk.Frame(launch, bg=COLORS.bg)
         row.pack(fill="x")
-        tiles = {**PRIMARY_WORKFLOWS, "Cartaz manual": MANUAL_TILE}
+        tiles = {**PRIMARY_WORKFLOWS, "Cartaz manual": MANUAL_TILE, "Verduras": GREENS_TILE}
         for column, label in enumerate(tiles):
             row.columnconfigure(column, weight=1, uniform="criar")
             spec = tiles[label]
@@ -173,7 +176,7 @@ class SRStudioProfessional(SRStudioWorkspace):
             panel.bind("<Configure>", fit)
             for widget in (panel, icon, text, *text.winfo_children(), action):
                 widget.bind("<Button-1>", lambda _e, name=label: self.navigate(name))
-        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
+        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual   ·   Alt+4 Verduras", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
         WeekAgenda(launch, self.data_dir, lambda: self.project.products, on_import=lambda: self.navigate("Promoções"),
                    on_open_studio=lambda: self.navigate("Encartes Studio")).pack(fill="x", pady=(14, 0))
         super()._home()

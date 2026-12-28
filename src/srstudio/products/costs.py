@@ -33,6 +33,17 @@ class Cost:
     active: bool = True
 
 
+@dataclass(frozen=True, slots=True)
+class Shelf:
+    """O preço de prateleira, sem o custo: é o que a aba Verduras enxerga."""
+
+    code: str
+    name: str
+    retail: Decimal
+    before: Decimal | None  # o preço que tinha antes da última mudança, quando ela veio no relatório mais novo
+    report_at: str
+
+
 @dataclass(slots=True)
 class CostReport:
     rows: list[Cost] = field(default_factory=list)
@@ -141,6 +152,25 @@ class CostBook:
                     active=excluded.active, report_at=excluded.report_at""", (row.code, row.name, *values, int(row.active), made))
         self._known = None
         return new, changed
+
+    def shelf(self) -> list[Shelf]:
+        """Produtos ativos com preço de varejo. ``before`` é igual ao preço quando ele não mudou no último relatório."""
+        with closing(self._connect()) as con:
+            rows = con.execute("SELECT code, name, retail, report_at FROM costs WHERE active=1").fetchall()
+            history: dict[str, list[tuple[str, str]]] = {}
+            for row in con.execute("SELECT code, retail, report_at FROM cost_history ORDER BY id DESC"):
+                if len(last := history.setdefault(row["code"], [])) < 2:
+                    last.append((row["retail"], row["report_at"]))
+        found = []
+        for row in rows:
+            retail = Decimal(row["retail"])
+            if retail <= 0:
+                continue
+            last = history.get(row["code"], [])
+            fresh = bool(last) and last[0][1] == row["report_at"]  # mudou, ou apareceu, neste relatório
+            before = retail if not fresh else Decimal(last[1][0]) if len(last) > 1 else None
+            found.append(Shelf(row["code"], row["name"], retail, before, row["report_at"]))
+        return found
 
     def of(self, product: Product) -> Cost | None:
         """Pelo código do CISS; sem código, pelo nome igual, quando só um produto tem esse nome."""

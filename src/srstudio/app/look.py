@@ -21,6 +21,7 @@ AREAS = {
     "Promoções": ("promocao", "#2C4BFA"),
     "Atacado": ("atacado", "#7C3AED"),
     "Cartaz manual": ("precos", "#CA8A04"),
+    "Verduras": ("verduras", "#4D7C0F"),
     "Início": ("inicio", "#0284C7"),
     "Encartes Studio": ("encartes", "#EA6A0C"),
     "Central 5.0": ("central", "#0D9488"),

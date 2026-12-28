@@ -21,7 +21,7 @@ from srstudio.diagnostics.error_log import NAME as ERROR_LOG, explain
 STAY = {"short": .6, "normal": 1.0, "long": 1.9}
 STAY_LABELS = {"short": "Curto", "normal": "Normal", "long": "Longo"}
 AUTOSAVE = (15, 30, 60, 120, 300)
-START_PAGES = ("Início", "Promoções", "Atacado", "Cartaz manual", "Encartes Studio", "Central 5.0")
+START_PAGES = ("Início", "Promoções", "Atacado", "Cartaz manual", "Verduras", "Encartes Studio", "Central 5.0")
 
 
 def section(parent: tk.Widget, title: str) -> tk.Frame:

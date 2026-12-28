@@ -20,6 +20,7 @@ from srstudio.app.background import run_background
 from srstudio.app.fitting import shorten
 from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
+from srstudio.app.greens_view import GreensView
 from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.palette import CommandPalette
 from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
@@ -38,6 +39,7 @@ from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
 from srstudio.products.costs import CostBook
+from srstudio.products.shelf import ShelfBook
 from srstudio.products.database import ProductDatabase
 from srstudio.projects.package import ProjectPackage
 from srstudio.projects.recent import RecentProjectsStore
@@ -550,6 +552,7 @@ class SRStudioWorkspace(tk.Tk):
             "Início": self._home,
             "Central 5.0": self._central,
             "Cartaz manual": self._manual_poster_view,
+            "Verduras": self._greens_view,
             "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
             "Planilhas": self._imports_view,
@@ -694,7 +697,11 @@ class SRStudioWorkspace(tk.Tk):
         start, self._manual_start = getattr(self, "_manual_start", None), None
         self._manual_desk = getattr(self, "_manual_desk", {})
         ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start,
-                         desk=self._manual_desk)
+                         desk=self._manual_desk, shelves=ShelfBook(self.costs))
+
+    def _greens_view(self) -> None:
+        self._greens_desk = getattr(self, "_greens_desk", {})
+        GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk)
 
     def _library_view(self) -> None:
         """One navigation destination for all reusable production material."""

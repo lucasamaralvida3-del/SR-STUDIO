@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from srstudio.core.models import Product, to_decimal
 from srstudio.core.money import reais as money_text, typed_price
 from srstudio.core.office import PdfReader, PdfWriter
-from srstudio.posters import expiry_band, live_preview
+from srstudio.posters import expiry_band, halves, live_preview
 from srstudio.posters.auto_model import PosterAutoModelResolver as Auto
 from srstudio.posters.core import PosterKind, write_pdf
 from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_models_root, wholesale_model_path
@@ -52,11 +52,14 @@ MODELS = (
                 "ATACADO.pptx", ("price", "second", "quantity", "unit")),
     ManualModel("sale", "Cartaz Venda", "Só o nome e o preço, bem grandes", PosterKind.PROMOTION, Auto.TYPE_SALE,
                 "CARTAZ_VENDA.pptx", ("price", "unit")),
+    ManualModel("half", "Meio a meio", "Verduras: um produto em cima e outro embaixo", PosterKind.PROMOTION, Auto.TYPE_SALE,
+                "MEIO_A_MEIO.pptx", ("price", "unit", "below")),
 )
 BY_ID = {model.id: model for model in MODELS}
 LABELS = {
     "name": "Nome do produto", "campaign": "Enunciado do cartaz", "price": "Preço", "second": "Preço Clube",
     "quantity": "Quantidade mínima", "unit": "Unidade", "validity": "Validade", "limit": "Limite por CPF",
+    "below_name": "Produto de baixo", "below_price": "Preço", "below_unit": "Unidade",
 }
 
 
@@ -64,7 +67,7 @@ def label_of(model: ManualModel, name: str) -> str:
     """O nome do campo muda com o modelo: no Atacado, "Preço" é o de varejo."""
     special = {("wholesale", "price"): "Preço de varejo", ("wholesale", "second"): "Preço de atacado",
                ("club", "price"): "Preço Clube", ("two", "price"): "Preço da promoção", ("one", "price"): "Preço da promoção",
-               ("sale", "price"): "Preço de venda"}
+               ("sale", "price"): "Preço de venda", ("half", "name"): "Produto de cima"}
     return special.get((model.id, name), LABELS[name])
 
 
@@ -88,6 +91,11 @@ class ManualPoster:
     copies: int = 1
     code: str = ""
     near_expiry: bool = False  # sai com a faixa "PRODUTO PRÓXIMO À VALIDADE"
+    below_name: str = ""  # só no "Meio a meio": o produto da metade de baixo
+    below_price: str = ""
+    below_unit: str = "KG"
+    below_code: str = ""
+    repeat: bool = False  # o de cima sai também embaixo
 
     @property
     def spec(self) -> ManualModel:
@@ -96,9 +104,10 @@ class ManualPoster:
     @classmethod
     def from_dict(cls, data: dict) -> ManualPoster:
         known = {key: data[key] for key in cls.__dataclass_fields__ if key in data}
-        poster = cls(**{key: value if key == "copies" else value is True if key == "near_expiry" else str(value or "") for key, value in known.items()})
+        poster = cls(**{key: value if key == "copies" else value is True if key in ("near_expiry", "repeat") else str(value or "") for key, value in known.items()})
         poster.copies = _copies(poster.copies)
         poster.unit = poster.unit if poster.unit in UNITS else "UN"
+        poster.below_unit = poster.below_unit if poster.below_unit in UNITS else "KG"
         poster.model = poster.model if poster.model in BY_ID else "one"
         return poster
 
@@ -137,6 +146,11 @@ def problems(poster: ManualPoster) -> dict[str, str]:
         amount = to_decimal(poster.quantity.strip()) if re.fullmatch(r"\d{1,6}([.,]\d{1,3})?", poster.quantity.strip()) else None
         if amount is None or amount <= 0:
             missing["quantity"] = "Diga a partir de quantos vale o atacado (exemplo: 6)."
+    if "below" in spec.fields and not poster.repeat:
+        if not poster.below_name.strip():
+            missing["below_name"] = "Escreva o produto de baixo, ou marque para repetir o de cima."
+        if money(poster.below_price) is None:
+            missing["below_price"] = "Confira o preço de baixo (exemplo: 5,99)."
     if "campaign" in spec.fields and not poster.campaign.strip():
         missing["campaign"] = "Escreva o enunciado (exemplo: OFERTA ESPECIAL)."
     if "validity" in spec.fields and not poster.validity.strip():
@@ -221,9 +235,19 @@ def quick_dates(today: date | None = None) -> tuple[tuple[str, str], ...]:
 # --------------------------------------------------------------------------
 def model_path(poster: ManualPoster) -> Path:
     spec = poster.spec
+    if spec.id == "half":
+        return halves.model()
     if spec.kind == PosterKind.WHOLESALE:
         return wholesale_model_path()
     return legacy_models_root() / (spec.limit_file if spec.limit_file and poster.limit.strip() else spec.file)
+
+
+def sheet_of(poster: ManualPoster) -> halves.Sheet:
+    """As duas metades do "Meio a meio". O que ainda não foi digitado aparece como exemplo."""
+    top = halves.Half(poster.name.strip() or "PRODUTO", reais(money(poster.price)) or "0,00", poster.unit)
+    if poster.repeat:
+        return top, top
+    return top, halves.Half(poster.below_name.strip() or "PRODUTO", reais(money(poster.below_price)) or "0,00", poster.below_unit)
 
 
 def _limit(text: str) -> str:
@@ -233,6 +257,8 @@ def _limit(text: str) -> str:
 
 def preview_texts(poster: ManualPoster) -> dict[str | int, tuple[str, ...]]:
     """As linhas de cada caixa do modelo. O que ainda não foi digitado aparece como exemplo."""
+    if poster.spec.id == "half":
+        return halves.texts(sheet_of(poster))
     spec, bridge = poster.spec, LegacyPosterBridge()
     example = ManualPoster(poster.model, "NOME DO PRODUTO", "ENUNCIADO", "0,00", "0,00", "6", poster.unit, "DATA")
     filled = ManualPoster(**{**asdict(poster), **{key: getattr(poster, key).strip() or getattr(example, key)
@@ -264,13 +290,18 @@ def preview_texts(poster: ManualPoster) -> dict[str | int, tuple[str, ...]]:
     return {**texts, "SR_UNIDADE": (unit,)}
 
 
+def has_band(spec: ManualModel) -> bool:
+    """O "Meio a meio" é de verdura: não leva a faixa de validade."""
+    return spec.id != "half"
+
+
 def _spot(poster: ManualPoster) -> expiry_band.Spot:
     return expiry_band.spot_for(poster.spec.id, bool(poster.spec.limit_file and poster.limit.strip()))
 
 
 def with_band(image, poster: ManualPoster):
     """A faixa de validade na imagem do cartaz, quando ela foi ligada."""
-    return expiry_band.on_image(image, _spot(poster)) if poster.near_expiry else image
+    return expiry_band.on_image(image, _spot(poster)) if poster.near_expiry and has_band(poster.spec) else image
 
 
 def preview(poster: ManualPoster, width: int = 420, *, band: bool = True):
@@ -300,12 +331,19 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
         from srstudio.posters.staging import PosterStagingService
         staging = PosterStagingService()
     products = [to_product(poster) for poster in items]
+    half_pages: dict = {}
     drawn: list[str] = []
     reason = ""
     sheets: dict[int, Path] = {}
     with TemporaryDirectory(dir=target.parent) as folder:
+        half = [index for index, poster in enumerate(items) if poster.spec.id == "half"]
+        if half:
+            together = Path(folder) / "meio-a-meio.pdf"
+            reason = halves.make_pdf([sheet_of(items[index]) for index in half], together)
+            drawn.extend(name_of(items[index]) for index in half if reason)
+            half_pages = dict(zip(half, PdfReader(str(together)).pages, strict=True))
         for kind in (PosterKind.PROMOTION, PosterKind.WHOLESALE):
-            chosen = [index for index, poster in enumerate(items) if poster.spec.kind == kind]
+            chosen = [index for index, poster in enumerate(items) if poster.spec.kind == kind and poster.spec.id != "half"]
             if not chosen:
                 continue
             fresh = [products[index] for index in chosen]
@@ -331,8 +369,8 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
                 sheets[index] = sheet
         writer = PdfWriter()
         for index, poster in enumerate(items):
-            page = PdfReader(str(sheets[index])).pages[0]
-            if poster.near_expiry:
+            page = half_pages[index] if poster.spec.id == "half" else PdfReader(str(sheets[index])).pages[0]
+            if poster.near_expiry and has_band(poster.spec):
                 page = expiry_band.on_page(page, _spot(poster))
             for _ in range(_copies(poster.copies)):
                 writer.add_page(page)
@@ -344,9 +382,17 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
             f"pode ficar diferente. Motivo: {reason}"]
 
 
+def name_of(poster: ManualPoster) -> str:
+    """"VAGEM e JILÓ" no Meio a meio; nos outros, o nome do produto."""
+    names = [poster.name.strip()]
+    if poster.spec.id == "half" and not poster.repeat and poster.below_name.strip():
+        names.append(poster.below_name.strip())
+    return " e ".join(names)
+
+
 def file_name(posters: list[ManualPoster], now: datetime | None = None) -> str:
     now = now or datetime.now()
-    label = posters[0].name if len(posters) == 1 else f"{len(posters)} cartazes"
+    label = name_of(posters[0]) if len(posters) == 1 else f"{len(posters)} cartazes"
     clean = re.sub(r"[^A-Za-z0-9À-ÿ -]+", "", label).strip()[:50] or "Cartaz"
     return f"{clean} {now:%d-%m-%Y %H%M}.pdf"
 
@@ -370,8 +416,8 @@ class ManualBook:
 
     def remember(self, posters: Iterable[ManualPoster]) -> None:
         for poster in posters:
-            key = (poster.model, poster.name.strip().casefold())
-            self.items = [item for item in self.items if (item.model, item.name.strip().casefold()) != key]
+            key = (poster.model, name_of(poster).casefold())
+            self.items = [item for item in self.items if (item.model, name_of(item).casefold()) != key]
             self.items.insert(0, ManualPoster.from_dict(asdict(poster)))
         self.items = self.items[:KEPT]
         try:
@@ -384,5 +430,5 @@ class ManualBook:
 
 
 __all__ = ["BY_ID", "LABELS", "MODELS", "MAX_COPIES", "UNITS", "ManualBook", "ManualModel", "ManualPoster", "cautions", "file_name",
-           "from_product", "label_of", "make_pdf", "model_path", "money", "preview", "preview_texts", "problems", "quick_dates", "reais", "to_product",
+           "from_product", "has_band", "label_of", "make_pdf", "model_path", "money", "name_of", "preview", "preview_texts", "problems", "quick_dates", "reais", "sheet_of", "to_product",
            "validity_label", "with_band"]

@@ -35,7 +35,7 @@ COMPLETE = {
 
 # ---- Cartaz manual ---------------------------------------------------------
 def test_the_five_models_of_the_old_version_are_back_and_exist():
-    assert [model.id for model in manual.MODELS] == ["one", "two", "club", "wholesale", "sale"]
+    assert [model.id for model in manual.MODELS] == ["one", "two", "club", "wholesale", "sale", "half"]  # o "Meio a meio" veio na 1.48
     for poster in COMPLETE.values():
         assert manual.model_path(poster).is_file()
         assert manual.problems(poster) == {}
@@ -187,7 +187,7 @@ def test_manual_poster_is_in_the_menu_next_to_promotions_and_wholesale():
     assert '"<Alt-Key-3>"' in professional
     from srstudio.app import shell_look
     from srstudio.app.design import NAV_SECTIONS, PAGE_META
-    assert ("CRIAR", ("Cartaz manual",)) in NAV_SECTIONS and "Cartaz manual" in PAGE_META
+    assert ("CRIAR", ("Cartaz manual", "Verduras")) in NAV_SECTIONS and "Cartaz manual" in PAGE_META
     assert shell_look.ICONS["Cartaz manual"] and shell_look.TONES["Cartaz manual"]
     turbo = (SRC / "app" / "turbo_posters.py").read_text(encoding="utf-8")
     assert '"Cartaz manual": "posters"' in turbo

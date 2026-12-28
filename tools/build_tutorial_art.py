@@ -116,6 +116,9 @@ def build() -> dict[str, Image.Image]:
         draw.text((30, y + 38), value, font=_face("body", 19), fill=INK, anchor="lm")
     put(page, form, 300, 140)
     put(page, poster("one", "PICANHA", "59,90", unit="KG"), 616, 142, turn=-3)
+    page = made["verduras"] = sheet(shell.TONES["Verduras"])
+    put(page, rows(380, 216, (("certo", "#4D7C0F", "Vagem", "R$ 14,78"), ("certo", "#4D7C0F", "Jiló", "R$ 8,99"), ("certo", "#4D7C0F", "Pimentão verde", "R$ 7,98"))), 310, 140)
+    put(page, poster("half", "VAGEM", "14,78", unit="KG", below_name="JILÓ", below_price="8,99"), 630, 142, turn=-3)
     page = made["inicio"] = sheet(shell.TONES["Início"])
     for index, (day, text, state) in enumerate((("Terça", "Terça Verde", "Pronto"), ("Quarta", "Quarta Café", "Pronto"), ("Quinta", "Quinta Filé", "Hoje"), ("Sexta", "Fim de Semana", "Fazer"))):
         box, draw = panel(178, 150)

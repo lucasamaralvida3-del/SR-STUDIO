@@ -6,20 +6,23 @@ import tkinter as tk
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
 
-from srstudio.diagnostics.error_log import explain
-from srstudio.access import note
 from srstudio.app.background import run_background
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.fitting import wrap
+from srstudio.app.greens_view import GreensPicker, printed_prices
+from srstudio.app.poster_output import PosterOutput
 from srstudio.app.ui_kit import Tooltip
 from srstudio.diagnostics.day_panel import plural, search_prices
-from srstudio.posters import made, manual, printing
+from srstudio.diagnostics.error_log import explain
+from srstudio.posters import halves, manual
 from srstudio.posters.manual import MODELS, ManualBook, ManualPoster
+from srstudio.products.greens import Green, GreensBook
+from srstudio.products.shelf import ShelfBook
 
 KEPT_FIELDS = ("model", "campaign", "validity")  # o que continua preenchido no próximo cartaz
 SAMPLES = {
@@ -28,12 +31,15 @@ SAMPLES = {
     "club": ManualPoster("club", "CAFÉ 500G", "", "12,99", validity="24/12/2026"),
     "wholesale": ManualPoster("wholesale", "CAFÉ 500G", "", "14,99", "12,99", "6"),
     "sale": ManualPoster("sale", "CAFÉ 500G", "", "14,99"),
+    "half": ManualPoster("half", "VAGEM", price="14,78", unit="KG", below_name="JILÓ", below_price="8,99"),
 }
 
 
-class ManualPosterView(tk.Frame):
+class ManualPosterView(PosterOutput, tk.Frame):
+    output_title = "Cartaz manual"
+
     def __init__(self, master: tk.Widget, project, data_dir: Path, *, toast=None, settings=None, start: ManualPoster | None = None,
-                 on_settings: Callable[..., object] | None = None, desk: dict | None = None) -> None:
+                 on_settings: Callable[..., object] | None = None, desk: dict | None = None, shelves: ShelfBook | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.project, self.data_dir, self.toast = project, Path(data_dir), toast
@@ -42,16 +48,21 @@ class ManualPosterView(tk.Frame):
         # A mesa fica com o programa: ir a outra tela e voltar não perde a lista nem o cartaz começado.
         self.desk = desk if desk is not None else {}
         self.items: list[ManualPoster] = self.desk.setdefault("items", [])
+        self.shelves, self.greens = shelves, GreensBook(self.data_dir / "verduras.json")
+        self.picker: GreensPicker | None = None  # as verduras do 208, só no "Meio a meio"
+        self._from_greens: list[ManualPoster] = []
         self.busy = False
         self._loading = True
         self._strict = False  # depois de tentar gerar, os campos que faltam ficam marcados até serem preenchidos
         self._preview_after = None
         self._photos: dict[str, ImageTk.PhotoImage] = {}
         self._matches: list = []
-        self._picked_code = ("", "")  # o código só vale enquanto o nome for o do produto escolhido
+        self._picked_code = self._picked_below = ("", "")  # o código só vale enquanto o nome for o do produto escolhido
         first = start or self.desk.get("now") or ManualPoster(campaign=getattr(settings, "manual_campaign", "") or "OFERTA ESPECIAL")
-        self.vars = {key: tk.StringVar(self) for key in ("name", "campaign", "price", "second", "quantity", "unit", "validity", "limit", "copies")}
+        self.vars = {key: tk.StringVar(self) for key in ("name", "campaign", "price", "second", "quantity", "unit", "validity", "limit", "copies",
+                                                               "below_name", "below_price", "below_unit")}
         self.near_expiry = tk.BooleanVar(self, value=False)
+        self.repeat = tk.BooleanVar(self, value=False)
         self.model = first.model
 
         # O nome da tela já está na barra de cima: aqui o espaço é do cartaz, para caber também em tela pequena.
@@ -72,7 +83,7 @@ class ManualPosterView(tk.Frame):
         self._build_actions(left)
         self._build_list(left)
         self._build_preview(body)
-        for variable in (*self.vars.values(), self.near_expiry):
+        for variable in (*self.vars.values(), self.near_expiry, self.repeat):
             variable.trace_add("write", self._changed)
         self._fill(first)
         self._show_list()
@@ -93,9 +104,9 @@ class ManualPosterView(tk.Frame):
                 thumb.configure(image=self._photos[model.id])
             except (OSError, ValueError, KeyError):
                 pass  # sem a miniatura o modelo continua escolhível pelo nome
-            thumb.pack(side="left", padx=(12, 10), pady=9)
+            thumb.pack(side="left", padx=(8, 8), pady=9)
             words = tk.Frame(box, bg=COLORS.surface, cursor="hand2")
-            words.pack(side="left", fill="x", expand=True, padx=(0, 8))
+            words.pack(side="left", fill="x", expand=True, padx=(0, 4))
             name = tk.Label(words, text=model.name, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w", cursor="hand2")
             name.pack(fill="x")
             detail = tk.Label(words, text=model.detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["micro"]), anchor="w",
@@ -112,9 +123,12 @@ class ManualPosterView(tk.Frame):
         """Troca o modelo sem perder o que já foi digitado."""
         if model not in self.model_cards or self.busy:
             return
+        if "half" in (model, self.model) and model != self.model and not self.vars["name"].get().strip():
+            self.vars["unit"].set("KG" if model == "half" else "UN")  # verdura é por quilo
         self.model = model
         self._paint_models()
         self._build_form()
+        self._show_list()
         self._changed()
 
     def _paint_models(self) -> None:
@@ -147,10 +161,21 @@ class ManualPosterView(tk.Frame):
             widget.pack(fill="x")
             return widget
 
-        def entry(name: str, size: int = 11):
-            return lambda box: ttk.Entry(box, textvariable=self.vars[name], font=(FONT["family"], size))
+        def entry(name: str, size: int = 11, width: int = 20):
+            return lambda box: ttk.Entry(box, textvariable=self.vars[name], font=(FONT["family"], size), width=width)
 
-        name_box = field("name", 0, 0, 42, entry("name", 13))
+        def units(name: str, size: int = 13):
+            def make(box: tk.Frame) -> tk.Widget:
+                chosen = ttk.Combobox(box, textvariable=self.vars[name], values=manual.UNITS, state="readonly", font=(FONT["family"], size), width=9)
+                chosen.bind("<MouseWheel>", lambda _event: "break")
+                return chosen
+            return make
+
+        def copies(box: tk.Frame) -> tk.Widget:
+            return ttk.Spinbox(box, textvariable=self.vars["copies"], from_=1, to=manual.MAX_COPIES, font=(FONT["family"], 13), width=6)
+
+        half = "below" in spec.fields
+        name_box = field("name", 0, 0, 24 if half else 42, entry("name", 13))
         self.name_entry = name_box
         self.matches = tk.Listbox(name_box.master, height=4, relief="flat", bd=0, activestyle="none", bg=COLORS.surface_alt, fg=COLORS.text,
                                   selectbackground=COLORS.primary, selectforeground=COLORS.text_on_primary, highlightthickness=1,
@@ -159,7 +184,7 @@ class ManualPosterView(tk.Frame):
         name_box.bind("<KeyRelease>", self._look_up)
         name_box.bind("<Escape>", lambda _event: self.matches.pack_forget())
         name_box.bind("<Down>", self._enter_matches)
-        self.again = field("again", 0, 42, 18, lambda box: ttk.Combobox(box, state="readonly", font=(FONT["family"], 11), width=12))
+        self.again = field("again", 0, 45 if half else 42, 15 if half else 18, lambda box: ttk.Combobox(box, state="readonly", font=(FONT["family"], 11), width=12))
         self.again.bind("<<ComboboxSelected>>", self._use_again)
         self.again.bind("<MouseWheel>", lambda _event: "break")
         self._show_again()
@@ -169,11 +194,17 @@ class ManualPosterView(tk.Frame):
             row += 1
         numbers = [name for name in ("price", "second", "quantity") if name in spec.fields]
         span = 60 // (len(numbers) + 2)
-        for index, name in enumerate(numbers):
-            field(name, row, index * span, span, entry(name, 13))
-        units = field("unit", row, len(numbers) * span, span, lambda box: ttk.Combobox(box, textvariable=self.vars["unit"], values=manual.UNITS, state="readonly", font=(FONT["family"], 13), width=9))
-        units.bind("<MouseWheel>", lambda _event: "break")
-        field("copies", row, (len(numbers) + 1) * span, span, lambda box: ttk.Spinbox(box, textvariable=self.vars["copies"], from_=1, to=manual.MAX_COPIES, font=(FONT["family"], 13), width=6))
+        if half:  # duas linhas iguais, como na folha: em cima e embaixo
+            field("price", 0, 24, 10, entry("price", 13, 7))
+            field("unit", 0, 34, 11, units("unit"))
+            self.below = [field("below_name", 1, 0, 24, entry("below_name", 13)), field("below_price", 1, 24, 10, entry("below_price", 13, 7)),
+                          field("below_unit", 1, 34, 11, units("below_unit"))]
+            field("copies", 1, 45, 15, copies)
+        else:
+            for index, name in enumerate(numbers):
+                field(name, row, index * span, span, entry(name, 13))
+            field("unit", row, len(numbers) * span, span, units("unit"))
+            field("copies", row, (len(numbers) + 1) * span, span, copies)
         row += 1
         if "validity" in spec.fields:
             dates = field("validity", row, 0, 30, entry("validity"))
@@ -190,9 +221,24 @@ class ManualPosterView(tk.Frame):
                      anchor="w").pack(fill="x", pady=(5, 0))
             row += 1
         self.near_box = ttk.Checkbutton(grid, text="Avisar no cartaz: PRODUTO PRÓXIMO À VALIDADE", variable=self.near_expiry, cursor="hand2")
-        self.near_box.grid(row=row, column=0, columnspan=60, sticky="w", padx=5, pady=(6, 0))
-        self.hint = tk.Label(self.form, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=640)
-        self.hint.pack(fill="x", padx=21, pady=(0, 10))
+        if manual.has_band(spec):
+            self.near_box.grid(row=row, column=0, columnspan=60, sticky="w", padx=5, pady=(6, 0))
+        self.repeat_box = ttk.Checkbutton(grid, text="Repetir o mesmo embaixo", variable=self.repeat, cursor="hand2", command=self._paint_below)
+        if half:
+            self.repeat_box.grid(row=row, column=0, columnspan=24, sticky="w", padx=5, pady=(6, 0))
+            self._paint_below()
+        self.hint = tk.Label(grid if half else self.form, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=640)
+        if half:  # ao lado, para sobrar altura para a lista das verduras
+            self.hint.grid(row=row, column=24, columnspan=36, sticky="ew", padx=5, pady=(6, 0))
+            self.hint.configure(wraplength=300)
+            self.hint.bind("<Configure>", lambda event, label=self.hint: label.configure(wraplength=max(120, event.width - 4)))
+        else:
+            self.hint.pack(fill="x", padx=21, pady=(0, 10))
+
+    def _paint_below(self) -> None:
+        for widget in self.below:
+            free = "readonly" if isinstance(widget, ttk.Combobox) else "normal"
+            widget.configure(state="disabled" if self.repeat.get() else free)
 
     def _changed(self, *_args) -> None:
         if self._loading:
@@ -203,8 +249,10 @@ class ManualPosterView(tk.Frame):
 
     def current(self) -> ManualPoster:
         values = {key: variable.get() for key, variable in self.vars.items()}
-        name, code = self._picked_code
-        return ManualPoster.from_dict({**values, "model": self.model, "near_expiry": bool(self.near_expiry.get()), "code": code if values["name"].strip() == name else ""})
+        (name, code), (below, below_code) = self._picked_code, self._picked_below
+        return ManualPoster.from_dict({**values, "model": self.model, "near_expiry": bool(self.near_expiry.get()), "repeat": bool(self.repeat.get()),
+                                       "code": code if values["name"].strip() == name else "",
+                                       "below_code": below_code if values["below_name"].strip() == below else ""})
 
     def _fill(self, poster: ManualPoster) -> None:
         self._loading = True
@@ -216,10 +264,13 @@ class ManualPosterView(tk.Frame):
                 continue  # o modelo não usa este campo: fica guardado para quando voltar a um que usa
             variable.set(value)
         self.near_expiry.set(poster.near_expiry)
+        self.repeat.set(poster.repeat)
         self._picked_code = (poster.name.strip(), poster.code)
+        self._picked_below = (poster.below_name.strip(), poster.below_code)
         self._loading = False
         self._paint_models()
         self._build_form()
+        self._show_list()
         self._show_preview()
 
     # ---- Produtos da planilha ------------------------------------------------
@@ -254,6 +305,11 @@ class ManualPosterView(tk.Frame):
         row = self._matches[chosen[0]]
         poster = manual.from_product(row.product, wholesale=row.wholesale)
         now = self.current()
+        if now.spec.id == "half":  # só a metade de cima muda; o modelo e o produto de baixo ficam
+            now.name, now.code, now.unit = poster.name, poster.code, poster.unit
+            now.price = manual.reais(row.product.retail_price or row.product.price) if row.wholesale else poster.price
+            self._fill(now)
+            return
         poster.campaign = poster.campaign or now.campaign or getattr(self.settings, "manual_campaign", "")
         poster.validity = poster.validity or now.validity
         poster.copies = now.copies
@@ -261,7 +317,7 @@ class ManualPosterView(tk.Frame):
 
     # ---- Fazer de novo -----------------------------------------------------
     def _show_again(self) -> None:
-        self.again.configure(values=[f"{item.name}  ·  {item.spec.name}" for item in self.book.items] or ["Nenhum cartaz feito ainda"])
+        self.again.configure(values=[f"{manual.name_of(item)}  ·  {item.spec.name}" for item in self.book.items] or ["Nenhum cartaz feito ainda"])
         self.again.set("Últimos cartazes")
 
     def _use_again(self, _event=None) -> None:
@@ -291,11 +347,26 @@ class ManualPosterView(tk.Frame):
         self._preview_after = None
         poster = self.desk["now"] = self.current()
         try:
-            self._put(manual.preview(poster, self._paper_width(manual.model_path(poster))))
-            self.preview_note.configure(text="Acompanha o que você digita. O cartaz sai no modelo oficial do PowerPoint.")
+            shown = self._shown(poster)
+            self._put(manual.preview(shown, self._paper_width(manual.model_path(shown))))
+            self.preview_note.configure(text="Acompanha o que você digita. O cartaz sai no modelo oficial do PowerPoint." if shown is poster
+                                        else "A primeira folha das verduras marcadas na lista.")
         except (OSError, ValueError, KeyError) as error:
             self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Cartaz manual', error)}")
         self._show_hint(poster)
+
+    @staticmethod
+    def _started(poster: ManualPoster) -> bool:
+        keys = ("name", "price", "second") + (("below_name", "below_price") if poster.spec.id == "half" and not poster.repeat else ())
+        return any(str(getattr(poster, key)).strip() for key in keys)
+
+    def _marked(self) -> list[ManualPoster]:
+        """As folhas das verduras marcadas embaixo; só contam com o "Meio a meio" escolhido."""
+        return self.picker.posters() if self.picker is not None and self.model == "half" else []
+
+    def _shown(self, poster: ManualPoster) -> ManualPoster:
+        """O cartaz da prévia: o que está sendo digitado ou, com os campos vazios, a primeira folha marcada na lista."""
+        return poster if self._started(poster) else next(iter(self._marked()), poster)
 
     def _paper_width(self, model: Path) -> int:
         from srstudio.posters.live_preview import read_slide
@@ -321,13 +392,15 @@ class ManualPosterView(tk.Frame):
         elif notes:
             self.hint.configure(text="Atenção: " + " ".join(notes), fg=COLORS.warning)
         else:
-            self.hint.configure(text="Digite o nome ou escolha um produto da planilha, que já vem com o preço." if not poster.name.strip()
+            empty = ("Digite os dois produtos, ou marque as verduras na lista de baixo." if poster.spec.id == "half"
+                     else "Digite o nome ou escolha um produto da planilha, que já vem com o preço.")
+            self.hint.configure(text=empty if not poster.name.strip()
                                 else "Cartaz pronto para sair." if not missing else "", fg=COLORS.text_muted)
         self._paint_buttons()
 
     def _real_preview(self) -> None:
         """A mesma arte que vai para o papel, feita pelo PowerPoint."""
-        poster = self.current()
+        poster = self._shown(self.current())
         if self.busy:
             return
         if manual.problems(poster):
@@ -338,6 +411,8 @@ class ManualPosterView(tk.Frame):
         self._set_busy(True, "Abrindo o modelo no PowerPoint...")
 
         def work():
+            if poster.spec.id == "half":
+                return halves.picture(manual.sheet_of(poster))
             staging = PosterStagingService()
             product = manual.to_product(poster)
             artifact = staging.stage_many([product], poster.spec.kind).artifacts
@@ -362,9 +437,9 @@ class ManualPosterView(tk.Frame):
 
     # ---- Lista --------------------------------------------------------------
     def _build_list(self, left: tk.Frame) -> None:
-        panel = card(left)
+        panel = self.panel = card(left)
         panel.pack(fill="both", expand=True, pady=(12, 0))
-        top = tk.Frame(panel, bg=COLORS.surface)
+        top = self.list_top = tk.Frame(panel, bg=COLORS.surface)
         top.pack(fill="x", padx=16, pady=(10, 6))
         self.list_title = tk.Label(top, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w")
         self.list_buttons = []
@@ -382,11 +457,40 @@ class ManualPosterView(tk.Frame):
         self.tree.bind("<Double-1>", lambda _event: self._edit())
         self.tree.bind("<Delete>", lambda _event: self._take_out())
 
+    def _show_panel(self) -> None:
+        """No "Meio a meio" a parte de baixo é das verduras do relatório; a lista só divide o lugar quando tem cartaz nela."""
+        half = self.model == "half" and self.shelves is not None
+        if half and self.picker is None:
+            self.picker = GreensPicker(self.panel, self.greens, self.shelves, self.desk.setdefault("verduras", {}), on_change=self._changed,
+                                       on_place=self._place, start_marked=False)
+        for part in (self.list_top, self.tree, self.picker):
+            if part is not None:
+                part.pack_forget()
+        if not half or self.items:
+            self.list_top.pack(fill="x", padx=16, pady=(10, 6))
+            self.tree.configure(height=min(3, len(self.items)) if half else 3)
+            self.tree.pack(fill="x" if half else "both", expand=not half, padx=16, pady=(0, 12))
+        if half:
+            self.picker.pack(fill="both", expand=True)
+
+    def _place(self, green: Green, top: bool) -> None:
+        """Leva a verdura escolhida para a metade de cima ou de baixo do cartaz."""
+        now = self.current()
+        if top:
+            now.name, now.price, now.unit, now.code = green.name, manual.reais(green.price), green.unit, green.code
+        else:
+            now.below_name, now.below_price, now.below_unit, now.below_code = green.name, manual.reais(green.price), green.unit, green.code
+            now.repeat = False
+        self._fill(now)
+
     def _show_list(self) -> None:
+        if not hasattr(self, "tree"):
+            return
+        self._show_panel()
         self.tree.delete(*self.tree.get_children())
         for index, item in enumerate(self.items):
-            second = f" / {item.second}" if "second" in item.spec.fields else ""
-            self.tree.insert("", "end", iid=str(index), values=(item.name, item.spec.name, f"R$ {item.price}{second}", item.copies))
+            second = f" / {item.second}" if "second" in item.spec.fields else f" / {item.below_price}" if item.spec.id == "half" and not item.repeat else ""
+            self.tree.insert("", "end", iid=str(index), values=(manual.name_of(item), item.spec.name, f"R$ {item.price}{second}", item.copies))
         self._paint_buttons()
 
     def add(self) -> None:
@@ -402,7 +506,7 @@ class ManualPosterView(tk.Frame):
 
     def _clear_form(self) -> None:
         now = self.current()
-        self._fill(ManualPoster(**{key: getattr(now, key) for key in KEPT_FIELDS}))
+        self._fill(ManualPoster(**{key: getattr(now, key) for key in KEPT_FIELDS}, unit="KG" if now.spec.id == "half" else "UN"))
         self.name_entry.focus_set()
 
     def _picked(self) -> int | None:
@@ -432,9 +536,9 @@ class ManualPosterView(tk.Frame):
             self._show_list()
 
     def batch(self) -> list[ManualPoster]:
-        """A lista mais o cartaz que está na tela, quando ele está completo."""
+        """A lista, mais o cartaz que está na tela quando ele está completo, mais as verduras marcadas."""
         now = self.current()
-        return [*self.items, *([] if manual.problems(now) else [now])]
+        return [*self.items, *([] if manual.problems(now) else [now]), *self._marked()]
 
     # ---- Saída ---------------------------------------------------------------
     def _build_actions(self, left: tk.Frame) -> None:
@@ -460,6 +564,8 @@ class ManualPosterView(tk.Frame):
         self.print_button.configure(text="Imprimir" if total <= 1 else f"Imprimir {total} cartazes")
         self.list_title.configure(text=f"Na lista: {plural(len(self.items), 'cartaz', 'cartazes')}" if self.items
                                   else "Vai fazer vários? Junte à lista e imprima de uma vez.")
+        if self.picker is not None:
+            self.picker.set_busy(self.busy)
         for button in self.list_buttons:
             button.state(["!disabled"] if self.items and not self.busy else ["disabled"])
 
@@ -475,102 +581,37 @@ class ManualPosterView(tk.Frame):
         if self.busy:
             return []
         now = self.current()
-        started = any(str(getattr(now, key)).strip() for key in ("name", "price", "second"))
-        if manual.problems(now) and (started or not self.items):
+        self._from_greens = self._marked()
+        if manual.problems(now) and (self._started(now) or not (self.items or self._from_greens)):
             self._show_hint(now, strict=True)
             return []
         batch = self.batch()
-        doubts = [f"{item.name}: {note_}" for item in batch for note_ in manual.cautions(item)]
+        doubts = [f"{manual.name_of(item)}: {note_}" for item in batch for note_ in manual.cautions(item)]
         if doubts and not messagebox.askyesno("Confira antes", "\n".join(doubts[:8]) + "\n\nGerar assim mesmo?", parent=self):
             return []
         return batch
 
     def save(self) -> None:
-        batch = self._ready()
-        if not batch:
-            return
-        folder = Path(getattr(self.settings, "pdf_folder", "") or "")
-        path = filedialog.asksaveasfilename(parent=self, title="Salvar cartaz", initialfile=manual.file_name(batch), defaultextension=".pdf",
-                                            filetypes=[("PDF", "*.pdf")], **({"initialdir": str(folder)} if str(folder) != "." and folder.is_dir() else {}))
-        if path:
-            self._generate(batch, Path(path), lambda pdf: self._say(f"{self._amount(batch)} em {pdf.name}.", "success"))
+        if batch := self._ready():
+            self.save_batch(batch)
 
     def print_now(self, choose: bool = False) -> None:
-        if not printing.available():
-            messagebox.showinfo("Imprimir", "A impressão direta funciona no Windows.", parent=self)
+        if not self.can_print():
             return
-        batch = self._ready()
-        if not batch:
-            return
-        try:
-            saved = printing.load_choice(self.data_dir)
-            if choose:
-                try:
-                    start = printing.resolve(saved)
-                except printing.PrintingError:
-                    start = saved
-                choice = printing.choose_printer(int(self.winfo_toplevel().wm_frame(), 16), start)
-                if choice is None:
-                    return
-                printing.save_choice(self.data_dir, choice)
-            else:
-                choice = printing.resolve(saved)
-        except printing.PrintingError as error:
-            messagebox.showerror("Imprimir", explain("Cartaz manual", error), parent=self)
-            return
-        folder = self.data_dir / "cartazes-manuais"
-        self._generate(batch, folder / manual.file_name(batch), lambda pdf: self._send(pdf, choice, batch))
+        if batch := self._ready():
+            self.print_batch(batch, choose=choose)
 
-    @staticmethod
-    def _amount(batch: list[ManualPoster]) -> str:
-        return plural(sum(item.copies for item in batch), "cartaz", "cartazes")
+    def _made(self, batch: list[ManualPoster]) -> None:
+        self.book.remember(item for item in batch if item not in self._from_greens)
+        self._show_again()
+        self.items.clear()
+        self._show_list()
 
-    def _generate(self, batch: list[ManualPoster], target: Path, then: Callable[[Path], None]) -> None:
-        self._set_busy(True, f"Montando {self._amount(batch)}...")
-
-        def work() -> list[str]:
-            warnings = manual.make_pdf(batch, target)
-            try:
-                made.record(self.data_dir, target, [item.name for item in batch], sum(item.copies for item in batch), warnings=warnings)
-            except OSError:
-                pass  # sem a ficha o cartaz só não aparece na Central
-            made.prune_manual(self.data_dir / "cartazes-manuais")
-            return warnings
-
-        def done(warnings: list[str]) -> None:
-            self._set_busy(False)
-            self.book.remember(batch)
-            self._show_again()
-            self.items.clear()
-            self._show_list()
-            if warnings:
-                messagebox.showwarning("Confira o cartaz", "\n\n".join(warnings[:5]), parent=self)
-            then(target)
-
-        def failed(error: Exception) -> None:
-            self._set_busy(False, "O cartaz não foi gerado.")
-            messagebox.showerror("Cartaz manual", explain("Cartaz manual", error), parent=self)
-
-        run_background(self, work, done, failed, name="sr-cartaz-manual")
-
-    def _send(self, pdf: Path, choice, batch: list[ManualPoster]) -> None:
-        self._set_busy(True, f"Enviando para {choice.printer}...")
-
-        def done(sent: int) -> None:
-            self._set_busy(False)
-            note("poster_printed", f"Cartaz manual: {', '.join(item.name for item in batch)[:200]}")
-            self._say(f"{plural(sent, 'folha enviada', 'folhas enviadas')} para {choice.printer}.", "success")
-
-        def failed(error: Exception) -> None:
-            self._set_busy(False, "A impressão não foi enviada.")
-            self._say(explain("Cartaz manual", error) if isinstance(error, printing.PrintingError) else f"Não deu para imprimir: {explain('Cartaz manual', error)}", "danger")
-
-        run_background(self, lambda: printing.print_pdf(pdf, choice, title="Cartaz manual SR Studio"), done, failed, name="sr-imprimir-manual")
-
-    def _say(self, text: str, tone: str) -> None:
-        self.status.configure(text=text)
-        if self.toast is not None:
-            self.toast.show(text, tone, 4200)
+    def _out(self, batch: list[ManualPoster]) -> None:
+        if self.picker is not None:
+            self.picker.printed(batch)
+        else:
+            self.greens.mark_printed(printed_prices(batch))
 
 
 def open_file(path: Path) -> bool:

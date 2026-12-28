@@ -141,7 +141,7 @@ def test_cost_never_leaves_the_computer(book) -> None:
     assert "6.1" not in json.dumps(project.to_dict() if hasattr(project, "to_dict") else {}, default=str)
     users = {path.relative_to(ROOT / "src/srstudio").as_posix() for path in (ROOT / "src/srstudio").rglob("*.py")
              if "products.costs" in path.read_text(encoding="utf-8") and path.name != "costs.py"}
-    assert users == {"app/workspace.py", "app/professional.py"}
+    assert users == {"app/workspace.py", "app/professional.py", "products/shelf.py"}  # shelf.py (1.48) só entrega código, nome e varejo
 
 
 def test_only_who_changes_prices_sees_the_cost() -> None:
