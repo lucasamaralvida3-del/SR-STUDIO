@@ -39,11 +39,11 @@ g.fetch = (url: string, init: { body: string; method: string }) => {
 };
 await import("../supabase/functions/sr-relay/index.ts");
 
-export async function call(method: string, path: string, body?: unknown, session = "") {
+export async function call(method: string, path: string, body?: unknown, session = "", pc = PC) {
   const response = await handler(new Request(`https://loja.supabase.co/functions/v1/sr-relay/v1/stores/${STORE}/v1/${path}`, {
     method, body: body ? JSON.stringify(body) : undefined,
     headers: { Authorization: `Bearer ${path.startsWith("desktop/") ? desktop : android}`, "Content-Type": "application/json",
-      ...(path.startsWith("desktop/") ? { "X-SR-PC": PC } : {}), ...(session ? { "X-SR-Session": session } : {}) },
+      ...(path.startsWith("desktop/") ? { "X-SR-PC": pc } : {}), ...(session ? { "X-SR-Session": session } : {}) },
   }));
   return { status: response.status, data: await response.json() };
 }
@@ -104,6 +104,25 @@ r = await call("POST", "desktop/login", { username: "Gestor", password: "1234" }
 check(r.status === 200 && r.data.permissions.approve && !r.data.permissions.users && !("token" in r.data), "entra no PC com o mesmo PIN", r);
 check((await call("POST", "desktop/login", { username: "gestor", password: "9999" })).status === 401, "PIN errado não entra");
 check((await call("POST", "desktop/users/disable", { username: "dono" })).status === 409, "a loja não fica sem Dono");
+
+// ---- Outro PC (Beta 1.49) ------------------------------------------------------------------
+const SECOND = "00000000-0000-0000-0000-0000000000f3";
+const there = (path: string, body: unknown, method = "POST") => call(method, `desktop/${path}`, body, "", SECOND);
+r = await there("login", { username: "gestor", password: "1234", pc: "CAIXA-02" });
+check(r.status === 403 && r.data.error.includes("Dono"), "PC novo pede um Dono", r);
+check((await there("login", { username: "dono", password: "1234", pc: "x".repeat(61) })).status === 400, "nome de PC grande demais é recusado");
+check((await there("login", { username: "dono", password: "1234", pc: "CAIXA-02" })).status === 200 && (await there("login", { username: "gestor", password: "1234" })).status === 200, "Dono autoriza e os outros entram");
+r = await there("users", undefined, "GET");
+check(r.data.pcs.length === 2 && r.data.pcs[1].name === "CAIXA-02" && r.data.pcs[1].mine && r.data.pcs[0].main, "a lista mostra os dois", r.data.pcs);
+check((await there("sync", {})).status === 409 && (await there("pairing", { android: "Z".repeat(43), renew: true }, "PUT")).status === 409, "pedidos e celulares continuam com o principal");
+check((await call("GET", "poster-catalog/wholesale", undefined, tokens.gestor)).status === 200, "o celular nem percebe");
+check((await call("POST", "desktop/pcs/remove", { instance: SECOND, username: "gestor", password: "1234" })).status === 401, "Gestor não remove PC");
+check((await call("POST", "desktop/pcs/remove", { instance: "x", username: "dono", password: "1234" })).status === 400, "identificador estranho é recusado");
+check((await call("POST", "desktop/pcs/main", { instance: SECOND, username: "dono", password: "1234" })).status === 200 && (await there("sync", {})).status === 200 && (await call("POST", "desktop/sync", {})).status === 409, "troca o principal");
+r = await there("pairing", { android: "Z".repeat(43) }, "PUT");
+check(r.data.kept === true && (await call("GET", "poster-catalog/wholesale", undefined, tokens.gestor)).status === 200, "os celulares continuam ligados depois da troca", r);
+check((await there("pcs/main", { instance: PC, username: "dono", password: "1234" })).status === 200 && (await call("PUT", "desktop/pairing", { android })).data.kept === undefined, "volta ao de antes");
+check((await call("POST", "desktop/pcs/remove", { instance: SECOND, username: "dono", password: "1234" })).status === 200 && (await there("login", { username: "gestor", password: "1234" })).status === 403, "removido não entra mais");
 
 // ---- A própria senha (Beta 1.23) ---------------------------------------------------------
 await person("novata", "operator", { actor: "dono" });

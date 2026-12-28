@@ -9,7 +9,7 @@ O Windows publica as listas de cartazes no Supabase e consulta a fila. O Android
 3. Abra no Windows o projeto com as listas importadas. O celular pode enviar pedidos pela internet, inclusive pelo 4G ou 5G. Se o PC estiver desligado, os pedidos ficam gravados. Ao reconectar, o SR Studio os busca para revisão.
 4. Se a saída HTTPS da loja estiver restrita, solicite à TI acesso ao domínio Supabase neste código pela porta 443.
 
-O servidor usa o fuso configurado para a loja para decidir quais promoções estão ativas. Uma loja tem um PC receptor. Os caminhos locais das imagens ficam fora do catálogo publicado.
+O servidor usa o fuso configurado para a loja para decidir quais promoções estão ativas. Uma loja pode ter vários PCs, e um só, o principal, recebe os pedidos. Os caminhos locais das imagens ficam fora do catálogo publicado.
 
 ## Implantação
 
@@ -17,7 +17,7 @@ O projeto Supabase precisa aplicar a migração em `migrations/` e publicar a fu
 
 Para provisionar uma loja, gere um ID com 12 bytes aleatórios em hexadecimal e um código de PC com 32 bytes aleatórios em base64url sem padding. Grave apenas seu SHA-256 em `public.sr_relay_stores.desktop_hash`, junto ao identificador e ao fuso da loja. Entregue o endereço da função seguido de `/<id>/<código>` ao PC. O aplicativo do PC gera o código separado do Android após se conectar.
 
-Se for preciso trocar o PC, emita um novo código de PC, atualize o hash na mesma loja e limpe o campo `instance`. A fila e o catálogo permanecem na loja. O novo PC permite gerar outro código Android.
+Para usar outro PC (Beta 1.49), copie o código em **Contas e acesso → PCs da loja** no PC principal, cole no novo e entre com a conta de um Dono. **Tornar principal** passa os pedidos do celular para ele, sem desligar os celulares. Se o código do PC vazar, emita outro e atualize o hash na mesma loja.
 
 ## Contas móveis
 

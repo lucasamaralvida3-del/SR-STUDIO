@@ -10,6 +10,7 @@ from typing import Any
 from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.pcs_view import PcsWindow
 from srstudio.mobile.cloud import CloudSync, RelayConnection
 
 NOT_CONNECTED = "Configure a conexão HTTPS do PC em Solicitações Android."
@@ -233,6 +234,7 @@ class UsersWindow(tk.Toplevel):
         self.disable = ttk.Button(row, text="Desativar conta", command=self._disable_user)
         self.disable.pack(side="left")
         ttk.Button(row, text="Ver o registro", command=lambda: LogWindow(self, self.cloud)).pack(side="left", padx=8)
+        ttk.Button(row, text="PCs da loja", command=lambda: PcsWindow(self, self.cloud, when=_when)).pack(side="left")
         self.reload = ttk.Button(row, text="Atualizar", command=self.refresh)
         self.reload.pack(side="right")
 

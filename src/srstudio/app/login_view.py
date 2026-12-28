@@ -20,6 +20,7 @@ from srstudio.app import shell_look as shell
 from srstudio.app.background import run_background
 from srstudio.app.design import FONT
 from srstudio.app.look import icon_image, polish
+from srstudio.mobile.cloud import WrongStoreCode
 
 SIZE = (1200, 720)
 PANEL = 500
@@ -281,9 +282,10 @@ class LoginScreen(tk.Toplevel):
         self.button.bind("<Leave>", lambda _e: self.button.configure(bg=shell.LOGO_BLUE) if not self._busy else None)
         # Este PC ainda não está ligado à loja: sem isso ninguém consegue entrar.
         self.link_box = tk.Frame(form, bg=WARN_BG, highlightthickness=1, highlightbackground=WARN_BG)
-        tk.Label(self.link_box, text="Este PC ainda não está ligado à loja. Ligue com o código do PC para poder entrar.", bg=WARN_BG,
-                 fg=WARN_INK, font=self._font(13, "bold"), justify="left", anchor="w", wraplength=round(370 * k)).pack(fill="x", padx=round(12 * k), pady=(round(10 * k), round(4 * k)))
-        link = tk.Label(self.link_box, text="Ligar este PC à loja", bg=WARN_BG, fg=shell.LOGO_BLUE, font=self._font(13, "bold"), cursor="hand2", anchor="w")
+        self.link_text = tk.Label(self.link_box, text="Este PC ainda não está ligado à loja. Ligue com o código do PC para poder entrar.", bg=WARN_BG,
+                 fg=WARN_INK, font=self._font(13, "bold"), justify="left", anchor="w", wraplength=round(370 * k))
+        self.link_text.pack(fill="x", padx=round(12 * k), pady=(round(10 * k), round(4 * k)))
+        link = self.link = tk.Label(self.link_box, text="Ligar este PC à loja", bg=WARN_BG, fg=shell.LOGO_BLUE, font=self._font(13, "bold"), cursor="hand2", anchor="w")
         link.pack(fill="x", padx=round(12 * k), pady=(0, round(10 * k)))
         link.bind("<Button-1>", lambda _e: self._link_store())
         self.footer = tk.Label(form, text="Sem internet? Você entra com a conta que já usou neste PC.\nEsqueceu o PIN? Peça para o administrador em Contas e acesso.",
@@ -291,8 +293,11 @@ class LoginScreen(tk.Toplevel):
         self.footer.pack(fill="x")
         self._paint_link()
 
-    def _paint_link(self) -> None:
-        if self.connected():
+    def _paint_link(self, *, wrong: bool = False) -> None:
+        if wrong:  # o código colado antes não serve: sem isto não havia como trocar
+            self.link_text.configure(text="No PC principal, clique no seu nome e abra Contas e acesso, PCs da loja, Copiar código.")
+            self.link.configure(text="Colar o código certo")
+        if self.connected() and not wrong:
             self.link_box.pack_forget()
         elif not self.link_box.winfo_ismapped():
             self.link_box.pack(fill="x", pady=(0, round(10 * self.k)), before=self.footer)
@@ -326,7 +331,7 @@ class LoginScreen(tk.Toplevel):
     def _link_store(self) -> None:
         from tkinter import simpledialog
 
-        code = simpledialog.askstring("Ligar este PC à loja", "Cole o código HTTPS do PC (em Solicitações Android, no PC que já está ligado).", show="*", parent=self)
+        code = simpledialog.askstring("Ligar este PC à loja", "Cole o código do PC.\n\nEle fica no PC principal: clique no seu nome e abra\nContas e acesso, PCs da loja, Copiar código.\nO código do celular não serve aqui.", show="*", parent=self)
         if not code or self.connect is None:
             return
         try:
@@ -352,6 +357,8 @@ class LoginScreen(tk.Toplevel):
             self.button.configure(text="Entrar", state="normal", bg=shell.LOGO_BLUE)
             self.pin.set("")
             self._say(str(error) or "Não foi possível entrar.")
+            if isinstance(error, WrongStoreCode) and self.connect is not None:
+                self._paint_link(wrong=True)
             self.pin_entry.focus_set()
 
         def entered(person: access.Person) -> None:

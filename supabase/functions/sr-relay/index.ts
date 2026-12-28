@@ -17,6 +17,8 @@ const operations: Record<string, string> = {
   "POST desktop/users/disable": "desktop_user_disable",
   "POST desktop/login": "desktop_login",
   "POST desktop/pin": "desktop_pin",
+  "POST desktop/pcs/remove": "desktop_pc_remove",
+  "POST desktop/pcs/main": "desktop_pc_main",
   "POST desktop/settings": "desktop_settings",
   "POST desktop/log": "desktop_log",
   "POST desktop/log/list": "desktop_log_list",
@@ -412,14 +414,20 @@ Deno.serve(async (req) => {
       if (op === "desktop_sync" && "catalog" in body) data = { catalog: checkedCatalog(body.catalog) };
       if (op === "desktop_pair") {
         if (typeof body.android !== "string" || !TOKEN.test(body.android)) throw new Error("Código Android inválido.");
-        data = { android_hash: await hash(body.android) };
+        data = { android_hash: await hash(body.android), ...(body.renew === true ? { renew: true } : {}) };
       }
       if (op === "desktop_user_upsert") data = account(body);
       if (op === "desktop_user_disable") {
         data = { username: text(body.username, 40, "usuário", true).toLowerCase(), actor: text(body.actor ?? "", 40, "autor") };
       }
       if (op === "desktop_login") {
-        data = { username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true) };
+        data = { username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true),
+          pc: text(body.pc ?? "", 60, "nome do PC") };
+      }
+      if (op === "desktop_pc_remove" || op === "desktop_pc_main") {
+        const chosen = text(body.instance, 36, "PC", true).toLowerCase();
+        if (!UUID.test(chosen)) throw new Error("Identificador do PC inválido.");
+        data = { instance: chosen, username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true) };
       }
       if (op === "desktop_pin") {
         data = { username: text(body.username, 40, "usuário", true).toLowerCase(), password: text(body.password, 128, "senha", true) };
@@ -512,7 +520,7 @@ Deno.serve(async (req) => {
       const result = await rpc(op, { token_hash: await hash(sessionToken) });
       return reply(result.status, result.data);
     }
-    if (["login", "desktop_login", "desktop_pin", "desktop_users", "desktop_user_upsert", "desktop_user_disable", "desktop_settings",
+    if (["login", "desktop_login", "desktop_pin", "desktop_pc_remove", "desktop_pc_main", "desktop_users", "desktop_user_upsert", "desktop_user_disable", "desktop_settings",
       "desktop_log", "desktop_log_list"].includes(op)) {
       const result = await rpc(op, data);
       return reply(result.status, op === "login" && result.status === 200

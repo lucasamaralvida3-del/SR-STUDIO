@@ -309,7 +309,7 @@ class MobileRequestsWindow(tk.Toplevel):
             state="normal" if self.cloud.settings.get("connection") else "disabled",
         )
         self.cloud_copy.configure(state="normal" if self.cloud_code.get() else "disabled")
-        self.cloud_renew.configure(state="normal" if running else "disabled")
+        self.cloud_renew.configure(state="normal" if running and not self.cloud.extra else "disabled")
         failures = self.cloud.failures
         self.cloud_failures.configure(text=f"Ver falhas ({len(failures)})", state="normal" if failures else "disabled")
 

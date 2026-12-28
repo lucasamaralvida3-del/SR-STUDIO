@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import platform
 import re
 import secrets
 import sqlite3
@@ -25,6 +26,19 @@ MAX_RESPONSE = 32 * 1024 * 1024
 
 class RelayOffline(ConnectionError, ValueError):
     """A fila não respondeu; diferente de ela responder que não."""
+
+
+class OtherPc(ValueError):
+    """A conexão está certa, mas quem recebe os pedidos do celular é outro PC da loja."""
+
+
+class WrongStoreCode(ValueError):
+    """O código colado neste PC não é o da loja (ou é o do celular)."""
+
+
+def pc_name() -> str:
+    """O nome deste computador, para a lista de PCs da loja."""
+    return "".join(char for char in platform.node() if char.isprintable()).strip()[:60]
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -75,16 +89,19 @@ class RelayConnection:
             with exc:
                 if explain and 400 <= exc.code < 500 and exc.code != 404:
                     try:
-                        said = str(json.loads(exc.read(65536)).get("error") or "")
+                        answer = json.loads(exc.read(65536))
+                        said, reason = str(answer.get("error") or ""), answer.get("reason")
                     except (OSError, ValueError, AttributeError):
-                        said = ""
+                        said, reason = "", None
+                    if reason == "store_code":
+                        raise WrongStoreCode(said) from exc
                     raise ValueError(said or "O servidor da loja recusou os dados.") from exc
                 if explain and exc.code == 404:  # o PC atualiza antes do servidor: diz isso, sem parecer defeito
                     raise ValueError("Esta função ainda não foi ligada no servidor da loja. Nada mudou.") from exc
                 if exc.code == 401:
                     raise ValueError("A hospedagem recusou o código do PC.") from exc
                 if exc.code == 409:
-                    raise ValueError("Esta conexão já está vinculada a outro PC.") from exc
+                    raise OtherPc("Esta conexão já está vinculada a outro PC.") from exc
                 if exc.code in {400, 404, 413, 415}:
                     raise ValueError("A fila recusou os dados ou usa uma versão incompatível.") from exc
                 raise RelayOffline("Fila HTTPS temporariamente indisponível.") from exc
@@ -106,6 +123,7 @@ class CloudSync:
             self.settings = {}
             self.state = "Configuração da fila indisponível. Configure novamente o PC."
         self._confirmed = ""
+        self.extra = False  # outro PC da loja é o principal: aqui valem as contas e os encartes, não os pedidos
         self.jobs = None  # quem faz os pedidos de encarte e foto do celular (mobile.jobs.JobWorker)
         self._failures: dict[str, str] = {}
         self._tell_again = 0.0
@@ -179,11 +197,22 @@ class CloudSync:
                 "enabled": False,
             })
 
+    def relink(self, code: str) -> None:
+        """Liga este PC à loja, mesmo que um código errado já esteja tentando conectar."""
+        RelayConnection.parse(code)
+        self.stop(persist=False)
+        if self._thread is not None:
+            self._thread.join(14)
+        self.configure(code)
+        self.start()
+
     def renew(self) -> None:
         with self._lock:
             if not self.running:
                 raise ValueError("Ative a sincronização antes de trocar o código.")
-            self._save({**self.settings, "android": secrets.token_urlsafe(32)})
+            if self.extra:
+                raise ValueError("Só o PC principal da loja troca o código dos celulares.")
+            self._save({**self.settings, "android": secrets.token_urlsafe(32), "renew": True})
             self._confirmed = ""
         self._wake.set()
 
@@ -253,11 +282,15 @@ class CloudSync:
                 instance = settings["instance"]
                 code = settings["android"]
                 if code != last_code:
-                    connection.call("PUT", "pairing", {"android": code}, instance)
+                    paired = connection.call("PUT", "pairing", {"android": code, **({"renew": True} if settings.get("renew") else {})}, instance)
                     last_code = code
+                    kept = isinstance(paired, dict) and paired.get("kept") is True  # virou o principal: os celulares seguem com o código de antes
                     with self._lock:
                         if self.settings.get("android") == code:
-                            self._confirmed = code
+                            self._confirmed = "" if kept else code
+                            if self.settings.get("renew"):
+                                self._save({key: value for key, value in self.settings.items() if key != "renew"})
+                self.extra = False
                 catalog = self.catalog.export_relay()
                 payload = {}
                 if catalog or upload_digest is not None:
@@ -289,6 +322,12 @@ class CloudSync:
                     self.jobs.poll(connection, instance)
                 self.state = (f"Conectado. {len(failures)} pedido(s) exigem revisão na fila HTTPS."
                               if failures else "Conectado à fila HTTPS.")
+            except OtherPc:
+                self.extra, last_code, upload_digest = True, "", None
+                with self._lock:
+                    self._confirmed, self._failures = "", {}
+                self._send_notes(connection, instance)
+                self.state = "Conectado à loja. Os pedidos do celular chegam no PC principal."
             except Exception as exc:  # noqa: BLE001 - se esta linha parar, nenhum pedido chega mais e a tela não avisa
                 if not isinstance(exc, (OSError, ValueError, sqlite3.Error, KeyError, TypeError)):
                     logging.getLogger(__name__).exception("Sincronização com o celular")
@@ -296,4 +335,4 @@ class CloudSync:
             if self._stop.is_set():
                 self.state = "Sincronização pausada."
                 return
-            self._wake.wait(20)
+            self._wake.wait(60 if self.extra else 20)

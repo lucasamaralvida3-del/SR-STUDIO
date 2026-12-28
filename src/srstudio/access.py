@@ -34,7 +34,7 @@ ACTIONS = {
     "login": "Entrou", "poster_request": "Pediu cartaz", "poster_approved": "Aprovou cartaz", "poster_rejected": "Recusou cartaz", "poster_printed": "Imprimiu cartaz",
     "price_changed": "Mudou preço", "sheet_imported": "Importou planilha", "flyer_exported": "Exportou encarte", "flyer_shared": "Mandou encarte para o app",
     "flyer_approved": "Aprovou encarte", "flyer_returned": "Devolveu encarte", "flyer_requested": "Pediu encarte", "user_created": "Criou conta",
-    "user_changed": "Mudou conta", "pin_changed": "Trocou a própria senha", "user_disabled": "Desativou conta", "settings": "Mudou ajuste", "photo_sent": "Mandou foto de produto",
+    "user_changed": "Mudou conta", "pin_changed": "Trocou a própria senha", "pc_added": "Autorizou um PC", "pc_removed": "Removeu um PC", "pc_main": "Mudou o PC principal", "user_disabled": "Desativou conta", "settings": "Mudou ajuste", "photo_sent": "Mandou foto de produto",
 }
 PERSON_ENV = "SR_STUDIO_PERSON"
 _KEPT_NOTES = 500

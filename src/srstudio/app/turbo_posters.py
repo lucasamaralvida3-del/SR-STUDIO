@@ -48,7 +48,7 @@ from srstudio.graphics2.saved_merge import analyze_saved_session_merge, resolve_
 from srstudio.graphics2.studio_bridge import offers_mark, sync_saved_session_to_project
 from srstudio.images.cloud_sync import ImageBankCloudSync
 from srstudio.mobile.catalog import retain_other_campaigns
-from srstudio.mobile.cloud import CloudSync
+from srstudio.mobile.cloud import CloudSync, pc_name
 from srstudio.mobile.jobs import JobWorker
 from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
@@ -158,7 +158,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
         def ask(data):
             relay, instance = _relay(self._mobile_cloud)
-            return relay.call("POST", "login", data, instance, explain=True)
+            return relay.call("POST", "login", {**data, "pc": pc_name()}, instance, explain=True)
 
         def connected() -> bool:
             cloud = self._mobile_cloud
@@ -167,8 +167,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         def connect(code: str) -> None:
             if self._mobile_cloud is None:
                 self._init_mobile(self.data_dir / "android-requests")
-            self._mobile_cloud.configure(code)
-            self._mobile_cloud.start()
+            self._mobile_cloud.relink(code)
 
         self.withdraw()  # só a tela de login aparece
         self._sign_in = LoginScreen(self, self._door, ask, entered, closed=left, connected=connected, connect=connect,

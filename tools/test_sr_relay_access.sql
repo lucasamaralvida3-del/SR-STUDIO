@@ -60,8 +60,9 @@ begin
     -- Entrar no PC confere o mesmo PIN, com o mesmo bloqueio, e não abre sessão de aplicativo.
     r := public.sr_relay_user_call(store, desktop, pc, 'desktop_login', '{"username":"lucas","password":"4321"}');
     if r->>'status' <> '200' or not (r->'data'->'permissions'->>'users')::boolean then raise exception 'Não entrou no PC: %', r; end if;
-    r := public.sr_relay_user_call(store, desktop, '00000000-0000-0000-0000-000000000009', 'desktop_login', '{"username":"lucas","password":"4321"}');
-    if r->>'status' = '200' then raise exception 'Outro PC entrou'; end if;
+    -- Outro PC só entra depois de autorizado por um Dono (o resto está em test_sr_relay_pcs.sql).
+    r := public.sr_relay_user_call(store, desktop, '00000000-0000-0000-0000-000000000009', 'desktop_login', '{"username":"ana","password":"1234"}');
+    if r->>'status' <> '403' then raise exception 'Outro PC entrou: %', r; end if;
     r := public.sr_relay_user_call(store, android, null, 'desktop_login', '{"username":"lucas","password":"4321"}');
     if r->>'status' = '200' then raise exception 'O código do aplicativo entrou como PC'; end if;
     if exists (select 1 from public.sr_relay_user_sessions where store_id = store and username = 'lucas') then raise exception 'PC abriu sessão'; end if;
