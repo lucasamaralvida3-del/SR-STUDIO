@@ -83,6 +83,8 @@ class PosterStagingService:
             "promotion_type": product.metadata.get("promotion_type"),
             "model": decision.filename,
             "model_revision": self._model_revision(decision.path),
+            # Só o Cartaz manual traz: a mesma data é "VÁLIDO ATÉ" hoje e "VÁLIDO SOMENTE" no dia dela.
+            **({"validity_label": label} if (label := product.metadata.get("validity_label")) else {}),
             "profile": f"print-{self.PRINT_WIDTH}x{self.PRINT_HEIGHT}-v7-untouched-engine-pdfium",
         }
         raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")

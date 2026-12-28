@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from srstudio.core.models import Product, to_decimal
 from srstudio.core.money import reais as money_text, typed_price
 from srstudio.core.office import PdfReader, PdfWriter
-from srstudio.posters import live_preview
+from srstudio.posters import expiry_band, live_preview
 from srstudio.posters.auto_model import PosterAutoModelResolver as Auto
 from srstudio.posters.core import PosterKind, write_pdf
 from srstudio.posters.legacy_bridge import LegacyPosterBridge, legacy_models_root, wholesale_model_path
@@ -87,6 +87,7 @@ class ManualPoster:
     limit: str = ""
     copies: int = 1
     code: str = ""
+    near_expiry: bool = False  # sai com a faixa "PRODUTO PRÓXIMO À VALIDADE"
 
     @property
     def spec(self) -> ManualModel:
@@ -95,7 +96,7 @@ class ManualPoster:
     @classmethod
     def from_dict(cls, data: dict) -> ManualPoster:
         known = {key: data[key] for key in cls.__dataclass_fields__ if key in data}
-        poster = cls(**{key: value if key == "copies" else str(value or "") for key, value in known.items()})
+        poster = cls(**{key: value if key == "copies" else value is True if key == "near_expiry" else str(value or "") for key, value in known.items()})
         poster.copies = _copies(poster.copies)
         poster.unit = poster.unit if poster.unit in UNITS else "UN"
         poster.model = poster.model if poster.model in BY_ID else "one"
@@ -156,6 +157,18 @@ def cautions(poster: ManualPoster, today: date | None = None) -> list[str]:
     return notes
 
 
+def validity_label(text: str, today: date | None = None) -> str:
+    """Uma data só, mais para a frente que hoje, é "VÁLIDO ATÉ"; a de hoje é "VÁLIDO SOMENTE" e um período, "VÁLIDO DE"."""
+    from srstudio.posters.validity import validity_end
+
+    clean = " ".join(str(text or "").split())
+    if re.fullmatch(r"(?i)(dia\s+)?\d{1,2}\s*[/.-]\s*\d{1,2}(\s*[/.-]\s*\d{2,4})?", clean):
+        end = validity_end(clean)
+        if end is not None and end > (today or date.today()):
+            return "VÁLIDO ATÉ"
+    return LegacyPosterBridge._validity_label(clean)
+
+
 def to_product(poster: ManualPoster) -> Product:
     """O produto que os motores de cartaz conhecem. Campo que o modelo não usa não vai junto."""
     spec = poster.spec
@@ -168,7 +181,8 @@ def to_product(poster: ManualPoster) -> Product:
         campaign=poster.campaign.strip().upper() if "campaign" in spec.fields else "",
         validity=poster.validity.strip() if "validity" in spec.fields else "",
         cpf_limit=poster.limit.strip().upper() if "limit" in spec.fields else "",
-        metadata={"promotion_type": spec.poster_type, "manual_poster": True},
+        metadata={"promotion_type": spec.poster_type, "manual_poster": True,
+                  **({"validity_label": validity_label(poster.validity)} if "validity" in spec.fields else {})},
     )
 
 
@@ -239,7 +253,7 @@ def preview_texts(poster: ManualPoster) -> dict[str | int, tuple[str, ...]]:
     unit = bridge._legacy_unit(product.unit)
     if spec.id == "sale":
         return {"SR_VENDA_PRODUTO": lines("SR_VENDA_PRODUTO"), "SR_VENDA_PRECO": (price,), "SR_VENDA_UNIDADE": (unit,)}
-    validity = (bridge._validity_label(product.validity), product.validity)
+    validity = (validity_label(product.validity), product.validity)
     if spec.id == "club":
         return {"SR_CLUBE_PRODUTO": lines("SR_CLUBE_PRODUTO"), "SR_CLUBE_PRECO": (price,), "SR_CLUBE_VALIDADE": validity,
                 "SR_CLUBE_LIMITE": (_limit(poster.limit),)}
@@ -250,15 +264,25 @@ def preview_texts(poster: ManualPoster) -> dict[str | int, tuple[str, ...]]:
     return {**texts, "SR_UNIDADE": (unit,)}
 
 
-def preview(poster: ManualPoster, width: int = 420):
-    return live_preview.render(model_path(poster), preview_texts(poster), width)
+def _spot(poster: ManualPoster) -> expiry_band.Spot:
+    return expiry_band.spot_for(poster.spec.id, bool(poster.spec.limit_file and poster.limit.strip()))
+
+
+def with_band(image, poster: ManualPoster):
+    """A faixa de validade na imagem do cartaz, quando ela foi ligada."""
+    return expiry_band.on_image(image, _spot(poster)) if poster.near_expiry else image
+
+
+def preview(poster: ManualPoster, width: int = 420, *, band: bool = True):
+    image = live_preview.render(model_path(poster), preview_texts(poster), width)
+    return with_band(image, poster) if band else image
 
 
 # --------------------------------------------------------------------------
 # PDF
 # --------------------------------------------------------------------------
 def _drawn_pdf(posters: list[ManualPoster], target: Path) -> None:
-    pages = [preview(poster, round(live_preview.read_slide(model_path(poster)).width / 914400 * 300)) for poster in posters]
+    pages = [preview(poster, round(live_preview.read_slide(model_path(poster)).width / 914400 * 300), band=False) for poster in posters]
     pages[0].save(target, "PDF", save_all=True, append_images=pages[1:], resolution=300)
 
 
@@ -308,6 +332,8 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
         writer = PdfWriter()
         for index, poster in enumerate(items):
             page = PdfReader(str(sheets[index])).pages[0]
+            if poster.near_expiry:
+                page = expiry_band.on_page(page, _spot(poster))
             for _ in range(_copies(poster.copies)):
                 writer.add_page(page)
         write_pdf(writer, target)
@@ -358,4 +384,5 @@ class ManualBook:
 
 
 __all__ = ["BY_ID", "LABELS", "MODELS", "MAX_COPIES", "UNITS", "ManualBook", "ManualModel", "ManualPoster", "cautions", "file_name",
-           "from_product", "label_of", "make_pdf", "model_path", "money", "preview", "preview_texts", "problems", "quick_dates", "reais", "to_product"]
+           "from_product", "label_of", "make_pdf", "model_path", "money", "preview", "preview_texts", "problems", "quick_dates", "reais", "to_product",
+           "validity_label", "with_band"]

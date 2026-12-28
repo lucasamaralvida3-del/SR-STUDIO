@@ -167,7 +167,7 @@ class LegacyPosterBridge:
                     "produto": self.engine.display_name(product.name),
                     "promocao": promo,
                     "clube": club,
-                    "validade_rotulo": self._validity_label(product.validity),
+                    "validade_rotulo": product.metadata.get("validity_label") or self._validity_label(product.validity),
                     "validade": product.validity,
                     "unidade_exibicao": self._legacy_unit(product.unit),
                     "limite": limit,

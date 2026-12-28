@@ -51,6 +51,7 @@ class ManualPosterView(tk.Frame):
         self._picked_code = ("", "")  # o código só vale enquanto o nome for o do produto escolhido
         first = start or self.desk.get("now") or ManualPoster(campaign=getattr(settings, "manual_campaign", "") or "OFERTA ESPECIAL")
         self.vars = {key: tk.StringVar(self) for key in ("name", "campaign", "price", "second", "quantity", "unit", "validity", "limit", "copies")}
+        self.near_expiry = tk.BooleanVar(self, value=False)
         self.model = first.model
 
         # O nome da tela já está na barra de cima: aqui o espaço é do cartaz, para caber também em tela pequena.
@@ -71,7 +72,7 @@ class ManualPosterView(tk.Frame):
         self._build_actions(left)
         self._build_list(left)
         self._build_preview(body)
-        for variable in self.vars.values():
+        for variable in (*self.vars.values(), self.near_expiry):
             variable.trace_add("write", self._changed)
         self._fill(first)
         self._show_list()
@@ -187,6 +188,9 @@ class ManualPosterView(tk.Frame):
             limit = field("limit", row, 30, 30, entry("limit"))
             tk.Label(limit.master, text="Só se tiver. Exemplo: 6 UN", bg=COLORS.surface, fg=COLORS.text_subtle, font=(FONT["family"], FONT["micro"]),
                      anchor="w").pack(fill="x", pady=(5, 0))
+            row += 1
+        self.near_box = ttk.Checkbutton(grid, text="Avisar no cartaz: PRODUTO PRÓXIMO À VALIDADE", variable=self.near_expiry, cursor="hand2")
+        self.near_box.grid(row=row, column=0, columnspan=60, sticky="w", padx=5, pady=(6, 0))
         self.hint = tk.Label(self.form, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=640)
         self.hint.pack(fill="x", padx=21, pady=(0, 10))
 
@@ -200,7 +204,7 @@ class ManualPosterView(tk.Frame):
     def current(self) -> ManualPoster:
         values = {key: variable.get() for key, variable in self.vars.items()}
         name, code = self._picked_code
-        return ManualPoster.from_dict({**values, "model": self.model, "code": code if values["name"].strip() == name else ""})
+        return ManualPoster.from_dict({**values, "model": self.model, "near_expiry": bool(self.near_expiry.get()), "code": code if values["name"].strip() == name else ""})
 
     def _fill(self, poster: ManualPoster) -> None:
         self._loading = True
@@ -211,6 +215,7 @@ class ManualPosterView(tk.Frame):
             if key in ("campaign", "validity") and not value and key not in poster.spec.fields:
                 continue  # o modelo não usa este campo: fica guardado para quando voltar a um que usa
             variable.set(value)
+        self.near_expiry.set(poster.near_expiry)
         self._picked_code = (poster.name.strip(), poster.code)
         self._loading = False
         self._paint_models()
@@ -341,7 +346,7 @@ class ManualPosterView(tk.Frame):
             with Image.open(artifact[0].path) as source:
                 image = source.convert("RGB")
             image.thumbnail((900, 1260), Image.Resampling.LANCZOS)
-            return image
+            return manual.with_band(image, poster)
 
         def done(image) -> None:
             self._set_busy(False)
