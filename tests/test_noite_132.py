@@ -1168,9 +1168,9 @@ def test_unit_typed_on_the_page_survives_a_new_arrangement() -> None:
         return session.page.nodes[slot_of(product).node_by_role["unit"]].text
     router.dispatch({"name": "edit_text", "node_id": slot_of("1").node_by_role["unit"], "text": "CX"})
     router.dispatch({"name": "remove_from_page", "slot_id": slot_of("4").id})
-    assert unit("1") == "CX" and unit("2") == "UN"
+    assert unit("1") == "CX" and unit("2") == "CADA"
     router.dispatch({"name": "change_campaign", "campaign_id": "terca-verde"})
-    assert unit("1") == "CX" and unit("2") == "UN"
+    assert unit("1") == "CX" and unit("2") == "CADA"
 
 
 def test_look_chosen_by_hand_stays_with_the_offer() -> None:

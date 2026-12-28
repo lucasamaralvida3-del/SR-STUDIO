@@ -110,7 +110,7 @@ def test_recovered_group_promotes_limit_and_secondary_price_only_with_local_club
     assert page.node(nodes["app_currency"].id).text == "R$"
     assert page.node(nodes["app_reais"].id).text == "16"
     assert page.node(nodes["app_cents"].id).text == ",49"
-    assert page.node(nodes["app_unit"].id).text == "/UN"
+    assert page.node(nodes["app_unit"].id).text == "CADA"
     assert page.node(nodes["reais"].id).text == "18"
     assert page.node(nodes["cents"].id).text == ",66"
 

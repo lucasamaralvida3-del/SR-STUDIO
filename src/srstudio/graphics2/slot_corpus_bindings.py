@@ -14,6 +14,7 @@ from typing import Any
 from .item_slots import bind_product_to_item_slot, refresh_item_slot_metadata
 from .model import BindingRole, NodeKind
 from .operations import GraphicsSession, _price_parts
+from .unit_word import unit_word
 
 
 def bind_product_to_quinta3_slot(session: GraphicsSession, slot_id: str, product: dict[str, Any]) -> bool:
@@ -30,7 +31,7 @@ def bind_product_to_quinta3_slot(session: GraphicsSession, slot_id: str, product
         unit_node = page.node(str(slot.node_by_role.get(BindingRole.UNIT.value) or ""))
         unit = str(product.get("unit") or "UN").strip().upper().lstrip("/")
         if unit_node is not None and unit_node.kind is NodeKind.TEXT:
-            unit_node.text = unit
+            unit_node.text = unit_word(unit)
 
         extras = slot.metadata.get("extra_bindings")
         extras = extras if isinstance(extras, dict) else {}
@@ -43,7 +44,7 @@ def bind_product_to_quinta3_slot(session: GraphicsSession, slot_id: str, product
             _set_text(page, extras.get("app_price_integer"), whole)
             _set_text(page, extras.get("app_price_cents"), cents)
             secondary_unit = str(product.get("secondary_unit") or product.get("promotion_unit") or unit or "UN").strip().upper().lstrip("/")
-            _set_text(page, extras.get("app_unit"), secondary_unit)
+            _set_text(page, extras.get("app_unit"), unit_word(secondary_unit))
 
         promotion_label = str(product.get("promotion_label") or "PROMOÇÃO").strip()
         club_label = str(product.get("club_label") or "NO SR CLUBE SMART").strip()

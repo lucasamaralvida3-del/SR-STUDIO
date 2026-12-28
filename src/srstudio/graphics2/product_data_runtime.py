@@ -28,6 +28,7 @@ from srstudio.core.money import typed_price
 from . import binding_runtime as binding_runtime
 from . import import_bridge as import_bridge
 from .price_guard import PRICE_FIELDS
+from .unit_word import unit_code
 
 
 @dataclass(slots=True)
@@ -356,6 +357,8 @@ def _install_commands(command_module: Any) -> None:
             if not isinstance(changes, dict):
                 return command_module.CommandResult(False, False, "changes precisa ser um objeto.")
             changes = {key: typed_price(value) if key in PRICE_FIELDS and isinstance(value, str) else value for key, value in changes.items()}
+            if "unit" in changes:  # a janela mostra "CADA"; o produto guarda "UN"
+                changes["unit"] = unit_code(changes["unit"])
             wrong = next((value for key, value in changes.items() if key in PRICE_FIELDS and value not in (None, "")
                           and _bad_price(value)), None)
             if wrong is not None:

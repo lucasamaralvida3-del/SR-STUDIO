@@ -6,6 +6,7 @@ cor, colada na principal. Medidas tiradas dos PPTX originais (plaqueta de 79x48)
 from __future__ import annotations
 
 from .model import GraphicsPage, Rect, SmartSlot
+from .unit_word import unit_word
 
 WIDTH, HEIGHT = 79.0, 48.0
 _TEXTS = {  # centro x, centro óptico y, tamanho, largura máxima
@@ -63,7 +64,7 @@ def show_second_price(page: GraphicsPage, slot: SmartSlot, value: str, *, x: flo
     whole, _comma, cents = value.partition(",")
     unit = str((slot.metadata.get("product_snapshot") or {}).get("unit") or "UN").strip().upper().lstrip("/")
     texts = {"label": "NA PROMOÇÃO", "currency": "R$", "integer": whole, "cents": f",{cents}" if cents else "",
-             "unit": "CADA" if unit in {"", "UN", "UND", "UNID", "UNIDADE"} else unit}
+             "unit": unit_word(unit)}
     for key, (cx, cy, size, room) in _TEXTS.items():
         px = min(size, room / max(ref.text_width_em(texts[key]), 1e-6)) if texts[key] else size
         ref._set_text(nodes[key], texts[key], cx=x + cx * k, cap_center=y + cy * k, size=px * k, color=ref.WHITE)

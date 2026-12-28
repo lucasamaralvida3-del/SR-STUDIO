@@ -194,7 +194,7 @@ def test_literal_unit_secondary_nodes_and_variant_parameters_survive_roundtrip()
     assert bind_product_to_quinta3_slot(session, slot.id, {"id": "amaciante", "name": "AMACIANTE VIDA MACIA 1L", "price": "11,89", "secondary_price": "12,66", "unit": "CADA", "secondary_unit": "UN"})
     assert session.page.node(slot.node_by_role[BindingRole.UNIT.value]).text == "CADA"
     extras = slot.metadata["extra_bindings"]
-    assert session.page.node(extras["app_unit"][0]).text == "UN"
+    assert session.page.node(extras["app_unit"][0]).text == "CADA"
 
     reopened = GraphicsDocument.from_dict(session.document.to_dict())
     reopened_slot = reopened.active_page.slots[slot.id]

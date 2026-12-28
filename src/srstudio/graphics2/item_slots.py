@@ -17,6 +17,7 @@ import mimetypes
 
 from .model import AssetRef, BindingRole, GraphicsNode, NodeKind, Rect, SmartSlot, Transform, _id
 from .operations import GraphicsSession, _price_parts
+from .unit_word import unit_code, unit_word
 
 ITEM_SLOT_SOURCE = "manual-item-slot"
 CUSTOM_PRESETS_KEY = "manual_item_slot_presets"
@@ -400,7 +401,7 @@ def create_item_slot(session: GraphicsSession, preset_id: str, *, x: float | Non
 
         unit_spec = dict(roles.get("unit") or {})
         unit_rect = _absolute(root_rect, list(unit_spec.get("bounds") or [0.78, 0.8, 0.18, 0.1]))
-        unit = _make_text(page, root.id, "UNIT ROLE", "UN", unit_rect, dict(unit_spec.get("style") or {}), BindingRole.UNIT)
+        unit = _make_text(page, root.id, "UNIT ROLE", "CADA", unit_rect, dict(unit_spec.get("style") or {}), BindingRole.UNIT)
         unit.metadata["item_slot_role_area"] = "unit"
 
         # Optional fields are real editable text nodes; they are kept in the
@@ -598,6 +599,7 @@ def refresh_all_item_slots(document) -> None:
     from .slot_limpeza_blue import upgrade_limpeza_blue_slot
     from .reference_fidelity import migrate_reference_slot, migrate_multi_parent, repair_beta56_slot_art
     from .photo_clearance import upgrade_reference_photo
+    from .unit_word import upgrade_unit
     presets = _builtins()
 
     for page in document.pages:
@@ -610,6 +612,7 @@ def refresh_all_item_slots(document) -> None:
             migrate_reference_slot(page, slot, presets)
             repair_beta56_slot_art(page, slot)
             upgrade_reference_photo(document, page, slot)
+            upgrade_unit(page, slot)
             refresh_item_slot_metadata(page, slot)
 
 
@@ -647,7 +650,7 @@ def _reset_clone_content(page, slot: SmartSlot) -> None:
         BindingRole.CURRENCY.value: "R$",
         BindingRole.PRICE_REAIS.value: "00",
         BindingRole.PRICE_CENTS.value: ",00",
-        BindingRole.UNIT.value: "UN",
+        BindingRole.UNIT.value: "CADA",
     }
     for role, node_id in slot.node_by_role.items():
         node = page.node(str(node_id))
@@ -674,7 +677,7 @@ def _reset_clone_content(page, slot: SmartSlot) -> None:
         "promotion_integer": "00", "promotion_cents": ",00",
         "promotion_currency": "R$", "promotion_unit": "CADA",
         "app_price_integer": "00", "app_price_cents": ",00",
-        "app_price_currency": "R$", "app_unit": "UN",
+        "app_price_currency": "R$", "app_unit": "CADA",
     }
     extras = slot.metadata.get("extra_bindings")
     if isinstance(extras, dict):
@@ -1037,17 +1040,17 @@ def bind_product_to_item_slot(session: GraphicsSession, slot_id: str, product: d
                            payload.get("original_name") or name_node.text or "")
             name_node.text = _format_reference_name(
                 raw_name, max_chars=19 if preset_id == "multi-cell-beta44" else 18)
-        # The reference text is "UN", never "/UN". Keep the generic
+        # The reference text is "KG", never "/KG", and "CADA" instead of "UN". Keep the generic
         # GraphicsSession price binding intact for other slot families.
         unit_node = session.page.node(str(slot.node_by_role.get(BindingRole.UNIT.value) or ""))
         if unit_node is not None:
-            unit_node.text = str(product.get("unit") or "UN").upper().strip().lstrip("/")
+            unit_node.text = unit_word(product.get("unit"))
         _apply_reference_price_state(session.page, slot, product, mode)
         limit_node = session.page.node(str(slot.node_by_role.get(BindingRole.LIMIT.value) or ""))
         if limit_node is not None:
             limit_value = str(product.get("cpf_limit") or product.get("limit") or "").strip()
             unit = str(product.get("unit") or "UN").strip().upper().lstrip("/")
-            limit_node.text = f"LIMITE DE {limit_value} {unit} POR CPF" if limit_value else ""
+            limit_node.text = f"LIMITE DE {limit_value} {unit_code(unit)} POR CPF" if limit_value else ""
             limit_node.visible = bool(limit_value)
     else:
         session.bind_product(slot.id, product)

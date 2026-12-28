@@ -27,6 +27,7 @@ from srstudio.core.models import Page, Product, ProductCard, StudioProject, to_d
 
 from .legacy_sync import fingerprint_studio_project, sync_graphics_to_studio
 from .model import AssetRef, BindingRole, GraphicsDocument, NodeKind
+from .unit_word import unit_code, unit_word, with_bar
 
 LEGACY_SOURCE_SNAPSHOT_KEY = "legacy_source_snapshot"
 LEGACY_MERGE_SCHEMA = "srstudio/graphics2-legacy-merge-2"
@@ -515,8 +516,7 @@ def _set_graphics_path(
                     b = _set_slot_text(page, slot, BindingRole.PRICE_CENTS, cents)
                     handled = a or b or handled
                 elif field_name == "unit":
-                    unit = str(normalized_value or "UN").upper().strip().lstrip("/") or "UN"
-                    handled = _set_slot_text(page, slot, BindingRole.UNIT, f"/{unit}") or handled
+                    handled = _set_slot_text(page, slot, BindingRole.UNIT, with_bar(unit_word(normalized_value), "/")) or handled
                 elif field_name == "cpf_limit":
                     handled = _set_slot_text(page, slot, BindingRole.LIMIT, str(normalized_value or "")) or handled
                 elif field_name == "quantity":
@@ -595,7 +595,7 @@ def _normalize_product_value(field_name: str, value: Any) -> Any:
         amount = to_decimal(value)
         return None if amount is None else str(amount)
     if field_name == "unit":
-        return str(value or "UN").upper().strip().lstrip("/") or "UN"
+        return unit_code(value)
     return value
 
 

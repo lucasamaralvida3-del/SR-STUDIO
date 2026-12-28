@@ -82,7 +82,7 @@ def test_club_price_limit_and_unit_are_never_lost():
         page = session.document.pages[0]
         for slot in page.slots.values():
             texts = _texts(page, slot)
-            assert (texts["price_reais"], texts["price_cents"], texts["unit"]) == ("6", ",99", "UN")
+            assert (texts["price_reais"], texts["price_cents"], texts["unit"]) == ("6", ",99", "CADA")
             extra = slot.metadata["reference_extra"]
             shown = " ".join(page.node(extra[k]).text for k in ("info", "pill_text") if page.node(extra[k]).visible)
             second = "".join(page.node(extra[k]).text for k in ("second_label", "second_integer", "second_cents")

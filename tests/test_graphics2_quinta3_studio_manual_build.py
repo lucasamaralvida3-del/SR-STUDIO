@@ -7,6 +7,7 @@ import pytest
 from srstudio.graphics2.item_slot_host import ItemSlotCommandRouter
 from srstudio.graphics2.model import BindingRole, GraphicsDocument
 from srstudio.graphics2.operations import GraphicsSession
+from srstudio.graphics2.unit_word import unit_word
 
 
 REQUIRED_FAMILIES = {
@@ -110,7 +111,7 @@ def test_real_studio_create_and_apply_product_uses_certified_family_runtime(
     slot = router.session.page.slots[slot_id]
     assert slot.metadata["supervised_profile"] == profile_id
     assert router.session.page.node(slot.node_by_role[BindingRole.NAME.value]).text == product["name"]
-    assert router.session.page.node(slot.node_by_role[BindingRole.UNIT.value]).text == product["unit"]
+    assert router.session.page.node(slot.node_by_role[BindingRole.UNIT.value]).text == unit_word(product["unit"])
 
     if product.get("image_asset_id"):
         primary_image = router.session.page.node(slot.node_by_role[BindingRole.IMAGE.value])

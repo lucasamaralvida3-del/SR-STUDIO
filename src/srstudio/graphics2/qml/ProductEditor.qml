@@ -22,7 +22,7 @@ Dialog {
         editName.text = typed.name ? String(typed.name).split(/\s+/).join(" ") : product.display_name || product.name || product.original_name || ""
         editPrice.text = host.moneyText(product.price)
         editClub.text = host.moneyText(product.app_price || product.club_price)
-        editUnit.text = String(typed.unit || product.unit || "UN")
+        editUnit.text = String(typed.unit || product.unit || "UN").replace(/^UN$/i, "CADA")
         editLimit.text = String(product.cpf_limit || product.limit || "")
         withFlavors = !!(slot.metadata || {}).flavor_nodes
         editFlavors.text = Array.isArray(product.flavors) ? product.flavors.join(", ") : String(product.flavors || "")

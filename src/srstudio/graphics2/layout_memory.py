@@ -29,6 +29,7 @@ from .reference_flyers import (
     ASCENT, CAP, CITIES, DATE_FONT, DESCENT, FONT, PAGE_H, PAGE_W, STYLE_KEY, UPM, _assets_root, bind_reference_product,
     city_key, sheet_validity,
 )
+from .unit_word import EACH, unit_word
 
 STYLE = "learned"
 REVISION = 80
@@ -510,6 +511,29 @@ def _geometry(spec: dict[str, Any]) -> dict[str, Any]:
     return keep
 
 
+def _roomy_unit(item: dict[str, Any], width_em: float, number_right: float, integer: dict[str, Any], cents: dict[str, Any],
+                plate: list[float] | None) -> dict[str, Any]:
+    """A unidade com a largura e o centro que cabem entre o preço e a borda da plaqueta; nunca menos do que já tinha."""
+    left, right = item["cx"] - item["w"] * .56, item["cx"] + item["w"] * .56
+    top, bottom = item["cy"] - item["px"] * .45, item["cy"] + item["px"] * .45
+    beside = item["cx"] > integer["cx"] and bottom > integer["cy"] - integer["px"] * .42 and top < integer["cy"] + integer["px"] * .42
+    if not beside:
+        spare = item["w"] * .5
+        low, high = left - spare, right + spare
+    else:
+        low, high = min(left, max(number_right, left - item["w"])), max(right, cents["cx"] + cents["w"] / 2)
+    if plate and plate[0] <= item["cx"] <= plate[0] + plate[2] and plate[1] <= item["cy"] <= plate[1] + plate[3]:
+        # A borda pode ser redonda: conta como se fosse uma pílula, na altura da letra.
+        radius, middle = min(plate[2], plate[3]) / 2, plate[1] + plate[3] / 2
+        away = min(max(abs(top - middle), abs(bottom - middle)) - (plate[3] / 2 - radius), radius)
+        inset = radius - max(radius ** 2 - max(away, 0.0) ** 2, 0.0) ** .5 + plate[2] * .025
+        low, high = max(low, min(left, plate[0] + inset)), max(right, plate[0] + plate[2] - inset)
+        high = min(high, plate[0] + plate[2] * .955)  # nunca encostado na borda
+        low = min(low, max(number_right, high - width_em * item["px"])) if beside else low
+    need = min(width_em * item["px"], high - low)
+    return {**item, "w": need, "cx": min(max(item["cx"], low + need / 2), high - need / 2)}
+
+
 def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     root_node = page.node(str(slot.metadata.get("root_node_id") or ""))
     geometry = dict(slot.metadata.get("reference_geometry") or {})
@@ -535,6 +559,12 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
     def price(parts: dict[str, dict[str, Any]], nodes: dict[str, str], texts: dict[str, str]) -> None:
         """R$ e centavos ficam no lugar; os reais usam o vão entre eles."""
         integer, cents = parts["integer"], parts["cents"]
+        main = parts is main_parts
+        board = spec.get("price_plate") if main and "box" not in integer else None
+        if board and cents["cx"] + cents["w"] / 2 > board[0] + board[2]:
+            # Um original saiu com os centavos para fora da plaqueta: branco no branco, sumiam.
+            cents = {**cents, "cx": board[0] + board[2] * .955 - cents["w"] / 2}
+            parts = {**parts, "cents": cents}
         if "box" in integer:
             for key, (cx, cy, size) in arrange(parts, texts, lambda text, item: _width(
                     text, str(item.get("font") or FONT), float(item.get("ls") or 0))).items():
@@ -547,7 +577,7 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         currency = parts.get("currency")
         near = currency is not None and currency["cx"] < integer["cx"] and abs(currency["cy"] - integer["cy"]) < integer["px"]
         left = currency["cx"] + currency["w"] / 2 if near else own_left - integer["px"] * .1
-        if near and parts is main_parts:
+        if near and main:
             left = max(left, float(spec.get("currency_right") or left))
         space = max(right - left - gap * 1.6, integer["w"])
         need = _width(texts["integer"], family, spacing) * integer["px"]
@@ -562,6 +592,14 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             item = parts[key]
             limit = item["w"] * (1.12 if key == "unit" else 1.06)
             width_em = _width(texts[key], str(item.get("font") or FONT), float(item.get("ls") or 0))
+            if key == "unit" and texts[key] == EACH and item["px"] < cents["px"] * .5:
+                # Onde o original dizia "À GARRAFA" em letra miúda, "CADA" pode crescer até a mesma largura.
+                item = {**item, "px": max(item["px"], min(item["w"] / width_em, cents["px"] * .5))}
+            if key == "unit" and width_em * item["px"] > limit:
+                # "CADA" no lugar de "UN": usa o vão que sobra na plaqueta em vez de virar letra miúda.
+                item = _roomy_unit(item, width_em, center + width / 2 + gap, integer, cents,
+                                   board)
+                limit = item["w"]
             put(nodes.get(key, ""), [texts[key]], item, item["cx"], item["cy"],
                 min(item["px"], limit / max(width_em, 1e-6)) if texts[key] else item["px"])
 
@@ -570,7 +608,7 @@ def layout_learned_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         clean = value.strip().upper().lstrip("/")
         if sample and not re.fullmatch(r"(UN|KG|LT|PCT|CX)\.?", sample):
             return _UNIT_WORDS.get(clean, clean)
-        return clean
+        return unit_word(clean) if clean else ""
 
     values = {"integer": role(BindingRole.PRICE_REAIS), "cents": role(BindingRole.PRICE_CENTS),
               "currency": role(BindingRole.CURRENCY), "unit": role(BindingRole.UNIT)}

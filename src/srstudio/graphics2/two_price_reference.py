@@ -12,6 +12,7 @@ extra artwork when mode='two'.
 """
 
 from .model import BindingRole, GraphicsNode, NodeKind, Rect, Transform
+from .unit_word import unit_word
 
 PPTX_TWO_PRICE_REVISION = 57
 BLUE = "#105594"
@@ -117,7 +118,7 @@ def _ensure_promotional_unit(page, slot, geometry, enabled: bool):
     if node is None:
         node = GraphicsNode(
             kind=NodeKind.TEXT, name="PREÇO PROMOCIONAL · UNIDADE",
-            z_index=86, text="UN", transform=Transform(),
+            z_index=86, text="CADA", transform=Transform(),
             style={"font_family":"Impact", "font_size":10, "font_size_unit":"pt",
                    "font_weight":700, "color":"#FFFFFF", "align":"center",
                    "v_align":"center", "single_line":True, "nowrap":True,
@@ -129,7 +130,7 @@ def _ensure_promotional_unit(page, slot, geometry, enabled: bool):
         page.add_node(node, parent_id=root.id)
         slot.metadata["promotion_unit_node_id"] = node.id
     unit = page.node(str(slot.node_by_role.get(BindingRole.UNIT.value) or ""))
-    node.text = str(unit.text if unit is not None else "UN").lstrip("/")
+    node.text = unit_word(unit.text if unit is not None else "")
     _position(node, _absolute(root.rect.normalized(), geometry["promotion_unit"]))
     node.visible = enabled
     node.z_index = 86

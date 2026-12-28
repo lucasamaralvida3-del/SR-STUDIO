@@ -2063,12 +2063,12 @@ ApplicationWindow {
             inspectorProductName.text = typed.name ? String(typed.name).split(/\s+/).join(" ") : product.display_name || product.name || product.original_name || ""
             inspectorPrice.text = moneyText(product.price)
             inspectorAppPrice.text = moneyText(product.app_price || product.club_price)
-            inspectorUnit.text = String(typed.unit || product.unit || "UN")
+            inspectorUnit.text = String(typed.unit || product.unit || "UN").replace(/^UN$/i, "CADA")
         } else {
             inspectorProductName.text = ""
             inspectorPrice.text = ""
             inspectorAppPrice.text = ""
-            inspectorUnit.text = "UN"
+            inspectorUnit.text = "CADA"
         }
     }
 

@@ -82,7 +82,7 @@ Rectangle {
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: "Unidade"; color: window.uiColor("#53617A", "auto") }
-                        Field { id: inspectorUnit; Layout.fillWidth: true; placeholderText: "UN ou KG" }
+                        Field { id: inspectorUnit; Layout.fillWidth: true; placeholderText: "CADA ou KG" }
                     }
                     Push {
                         text: "Salvar dados do produto"

@@ -23,6 +23,7 @@ from typing import Any, Iterable
 from .model import AssetRef, BindingRole, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id
 from .promo_plate import hide_second_price, show_second_price
 from .short_names import fit_legible
+from .unit_word import unit_code, unit_word
 
 PAGE_W, PAGE_H = 1080.0, 1350.0
 WHITE = "#FFFFFF"
@@ -323,7 +324,7 @@ def _create_slot(session, style: str, root_rect: Rect, image_rect: Rect, color: 
         "currency": _text_node(page, root.id, "R$", "R$", BindingRole.CURRENCY, 61, WHITE),
         "integer": _text_node(page, root.id, "Preço · reais", "0", BindingRole.PRICE_REAIS, 62, WHITE),
         "decimal": _text_node(page, root.id, "Preço · centavos", ",00", BindingRole.PRICE_CENTS, 63, WHITE),
-        "unit": _text_node(page, root.id, "Unidade", "UN", BindingRole.UNIT, 64, WHITE),
+        "unit": _text_node(page, root.id, "Unidade", "CADA", BindingRole.UNIT, 64, WHITE),
     }
     info = _text_node(page, root.id, "Clube e limite", "", None, 72, WHITE)
     pill = _rect_node(page, root.id, "Selo de preço promocional", Rect(root_rect.x, root_rect.y, 10, 10), WHITE, 5, 70)
@@ -540,6 +541,13 @@ def _layout_slot(page: GraphicsPage, slot: SmartSlot) -> None:
         for key, node in values.items():
             dx, dy, px = offsets[key]
             px = min(px, widths[key] / max(text_width_em(texts[key]), 1e-6)) if texts[key] else px
+            if key == "unit" and texts[key]:
+                # "CADA" é mais larga que "UN": começa depois do número (contado com dois algarismos, para não dançar quando o preço muda).
+                em, whole = text_width_em(texts[key]), max(text_width_em(texts["integer"]), text_width_em("00"))
+                start = min(size * whole, widths["integer"]) / 2 + .05 * size
+                if dx - em * px / 2 < start:
+                    px = min(px, max(root.width / (2 * k) - 3 - start, .2 * size) / max(em, 1e-6))
+                    dx = start + em * px / 2
             _set_text(node, texts[key], cx=cx + dx * k, cap_center=base + (dy - CAP * px / 2) * k, size=px * k,
                       color=WHITE)
         lines, px = fit_legible(raw_name, lambda text: fit_name(
@@ -582,9 +590,10 @@ def _layout_slot(page: GraphicsPage, slot: SmartSlot) -> None:
             px = min(px, max_width / em)
             if key == "unit" and cx + em * px / 2 > UNIT_RIGHT:
                 # "À LATA", "CADA": encosta na margem de dentro, sem invadir o preço nem a borda.
+                # O número conta como dois algarismos: a palavra sai igual em todas as plaquetas e não dança quando o preço muda.
                 whole = values["integer"]
                 size_int, limit_int = PLATE_TEXT["integer"][2:]
-                width_int = min(size_int * squeeze * text_width_em(texts["integer"]), limit_int) if whole else 0.0
+                width_int = min(size_int * squeeze * max(text_width_em(texts["integer"]), text_width_em("00")), limit_int) if whole else 0.0
                 px = min(px, (UNIT_RIGHT - PLATE_TEXT["integer"][0] - width_int / 2 - 5.0) / em)
                 cx = UNIT_RIGHT - em * px / 2
         anchor = base - CAP * size / 2
@@ -774,7 +783,7 @@ def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
     whole, cents = _price_parts(main)
     unit = str(product.get("unit") or "UN").strip().upper().lstrip("/") or "UN"
     for binding, value in ((BindingRole.CURRENCY, "R$" if whole else ""), (BindingRole.PRICE_REAIS, whole),
-                           (BindingRole.PRICE_CENTS, cents), (BindingRole.UNIT, unit if whole else "")):
+                           (BindingRole.PRICE_CENTS, cents), (BindingRole.UNIT, unit_word(unit) if whole else "")):
         node = page.node(str(slot.node_by_role.get(binding.value) or ""))
         if node is not None:
             node.text = value
@@ -782,7 +791,7 @@ def refresh_reference_content(page: GraphicsPage, slot: SmartSlot) -> None:
     limit = re.sub(r"\.0+$", "", str(product.get("cpf_limit") or product.get("limit") or "").strip())
     # "6CX" já traz a medida: não vira "6CX UN".
     boxed = re.fullmatch(r"(\d+)\s*([A-Za-z]{2,})\.?", limit)
-    amount = f"{boxed[1]} {boxed[2].upper()}" if boxed else f"{limit} {unit}"
+    amount = f"{boxed[1]} {boxed[2].upper()}" if boxed else f"{limit} {unit_code(unit)}"
     slot.metadata["reference_info"] = f"LIMITE {amount} POR CPF" if limit and limit != "0" else ""
     slot.metadata["reference_promo"] = "".join(_price_parts(promo)) if promo is not None else ""
     slot.metadata["price_variant"] = "two" if promo is not None else "one"

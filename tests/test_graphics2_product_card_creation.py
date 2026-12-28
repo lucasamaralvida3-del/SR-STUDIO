@@ -116,7 +116,7 @@ def test_product_card_bind_and_replace_updates_all_fields_without_moving_layout(
     assert _node_for_role(session, slot_id, "wholesale_price").text == "16,89"
     assert _node_for_role(session, slot_id, "wholesale_price_currency").text == "R$"
     assert _node_for_role(session, slot_id, "quantity").text == "6"
-    assert _node_for_role(session, slot_id, "unit").text == "/UN"
+    assert _node_for_role(session, slot_id, "unit").text == "CADA"
     assert _node_for_role(session, slot_id, "validity").text == "20/08/2026"
     image = _node_for_role(session, slot_id, "image")
     assert image.visible is True

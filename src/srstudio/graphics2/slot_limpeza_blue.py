@@ -17,6 +17,7 @@ from srstudio.core.money import cents, price_text
 
 from .model import BindingRole, GraphicsNode, NodeKind, Rect, Transform
 from .operations import GraphicsSession, _price_parts
+from .unit_word import unit_word
 
 PRESET_ID = "limpeza-blue-v1"
 BLUE = "#24518E"  # tom proximo a referencia azul royal
@@ -395,14 +396,14 @@ def bind_product_to_limpeza_blue_slot(
         _apply_price_variant(session.page, slot, variant)
         primary_unit = session.page.node(str(slot.node_by_role.get(BindingRole.UNIT.value) or ""))
         if primary_unit is not None:
-            primary_unit.text = unit
+            primary_unit.text = unit_word(unit)
         if secondary is not None:
             whole, cents = _price_parts(secondary)
             values = {
                 "promotion_currency": "R$",
                 "promotion_integer": whole,
                 "promotion_cents": cents,
-                "promotion_unit": str(product.get("promotion_unit") or product.get("unit") or "CADA").strip().upper().lstrip("/"),
+                "promotion_unit": unit_word(product.get("promotion_unit") or product.get("unit")),
             }
             for role, value in values.items():
                 for node_id in extras.get(role, []):

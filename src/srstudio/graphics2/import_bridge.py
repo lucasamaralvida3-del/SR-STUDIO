@@ -25,6 +25,7 @@ from .semantic_recovery import recover_canva_semantic_cards
 from .smart_slot_detection import consolidate_smart_slot_false_positives
 from .smart_slot_geometry import refresh_smart_slot_geometry
 from .smart_slot_import_reset import reset_new_pptx_import_product_content
+from .unit_word import unit_word, with_bar
 
 _SLOT_ROLE_MAP: dict[str, BindingRole] = {
     "name": BindingRole.NAME,
@@ -557,5 +558,4 @@ def _template_unit_text(value: object, template_text: str) -> str:
     # Canva alterna entre "KG" e "/KG". O prefixo faz parte do design e não
     # do dado do produto, portanto deve seguir o token do template. Quando não
     # existe token de origem, preserva o comportamento legado com barra.
-    prefix = "/" if not template or "/" in template else ""
-    return f"{prefix}{unit}"
+    return with_bar(unit_word(unit), "/" if not template or "/" in template else "")

@@ -84,9 +84,11 @@ def test_binding_preserves_unit_without_slash_when_canva_template_uses_plain_kg(
     node = session.page.node(session.page.slots[slot_id].node_by_role["unit"])
     before = (node.transform.x, node.transform.y, node.transform.width, node.transform.height)
 
+    assert CanvaBindingService.bind(session, slot_id, {"id": "new", "price": "10,99", "unit": "PCT"})
+    assert node.text == "PCT"
     assert CanvaBindingService.bind(session, slot_id, {"id": "new", "price": "10,99", "unit": "UN"})
 
-    assert node.text == "UN"
+    assert node.text == "CADA"
     assert (node.transform.x, node.transform.y, node.transform.width, node.transform.height) == before
 
 
@@ -94,6 +96,7 @@ def test_binding_preserves_slash_when_template_explicitly_uses_it():
     session, slot_id = _session_with_unit("/KG")
     node = session.page.node(session.page.slots[slot_id].node_by_role["unit"])
 
+    assert CanvaBindingService.bind(session, slot_id, {"id": "new", "price": "10,99", "unit": "PCT"})
+    assert node.text == "/PCT"
     assert CanvaBindingService.bind(session, slot_id, {"id": "new", "price": "10,99", "unit": "UN"})
-
-    assert node.text == "/UN"
+    assert node.text == "CADA"  # "/CADA" não se diz

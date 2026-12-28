@@ -8,6 +8,7 @@ from srstudio.core.money import cents, price_text
 
 from .legacy_sync import LEGACY_SOURCE_FINGERPRINT_KEY, fingerprint_studio_project
 from .model import BindingRole, CoordinateUnit, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, SmartSlot, Transform, _id
+from .unit_word import unit_word, with_bar
 
 
 def from_studio_project(project: StudioProject) -> GraphicsDocument:
@@ -126,9 +127,7 @@ def _append_card(page: GraphicsPage, card: Any, product: dict[str, Any]) -> None
     whole_w = max(40.0, w - currency_w - cents_w - unit_w)
     price_y = y + h - price_h
     whole_text, cents_text = _price_parts(product.get("price"))
-    unit_text = str(product.get("unit") or "UN").upper().strip()
-    if unit_text and not unit_text.startswith("/"):
-        unit_text = f"/{unit_text}"
+    unit_text = with_bar(unit_word(product.get("unit")), "/")
     currency = GraphicsNode(
         kind=NodeKind.TEXT,
         name="R$",

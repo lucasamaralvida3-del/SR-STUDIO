@@ -72,7 +72,7 @@ def test_multi_caption_wraps_without_intersecting_product_image():
         image = s.page.node(slot.node_by_role[BindingRole.IMAGE.value])
         assert "\n" in name.text, name.text
         assert name.rect.bottom < image.rect.y
-        assert s.page.node(slot.node_by_role[BindingRole.UNIT.value]).text == "UN"
+        assert s.page.node(slot.node_by_role[BindingRole.UNIT.value]).text == "CADA"
 
 
 def test_individual_is_reference_art_not_gray_ui_card():
@@ -143,7 +143,7 @@ def test_two_price_pptx_keeps_promotion_badge_and_club_label_together():
     assert promo.text == "NA PROMOÇÃO"
     badge = p.node(a.metadata["two_price_badge_node_id"])
     assert badge is not None and badge.visible
-    assert p.node(a.node_by_role[BindingRole.UNIT.value]).text == "UN"
+    assert p.node(a.node_by_role[BindingRole.UNIT.value]).text == "CADA"
     assert bind_product_to_item_slot(s, a.id, {
         "id": "item", "name": "OLEO ABC PET 900ML SOJA", "price": "7,21",
     })

@@ -160,7 +160,7 @@ def test_spatial_card_binding_changes_content_without_changing_template_geometry
     assert page.node(currency.id).text == "R$"
     assert page.node(whole.id).text == "19"
     assert page.node(cents.id).text == ",89"
-    assert page.node(unit.id).text == "/UN"
+    assert page.node(unit.id).text == "CADA"
     assert page.node(image.id).metadata["bound_image_source"] == "/tmp/pao-queijo.png"
     for node_id, transform in before.items():
         assert page.node(node_id).transform == transform

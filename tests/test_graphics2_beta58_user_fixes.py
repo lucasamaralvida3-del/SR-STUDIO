@@ -47,7 +47,7 @@ def test_promotion_badge_keeps_split_price_in_sync_with_its_original_binding(pre
     assert components["promo_integer"].rect.right <= components["promo_cents"].rect.x
     assert components["promo_cents"].rect.right <= page.node(
         slot.metadata["promotion_unit_node_id"]).rect.x
-    assert page.node(slot.metadata["promotion_unit_node_id"]).text == "UN"
+    assert page.node(slot.metadata["promotion_unit_node_id"]).text == "CADA"
     assert set_reference_price_mode(session, [slot.id], "one")
     assert all(not page.node(node.id).visible for node in components.values())
     assert set_reference_price_mode(session, [slot.id], "two")

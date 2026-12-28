@@ -5,6 +5,7 @@ import math
 
 from .model import GraphicsPage
 from .tv_motion import font
+from .unit_word import unit_word
 
 
 def line_of(text: str, size: float, color: str, family: str = "SRAnton-Regular.ttf"):
@@ -103,7 +104,7 @@ def slot_texts(page: GraphicsPage, slot) -> dict[str, str]:
     found["promo"] = str(slot.metadata.get("reference_promo") or "")
     found["limit"] = " ".join(str(slot.metadata.get("reference_info") or "").split()).upper()
     unit = str((slot.metadata.get("product_snapshot") or {}).get("unit") or "UN").strip().upper().lstrip("/")
-    found["promo_unit"] = "CADA" if unit in {"", "UN", "UND", "UNID", "UNIDADE"} else unit
+    found["promo_unit"] = unit_word(unit)
     return found
 
 

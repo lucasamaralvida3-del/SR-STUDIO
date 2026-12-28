@@ -250,7 +250,7 @@ def _add_secondary_price(page, root_id: str, root: Rect, family_id: str, variant
         ("app_price_currency", "R$", "currency", 10.0),
         ("app_price_integer", "00", "integer", 27.0),
         ("app_price_cents", ",00", "decimal", 12.0),
-        ("app_unit", "UN", "unit", 9.0),
+        ("app_unit", "CADA", "unit", 9.0),
     )
     created = [group.id]
     for binding, text, key, size in specs:

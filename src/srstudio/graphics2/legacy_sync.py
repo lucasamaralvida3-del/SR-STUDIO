@@ -23,6 +23,7 @@ import json
 from srstudio.core.models import Product, StudioProject, to_decimal
 
 from .model import BindingRole, GraphicsDocument, GraphicsNode, NodeKind
+from .unit_word import unit_code
 
 LEGACY_SOURCE_FINGERPRINT_KEY = "legacy_source_fingerprint"
 LEGACY_LAST_SYNC_FINGERPRINT_KEY = "legacy_last_sync_fingerprint"
@@ -245,7 +246,7 @@ def _sync_product_from_slot(document, page, node_by_role: dict[str, str], produc
 
     unit = _role_text(page, node_by_role, BindingRole.UNIT)
     if unit is not None:
-        normalized_unit = unit.strip().upper().lstrip("/") or "UN"
+        normalized_unit = unit_code(unit)
         if product.unit != normalized_unit:
             product.unit = normalized_unit
             changed = True

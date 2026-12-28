@@ -16,6 +16,7 @@ package import, before the command router is loaded.
 
 from copy import deepcopy
 from typing import Any, Callable, Iterable
+from .unit_word import unit_word, with_bar
 
 
 _OPTIONAL_TEXT_ROLES = {
@@ -141,10 +142,7 @@ def _unit_text(value: object, template_text: str) -> str:
     if not unit:
         return ""
     template = " ".join(str(template_text or "").upper().replace("\u00a0", " ").split())
-    if template == "CADA" and unit in {"UN", "UND", "UNID", "UNIDADE"}:
-        return "CADA"
-    prefix = "/" if not template or "/" in template else ""
-    return f"{prefix}{unit}"
+    return with_bar(unit_word(unit), "/" if not template or "/" in template else "")
 
 
 def _base_price(product: dict[str, Any]) -> object:

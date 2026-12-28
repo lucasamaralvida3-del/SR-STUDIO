@@ -176,7 +176,7 @@ ColumnLayout {
                             elide: Text.ElideRight
                         }
                         Label {
-                            text: String(modelData.unit || "UN").toUpperCase()
+                            text: String(modelData.unit || "UN").toUpperCase().replace(/^UN$/, "CADA")
                             color: window.uiColor("#7886A0", "auto"); font.pixelSize: 10
                         }
                         Label {

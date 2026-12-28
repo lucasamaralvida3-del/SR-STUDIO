@@ -33,7 +33,7 @@ def test_migrates_existing_product_card_to_semantic_slot_with_live_product_data(
     assert image and image.metadata["bound_image_source"] == "C:/BancoSR/cafe.png"
     assert reais and reais.text == "19"
     assert cents and cents.text == ",98"
-    assert unit and unit.text == "/UN"
+    assert unit and unit.text == "CADA"
     assert slot.product_id == product.id
 
 

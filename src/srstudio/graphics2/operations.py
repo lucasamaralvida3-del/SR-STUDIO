@@ -15,6 +15,7 @@ from .image_crop import update_crop
 from .model import BindingRole, GraphicsDocument, GraphicsNode, GraphicsPage, NodeKind, Rect, SmartSlot, Transform, _id, plain_copy
 from .page_clone import clone_page_with_fresh_ids
 from .preflight import assert_document_integrity
+from .unit_word import unit_word, with_bar
 
 
 def _price_parts(value: Any) -> tuple[str, str]:
@@ -46,8 +47,7 @@ def _role_value(role: BindingRole, product: dict[str, Any]) -> str:
         whole, cents = _price_parts(product.get("price"))
         return whole if role is BindingRole.PRICE_REAIS else cents
     if role is BindingRole.UNIT:
-        unit = str(product.get("unit") or "UN").upper().strip()
-        return f"/{unit}" if unit and not unit.startswith("/") else unit
+        return with_bar(unit_word(product.get("unit")), "/")
     if role is BindingRole.LIMIT:
         value = str(product.get("cpf_limit") or product.get("limit") or "").strip()
         return f"LIMITE DE {value} POR CPF" if value else ""
