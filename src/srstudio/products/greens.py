@@ -48,6 +48,7 @@ def fold(text: str) -> str:
 
 _MARK = re.compile(r"^\s*V\s+", re.IGNORECASE)  # a loja põe "V" na frente de tudo o que é do hortifruti
 _FRESH = re.compile(r"HORTIFRUTI\s*/.*\b(FRUTAS|LEGUMES|VERDURAS|ALHO)\b")
+_CUT = re.compile(r"^\s*V\s+(?:FRUTA?S?\b|UVA PICAD)", re.IGNORECASE)  # fruta picada: a loja não usa cartaz para ela
 _SHORT = {"BDJ": "BANDEJA", "BJ": "BANDEJA", "BD": "BANDEJA", "TRAD": "TRADICIONAL", "NAC": "NACIONAL"}
 
 
@@ -57,6 +58,8 @@ def has_mark(name: str) -> bool:
 
 def belongs(shelf: Shelf, *, marked: bool) -> bool:
     """``marked``: o relatório usa o "V"; aí produto sem ele não é do hortifruti, mesmo com nome de fruta."""
+    if _CUT.match(shelf.name):
+        return False
     if shelf.code in CATALOG and (has_mark(shelf.name) or not marked):
         return True
     if marked and not has_mark(shelf.name):

@@ -28,6 +28,10 @@ PAGES = [HEAD + """Z FRUTAS KGSeção: 84 Z SMT HORTIFRUTI Grupo: 223 Z FRUTASSu
 76949 TRATOR DE AGRICULTURA NEW HOLLAND T8 USAUL Ativo 1,00 99,00 ,00
 Z VERDURAS COMUNSSeção: 84 Z SMT HORTIFRUTI Grupo: 225 Z VERDURASSubgrupo: 1093
 900112 V ALFACE Ativo 1,00 4,00 ,00
+21334 V FRUT KIWI Ativo 1,00 38,00 ,00
+21693 V FRUTA PICADA Ativo 1,00 28,00 ,00
+21825 V UVA PICADA COPO Ativo 1,00 24,00 ,00
+999010 V FRUT ACEROLA Ativo 1,00 18,00 ,00
 70747 V TAMARAS SECAS C/ CAROCO 200G Ativo 1,00 21,00 ,00
 82513 V BETERRABA BDJ Ativo ,00 ,00 ,00
 Z OLEAGINOSOS CASTANHASeção: 84 Z SMT HORTIFRUTI Grupo: 226 Z EMPORIOSubgrupo: 1099
@@ -71,6 +75,15 @@ def test_the_store_list_gives_the_name_and_the_unit(tmp_path, shelves):
 def test_what_was_left_out_is_found_with_the_store_mark_first(tmp_path, shelves):
     assert [item.code for item in GreensBook(tmp_path / "verduras.json").others(shelves, "castanha")] == ["16492"]
     assert [item.name for item in GreensBook(tmp_path / "verduras.json").others(shelves, "alface")] == ["TOMATE SECO E ALFACE SANDUICHE"]
+
+
+def test_cut_fruit_stays_out_but_can_be_put_back(tmp_path, shelves):
+    """Beta 1.51: a loja não usa cartaz para fruta picada ("V FRUT ...")."""
+    book = GreensBook(tmp_path / "verduras.json")
+    assert not {"21334", "21693", "21825", "999010"} & {item.code for item in book.rows(shelves)}
+    assert "21334" in {item.code for item in book.others(shelves, "kiwi")}
+    book.pick("21334", True)
+    assert "21334" in {item.code for item in book.rows(shelves)}
 
 
 def test_the_list_has_no_repeated_code_and_only_known_units():

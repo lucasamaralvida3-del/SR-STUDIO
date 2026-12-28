@@ -2,7 +2,7 @@
 
 Montado com o relatório 208 de 28/12/2026 (seção HORTIFRUTI: frutas, legumes e verduras, que no CISS começam com "V"). O 208 não diz se o
 produto é por quilo ou por unidade: a unidade veio dos encartes da loja e do que está no nome. Onde nem um nem outro diz, o código está em
-``DOUBT`` e o programa pergunta antes de imprimir pela primeira vez.
+``DOUBT`` e o programa pergunta antes de imprimir pela primeira vez. As frutas picadas ("V FRUT ...") ficam de fora a pedido da loja (1.51).
 """
 from __future__ import annotations
 
@@ -67,16 +67,6 @@ _KG = """
 900261 UVA BENITAKA RUBI
 900269 UVA
 900256 UVA THOMPSON
-901403 ABACAXI PICADO
-21334 KIWI PICADO
-21343 LARANJA PICADA
-21336 MAMÃO PICADO
-21341 MANGA PICADA
-15049 MELANCIA PICADA
-21342 MELÃO PICADO
-21335 MORANGO PICADO
-21693 FRUTA PICADA
-21825 UVA PICADA COPO
 901571 PEQUI DESCASCADO
 900808 ABÓBORA CABOTIÁ
 900809 ABOBRINHA
@@ -197,7 +187,7 @@ _EACH = """
 """
 # Bandeja, picado e cortado sem peso no nome, e o que varia de loja para loja.
 DOUBT = frozenset("""
-901403 21334 21343 21336 21341 15049 21342 21335 21693 21825 901571 901445 900248 23488 901494 62542 62323 23608 75864 62314 901381 901262 901406 1627
+901571 901445 900248 23488 901494 62542 62323 23608 75864 62314 901381 901262 901406 1627
 900221 900151 910579 73754 900307 73725 900891 26196 62392 900280 70283 901103 44955 62324 900874 900738
 900844 62391 62326 900534 62393 62311 62313 900778 82513 82514 82515 82516 82517
 """.split())
