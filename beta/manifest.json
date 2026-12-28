@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.147",
+  "version": "5.0.0-hybrid.g2beta.148",
   "product_version": "5.0.0",
-  "release_label": "Beta 1.47 - CADA no lugar de UN e produto próximo à validade",
-  "published_at": "2026-12-28T12:12:34.590500+00:00",
+  "release_label": "Beta 1.48 - Cartazes de verduras pelo relatório 208",
+  "published_at": "2026-12-28T19:19:19.462918+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-147/SR_STUDIO_G2_BETA_147_LAUNCHER_BUNDLE.zip",
-    "sha256": "178872bc64769b0f4e057b87f9d510c54faae18acbf65b0dd44f207076b07df4",
-    "size": 456688356,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-148/SR_STUDIO_G2_BETA_148_LAUNCHER_BUNDLE.zip",
+    "sha256": "b9411e7ace9c681460af4fbfd7978ff24cfe8adf0190497b419f75471b4af508",
+    "size": 457795761,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-147/SR_STUDIO_G2_BETA_147_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-147/SR_STUDIO_G2_BETA_147_LAUNCHER_BUNDLE.zip",
-  "sha256": "178872bc64769b0f4e057b87f9d510c54faae18acbf65b0dd44f207076b07df4",
-  "size": 456688356,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-148/SR_STUDIO_G2_BETA_148_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-148/SR_STUDIO_G2_BETA_148_LAUNCHER_BUNDLE.zip",
+  "sha256": "b9411e7ace9c681460af4fbfd7978ff24cfe8adf0190497b419f75471b4af508",
+  "size": 457795761,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.146",
+  "previous_version": "5.0.0-hybrid.g2beta.147",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "15054bb2ba050bf68fb40b36d013a77ee5ebe447",
+  "source_commit": "88f4ee25d855db0fb3e498c465087ad3c4594c06",
   "public_asset_verified": true,
-  "tag": "g2-beta-147",
-  "asset": "SR_STUDIO_G2_BETA_147_LAUNCHER_BUNDLE.zip",
-  "notes": "Nos encartes, na TV e nos slots a unidade sai escrita CADA em vez de UN, com tamanho e lugar ajustados em cada etiqueta. KG, À LATA e as outras continuam iguais. No Cartaz manual, opção de sair com a faixa PRODUTO PRÓXIMO À VALIDADE, e uma data para a frente sai como VÁLIDO ATÉ.",
+  "tag": "g2-beta-148",
+  "asset": "SR_STUDIO_G2_BETA_148_LAUNCHER_BUNDLE.zip",
+  "notes": "Aba nova Verduras: importe o relatório 208 do CISS e as verduras aparecem sozinhas, com o que mudou de preço já marcado, duas em cada folha. O programa lembra os nomes que você corrigir e o que já virou cartaz. No Cartaz manual, o modelo novo Meio a meio aceita um produto em cima e outro embaixo, e mostra as verduras do relatório para escolher quais imprimir.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.146",
-    "target_version": "5.0.0-hybrid.g2beta.147",
+    "from_version": "5.0.0-hybrid.g2beta.147",
+    "target_version": "5.0.0-hybrid.g2beta.148",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.147",
       "5.0.0-hybrid.g2beta.146",
       "5.0.0-hybrid.g2beta.145",
       "5.0.0-hybrid.g2beta.144",
@@ -41,102 +42,106 @@
       "5.0.0-hybrid.g2beta.141",
       "5.0.0-hybrid.g2beta.140",
       "5.0.0-hybrid.g2beta.139",
-      "5.0.0-hybrid.g2beta.138",
-      "5.0.0-hybrid.g2beta.137"
+      "5.0.0-hybrid.g2beta.138"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-147/SR_STUDIO_G2_BETA_147_DELTA.zip",
-    "size": 45517024,
-    "sha256": "709d5006ef9ad6fee8c72e3a109326cf61f9f8ef8ac407659abfa646eaeb2974",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-148/SR_STUDIO_G2_BETA_148_DELTA.zip",
+    "size": 44152180,
+    "sha256": "f155cc66ffc072c73bb9b36ad4d4f12e52d2f29a928a835dcecc9269b46d8e6b",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18037431,
-        "sha256": "c4bb1be03fe6b75bef18010ef725d5b305fd5840af5f0095211619a4da433bff"
+        "size": 18038989,
+        "sha256": "c6699ea4306aa90cdc09aa8f71f462ca4936dbe1cb665862b84d46e8a3ef530c"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "d412ae6d570e7d2a1f5b56a02cbf93e4ba63529b1551d01b261541d45975520b"
+        "sha256": "b27cc70980fa54a10e06d9a7dbb69c7287d6c71822ff4cf2bbed18abd0e257a6"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "b226bfc4823ee62f35ae5b24381ce6ec218518a25682bd69852d3ec926fcdc87"
+        "sha256": "e5c07c4e3883cb4c2b11a242f64bda0f01eac1f2f9b76097baa1d3197fba27aa"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "43f73a32c6b0774ee1c54652d5718fe8079ab0d70651e334253204f655fc98e9"
+        "sha256": "15cc000128b457e4f300012d82f5b8f36cb89a60c334c5345827da02844f7649"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/INSTALLER",
+        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/INSTALLER",
         "size": 4,
         "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/METADATA",
-        "size": 31702,
-        "sha256": "88941f4fbb5420a268070d13230319ea5b8418f3075ab911aac9cffad4f4b221"
+        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/METADATA",
+        "size": 32767,
+        "sha256": "fecc62c1f6ddddc172f5458be8030b620666ed832dfdd3b270defedc97b0200e"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/RECORD",
+        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/RECORD",
         "size": 4961,
-        "sha256": "440e460f4d0adb397dfab80b424ede3a5e80ee21deaca9b95a28cda741174bdc"
+        "sha256": "049cfac24e63d468724e7e37b0f36f055c5705160e2b5530942a53799d0db382"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/WHEEL",
+        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/WHEEL",
         "size": 87,
         "sha256": "da266b2640c891e0e1d24f528a428ca85b913feb9aea66f822bd40b04478044c"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/licenses/LICENSE.md",
+        "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/licenses/LICENSE.md",
         "size": 1599,
         "sha256": "c4df125c807b0613501e943a5c92496dd11d2c16604ce396097a8dde396304d9"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/INSTALLER",
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/INSTALLER",
         "size": 4,
         "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/METADATA",
-        "size": 9803,
-        "sha256": "0c08c84a63691b0593f48135089d3b7193309005c1c211204759069b5c5aa1fd"
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/METADATA",
+        "size": 11863,
+        "sha256": "b8ed2b836a9bd1ca8e873d1bd625d16406dd53794a610f58b728eb0a89b41f48"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/RECORD",
-        "size": 4666,
-        "sha256": "09cbfa2455ec3204d972164375128cea3b2a7f887e2aad9c199857293f283249"
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+        "size": 4667,
+        "sha256": "5ec3884ded6bcd554fbaa1fa54c325dc63822d25e06ce67285896c201cd2a637"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/WHEEL",
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/WHEEL",
         "size": 87,
         "sha256": "da266b2640c891e0e1d24f528a428ca85b913feb9aea66f822bd40b04478044c"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/entry_points.txt",
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/entry_points.txt",
         "size": 45,
         "sha256": "dee899a2b4509500053681da0f1b8cb2691d8eddeb5139ae073f35b4b5c57506"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/licenses/LICENSE.md",
+        "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/licenses/LICENSE.md",
         "size": 1589,
         "sha256": "7e7d6dbaf7fe160d39fd6e84fd02c33cab96bcbea34d36998d545bceb4a19c30"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "09ec4cf336c23269b90f5a4c08e9be200177b497ce8708ab12e80c891db4d24e"
+        "sha256": "0a4843280797f1677ea231cf48fac003bed3aaf963d47aad058e768d49289d9c"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "0c12046f6ce458af48314d445ceaabb151bebea3c51578c2577777fc6b3217de"
+        "sha256": "58ccaf248cfb1949df0de5e1062e2c4b53284ab21940a964e131567dc82d0abe"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/pypdfium2/version.json",
         "size": 171,
         "sha256": "258d48dab8f923990e85c83b4430664f6e91d0606af4649d64c76f3f6fd88e6e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/verduras.png",
+        "size": 2313,
+        "sha256": "0d44b3a9137d4398faef5c12768003a153ebe062cd48d3804ff7017ee1e1e281"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/atacado.webp",
@@ -155,13 +160,13 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/cartaz-manual.webp",
-        "size": 13754,
-        "sha256": "2e562fb49753f882f71155f3dcbbbe18c75fa6dbcb2b933240ab41335057d23b"
+        "size": 13794,
+        "sha256": "887ea02a7c78e292b1a5c3b156853f92a2ac8d127b1585b14d48064494c3341e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/celular.webp",
-        "size": 10908,
-        "sha256": "49c024226922a9c076ad28a6d6f8c664ffffdcde1ba14da4a61fb093901695f4"
+        "size": 10918,
+        "sha256": "7fcd75ad1dc510806113171d5ad9cd6b394d1653397a72a1a3b8eaf4322ab6e0"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/central.webp",
@@ -190,8 +195,13 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/promocoes.webp",
-        "size": 29530,
-        "sha256": "6870b9a0cfded3df488acdfe0eb98889683de0262a6c307c8f7f4bda028a31a9"
+        "size": 29620,
+        "sha256": "effc1fa56531dc7eae078c5328daa6c21af175add70ee1efaeb5b7815b3b145d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/verduras.webp",
+        "size": 18020,
+        "sha256": "e274424df110983ea3b69c37fc152457751157067ba77783ef9ca8a90d51eaf3"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/NOTICE.md",
@@ -664,11 +674,6 @@
         "sha256": "d61d7869a14494a714b5ba9e5739566a991d6f00c605d45ba51465b4df3aef62"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-churrasco-ano-novo-background-one.webp",
-        "size": 5808,
-        "sha256": "926aa266f8f4df2323ac612c0d3ba645926f1d91267e431def7580282b01d63a"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-economia-ano-novo-background-one.webp",
         "size": 6536,
         "sha256": "d4445b8118033387696eb9126c122b55268e3625744de4e1b3fcd2368ac97adc"
@@ -797,16 +802,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-quarta-cafe-background-span.webp",
         "size": 3376,
         "sha256": "cdc61539cf9e0e659c0a47fd2394594b1b9dd94572dcca56963a4770dfa19930"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-quinta-file-ano-novo-background-span.webp",
-        "size": 3812,
-        "sha256": "463253fe13144d784a09a3270f6187ac029f02a3f40d92b2da772befcc264c0a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-reveillon-ofertas-background-one.webp",
-        "size": 5582,
-        "sha256": "29494f216e35e4201a4f9734c5ac305861a2eb6c5a1d528a74796b6cb20aa281"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-selecao-ofertas-background-one.webp",
@@ -1097,6 +1092,16 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-3.webp",
         "size": 9266,
         "sha256": "0359110704c616049dc8e9f5e337e08806625cf5632ec06802ce04f284da7a8a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
+        "size": 509378,
+        "sha256": "7f3d3754ef7a08cfc96629696a80651e2559361c569a6378ef2a9a2f5b8c327c"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/poster_templates/half/MeioAMeio.ps1",
+        "size": 2609,
+        "sha256": "1b2b2baa767e9b8bc78fcfb74d1ab15d9d14477711f89b1422d84f2d9049d834"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2684.webp",
@@ -1924,16 +1929,6 @@
         "sha256": "c3d65ed3ae52c6f892b88db44f38fd8ebcf59bd7d462e7ac4f870b6db4a45875"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-churrasco-ano-novo-background.webp",
-        "size": 562030,
-        "sha256": "81d621fd35c21094481a72a98afe1d699b7fca8bba6e0f851c06440841d37b60"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-churrasco-ano-novo-seal.webp",
-        "size": 171262,
-        "sha256": "51bdc66cbffc51ba058e3326073df876df69fad1038abe1e9e71b6361bb80ff9"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-background-multi.webp",
         "size": 183302,
         "sha256": "e259287163e94d4f28891a2b7668c3be42a83ed7cdad424c90037a8a01f31b70"
@@ -1949,11 +1944,6 @@
         "sha256": "450f52e34228fde453c88b02d4ed949ae64cf57d0fe6d94d962cc8ae7374f01c"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-fim-de-semana-ano-novo-background.webp",
-        "size": 204728,
-        "sha256": "0137fdefcda9c55a8031f8a3713cc6137c4300f3a04dbd59c0b81f28d1434eb7"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-background.webp",
         "size": 274002,
         "sha256": "8a75a700998b6907ec8658f97b0b97b0c05dfe106543c1b7a5acd2c1036de8ad"
@@ -1962,41 +1952,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-seal.webp",
         "size": 109304,
         "sha256": "d919fa1df27a502b31bf8044e6453d74d33eceb8da573bb4443195627ff2aab4"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-ano-novo-background.webp",
-        "size": 137490,
-        "sha256": "73620a1b64ec15968a018b68fa526a79d60d3d8059c2d6b57cbd781f1a7730da"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-ano-novo-seal.webp",
-        "size": 240926,
-        "sha256": "cf95c2c5d9a1bce6bcf9c1a5ef8862dbb3cd914999fbed5d4d0ae32c047361c0"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quinta-file-ano-novo-background.webp",
-        "size": 152182,
-        "sha256": "09c0170b552a7b27755f9926294fb2c2fdc6ba90d68d4b409a67213e90fd3cd3"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/reveillon-ofertas-background.webp",
-        "size": 185972,
-        "sha256": "1f0e75381a1510a1f843d8abdd9125f740aed3df01421d2b50bbbb78861edc23"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/reveillon-ofertas-seal.webp",
-        "size": 205638,
-        "sha256": "0d259d75aaae6592214cf9fe92fde0317df5f20189be89d58ae727f635b3cedb"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/terca-verde-ano-novo-background.webp",
-        "size": 311598,
-        "sha256": "98d46e35ec495a25973dbf75e365af19decd7c2d8c76495c6605a16d2c8a412f"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/terca-verde-ano-novo-seal.webp",
-        "size": 143748,
-        "sha256": "ceaceaa806d2a22e7e6c7055937ba090953c6a353ff07a590e8fd79623a9f8d7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-dia-do-consumidor-background.webp",
@@ -2019,16 +1974,6 @@
         "sha256": "d2603fbad0f01ffda6daf68cf90c32b58f3cfa3ce1dff512fbc404bb8226af68"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-churrasco-ano-novo-background.webp",
-        "size": 11028,
-        "sha256": "28d485b54e873f241fd194db476d607293a5f5c718c0e987efeb1f92c1a6ca49"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-churrasco-ano-novo-seal.webp",
-        "size": 17500,
-        "sha256": "91dbd49a6d0194e7aa773517533665ce300e2034b0fa6d03b554aeadbd73b67f"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-background-multi.webp",
         "size": 10774,
         "sha256": "6b8cd282f97d6113a2577aa56e401e46fe1c1e463b5fa78293b665813bce8bb1"
@@ -2044,11 +1989,6 @@
         "sha256": "678f1f4164a13dd87f0fa375548202e25b1ded4cb787d725764d541bb04aa9a6"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-fim-de-semana-ano-novo-background.webp",
-        "size": 9286,
-        "sha256": "89b5c33a62ea2e43529e03d32819e73fbd2a8a3da17b9832ccdf70666cd532de"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-background.webp",
         "size": 9484,
         "sha256": "764eb2877b45a741d75535e1bce557c4c052c87551b3f41013ffd50db770277e"
@@ -2059,44 +1999,9 @@
         "sha256": "d57db4b0b7a4e7a0f05ecac9196d66420245c424d35e894cfba7e7b5893c879d"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-ano-novo-background.webp",
-        "size": 8050,
-        "sha256": "cae9dc543e505d0620b9edc1a3146ffb170325fb9ff512740ccdf7eaaf68ae46"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-ano-novo-seal.webp",
-        "size": 20410,
-        "sha256": "bc0fd434bde8099986f81690bbcd934ea9bc38db2944d8d95dad8c69e333feba"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quinta-file-ano-novo-background.webp",
-        "size": 10870,
-        "sha256": "a430544be07dcfa6652953ba3b8d6d08c9acd28b2913a44db4103967ec4cd9cf"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-reveillon-ofertas-background.webp",
-        "size": 6694,
-        "sha256": "16bd7557559fb0bdb7508e18a0dadc7adafeb11af417381cccc6a3da0fc551f7"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-reveillon-ofertas-seal.webp",
-        "size": 27094,
-        "sha256": "ee27e2abfc784889b431e359cb385c30773edd7b23f026788a3df6b04f0de1f0"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-terca-verde-ano-novo-background.webp",
-        "size": 9652,
-        "sha256": "3a9b26aead2ed7aaea5cbf52d974e4fd3418b775199c3e41fb96b5953f3c6305"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-terca-verde-ano-novo-seal.webp",
-        "size": 16568,
-        "sha256": "d78d397ee50cdaa99b4ede439defc06437b615cf6587926c1f4af05f63e93ab2"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "2fbe09b603825ce6ac4eca4efd7b28ca12166b57a8a774c6570c6a9e3afa2ca8"
+        "sha256": "56f7ba46e62172e07bc00fedf3a63a984d64e08e1e33c36d59c96e8764d81ce0"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/AdvancedPanel.qml",
@@ -2266,32 +2171,32 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "bf620ee37f3baca3141449e97e6dc5991add2702e2790d63f55c4e5c19411eea"
+        "sha256": "af77033f40ee4ac713e0442071ff2897bf24cef4b634fcebe6705c54ec3a055f"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "4c73c51fa72556b817f35cc0d639077c076645e7379e49de9776fd623c4b3a60"
+        "sha256": "633cd2abc3342a90ac0e96a441095a0675243c0fdde99b124d204d0a00c783d2"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1317182,
-        "sha256": "40a49ca47305001e747415d3a8b02944963e73b13cfcea902e70f733306406a3"
+        "size": 1317972,
+        "sha256": "5d602ab86151c6038ad65fda78b66231b5adc211ee53492318568dcee900e05e"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 10613974,
-        "sha256": "224a88184049bd6fb95a6f6bbcdb61f47f2584e4a1110271c9cb5fc4d177e593"
+        "size": 10663555,
+        "sha256": "2b59c7d8d7ee027b1b7ad62867f0c1c6265cec1f4192f7fa231bb720c435a818"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "8ab54d88bfbd6b30cc96bb377e555f23eb77fb6aecc4e47d88237d5ed3dda14d"
+        "sha256": "f6571cc13037faa56a8db4af091f36fec788f073c55adb1b3767751bbe131db4"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "09ec4cf336c23269b90f5a4c08e9be200177b497ce8708ab12e80c891db4d24e"
+        "sha256": "0a4843280797f1677ea231cf48fac003bed3aaf963d47aad058e768d49289d9c"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/INSTALLER",
@@ -2306,7 +2211,7 @@
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "efaf754daee84fd755eee52e0100628629f2651dfd7be31d3823f3c1987c89d8"
+        "sha256": "f5a7d583926cf3559bc1a21ac4fc0bf4735b59089d810c1c78581f3141d8b59e"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/WHEEL",
@@ -2539,6 +2444,11 @@
         "sha256": "025f9ffa3e5275be72cdd4e22ec41e84d2661a36c7cdcac381efc786387c3275"
       },
       {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/icones/verduras.png",
+        "size": 2313,
+        "sha256": "0d44b3a9137d4398faef5c12768003a153ebe062cd48d3804ff7017ee1e1e281"
+      },
+      {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/atacado.webp",
         "size": 16152,
         "sha256": "040be7ef3fb34091b132eca16df13af36e7f5824489483538edff28a8ddebdac"
@@ -2555,13 +2465,13 @@
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/cartaz-manual.webp",
-        "size": 13754,
-        "sha256": "2e562fb49753f882f71155f3dcbbbe18c75fa6dbcb2b933240ab41335057d23b"
+        "size": 13794,
+        "sha256": "887ea02a7c78e292b1a5c3b156853f92a2ac8d127b1585b14d48064494c3341e"
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/celular.webp",
-        "size": 10908,
-        "sha256": "49c024226922a9c076ad28a6d6f8c664ffffdcde1ba14da4a61fb093901695f4"
+        "size": 10918,
+        "sha256": "7fcd75ad1dc510806113171d5ad9cd6b394d1653397a72a1a3b8eaf4322ab6e0"
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/central.webp",
@@ -2590,8 +2500,13 @@
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/promocoes.webp",
-        "size": 29530,
-        "sha256": "6870b9a0cfded3df488acdfe0eb98889683de0262a6c307c8f7f4bda028a31a9"
+        "size": 29620,
+        "sha256": "effc1fa56531dc7eae078c5328daa6c21af175add70ee1efaeb5b7815b3b145d"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/verduras.webp",
+        "size": 18020,
+        "sha256": "e274424df110983ea3b69c37fc152457751157067ba77783ef9ca8a90d51eaf3"
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/fonts/NOTICE.md",
@@ -2609,14 +2524,24 @@
         "sha256": "d14f15797bb36d4e4e63f6aad3b991a4862a36337cf5a5d4ac06412d402c516c"
       },
       {
+        "path": "SRStudio5/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
+        "size": 509378,
+        "sha256": "7f3d3754ef7a08cfc96629696a80651e2559361c569a6378ef2a9a2f5b8c327c"
+      },
+      {
+        "path": "SRStudio5/_internal/srstudio/assets/poster_templates/half/MeioAMeio.ps1",
+        "size": 2609,
+        "sha256": "1b2b2baa767e9b8bc78fcfb74d1ab15d9d14477711f89b1422d84f2d9049d834"
+      },
+      {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "1c90c04a524d223b32865fb757cbe628f8c0484914d863e6e3b81a83be5ee37d"
+        "sha256": "381d1905c8166ef0c06b975c8be57d32f9a2e93365ba1f5cb8de3ba5281807a9"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "bf4d3720c5b728f35eacf58789243561996ee7a3c1649c5cc0a784228cede097"
+        "sha256": "a6eae4aa3bbb3fdc8c590cb5041737d788fb7726a51456708ed76e947d336f6c"
       }
     ],
     "delete": [
@@ -2625,12 +2550,23 @@
       "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.2.dist-info/RECORD",
       "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.2.dist-info/WHEEL",
       "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.2.dist-info/licenses/LICENSE.md",
+      "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/INSTALLER",
+      "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/METADATA",
+      "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/RECORD",
+      "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/WHEEL",
+      "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/licenses/LICENSE.md",
       "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/INSTALLER",
       "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/METADATA",
       "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
       "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/WHEEL",
       "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/entry_points.txt",
       "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/licenses/LICENSE.md",
+      "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/INSTALLER",
+      "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/METADATA",
+      "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/RECORD",
+      "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/WHEEL",
+      "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/entry_points.txt",
+      "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/licenses/LICENSE.md",
       "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/INSTALLER",
       "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/METADATA",
       "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
@@ -2676,61 +2612,6 @@
       "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/top_level.txt"
     ],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.137",
-        "to": "5.0.0-hybrid.g2beta.138",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-churrasco-ano-novo-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-economia-ano-novo-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-fim-de-semana-ano-novo-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-limpeza-ano-novo-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-quarta-cafe-ano-novo-background-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-quinta-file-ano-novo-background-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-reveillon-ofertas-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-terca-verde-ano-novo-background-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-churrasco-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-churrasco-ano-novo-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-fim-de-semana-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quarta-cafe-ano-novo-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/quinta-file-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/reveillon-ofertas-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/reveillon-ofertas-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/terca-verde-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/terca-verde-ano-novo-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-churrasco-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-churrasco-ano-novo-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-fim-de-semana-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quarta-cafe-ano-novo-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-quinta-file-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-reveillon-ofertas-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-reveillon-ofertas-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-terca-verde-ano-novo-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-terca-verde-ano-novo-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.138",
         "to": "5.0.0-hybrid.g2beta.139",
@@ -3493,11 +3374,71 @@
           "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/entry_points.txt",
           "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/licenses/LICENSE.md"
         ]
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.147",
+        "to": "5.0.0-hybrid.g2beta.148",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/INSTALLER",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/METADATA",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/WHEEL",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/licenses/LICENSE.md",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/INSTALLER",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/METADATA",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/WHEEL",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/entry_points.txt",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/licenses/LICENSE.md",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/icones/verduras.png",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/cartaz-manual.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/celular.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/promocoes.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/verduras.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/poster_templates/half/MeioAMeio.ps1",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "SRStudio5/_internal/srstudio/assets/brand/icones/verduras.png",
+          "SRStudio5/_internal/srstudio/assets/brand/tutorial/cartaz-manual.webp",
+          "SRStudio5/_internal/srstudio/assets/brand/tutorial/celular.webp",
+          "SRStudio5/_internal/srstudio/assets/brand/tutorial/promocoes.webp",
+          "SRStudio5/_internal/srstudio/assets/brand/tutorial/verduras.webp",
+          "SRStudio5/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
+          "SRStudio5/_internal/srstudio/assets/poster_templates/half/MeioAMeio.ps1",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": [
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/INSTALLER",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/METADATA",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/WHEEL",
+          "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.3.dist-info/licenses/LICENSE.md",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/INSTALLER",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/METADATA",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/WHEEL",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/entry_points.txt",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.3.dist-info/licenses/LICENSE.md"
+        ]
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-147/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-148/SR_Studio_Beta.exe",
     "sha256": "4fde2dd05691137d8c666c482d9382c5c97f143a8d5d1a9841d6502a667182fd",
     "size": 211456,
     "version": "1.5.0.0"
