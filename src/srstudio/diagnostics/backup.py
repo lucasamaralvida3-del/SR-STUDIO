@@ -43,7 +43,7 @@ def sources() -> dict[str, Source]:
     local = Path(os.environ.get("LOCALAPPDATA") or home / ".local" / "share")
     return {
         "programa": Source(home / ".srstudio5", (
-            "products.sqlite3", "atacado-history.sqlite3", "colunas.json", "recent-projects.json", "cartaz-manual.json", "layout-corpus.json",
+            "products.sqlite3", "atacado-history.sqlite3", "colunas.json", "recent-projects.json", "cartaz-manual.json", "verduras.json", "layout-corpus.json",
             "android-requests", "registro", "autosave", "templates", "modelos", "assets", "images", "planilhas")),
         "estudio": Source(roaming / "SRStudio", ("estilos", "fotos-editadas", "fotos-sem-fundo", "section-campaigns.json", "product-highlights.json")),
         "fotos-do-estudio": Source(local / "SRStudio", ("ProductImages", "encartes-prontos.json")),

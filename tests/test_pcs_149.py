@@ -154,6 +154,11 @@ def test_the_server_change_only_adds_and_asks_for_an_owner():
         assert action in access.ACTIONS and action in sql
 
 
+def test_the_backup_takes_the_produce_corrections_to_the_new_pc_but_never_the_store_code():
+    from srstudio.diagnostics import backup
+    assert "verduras.json" in backup.sources()["programa"].items and "cloud.json" in backup.SECRET
+
+
 @needs_screen
 def test_login_shows_how_to_fix_the_code(tmp_path, monkeypatch):
     import tkinter as tk

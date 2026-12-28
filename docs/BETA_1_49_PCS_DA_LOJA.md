@@ -11,6 +11,7 @@
 - Contas e acesso, **PCs da loja**: copiar o código, tornar principal e remover. As duas últimas pedem a senha de um Dono, conferida no servidor. O principal não pode ser removido.
 - Trocar o principal não desliga os celulares: `keep_android` guarda o código deles até alguém usar "Trocar código Android" no novo principal.
 - Código errado: o servidor diz se é o do celular (`reason: store_code`) e a entrada mostra "Colar o código certo".
+- A cópia de segurança passa a levar `verduras.json`, para a troca de computador. O código da loja continua fora dela.
 
 ## Ordem no servidor
 
