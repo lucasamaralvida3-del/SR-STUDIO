@@ -1,7 +1,8 @@
 """Verduras, legumes e frutas do relatório 208 do CISSPoder, para os cartazes "Meio a meio" (Beta 1.48).
 
-O 208 não diz o setor do produto: quem decide é o nome. O que a pessoa corrige (nome, unidade, "não é verdura", "é verdura")
-fica guardado pelo código, em ``verduras.json``, junto com o último preço que virou cartaz. O custo nunca sai daqui.
+Quem é verdura, nesta ordem: o que a pessoa corrigiu na tela, a lista da loja (``greens_catalog``), e por último o "V" que a loja põe na frente
+do nome junto com a seção do relatório. As correções (nome, unidade, "não é verdura", "é verdura") ficam por código em ``verduras.json``, junto com
+o último preço que virou cartaz. O custo nunca sai daqui.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from srstudio.core.models import to_decimal
+from srstudio.products.greens_catalog import CATALOG, DOUBT
 from srstudio.products.shelf import Shelf, ShelfBook
 
 # A primeira palavra do nome. "BATATA PALHA" e "MAÇÃ DO PEITO" caem depois, em _NOT.
@@ -27,7 +29,7 @@ RUCULA SALSA SALSAO SALSINHA SERIGUELA TAIOBA TANGERINA TOMATE TOMATINHO UVA VAG
 """.split())
 _NOT = re.compile(
     r"\b(PALHA|PALITO|CHIPS|CONGELAD[AO]S?|CONSERVA|EXTRATO|MOLHO|SUCO|NECTAR|POLPA|EM PO|PO|GELEIA|PASSA|RALAD[AO]|FLOCOS|TRITURAD[AO]|FRIT[AO]S?|PASTA|"
-    r"CREME|CALDA|LATA|VIDRO|SACHE|REINO|CALABRESA|SIRIA|MOID[AO]|(?<!SEM )SEMENTES?|(?:AMEIXA|TOMATE|FIGO|BANANA) SEC[AO]|LONGA(?! VIDA)|CURTA|PELAD[AO]|DESIDRATAD[AO]|CRISTALIZAD[AO]|TEMPERO|PEITO|SABONETE|SHAMPOO|"
+    r"CREME|CALDA|LATA|VIDRO|SACHE|REINO|CALABRESA|SIRIA|MOID[AO]|(?<!SEM )SEMENTES?|(?:AMEIXA|TOMATE|FIGO|BANANA) SEC[AO]|TAMARAS?|LONGA(?! VIDA)|CURTA|PELAD[AO]|DESIDRATAD[AO]|CRISTALIZAD[AO]|TEMPERO|PEITO|SABONETE|SHAMPOO|"
     r"DOCE DE|BALA|CHICLETE|BISCOITO|IOGURTE|SORVETE|REFRESCO|SNACK|ONDULAD[AO]|PIPOCA|ERVILHA|SELETA|PRE FRITA|PRE COZID[AO]|NOISETTES?|SMILES|"
     r"BEM BRASIL|MCCAIN|PRINGLES|LAYS|RUFFLES|ELMA|YOKI|SEARA|SADIA|QUERO|FUGINI|PREDILECTA|BONARE|OLE|ZAELI|AMAFIL|HEMMER|KISABOR|DA TERRINHA|"
     r"VASO|FLOR DE|PLASTICO|BRINQUEDO|ESCOVA|ESSENCIA|AROMA|DESINFETANTE|CHA)\b|\d ?ML\b|\d ?L\b")
@@ -44,6 +46,29 @@ def fold(text: str) -> str:
     return " ".join("".join(ch for ch in text if unicodedata.category(ch) != "Mn").split())
 
 
+_MARK = re.compile(r"^\s*V\s+", re.IGNORECASE)  # a loja põe "V" na frente de tudo o que é do hortifruti
+_FRESH = re.compile(r"HORTIFRUTI\s*/.*\b(FRUTAS|LEGUMES|VERDURAS|ALHO)\b")
+_SHORT = {"BDJ": "BANDEJA", "BJ": "BANDEJA", "BD": "BANDEJA", "TRAD": "TRADICIONAL", "NAC": "NACIONAL"}
+
+
+def has_mark(name: str) -> bool:
+    return bool(_MARK.match(name))
+
+
+def belongs(shelf: Shelf, *, marked: bool) -> bool:
+    """``marked``: o relatório usa o "V"; aí produto sem ele não é do hortifruti, mesmo com nome de fruta."""
+    if shelf.code in CATALOG and (has_mark(shelf.name) or not marked):
+        return True
+    if marked and not has_mark(shelf.name):
+        return False
+    name = _MARK.sub("", shelf.name)
+    if shelf.section and "HORTIFRUTI" in fold(shelf.section):  # empório (castanhas e temperos a granel) e ovos ficam em "Falta alguma?"
+        return bool(_FRESH.search(fold(shelf.section))) and not _NOT.search(fold(name))
+    if shelf.section and not fold(shelf.section).startswith("GERAL"):  # mandioca cozida da rotisseria, polpa congelada, coco ralado
+        return False
+    return is_green(name)
+
+
 def is_green(name: str) -> bool:
     clean = re.sub(r"[^A-Z0-9,. ]+", " ", fold(name))
     words = clean.split()
@@ -54,19 +79,19 @@ def is_green(name: str) -> bool:
 
 def split_name(name: str) -> tuple[str, str]:
     """(nome sem a unidade, unidade): "ABOBORA CABOTIA KG" → ("ABOBORA CABOTIA", "KG")."""
-    words, unit = " ".join(str(name or "").split()).split(" "), ""
+    words, unit = " ".join(_MARK.sub("", str(name or "")).split()).split(" "), ""
     kept = []
     for index, word in enumerate(words):
         found = _UNIT_WORDS.get(fold(word).strip(".,/-"))
         if found and index:
             unit = unit or found
         else:
-            kept.append(word)
+            kept.append(_SHORT.get(fold(word), word) if index else word)
     while len(kept) > 1 and kept[-1] in "-/.":
         kept.pop()
     if not unit:
         flat = fold(name)
-        unit = "UN" if fold(kept[0]) in _EACH or _WEIGHT.search(flat) or re.search(r"\b(MACO|MC|BANDEJA|BDJ|BJ|PCT|PACOTE)\b|\bC/ ?\d", flat) else "KG"
+        unit = "UN" if fold(kept[0]) in _EACH or _WEIGHT.search(flat) or re.search(r"\b(MACO|MC|BANDEJA|BDJ|BJ|BD|PCT|PACOTE)\b|\bC/ ?\d", flat) else "KG"
     return " ".join(kept), unit
 
 
@@ -78,11 +103,13 @@ class Green:
     price: Decimal
     before: Decimal | None  # o preço do último cartaz ou, sem cartaz, o do relatório anterior
     report_at: str = ""
+    first: bool = False  # só há um relatório: ainda não dá para saber o que mudou
+    doubt: bool = False  # nem o relatório nem os encartes dizem se é por quilo ou por unidade
 
     @property
     def changed(self) -> bool:
-        """Precisa de cartaz novo: nunca teve um, ou o preço é outro."""
-        return self.before is None or self.before != self.price
+        """Precisa de cartaz novo: o preço é outro, ou o produto apareceu depois do primeiro relatório."""
+        return not self.first if self.before is None else self.before != self.price
 
 
 @dataclass(slots=True)
@@ -121,13 +148,17 @@ class GreensBook:
 
     # ---- Lista -------------------------------------------------------------
     def rows(self, shelves: ShelfBook) -> list[Green]:
-        found = [self._row(shelf) for shelf in shelves.rows() if self.picked.get(shelf.code, is_green(shelf.name))]
+        listed = shelves.rows()
+        marked = any(has_mark(shelf.name) for shelf in listed)
+        first = all(shelf.before is None for shelf in listed)
+        found = [self._row(shelf, first) for shelf in listed if self.picked.get(shelf.code, belongs(shelf, marked=marked))]
         return sorted(found, key=lambda item: fold(item.name))
 
-    def _row(self, shelf: Shelf) -> Green:
-        name, unit = split_name(shelf.name)
+    def _row(self, shelf: Shelf, first: bool = False) -> Green:
+        name, unit = CATALOG[shelf.code] if shelf.code in CATALOG else split_name(shelf.name)
+        doubt = shelf.code not in self.units and (shelf.code in DOUBT or shelf.code not in CATALOG and has_mark(shelf.name))
         return Green(shelf.code, self.names.get(shelf.code, name), self.units.get(shelf.code, unit), shelf.retail,
-                     to_decimal(self.printed.get(shelf.code, "")) or shelf.before, shelf.report_at)
+                     to_decimal(self.printed.get(shelf.code, "")) or shelf.before, shelf.report_at, first, doubt)
 
     def others(self, shelves: ShelfBook, text: str, limit: int = 60) -> list[Green]:
         """Produtos do 208 que ficaram de fora, para quem sentiu falta de algum."""
@@ -137,13 +168,19 @@ class GreensBook:
         shown = {row.code for row in self.rows(shelves)}
         found = [self._row(shelf) for shelf in shelves.rows()
                  if shelf.code not in shown and (all(word in fold(shelf.name) for word in words) or shelf.code == words[0].lstrip("0"))]
-        return sorted(found, key=lambda item: fold(item.name))[:limit]
+        granel = {shelf.code for shelf in shelves.rows() if has_mark(shelf.name)}  # castanhas e temperos com "V" primeiro
+        return sorted(found, key=lambda item: (item.code not in granel, fold(item.name)))[:limit]
 
     # ---- Correções ------------------------------------------------------------
     def rename(self, code: str, name: str, unit: str) -> None:
         if name := " ".join(str(name or "").split()):
             self.names[code] = name
         self.units[code] = unit
+        self.save()
+
+    def confirm(self, units: Iterable[tuple[str, str]]) -> None:
+        """A pessoa disse que a unidade está certa: não pergunta de novo."""
+        self.units.update(units)
         self.save()
 
     def pick(self, code: str, is_one: bool) -> None:

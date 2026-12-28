@@ -14,7 +14,7 @@ from srstudio.app.background import run_background
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.fitting import wrap
-from srstudio.app.greens_view import GreensPicker, printed_prices
+from srstudio.app.greens_view import FONT_NOTE, GreensPicker, font_right, printed_prices
 from srstudio.app.poster_output import PosterOutput
 from srstudio.app.ui_kit import Tooltip
 from srstudio.diagnostics.day_panel import plural, search_prices
@@ -351,6 +351,8 @@ class ManualPosterView(PosterOutput, tk.Frame):
             self._put(manual.preview(shown, self._paper_width(manual.model_path(shown))))
             self.preview_note.configure(text="Acompanha o que você digita. O cartaz sai no modelo oficial do PowerPoint." if shown is poster
                                         else "A primeira folha das verduras marcadas na lista.")
+            if shown.spec.id == "half" and halves.font_missing():
+                self.preview_note.configure(text=FONT_NOTE)
         except (OSError, ValueError, KeyError) as error:
             self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Cartaz manual', error)}")
         self._show_hint(poster)
@@ -589,7 +591,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         doubts = [f"{manual.name_of(item)}: {note_}" for item in batch for note_ in manual.cautions(item)]
         if doubts and not messagebox.askyesno("Confira antes", "\n".join(doubts[:8]) + "\n\nGerar assim mesmo?", parent=self):
             return []
-        return batch
+        return batch if (self.picker is None or self.picker.units_right(batch)) and font_right(self, batch) else []
 
     def save(self) -> None:
         if batch := self._ready():

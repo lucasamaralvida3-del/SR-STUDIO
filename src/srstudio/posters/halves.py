@@ -45,6 +45,11 @@ def lines(name: str) -> tuple[str, ...]:
     return best
 
 
+def font_missing() -> bool:
+    """A letra do modelo é a Algerian, a mesma do arquivo da loja. Sem ela neste computador, o cartaz sairia com outra."""
+    return LegacyPosterBridge.windows_available() and live_preview.poster_font() is None
+
+
 def _words(half: Half) -> dict[str, tuple[str, ...]]:
     return {"NOME": lines(half.name), "PRECO": (half.price,), "UNIDADE": (LegacyPosterBridge._legacy_unit(half.unit),)}
 
@@ -117,4 +122,4 @@ def picture(sheet: Sheet, width: int = 900):
             document.close()
 
 
-__all__ = ["Half", "Sheet", "lines", "make_pdf", "model", "pairs", "picture", "preview", "texts"]
+__all__ = ["Half", "Sheet", "font_missing", "lines", "make_pdf", "model", "pairs", "picture", "preview", "texts"]

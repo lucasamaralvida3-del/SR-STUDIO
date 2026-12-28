@@ -211,21 +211,46 @@ def _font_folders() -> tuple[Path, ...]:
     return tuple(folders)
 
 
-@lru_cache(maxsize=1)
+def _office_font_folders() -> tuple[Path, ...]:
+    """Onde o Office guarda as fontes dele sem instalar no Windows: a pasta privada do programa e as baixadas da nuvem."""
+    folders = [Path(root) / "Microsoft Office" / "root" / "VFS" / "Fonts" / "private"
+               for name in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)") if (root := os.environ.get(name))]
+    if local := os.environ.get("LOCALAPPDATA"):
+        folders += sorted((Path(local) / "Microsoft" / "FontCache").glob("*/CloudFonts/Algerian"))
+    return tuple(dict.fromkeys(folders))
+
+
+_found_font: list[Path] = []
+
+
 def poster_font() -> Path | None:
-    """A Algerian vem com o Office; não vai junto com o SR Studio."""
-    for folder in _font_folders():
-        for name in ("ALGER.TTF", "alger.ttf", "Algerian.ttf"):
-            if (folder / name).is_file():
-                return folder / name
+    """A Algerian vem com o Office; não vai junto com o SR Studio. Só o que foi achado fica guardado: o Office pode baixar a fonte depois."""
+    if _found_font and _found_font[0].is_file():
+        return _found_font[0]
+    _found_font.clear()
+    names = {"alger.ttf", "algerian.ttf"}
+    for folder in (*_font_folders(), *_office_font_folders()):
+        for file in (folder / "ALGER.TTF", folder / "alger.ttf", folder / "Algerian.ttf"):
+            if file.is_file():
+                _found_font.append(file)
+                return file
+        if folder.name == "Algerian" and folder.is_dir():  # na nuvem o arquivo tem um número no lugar do nome
+            for file in sorted(folder.iterdir()):
+                if file.suffix.lower() == ".ttf" and (file.stem.isdigit() or file.name.lower() in names):
+                    _found_font.append(file)
+                    return file
     return None
 
 
-@lru_cache(maxsize=256)
 def _face(decorative: bool, bold: bool, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    return _loaded(poster_font() if decorative else None, decorative, bold, size)
+
+
+@lru_cache(maxsize=256)
+def _loaded(official: Path | None, decorative: bool, bold: bool, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     own = Path(__file__).resolve().parents[1] / "assets" / "fonts"
     if decorative:
-        choices = [poster_font(), own / "SRAnton-Regular.ttf"]
+        choices = [official, own / "SRAnton-Regular.ttf"]
     else:
         choices = [*(folder / ("calibrib.ttf" if bold else "calibri.ttf") for folder in _font_folders()),
                    "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf", own / "SRBarlow-Regular.ttf"]

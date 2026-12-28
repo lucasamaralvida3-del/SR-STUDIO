@@ -20,6 +20,7 @@ from srstudio.products.offers import is_wholesale, money
 MARKER = "208-LISTAGEM DE PRECO VAREJO/ATACADO COM CUSTO"
 # Código | Descrição | Situação | Custo de reposição | Preço de varejo | Preço de atacado. ",89" é zero reais.
 _ROW = re.compile(r"^\s*(\d+)\s+(.+?)\s*(Ativo|Inativo)\s+([\d.]*,\d{2})\s+([\d.]*,\d{2})\s+([\d.]*,\d{2})\s*$", re.IGNORECASE)
+_SECTION = re.compile(r"Seção:\s*\d+\s+(.*?)\s*Grupo:\s*\d+\s+(.*?)\s*Subgrupo:", re.IGNORECASE)
 _WHEN = re.compile(r"\b(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}:\d{2})\b")
 
 
@@ -31,6 +32,7 @@ class Cost:
     retail: Decimal
     wholesale: Decimal
     active: bool = True
+    section: str = ""  # "HORTIFRUTI / FRUTAS", quando o relatório traz a seção
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +44,7 @@ class Shelf:
     retail: Decimal
     before: Decimal | None  # o preço que tinha antes da última mudança, quando ela veio no relatório mais novo
     report_at: str
+    section: str = ""
 
 
 @dataclass(slots=True)
@@ -63,17 +66,19 @@ def _fold(text: str) -> str:
 
 
 def parse_pages(pages: Iterable[str]) -> CostReport:
-    report, found, marked = CostReport(), {}, False
+    report, found, marked, section = CostReport(), {}, False, ""
     for text in pages:
         marked = marked or MARKER.replace(" ", "") in _fold(text).replace(" ", "")
         if not report.made_at and (when := _WHEN.search(text)):
             report.made_at = datetime.strptime(" ".join(when.groups()), "%d/%m/%Y %H:%M:%S").isoformat(timespec="seconds")
         for line in text.splitlines():
-            if row := _ROW.match(line):
+            if head := _SECTION.search(line):
+                section = " / ".join(" ".join(part.split()) for part in head.groups())
+            elif row := _ROW.match(line):
                 code, name, state, *values = row.groups()
                 code = code.lstrip("0") or "0"
                 cost, retail, wholesale = (to_decimal("0" + value if value.startswith(",") else value) or Decimal(0) for value in values)
-                found[code] = Cost(code, " ".join(name.split()), cost, retail, wholesale, state.casefold() == "ativo")
+                found[code] = Cost(code, " ".join(name.split()), cost, retail, wholesale, state.casefold() == "ativo", section)
     if not marked:
         raise ValueError("Este PDF não é o relatório 208 (Listagem de Preço Varejo/Atacado com Custo) do CISSPoder.")
     if not found:
@@ -106,6 +111,8 @@ class CostBook:
                     report_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS ix_cost_history ON cost_history(code, id DESC);
                 """)
+            if "section" not in {row["name"] for row in con.execute("PRAGMA table_info(costs)")}:  # Beta 1.50
+                con.execute("ALTER TABLE costs ADD COLUMN section TEXT NOT NULL DEFAULT ''")
         self._known: dict[str, Cost] | None = None
         self._names: dict[str, str] = {}
         self.report_at = ""
@@ -119,7 +126,7 @@ class CostBook:
         if self._known is None:
             with closing(self._connect()) as con:
                 rows = con.execute("SELECT * FROM costs").fetchall()
-            self._known = {row["code"]: Cost(row["code"], row["name"], Decimal(row["cost"]), Decimal(row["retail"]), Decimal(row["wholesale"]), bool(row["active"])) for row in rows}
+            self._known = {row["code"]: Cost(row["code"], row["name"], Decimal(row["cost"]), Decimal(row["retail"]), Decimal(row["wholesale"]), bool(row["active"]), row["section"]) for row in rows}
             self.report_at = max((row["report_at"] for row in rows), default="")
             names: dict[str, list[str]] = {}
             for item in self._known.values():
@@ -147,16 +154,16 @@ class CostBook:
                     changed += 1
                 if old is None or (old.cost, old.retail, old.wholesale) != (row.cost, row.retail, row.wholesale):
                     con.execute("INSERT INTO cost_history(code, cost, retail, wholesale, report_at) VALUES(?,?,?,?,?)", (row.code, *values, made))
-                con.execute("""INSERT INTO costs(code, name, cost, retail, wholesale, active, report_at) VALUES(?,?,?,?,?,?,?)
+                con.execute("""INSERT INTO costs(code, name, cost, retail, wholesale, active, report_at, section) VALUES(?,?,?,?,?,?,?,?)
                     ON CONFLICT(code) DO UPDATE SET name=excluded.name, cost=excluded.cost, retail=excluded.retail, wholesale=excluded.wholesale,
-                    active=excluded.active, report_at=excluded.report_at""", (row.code, row.name, *values, int(row.active), made))
+                    active=excluded.active, report_at=excluded.report_at, section=excluded.section""", (row.code, row.name, *values, int(row.active), made, row.section))
         self._known = None
         return new, changed
 
     def shelf(self) -> list[Shelf]:
         """Produtos ativos com preço de varejo. ``before`` é igual ao preço quando ele não mudou no último relatório."""
         with closing(self._connect()) as con:
-            rows = con.execute("SELECT code, name, retail, report_at FROM costs WHERE active=1").fetchall()
+            rows = con.execute("SELECT code, name, retail, report_at, section FROM costs WHERE active=1").fetchall()
             history: dict[str, list[tuple[str, str]]] = {}
             for row in con.execute("SELECT code, retail, report_at FROM cost_history ORDER BY id DESC"):
                 if len(last := history.setdefault(row["code"], [])) < 2:
@@ -169,7 +176,7 @@ class CostBook:
             last = history.get(row["code"], [])
             fresh = bool(last) and last[0][1] == row["report_at"]  # mudou, ou apareceu, neste relatório
             before = retail if not fresh else Decimal(last[1][0]) if len(last) > 1 else None
-            found.append(Shelf(row["code"], row["name"], retail, before, row["report_at"]))
+            found.append(Shelf(row["code"], row["name"], retail, before, row["report_at"], row["section"]))
         return found
 
     def of(self, product: Product) -> Cost | None:

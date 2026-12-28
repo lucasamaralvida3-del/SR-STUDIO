@@ -6,6 +6,7 @@
 
 # Cartaz "Meio a meio": uma folha por trabalho, todas na mesma apresentação e no mesmo PDF.
 $ErrorActionPreference = "Stop"
+$Letter = "Algerian"
 
 function Get-ShapeByName($slide, [string]$name) {
     for ($i = 1; $i -le $slide.Shapes.Count; $i++) {
@@ -25,6 +26,8 @@ function Set-Words($slide, [string]$name, [string]$text) {
     } catch {
         $shape.TextFrame.TextRange.Text = $text
     }
+    # A mesma letra do arquivo da loja, em todas as linhas e nas letras com acento.
+    try { $shape.TextFrame2.TextRange.Font.Name = $Letter } catch { $shape.TextFrame.TextRange.Font.Name = $Letter }
 }
 
 $ppt = $null

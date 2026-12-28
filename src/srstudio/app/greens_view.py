@@ -40,16 +40,32 @@ def posters_of(greens: Iterable[Green], *, repeat: bool = False, copies: int = 1
     return found
 
 
+def parts_of(batch: Iterable[ManualPoster]) -> list[tuple[str, str, str, str]]:
+    """(código, nome, unidade, preço) de cada metade dos cartazes "Meio a meio"."""
+    parts = []
+    for poster in batch:
+        if poster.spec.id == "half":
+            parts.append((poster.code, poster.name, poster.unit, poster.price))
+            if not poster.repeat:
+                parts.append((poster.below_code, poster.below_name, poster.below_unit, poster.below_price))
+    return parts
+
+
 def printed_prices(batch: Iterable[ManualPoster]) -> list[tuple[str, Decimal]]:
     """(código, preço) de cada verdura que saiu num cartaz "Meio a meio"."""
-    prices = []
-    for poster in batch:
-        if poster.spec.id != "half":
-            continue
-        for code, price in ((poster.code, poster.price), *(() if poster.repeat else ((poster.below_code, poster.below_price),))):
-            if code and (amount := manual.money(price)) is not None:
-                prices.append((code, amount))
-    return prices
+    return [(code, amount) for code, _name, _unit, price in parts_of(batch) if code and (amount := manual.money(price)) is not None]
+
+
+FONT_NOTE = "Prévia com uma letra parecida: a fonte Algerian, do modelo da loja, não está neste computador."
+
+
+def font_right(parent: tk.Misc, batch: Iterable[ManualPoster]) -> bool:
+    """O "Meio a meio" sai com a Algerian, a letra do arquivo original. Se ela falta neste computador, avisa antes de gastar papel."""
+    if not any(item.spec.id == "half" for item in batch) or not halves.font_missing():
+        return True
+    return messagebox.askyesno("Falta a fonte do cartaz", "A fonte Algerian, a mesma do seu arquivo original, não foi encontrada neste computador. O cartaz pode sair "
+                               "com outra letra.\n\nPara trazer: abra o PowerPoint com internet, escreva uma palavra e escolha Algerian na lista de fontes. "
+                               "O Office baixa sozinho. Depois volte aqui.\n\nGerar assim mesmo?", parent=parent, default="no")
 
 
 class GreensPicker(tk.Frame):
@@ -165,6 +181,8 @@ class GreensPicker(tk.Frame):
     # ---- Dados ---------------------------------------------------------------
     def reload(self) -> None:
         self.greens = self.book.rows(self.shelves)
+        if self.mode == "changed" and self.greens and all(item.first for item in self.greens):  # primeiro relatório: não há o que comparar
+            self.mode = self.desk["mode"] = "all"
         report = self.shelves.report_at if len(self.shelves) else ""
         if report != self.desk.get("report"):  # relatório novo: começa marcado o que precisa de cartaz
             self.desk["report"] = report
@@ -202,6 +220,21 @@ class GreensPicker(tk.Frame):
             self.marks -= {code for code, _price in prices}
             self.reload()
 
+    def units_right(self, batch: Iterable[ManualPoster]) -> bool:
+        """Antes do primeiro cartaz de um produto com unidade duvidosa, pergunta. O "sim" fica guardado."""
+        unsure = {item.code for item in self.greens if item.doubt}
+        found = {code: (name, unit) for code, name, unit, _price in parts_of(batch) if code in unsure}
+        if not found:
+            return True
+        lines = [f"{name}: {'CADA' if unit == 'UN' else unit}" for name, unit in found.values()]
+        more = f"\n... e mais {len(lines) - 14}" if len(lines) > 14 else ""
+        if not messagebox.askyesno("Confira a unidade", "O relatório não diz se estes são por quilo ou por unidade. No cartaz vai sair assim:\n\n"
+                                   + "\n".join(lines[:14]) + more + "\n\nEstá certo? Se não, clique em Não e use Corrigir.", parent=self):
+            return False
+        self.book.confirm((code, unit) for code, (_name, unit) in found.items())
+        self.reload()
+        return True
+
     # ---- Desenho ---------------------------------------------------------------
     @staticmethod
     def _state(item: Green) -> str:
@@ -217,7 +250,7 @@ class GreensPicker(tk.Frame):
         for item in rows:
             mark = "+" if self.mode == "others" else ON if item.code in self.marks else OFF
             state = "Clique para pôr na lista" if self.mode == "others" else self._state(item)
-            self.tree.insert("", "end", iid=item.code, values=(mark, item.name, "CADA" if item.unit == "UN" else item.unit, f"R$ {manual.reais(item.price)}", state))
+            self.tree.insert("", "end", iid=item.code, values=(mark, item.name, ("CADA" if item.unit == "UN" else item.unit) + ("  ?" if item.doubt else ""), f"R$ {manual.reais(item.price)}", state))
         if kept and self.tree.exists(kept):
             self.tree.selection_set(kept)
         if rows:
@@ -482,6 +515,8 @@ class GreensView(PosterOutput, tk.Frame):
             self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Verduras', error)}")
             return
         self.preview_note.configure(text=f"Folha {self.page + 1} de {len(self.sheets)}" if self.sheets else "Marque as verduras na lista")
+        if not self.busy and halves.font_missing():
+            self.status.configure(text=FONT_NOTE)
         self._paint_buttons()
 
     def _put(self, image: Image.Image) -> None:
@@ -530,15 +565,15 @@ class GreensView(PosterOutput, tk.Frame):
         return [] if self.busy else self.picker.posters()
 
     def save(self) -> None:
-        if batch := self.batch():
+        if (batch := self.batch()) and self.picker.units_right(batch) and font_right(self, batch):
             self.save_batch(batch)
 
     def print_now(self, choose: bool = False) -> None:
-        if self.can_print() and (batch := self.batch()):
+        if self.can_print() and (batch := self.batch()) and self.picker.units_right(batch) and font_right(self, batch):
             self.print_batch(batch, choose=choose)
 
     def _out(self, batch: list[ManualPoster]) -> None:
         self.picker.printed(batch)
 
 
-__all__ = ["GreensPicker", "GreensView", "posters_of", "printed_prices"]
+__all__ = ["FONT_NOTE", "GreensPicker", "GreensView", "font_right", "parts_of", "posters_of", "printed_prices"]

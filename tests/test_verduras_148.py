@@ -62,7 +62,7 @@ def test_the_unit_leaves_the_name():
 def test_only_what_changed_needs_a_poster_and_the_printed_one_rests(tmp_path, costs):
     book = greens.GreensBook(tmp_path / "verduras.json")
     assert [item.name for item in book.rows(ShelfBook(costs))] == ["ALFACE CRESPA", "JILO", "PIMENTAO VERDE", "VAGEM"]
-    assert all(item.changed for item in book.rows(ShelfBook(costs)))  # primeira vez: nenhuma tem cartaz
+    assert not any(item.changed for item in book.rows(ShelfBook(costs)))  # primeiro relatório: não há com o que comparar (1.50)
     book.mark_printed((item.code, item.price) for item in book.rows(ShelfBook(costs)))
     assert not any(item.changed for item in book.rows(ShelfBook(costs)))
     costs.apply(_report("2026-12-28T08:00:00", c101="14,78"))
@@ -92,7 +92,7 @@ def test_corrections_stay_by_code(tmp_path, costs):
 
 def test_the_cost_never_reaches_the_produce_tab(costs):
     shelves = ShelfBook(costs)
-    assert set(type(shelves.rows()[0]).__slots__) == {"code", "name", "retail", "before", "report_at"}
+    assert set(type(shelves.rows()[0]).__slots__) == {"code", "name", "retail", "before", "report_at", "section"}
     assert {name for name in dir(shelves) if not name.startswith("_")} == {"read", "report_at", "rows"}
     for name in ("app/greens_view.py", "app/manual_poster_view.py", "products/greens.py"):
         text = (SRC / name).read_text(encoding="utf-8")
