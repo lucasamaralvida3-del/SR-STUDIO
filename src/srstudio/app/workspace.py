@@ -23,6 +23,7 @@ from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_l
 from srstudio.app.builder_view import BuilderView
 from srstudio.app.greens_view import GreensView
 from srstudio.app.manual_poster_view import ManualPosterView
+from srstudio.app.morning import Morning
 from srstudio.app.palette import CommandPalette
 from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
 from srstudio.app.scroll_page import ScrollPage
@@ -44,6 +45,7 @@ from srstudio.products.club import ClubLink
 from srstudio.products.costs import CostBook
 from srstudio.products.live import LiveShelf
 from srstudio.products.results import ResultBook
+from srstudio.products.tv_site import TvSite
 from srstudio.products.store_prices import LiveStore, StoreShelf
 from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
@@ -110,6 +112,9 @@ class SRStudioWorkspace(tk.Tk):
         self.ciss = CissLink(self.data_dir / "ciss.json")
         self.club = ClubLink(self.data_dir / "clube.json")
         self.promo_data = PromoData(self.ciss, self.club, Memory(self.data_dir / "lista-aprendida.json"), self.costs.names, ResultBook(self.data_dir / "resultados.json"))
+        self.tv_site = TvSite(self.ciss, self.data_dir / "tvs.json")
+        self.store_shelf = StoreShelf(self.costs)
+        self.morning = Morning(self)
         self.crash_guard = CrashGuard(self.data_dir / "crashes", __version__)
         self.crash_guard.install(lambda: self.session.state.project_path if hasattr(self, "session") else "")
         self.audit = ProjectAudit()
@@ -698,7 +703,7 @@ class SRStudioWorkspace(tk.Tk):
         self._recent_projects(right_column)
 
     def _central(self) -> None:
-        CentralView(self.content, self)
+        self._central_page = CentralView(self.content, self)
 
     def open_manual_poster(self, poster=None) -> None:
         """Abre o Cartaz manual já preenchido (a consulta de preço da Central usa isto)."""
@@ -723,10 +728,21 @@ class SRStudioWorkspace(tk.Tk):
         self.navigate("Promoções")
         self._read_poster_source(PosterKind.PROMOTION, Path(path))
 
+    def open_prices(self, side: str) -> None:
+        """Verduras ou Loja toda, vindo da Central."""
+        self._greens_desk = getattr(self, "_greens_desk", {})
+        self._greens_desk["side"] = "store" if side == "store" else "greens"
+        self.navigate("Verduras")
+
+    def refresh_central(self) -> None:
+        page = getattr(self, "_central_page", None)
+        if page is not None and page.winfo_exists():
+            page.refresh()
+
     def _greens_view(self) -> None:
         self._greens_desk = getattr(self, "_greens_desk", {})
         GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk,
-                   live=LiveShelf(self.ciss, self.costs), store=(StoreShelf(self.costs), LiveStore(self.ciss, self.costs)))
+                   live=LiveShelf(self.ciss, self.costs), store=(self.store_shelf, LiveStore(self.ciss, self.costs)))
 
     def _library_view(self) -> None:
         """One navigation destination for all reusable production material."""
@@ -1208,6 +1224,7 @@ class SRStudioWorkspace(tk.Tk):
             self.sidebar_status.configure(text="⚠ Salvamento automático falhou")
         finally:
             self.after(12000, self._maintenance_tick)
+        self.morning.tick()
 
     def _refresh_dirty(self) -> None:
         self._show_dirty(self.session.refresh_dirty())

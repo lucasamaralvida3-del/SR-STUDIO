@@ -8,51 +8,18 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
-from pathlib import Path
 
 from srstudio.core.models import to_decimal
 from srstudio.products.ciss import CissLink
-from srstudio.products.costs import GREENS, OFFERS, REPORT, Shelf
-from srstudio.products.greens import Green, GreensBook, belongs, fold, has_mark, split_name
+from srstudio.products.greens import Green, GreensBook, fold, split_name
+from srstudio.products.shelf import STORE, Shelf, StoreShelf
 
 EVERY = "Todos os setores"
-SOURCE = "loja"  # em ``cost_updates``
 _STEP = 240
 
 
 def sector_of(shelf: Shelf) -> str:
     return " ".join(shelf.section.split("/")[0].split()) or "SEM SETOR"
-
-
-class StoreShelf:
-    """Os preços da loja, sem o custo e sem as verduras, que têm a aba delas."""
-
-    __slots__ = ("__costs", "__kept", "__stamp")
-
-    def __init__(self, costs) -> None:
-        self.__costs = costs
-        self.__kept: list[Shelf] = []
-        self.__stamp: str | None = None
-
-    def __len__(self) -> int:
-        return len(self.rows()) if self.__costs.report_at else 0
-
-    @property
-    def report_at(self) -> str:
-        return self.__costs.updated_at(REPORT, SOURCE)
-
-    def rows(self) -> list[Shelf]:
-        stamp = self.__costs.updated_at(REPORT, GREENS, OFFERS, SOURCE, "avulso")
-        if stamp != self.__stamp:  # são milhares de produtos: só lê de novo quando algum preço foi consultado
-            listed = self.__costs.shelf()
-            marked = any(has_mark(shelf.name) for shelf in listed)
-            self.__kept, self.__stamp = [shelf for shelf in listed if not belongs(shelf, marked=marked)], stamp
-        return self.__kept
-
-    def read(self, path: str | Path) -> None:
-        from srstudio.products.costs import read_report
-
-        self.__costs.apply(read_report(path))
 
 
 @dataclass(slots=True)
@@ -105,7 +72,7 @@ class LiveStore:
 
     @property
     def at(self) -> str:
-        return self.__costs.updated_at(SOURCE)
+        return self.__costs.updated_at(STORE)
 
     def refresh(self, book: StoreBook, shown: Iterable[str] = (), tell: Callable[[str], None] | None = None) -> tuple[int, int]:
         """Consulta o setor escolhido, em partes: o que já veio fica guardado mesmo se a rede cair no meio."""
@@ -117,7 +84,7 @@ class LiveStore:
             if tell:
                 tell(f"Consultando o CISS: {start} de {len(wanted)} produtos")
             items = self.link.prices(wanted[start:start + _STEP])
-            changed += self.__costs.refresh(items.values(), SOURCE)[1]
+            changed += self.__costs.refresh(items.values(), STORE)[1]
             book.weights.update(code for code, item in items.items() if item.by_weight)
             total += len(items)
         return total, changed

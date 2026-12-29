@@ -8,6 +8,8 @@ from pathlib import Path
 
 from srstudio.products.costs import GREENS, OFFERS, REPORT, CostBook, Shelf, read_report
 
+STORE = "loja"  # em ``cost_updates``: a consulta por setor (Beta 2.0)
+
 
 class ShelfBook:
     __slots__ = ("__costs",)
@@ -31,4 +33,35 @@ class ShelfBook:
         self.__costs.apply(read_report(path))
 
 
-__all__ = ["GREENS", "OFFERS", "Shelf", "ShelfBook"]
+class StoreShelf:
+    """Os preços da loja, sem o custo e sem as verduras, que têm a aba delas."""
+
+    __slots__ = ("__costs", "__kept", "__stamp")
+
+    def __init__(self, costs) -> None:
+        self.__costs = costs
+        self.__kept: list[Shelf] = []
+        self.__stamp: str | None = None
+
+    def __len__(self) -> int:
+        return len(self.rows()) if self.__costs.report_at else 0
+
+    @property
+    def report_at(self) -> str:
+        return self.__costs.updated_at(REPORT, STORE)
+
+    def rows(self) -> list[Shelf]:
+        from srstudio.products.greens import belongs, has_mark
+
+        stamp = self.__costs.updated_at(REPORT, GREENS, OFFERS, STORE, "avulso")
+        if stamp != self.__stamp:  # são milhares de produtos: só lê de novo quando algum preço foi consultado
+            listed = self.__costs.shelf()
+            marked = any(has_mark(shelf.name) for shelf in listed)
+            self.__kept, self.__stamp = [shelf for shelf in listed if not belongs(shelf, marked=marked)], stamp
+        return self.__kept
+
+    def read(self, path: str | Path) -> None:
+        self.__costs.apply(read_report(path))
+
+
+__all__ = ["GREENS", "OFFERS", "STORE", "Shelf", "ShelfBook", "StoreShelf"]

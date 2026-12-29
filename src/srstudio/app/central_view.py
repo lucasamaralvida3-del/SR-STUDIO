@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 
 from srstudio import access
 from srstudio.app.background import run_background
+from srstudio.app.ciss_login import CissLoginWindow
 from srstudio.app.components import TONE_COLORS, card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.fitting import wrap
@@ -21,7 +22,7 @@ from srstudio.products.offers import history_line, past_offers
 
 SHOWN_ITEMS = 6
 ICONS = {"phone_requests": "◈", "ended": "!", "ending": "!", "unpriced": "!", "no_promotions": "▦", "report": "▦", "photos": "◇", "phone": "!", "printer": "!",
-         "errors": "!", "dearer": "◈", "losses": "!"}
+         "errors": "!", "dearer": "◈", "losses": "!", "ciss_login": "◈", "greens": "◈", "store": "◈", "tv_out": "✓"}
 
 
 class CentralView(tk.Frame):
@@ -121,7 +122,7 @@ class CentralView(tk.Frame):
             promotions=queue(app.project, "promotion"), wholesale=queue(app.project, "wholesale"), today=date.today(), pending=pending, approved=approved,
             report_ready=None if report is None else report.ready, report_reason="" if report is None else report.reason, missing_photos=self.missing,
             phone=trouble, printer=self.printer, errors=errors_today(app.data_dir / "logs" / ERROR_LOG, date.today()),
-            dearer=app.project.settings.get("dearer_offers"), losses=self._losses())
+            dearer=app.project.settings.get("dearer_offers"), losses=self._losses(), extra=app.morning.items(queue(app.project, "promotion")))
 
     def _show_today(self) -> None:
         for child in self.today.winfo_children():
@@ -188,6 +189,10 @@ class CentralView(tk.Frame):
             app._open_mobile_requests()
         elif key == "photos" and hasattr(app, "show_missing_photos"):
             app.show_missing_photos()
+        elif key == "ciss_login":
+            CissLoginWindow(self, app.ciss, app.morning.tick)
+        elif key in ("greens", "store"):
+            app.open_prices(key)
         elif key == "errors":
             open_file(app.data_dir / "logs" / ERROR_LOG)
         else:

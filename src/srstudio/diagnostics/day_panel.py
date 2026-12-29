@@ -61,10 +61,10 @@ def errors_today(log: Path, today: date) -> int:
 def day_items(*, promotions: Iterable[Product], wholesale: Iterable[Product], today: date, pending: int = 0, approved: int = 0,
               report_ready: bool | None = None, report_reason: str = "", missing_photos: list[str] | None = None,
               phone: str = "", printer: str | None = None, errors: int = 0,
-              dearer: list[dict] | None = None, losses: list | None = None) -> list[DayItem]:
+              dearer: list[dict] | None = None, losses: list | None = None, extra: Iterable[DayItem] = ()) -> list[DayItem]:
     """Só o que está acontecendo de verdade neste computador; nada de enfeite."""
     promotions, wholesale = list(promotions), list(wholesale)
-    items: list[DayItem] = []
+    items: list[DayItem] = list(extra)  # o resumo da manhã (Beta 2.0)
     if pending or approved:
         parts = [plural(pending, "aguardando aprovação", "aguardando aprovação")] if pending else []
         if approved:
