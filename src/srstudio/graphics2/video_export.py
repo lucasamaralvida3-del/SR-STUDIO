@@ -289,7 +289,7 @@ class Mp4Writer:
         """Converte as cores do quadro. Pode ser feito em várias linhas ao mesmo tempo, antes de ``write``."""
         width, height = self._size
         frame = self._av.VideoFrame(*image.size, "rgb24")
-        data = _packed(image)
+        data = image.tobytes()
         if frame.planes[0].buffer_size == len(data):
             frame.planes[0].update(data)
         else:
@@ -313,21 +313,6 @@ class Mp4Writer:
             self._container.close()
         except Exception:  # noqa: BLE001 - já falhou; o arquivo incompleto será apagado
             note_error("Fechar o vídeo interrompido")
-
-
-def _packed(image) -> bytes:
-    """Os pontos da imagem, um atrás do outro. O ``tobytes`` junta pedacinhos e em 4K pesa; aqui sai de uma vez."""
-    from PIL import Image
-    try:
-        encoder = Image._getencoder(image.mode, "raw", (image.mode,), image.encoderconfig if hasattr(image, "encoderconfig") else ())
-        encoder.setimage(image.im)
-        size = image.width * image.height * len(image.getbands())
-        _used, status, data = encoder.encode(size)
-        if status == 1 and len(data) == size:
-            return data
-    except Exception:  # noqa: BLE001 - peça interna do Pillow: se mudar, vale o caminho comum
-        note_error("Caminho rápido do vídeo")
-    return image.tobytes()
 
 
 def drawn_together(total: int, draw: Callable[[int], Any], same: Callable[[int], Any] | None = None, workers: int | None = None) -> Iterator[Any]:

@@ -5,3 +5,4 @@
 - Quando o nome não deixa claro, o programa não chuta: abre "Bandejas...", a pessoa escolhe uma vez e a escolha fica em `impressao/impressora-a4.json` e `impressora-a5.json`. "Mais ajustes..." abre os ajustes do próprio driver.
 - Se o driver recusar o papel, nada é impresso.
 - Conferido no Windows com "Microsoft Print to PDF" (tamanho da página). Bandeja de verdade só na impressora da loja (Samsung M332x/382x/402x).
+- Vídeo: o registro da loja mostrou "Caminho rápido do vídeo". O Pillow 13 mudou uma função interna usada como atalho; o vídeo saía certo pelo caminho comum. O atalho saiu (ganhava cerca de 1 ms por quadro).

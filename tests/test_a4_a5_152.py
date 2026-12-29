@@ -222,6 +222,22 @@ def test_manual_poster_asks_for_the_sheet_and_greens_do_not(tmp_path, driver, mo
     assert printed[1] == (batch, chosen)
 
 
+def test_the_video_frame_leaves_nothing_in_the_error_log(monkeypatch):
+    """O Pillow 13 mudou uma peça interna que o vídeo usava: o registro da loja ganhou "Caminho rápido do vídeo"."""
+    av = pytest.importorskip("av")
+    from srstudio.graphics2 import video_export
+    noted = []
+    monkeypatch.setattr(video_export, "note_error", lambda where, *_args: noted.append(where))
+    writer = SimpleNamespace(_av=av, _size=(64, 48), pixels="yuv420p")
+    picture = Image.new("RGB", (64, 24), (255, 0, 0))
+    picture.paste((0, 0, 255), (0, 12, 64, 24))
+    frame = video_export.Mp4Writer.prepare(writer, picture)
+    assert (frame.width, frame.height) == (64, 48) and not noted
+    back = frame.to_image()
+    assert back.getpixel((30, 5))[0] > 200 and back.getpixel((30, 42))[2] > 200
+    assert "_getencoder" not in Path(video_export.__file__).read_text(encoding="utf-8")
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="impressão de verdade só no Windows")
 @pytest.mark.parametrize("paper", ["A4", "A5"])
 def test_windows_really_uses_the_chosen_paper(tmp_path, paper):
