@@ -49,14 +49,17 @@ def center(window: tk.Toplevel, parent: tk.Misc) -> None:
     window.geometry(f"+{max(0, min(x, window.winfo_screenwidth() - wide))}+{max(0, min(y, window.winfo_screenheight() - tall - 60))}")
 
 
-def take_over(window: tk.Toplevel) -> None:
-    """Enquanto a janela está aberta, a de trás espera (assim a seleção não muda no meio)."""
+def take_over(window: tk.Toplevel, tries: int = 40) -> None:
+    """Enquanto a janela está aberta, a de trás espera (assim a seleção não muda no meio).
+
+    O Tk recusa enquanto a janela não apareceu: tenta de novo daqui a pouco, sem parar o programa esperando.
+    """
     try:
-        window.wait_visibility()
         window.grab_set()
         window.focus_set()
     except tk.TclError:
-        return
+        if tries:
+            window.after(50, lambda: take_over(window, tries - 1))
 
 
 def sheet_image(paper: str, scale: float, chosen: bool) -> Image.Image:

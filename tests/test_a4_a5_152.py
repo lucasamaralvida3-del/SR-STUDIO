@@ -169,6 +169,20 @@ def test_unknown_tray_opens_the_choice_and_remembers_it(tmp_path, driver, root):
     assert printing.tray_of(sent[0].devmode) == 258
 
 
+def test_opening_never_stops_the_program_waiting_for_the_screen(tmp_path, driver, root, monkeypatch):
+    def never(*_args):
+        raise AssertionError("a janela não pode esperar parada")
+    for wait in ("wait_visibility", "wait_window", "wait_variable"):
+        monkeypatch.setattr(tk.Misc, wait, never)
+    window = print_window.PrintWindow(root, tmp_path, "1 cartaz", lambda _choice: None)
+    _until(root, lambda: window.grab_current() is window)  # e mesmo assim a tela de trás espera
+    window.open_trays()
+    trays = next(child for child in window.winfo_children() if isinstance(child, trays_view.TraysWindow))
+    _until(root, lambda: window.grab_current() is trays)
+    trays.destroy()
+    _until(root, lambda: window.grab_current() is window)
+
+
 def test_the_sheets_keep_the_real_proportion():
     for paper, (wide, tall) in print_window.SHEETS.items():
         image = print_window.sheet_image(paper, 1, False)

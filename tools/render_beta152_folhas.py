@@ -9,7 +9,9 @@ import shutil
 os.environ.setdefault("SR_STUDIO_SKIP_LOGIN", "1")
 import struct
 import sys
+import threading
 import tkinter as tk
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +35,21 @@ def fake_driver(printing, trays: list[tuple[int, str]]) -> None:
     printing.offers = lambda _printer, _paper: True
 
 
+def watch(seconds: int) -> None:
+    """Se a tela travar, a conferência diz onde parou em vez de esperar o limite de tempo."""
+    main_thread = threading.get_ident()
+
+    def stuck() -> None:
+        where = "".join(traceback.format_stack(sys._current_frames()[main_thread])[-8:])
+        print("::error::Travou em " + ascii(where).replace("%", "%25"), flush=True)
+        os._exit(3)
+    timer = threading.Timer(seconds, stuck)
+    timer.daemon = True
+    timer.start()
+
+
 def main() -> int:
+    watch(240)
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
     out = parser.parse_args().output_dir.resolve()
