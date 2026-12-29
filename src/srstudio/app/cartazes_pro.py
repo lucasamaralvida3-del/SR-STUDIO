@@ -538,6 +538,9 @@ class _CartazesProViewMixin:
         if not printing.available():
             messagebox.showinfo("Imprimir", "A impressão direta funciona no Windows.", parent=self)
             return
+        if not choose and not self.is_wholesale:
+            self._open_print_window()
+            return
         data_dir = self._data_dir()
         try:
             saved = printing.load_choice(data_dir)
@@ -556,7 +559,22 @@ class _CartazesProViewMixin:
         except printing.PrintingError as exc:
             messagebox.showerror("Imprimir", explain("Cartazes", exc), parent=self)
             return
+        self._print_with(chosen)
 
+    def _open_print_window(self) -> None:
+        """Promoções: a pessoa clica na folha (A4 ou A5) e confirma antes de imprimir (Beta 1.52)."""
+        from srstudio.app.print_window import PrintWindow
+        from srstudio.diagnostics.day_panel import plural
+
+        if getattr(self, "_cartazes_generation_active", False):
+            return
+        amount = len(self._batch_products_for_preflight())
+        if not amount:
+            messagebox.showinfo("Imprimir", "Selecione as plaquinhas que vão para a impressora.", parent=self)
+            return
+        PrintWindow(self, self._data_dir(), plural(amount, "plaquinha", "plaquinhas"), self._print_with)
+
+    def _print_with(self, chosen) -> None:
         products = self._batch_products_for_preflight()
         if not products:
             messagebox.showinfo("Imprimir", "Selecione as plaquinhas que vão para a impressora.", parent=self)
@@ -566,7 +584,7 @@ class _CartazesProViewMixin:
             self._send_to_printer(Path(last), chosen)
             return
         name = "Plaquinhas_Atacado.pdf" if self.is_wholesale else "Plaquinhas_Promocao.pdf"
-        target = data_dir / "impressao" / name
+        target = self._data_dir() / "impressao" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         self._pdf_request = {"target": target, "then": lambda output: self._send_to_printer(output, chosen)}
         try:
@@ -575,7 +593,7 @@ class _CartazesProViewMixin:
             self._pdf_request = None
 
     def _send_to_printer(self, pdf: Path, choice) -> None:
-        self.status_label.configure(text=f"Enviando para {choice.printer}...")
+        self.status_label.configure(text=f"Enviando para {choice.where}...")
         if hasattr(self, "set_render_progress"):
             self.set_render_progress(5, f"enviando para {choice.printer}")
 
@@ -590,8 +608,8 @@ class _CartazesProViewMixin:
                                       on_page=lambda sent, total: tell((sent, total)))
 
         def done(sent: int) -> None:
-            self.status_label.configure(text=f"{sent} folha(s) enviada(s) para {choice.printer}.")
-            self._notify(f"{sent} folha(s) enviada(s) para {choice.printer}.", "success")
+            self.status_label.configure(text=f"{sent} folha(s) enviada(s) para {choice.where}.")
+            self._notify(f"{sent} folha(s) enviada(s) para {choice.where}.", "success")
             confirm = getattr(self, "_confirm_wholesale_print", None)
             if self.is_wholesale and confirm is not None:
                 confirm(pdf)  # o controle do Atacado continua sabendo o que foi impresso

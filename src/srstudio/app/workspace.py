@@ -990,7 +990,7 @@ class SRStudioWorkspace(tk.Tk):
         return True
 
     def _printer_setting(self, body) -> None:
-        """Impressora principal: para onde vai o "Imprimir" de Promoções e Atacado (Beta 1.14)."""
+        """Impressora principal: para onde vão os botões "Imprimir" (Beta 1.14)."""
         from srstudio.posters import printing
 
         row = tk.Frame(body, bg=COLORS.surface)
@@ -999,7 +999,7 @@ class SRStudioWorkspace(tk.Tk):
         text.pack(side="left", fill="x", expand=True)
         tk.Label(text, text="Impressora principal", bg=COLORS.surface, fg=COLORS.text,
                  font=(FONT["family"], FONT["body"], "bold")).pack(anchor="w")
-        tk.Label(text, text="Para onde vai o botão Imprimir de Promoções e Atacado", bg=COLORS.surface, wraplength=230, justify="left",
+        tk.Label(text, text="Usada nos botões Imprimir. Em Promoções e no Cartaz manual, cada folha pode ter a sua, em Bandejas...", bg=COLORS.surface, wraplength=230, justify="left",
                  fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(anchor="w", pady=(2, 0))
         if not printing.available():
             tk.Label(row, text="Disponível no Windows", bg=COLORS.surface_alt, fg=COLORS.text,

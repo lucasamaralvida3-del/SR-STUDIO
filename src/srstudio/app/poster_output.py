@@ -19,6 +19,7 @@ from srstudio.posters.manual import ManualPoster
 class PosterOutput:
     output_title = "Cartaz"
     output_words = ("cartaz", "cartazes")
+    ask_sheet = False  # o Cartaz manual pergunta a folha (A4 ou A5); as Verduras imprimem direto
 
     def _made(self, batch: list[ManualPoster]) -> None:
         """O PDF ficou pronto."""
@@ -49,6 +50,11 @@ class PosterOutput:
         return False
 
     def print_batch(self, batch: list[ManualPoster], *, choose: bool = False) -> None:
+        if self.ask_sheet and not choose:
+            from srstudio.app.print_window import PrintWindow
+
+            PrintWindow(self, self.data_dir, self._amount(batch), lambda choice: self._print_with(batch, choice), area=self.output_title)
+            return
         try:
             saved = printing.load_choice(self.data_dir)
             if choose:
@@ -65,6 +71,9 @@ class PosterOutput:
         except printing.PrintingError as error:
             messagebox.showerror("Imprimir", explain(self.output_title, error), parent=self)
             return
+        self._print_with(batch, choice)
+
+    def _print_with(self, batch: list[ManualPoster], choice: printing.PrinterChoice) -> None:
         folder = self.data_dir / "cartazes-manuais"
         self._generate(batch, folder / manual.file_name(batch), lambda pdf: self._send(pdf, choice, batch))
 
@@ -94,13 +103,13 @@ class PosterOutput:
         run_background(self, work, done, failed, name="sr-cartaz-manual")
 
     def _send(self, pdf: Path, choice, batch: list[ManualPoster]) -> None:
-        self._set_busy(True, f"Enviando para {choice.printer}...")
+        self._set_busy(True, f"Enviando para {choice.where}...")
 
         def done(sent: int) -> None:
             self._set_busy(False)
             self._out(batch)
             note("poster_printed", f"{self.output_title}: {', '.join(manual.name_of(item) for item in batch)[:200]}")
-            self._say(f"{plural(sent, 'folha enviada', 'folhas enviadas')} para {choice.printer}.", "success")
+            self._say(f"{plural(sent, 'folha enviada', 'folhas enviadas')} para {choice.where}.", "success")
 
         def failed(error: Exception) -> None:
             self._set_busy(False, "A impressão não foi enviada.")

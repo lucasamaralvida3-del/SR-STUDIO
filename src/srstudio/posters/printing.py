@@ -4,6 +4,7 @@
 - ``choose_printer``: abre a janela de impressão do próprio Windows (impressora, cópias e o botão
   "Preferências", que é a configuração da impressora). A escolha fica guardada para o próximo "Imprimir".
 - ``PrinterChoice``: impressora + configuração guardadas em ``impressao/impressora.json``.
+- ``for_paper``: a impressora, o papel e a bandeja de cada folha (A4 e A5) da janela Imprimir (Beta 1.52).
 
 Usa só o que já vem no Windows (``winspool``, ``gdi32``, ``comdlg32``) por ``ctypes`` e o ``pypdfium2``
 que o SR Studio já traz.
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import struct
 import sys
 from dataclasses import dataclass
@@ -24,10 +26,21 @@ from typing import Callable
 DM_COPIES = 0x00000100
 _DM_SIZE_AT, _DM_EXTRA_AT, _DM_FIELDS_AT, _DM_COPIES_AT = 68, 70, 72, 86
 MAX_RENDER_DPI = 300
+DM_PAPERSIZE, DM_PAPERLENGTH, DM_PAPERWIDTH, DM_DEFAULTSOURCE, DM_FORMNAME = 0x2, 0x4, 0x8, 0x200, 0x10000
+_DM_PAPER_AT, _DM_SOURCE_AT = 78, 88
+PAPERS = {"A4": 9, "A5": 11}  # DMPAPER_A4 e DMPAPER_A5
+_AUTO_BINS = (7, 15)  # "a impressora escolhe" e "pelo formulário"
+_MULTI = re.compile(r"multi|m[uú]lti|by-?pass|\b(mp|mpt|mpf|mf)\b", re.IGNORECASE)
+_HAND_FEED = re.compile(_MULTI.pattern + r"|manual|avuls|envelope", re.IGNORECASE)
+_FIRST_TRAY = re.compile(r"(bandeja|gaveta|tray|cassett?e|drawer|cass?\.?)\s*(de papel\s*)?0?1\b|padr[aã]o|standard|main|principal", re.IGNORECASE)
 
 
 class PrintingError(RuntimeError):
     """Erro com uma frase que dá para mostrar para quem está imprimindo."""
+
+
+class PaperSetupNeeded(PrintingError):
+    """Falta a pessoa dizer de que bandeja sai esta folha."""
 
 
 @dataclass
@@ -35,6 +48,13 @@ class PrinterChoice:
     printer: str = ""
     devmode: bytes = b""
     copies: int = 1
+    paper: str = ""  # A4 ou A5, quando veio da janela Imprimir
+    tray: str = ""  # o nome que o driver dá para a bandeja
+
+    @property
+    def where(self) -> str:
+        """Para contar à pessoa: "Samsung M332x · A5 · Bandeja multiuso"."""
+        return " · ".join(part for part in (self.printer, self.paper, self.tray) if part)
 
     def to_json(self) -> dict:
         return {"printer": self.printer, "devmode": base64.b64encode(self.devmode).decode("ascii")}
@@ -53,7 +73,10 @@ def settings_path(data_dir: Path) -> Path:
 
 
 def load_choice(data_dir: Path) -> PrinterChoice:
-    path = settings_path(data_dir)
+    return _load(settings_path(data_dir))
+
+
+def _load(path: Path) -> PrinterChoice:
     try:
         return PrinterChoice.from_json(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError, AttributeError):
@@ -61,7 +84,10 @@ def load_choice(data_dir: Path) -> PrinterChoice:
 
 
 def save_choice(data_dir: Path, choice: PrinterChoice) -> None:
-    path = settings_path(data_dir)
+    _save(settings_path(data_dir), choice)
+
+
+def _save(path: Path, choice: PrinterChoice) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(choice.to_json(), ensure_ascii=False), encoding="utf-8")
@@ -84,6 +110,59 @@ def one_copy(raw: bytes) -> bytes:
     if fields & DM_COPIES:
         struct.pack_into("<h", data, _DM_COPIES_AT, 1)
     return bytes(data)
+
+
+def with_paper(raw: bytes, paper: str, tray: int | None) -> bytes:
+    """A mesma configuração, com outro papel e outra bandeja. ``tray=None`` deixa a bandeja como estava."""
+    if not valid_devmode(raw) or len(raw) < _DM_SOURCE_AT + 2:
+        return raw
+    data = bytearray(raw)
+    fields = struct.unpack_from("<I", data, _DM_FIELDS_AT)[0]
+    fields = (fields | DM_PAPERSIZE) & ~(DM_PAPERLENGTH | DM_PAPERWIDTH | DM_FORMNAME)  # medida e nome antigos venceriam o papel novo
+    struct.pack_into("<h", data, _DM_PAPER_AT, PAPERS[paper])
+    if tray is not None:
+        fields |= DM_DEFAULTSOURCE
+        struct.pack_into("<h", data, _DM_SOURCE_AT, tray)
+    struct.pack_into("<I", data, _DM_FIELDS_AT, fields)
+    return bytes(data)
+
+
+def _setting(raw: bytes, field: int, at: int) -> int | None:
+    if not valid_devmode(raw) or len(raw) < at + 2 or not struct.unpack_from("<I", raw, _DM_FIELDS_AT)[0] & field:
+        return None
+    return struct.unpack_from("<h", raw, at)[0]
+
+
+def paper_of(raw: bytes) -> int | None:
+    return _setting(raw, DM_PAPERSIZE, _DM_PAPER_AT)
+
+
+def tray_of(raw: bytes) -> int | None:
+    return _setting(raw, DM_DEFAULTSOURCE, _DM_SOURCE_AT)
+
+
+def guess_tray(paper: str, found: list[tuple[int, str]]) -> int | None:
+    """A5 sai da multiuso e A4 da bandeja normal. None quando o nome das bandejas não deixa claro."""
+    trays_only = [(code, name) for code, name in found if code not in _AUTO_BINS and not re.search(r"\bauto", name, re.IGNORECASE)]
+    hand = [code for code, name in trays_only if _HAND_FEED.search(name)]
+    if paper == "A5":  # a multi puxa várias folhas; a alimentação manual pede uma por vez
+        multi = [code for code, name in trays_only if _MULTI.search(name)]
+        return multi[0] if multi else hand[0] if hand else None
+    normal = [(code, name) for code, name in trays_only if code not in hand]
+    first = [code for code, name in normal if _FIRST_TRAY.search(name)]
+    return first[0] if first else normal[0][0] if len(normal) == 1 else None
+
+
+def paper_path(data_dir: Path, paper: str) -> Path:
+    return Path(data_dir) / "impressao" / f"impressora-{paper.lower()}.json"
+
+
+def load_paper(data_dir: Path, paper: str) -> PrinterChoice:
+    return _load(paper_path(data_dir, paper))
+
+
+def save_paper(data_dir: Path, paper: str, choice: PrinterChoice) -> None:
+    _save(paper_path(data_dir, paper), choice)
 
 
 def fit(page_w: float, page_h: float, area_w: int, area_h: int) -> tuple[bool, int, int, int, int]:
@@ -170,6 +249,8 @@ def _api():
         "ClosePrinter": sig(winspool.ClosePrinter, wintypes.BOOL, H),
         "DocumentPropertiesW": sig(winspool.DocumentPropertiesW, wintypes.LONG, wintypes.HWND, H, wintypes.LPWSTR,
                                    ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD),
+        "DeviceCapabilitiesW": sig(winspool.DeviceCapabilitiesW, wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.WORD,
+                                   ctypes.c_void_p, ctypes.c_void_p),
         "CreateDCW": sig(gdi32.CreateDCW, wintypes.HDC, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p),
         "DeleteDC": sig(gdi32.DeleteDC, wintypes.BOOL, wintypes.HDC),
         "StartDocW": sig(gdi32.StartDocW, ctypes.c_int, wintypes.HDC, ctypes.POINTER(DOCINFOW)),
@@ -247,6 +328,67 @@ def _printer_devmode(printer: str, saved: bytes = b"") -> bytes:
         return out.raw
     finally:
         a["ClosePrinter"](handle)
+
+
+def _capability(printer: str, what: int, size: int) -> tuple[int, bytes]:
+    """Uma lista do driver: (quantos itens, os bytes). Lista vazia quando ele não informa."""
+    if not available():
+        return 0, b""
+    a = _api()
+    ctypes = a["ctypes"]
+    count = a["DeviceCapabilitiesW"](printer, None, what, None, None)
+    if not 0 < count < 1000:  # -1 (como número sem sinal) = o driver não responde a isto
+        return 0, b""
+    buffer = ctypes.create_string_buffer(count * size)
+    got = a["DeviceCapabilitiesW"](printer, None, what, buffer, None)
+    return (min(got, count), buffer.raw) if 0 < got < 1000 else (0, b"")
+
+
+def trays(printer: str) -> list[tuple[int, str]]:
+    """As bandejas da impressora, com o nome que o driver dá para cada uma."""
+    count, codes = _capability(printer, 6, 2)  # DC_BINS
+    named, names = _capability(printer, 12, 48)  # DC_BINNAMES: 24 letras cada
+    found = []
+    for index in range(count):
+        name = names[index * 48:(index + 1) * 48].decode("utf-16-le", "ignore").split("\0", 1)[0].strip() if index < named else ""
+        code = struct.unpack_from("<h", codes, index * 2)[0]
+        found.append((code, name or f"Bandeja {code}"))
+    return found
+
+
+def offers(printer: str, paper: str) -> bool:
+    """A impressora tem este papel? Driver que não informa a lista conta como sim."""
+    count, codes = _capability(printer, 2, 2)  # DC_PAPERS
+    return not count or PAPERS[paper] in struct.unpack_from(f"<{count}H", codes)
+
+
+def paper_settings(printer: str, paper: str, raw: bytes = b"", tray: int | None = None) -> bytes:
+    """A configuração pronta e já aceita pelo driver, para a impressora puxar este papel desta bandeja."""
+    wanted = with_paper(raw if valid_devmode(raw) else _printer_devmode(printer), paper, tray)
+    made = _printer_devmode(printer, wanted)
+    if paper_of(made) != PAPERS[paper]:
+        raise PaperSetupNeeded(f"A impressora {printer} não aceitou o papel {paper}.")
+    return made
+
+
+def for_paper(data_dir: Path, paper: str) -> PrinterChoice:
+    """De onde sai esta folha: a impressora e a bandeja que a pessoa guardou ou, sem isso, a principal com a bandeja reconhecida."""
+    saved = load_paper(data_dir, paper)
+    if saved.printer:
+        if saved.printer not in printers():
+            raise PaperSetupNeeded(f"A impressora {saved.printer}, da folha {paper}, não está mais instalada neste PC.")
+        if saved.devmode:
+            saved.paper, saved.tray = paper, dict(trays(saved.printer)).get(tray_of(saved.devmode), "")
+            return saved
+    main = resolve(load_choice(data_dir))
+    if not offers(main.printer, paper):
+        raise PaperSetupNeeded(f"A impressora {main.printer} não tem o papel {paper} na lista dela.")
+    found = trays(main.printer)
+    tray = guess_tray(paper, found)
+    if tray is None and sum(code not in _AUTO_BINS for code, _name in found) > 1:  # com uma bandeja só, não há o que escolher
+        raise PaperSetupNeeded(f"Não reconheci pelo nome qual é a bandeja do {paper} nesta impressora. Escolha uma vez e o SR Studio lembra.")
+    raw = paper_settings(main.printer, paper, main.devmode, tray)
+    return PrinterChoice(printer=main.printer, devmode=raw, paper=paper, tray=dict(found).get(tray_of(raw), ""))
 
 
 def resolve(choice: PrinterChoice | None) -> PrinterChoice:
@@ -423,6 +565,6 @@ def print_pdf(pdf: Path, choice: PrinterChoice, *, title: str = "Plaquinhas SR S
         a["DeleteDC"](hdc)
 
 
-__all__ = ["PrinterChoice", "PrintingError", "available", "choose_printer", "default_printer", "devnames", "dib_rows",
-           "fit", "load_choice", "one_copy", "print_pdf", "printer_preferences", "printers", "resolve", "save_choice", "settings_path",
-           "valid_devmode"]
+__all__ = ["PAPERS", "PaperSetupNeeded", "PrinterChoice", "PrintingError", "available", "choose_printer", "default_printer", "devnames",
+           "dib_rows", "fit", "for_paper", "guess_tray", "load_choice", "load_paper", "offers", "one_copy", "paper_of", "paper_settings", "print_pdf",
+           "printer_preferences", "printers", "resolve", "save_choice", "save_paper", "settings_path", "tray_of", "trays", "valid_devmode", "with_paper"]

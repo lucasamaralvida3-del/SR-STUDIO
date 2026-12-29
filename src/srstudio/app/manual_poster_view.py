@@ -37,6 +37,7 @@ SAMPLES = {
 
 class ManualPosterView(PosterOutput, tk.Frame):
     output_title = "Cartaz manual"
+    ask_sheet = True
 
     def __init__(self, master: tk.Widget, project, data_dir: Path, *, toast=None, settings=None, start: ManualPoster | None = None,
                  on_settings: Callable[..., object] | None = None, desk: dict | None = None, shelves: ShelfBook | None = None) -> None:
