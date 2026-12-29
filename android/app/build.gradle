@@ -11,8 +11,8 @@ android {
         minSdk 23
         targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 16
-        versionName '2.0-beta13'
+        versionCode 17
+        versionName '2.0-beta14'
     }
 
     buildTypes {

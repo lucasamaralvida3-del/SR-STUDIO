@@ -1,1 +1,1 @@
-Publicação Beta 13 pedido manual e login: versionCode 16; manter certificado e pacote permanentes.
+Publicação Beta 14 Montar promoção: versionCode 17; manter certificado e pacote permanentes.

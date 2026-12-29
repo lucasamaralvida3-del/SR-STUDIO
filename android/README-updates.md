@@ -37,3 +37,7 @@ Meus pedidos mostra a situação de cada cartaz pedido (na fila, no PC, aprovado
 ## Mobile 2.0 Beta 13
 
 O preço do pedido manual aceita vírgula (12,90 virava 1290). O botão Mostrar do login mostra a senha, o leitor abre o produto lido e o teclado não cobre mais os campos. Mensagens de falta de internet em português. Nada muda no servidor. Pacote, certificado e dados locais são mantidos.
+
+## Mobile 2.0 Beta 14
+
+Tela Montar promoção: bipar os produtos, fotografar o caderno, colocar os preços, aprovar e conferir a gôndola. Usa a mesma fila de pedidos dos encartes (nada muda no servidor) e precisa do SR Studio Beta 2.0 no PC principal. O custo não vem para o celular. Avisos opcionais, a cada 15 minutos. Inclui as correções da Beta 13, que não chegou a ser publicada. Pacote, certificado e dados locais são mantidos.

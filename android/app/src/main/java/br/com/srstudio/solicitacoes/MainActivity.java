@@ -187,6 +187,12 @@ public final class MainActivity extends Activity {
             studioButton.setOnClickListener(v->startActivity(new Intent(this,StudioActivity.class)));
             add(page,studioButton,8);
         }
+        if(MobileSession.can("flyers_make")){
+            Button listsButton=PremiumUi.tile(this,"Montar promoção","orders",false);
+            PremiumUi.icon(this,listsButton,"orders",YELLOW,26,false);
+            listsButton.setOnClickListener(v->startActivity(new Intent(this,ListsActivity.class)));
+            add(page,listsButton,8);
+        }
         if(MobileSession.can("log")){
             Button logButton=PremiumUi.tile(this,"Registro da loja","history",false);
             PremiumUi.icon(this,logButton,"history",YELLOW,26,false);
