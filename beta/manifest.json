@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.151",
+  "version": "5.0.0-hybrid.g2beta.152",
   "product_version": "5.0.0",
-  "release_label": "Beta 1.51 - Verduras sem as frutas picadas",
-  "published_at": "2026-12-29T10:24:26.102833+00:00",
+  "release_label": "Beta 1.52 - Imprimir em A4 ou A5",
+  "published_at": "2026-12-29T21:02:41.823199+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-151/SR_STUDIO_G2_BETA_151_LAUNCHER_BUNDLE.zip",
-    "sha256": "d1b15197c0c8ff637c2c4c616b9720fbb2e024764b41ff9151b757c50bc20f40",
-    "size": 457816439,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-152/SR_STUDIO_G2_BETA_152_LAUNCHER_BUNDLE.zip",
+    "sha256": "71f8f389a8bad5d5a51ae742925c4df47e74669885e4a5bc5e9b392a64e85bb6",
+    "size": 457843818,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-151/SR_STUDIO_G2_BETA_151_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-151/SR_STUDIO_G2_BETA_151_LAUNCHER_BUNDLE.zip",
-  "sha256": "d1b15197c0c8ff637c2c4c616b9720fbb2e024764b41ff9151b757c50bc20f40",
-  "size": 457816439,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-152/SR_STUDIO_G2_BETA_152_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-152/SR_STUDIO_G2_BETA_152_LAUNCHER_BUNDLE.zip",
+  "sha256": "71f8f389a8bad5d5a51ae742925c4df47e74669885e4a5bc5e9b392a64e85bb6",
+  "size": 457843818,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.150",
+  "previous_version": "5.0.0-hybrid.g2beta.151",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "69d4868188c829213d094bed97926b7375deb7e5",
+  "source_commit": "14b549b8754bd5700e45b5d9bcdb3294d9d7ff2c",
   "public_asset_verified": true,
-  "tag": "g2-beta-151",
-  "asset": "SR_STUDIO_G2_BETA_151_LAUNCHER_BUNDLE.zip",
-  "notes": "As frutas picadas, que no CISS começam com V FRUT, não aparecem mais na aba Verduras. Se um dia precisar de alguma, ela está em Falta alguma?.",
+  "tag": "g2-beta-152",
+  "asset": "SR_STUDIO_G2_BETA_152_LAUNCHER_BUNDLE.zip",
+  "notes": "Em Promoções e no Cartaz manual, o botão Imprimir agora mostra as folhas A4 e A5 na tela. Clique na folha, confira e confirme. A A4 sai da bandeja normal e a A5 da bandeja multi. Se o programa não reconhecer a bandeja da sua impressora, ele pergunta uma vez e lembra. No Atacado e nas Verduras, o Imprimir continua como era. O Cartaz manual ficou mais leve em tela pequena, e saiu um aviso de erro que o vídeo do encarte deixava no registro.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.150",
-    "target_version": "5.0.0-hybrid.g2beta.151",
+    "from_version": "5.0.0-hybrid.g2beta.151",
+    "target_version": "5.0.0-hybrid.g2beta.152",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.151",
       "5.0.0-hybrid.g2beta.150",
       "5.0.0-hybrid.g2beta.149",
       "5.0.0-hybrid.g2beta.148",
@@ -41,32 +42,31 @@
       "5.0.0-hybrid.g2beta.145",
       "5.0.0-hybrid.g2beta.144",
       "5.0.0-hybrid.g2beta.143",
-      "5.0.0-hybrid.g2beta.142",
-      "5.0.0-hybrid.g2beta.141"
+      "5.0.0-hybrid.g2beta.142"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-151/SR_STUDIO_G2_BETA_151_DELTA.zip",
-    "size": 40687627,
-    "sha256": "830b3d1ce5dec9b18992e0d15e96c3af4e5519e33a871236634147704563f0a6",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-152/SR_STUDIO_G2_BETA_152_DELTA.zip",
+    "size": 39372908,
+    "sha256": "709a458f2b50d54bafea1ed003e162b7ec21bfce543dabccab4f7619d35939a0",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18040603,
-        "sha256": "2174922cee6f00fc8d968a14a745ed5bbd52e3255c6dcb931e0a2c37498e0ecf"
+        "size": 18039996,
+        "sha256": "e185c38f39887fb4e92b9c0ca267713ab3676acbf2634c81fb42f7a4feaf803d"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "8f2aae2aefc38490d301bd30a0671cae80d30dc9ea2fa3c1881fb51ef54d2316"
+        "sha256": "4ce9ce9cd361c6b5bfa789453ef1f40df73903c1604f73cfa49382b90a9e43c7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "76214682383698f68ac15e2295212ac731df9c93ff3f955315de263d9e7de1a6"
+        "sha256": "f3235cb154ffa61272010ac42b6b6d9c9bc1756428fd006b19196cbe521ca12b"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "7bf158940a99cc16320447121cde25484f07f277001f1773374454f583a5744e"
+        "sha256": "cf6801967b48cd0610a3a6b9441c959e3034db2b394b25eaa18ce2fcfacdde2e"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/INSTALLER",
@@ -106,7 +106,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
         "size": 4667,
-        "sha256": "b1151fb713e02ccb0d0afc85632c19044d799b438026bf49f23e395bcdde4c1f"
+        "sha256": "b940250f94de83b013aabce4805cc5c15e5519546fa140a4d6c81221d7ddd90f"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/WHEEL",
@@ -126,12 +126,12 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "6db448c2741a44f0c0bcd9000927fac5cf89574c370ba80f351d6e9b9a281cbc"
+        "sha256": "f564cb83be541c14dc72b93441896c3a9446f5486e91b318a81477eff26da4f7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "3efea9d989f063b8f4e05ca5113f07f17426db1d624da2ef748f5ac2eb10f6af"
+        "sha256": "25f09a18c543573284fed1fcda09a18cfb606a89851f82fa6dbdd7123d4f2f44"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/pypdfium2/version.json",
@@ -214,11 +214,6 @@
         "sha256": "c4356413420f26bfb887eb07146fc94ac7dad0258f89444fe20809ffdb759662"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/SRLousa-Regular.ttf",
-        "size": 27092,
-        "sha256": "d14f15797bb36d4e4e63f6aad3b991a4862a36337cf5a5d4ac06412d402c516c"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/00bc9bd065c66366666b.webp",
         "size": 10184,
         "sha256": "00bc9bd065c66366666b23517b3a3357b76ee6e85e6e0406c58fb37257e2e6d5"
@@ -232,11 +227,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/01dc2c2adb850f603c41.webp",
         "size": 189518,
         "sha256": "01dc2c2adb850f603c4198a3756a2d1cd5fe80b2caea64c727dbc1824316aa11"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/03f4b0c2f8e9234e99bb.webp",
-        "size": 1890,
-        "sha256": "03f4b0c2f8e9234e99bb3718254bad5001c1389a0aef57a4f1b486de092ecfa4"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/0c7d4befba981262a4cd.webp",
@@ -309,19 +299,9 @@
         "sha256": "5c7a8b349ab797307bdf17a7a75c59af9afb64e9187664162e1ca7f16194e4b6"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5d0732b785f3cb3938c1.webp",
-        "size": 208736,
-        "sha256": "5d0732b785f3cb3938c152c5c052b1b1bdb264198a19d8e23ab72549bbeb7fea"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5f87d2cf7b0de45bb3c1.webp",
         "size": 250,
         "sha256": "5f87d2cf7b0de45bb3c14b909403df46b265393133936a8d3fe91e9e24c91f7b"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/64242c6c543388923f69.webp",
-        "size": 209408,
-        "sha256": "64242c6c543388923f699a723a1a2779dd49e609dd2dbfb5753f3c210cefd124"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/64e8c3243b96bca0a316.webp",
@@ -332,11 +312,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/6721f7bfa2c240e5208b.webp",
         "size": 516,
         "sha256": "6721f7bfa2c240e5208b472784c0da4d432c592ef95969d42e86c68dab479bea"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/68f7e9838a6bf69356ad.webp",
-        "size": 216234,
-        "sha256": "68f7e9838a6bf69356ad15c54b682aacf2ae6498e52a47878c8c4da513dd4db1"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/6961689b8f6c70e2ce9f.webp",
@@ -374,11 +349,6 @@
         "sha256": "8925385168ea4f3ca93c13382d29f1abe7e0c667adea8ff5ab433b9a0b085430"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9646c38b1f048481ff3d.webp",
-        "size": 1954,
-        "sha256": "9646c38b1f048481ff3d1f033af643069815bc1ae931d23c9d63fdb15bb7c132"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/97c58d2848b1f6895547.webp",
         "size": 135502,
         "sha256": "97c58d2848b1f6895547c909965e783dd387b9ae94c90075a8da9b5faa1ef14e"
@@ -412,16 +382,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/a6ee1e4d5f09932453b7.webp",
         "size": 810,
         "sha256": "a6ee1e4d5f09932453b785fb641d7972fa2fb0dbe5befa211b049b34c06bac02"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/ae1ea54b2133198933cd.webp",
-        "size": 213362,
-        "sha256": "ae1ea54b2133198933cd56872b031cac24db76fb3a1e394cdfe05ef6e41ce80c"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/b7dcd1022f110c21a60c.webp",
-        "size": 183182,
-        "sha256": "b7dcd1022f110c21a60c45a4919638301a0ad2ff8b92f396ef6735f8a1ff0e50"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c179e1b2b585c86f533f.webp",
@@ -462,11 +422,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e397270c403322cdd5a8.webp",
         "size": 134990,
         "sha256": "e397270c403322cdd5a8a03c74f36531d683fce4ec11c6ff067c171ff1a7dc88"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e42863c4f0efb215aaf5.webp",
-        "size": 200744,
-        "sha256": "e42863c4f0efb215aaf5e61bb536c5427dd7979cf91183ef1ec65fbd32e8cd56"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e5aaa17bbdcfcc368c05.webp",
@@ -704,36 +659,6 @@
         "sha256": "c0ce5697696d104aa7a032a28d57ddccae1391830f94e283be22f5e2fc50a6da"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-1-one.webp",
-        "size": 3196,
-        "sha256": "6b27e5e6a98bac46b68b74d1d47a595ed441e4d2729449b4060a2ac5d9cd0cc6"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-2-one.webp",
-        "size": 5428,
-        "sha256": "6d67da6e0caa6d89a4b39af224a1d1c193f1b789aaec27937d971e489ce8b63a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-3-one.webp",
-        "size": 5752,
-        "sha256": "bbd64e51af7cd9726cdd928de81d65286110f739413607267391aff067a28981"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-verde-1-one.webp",
-        "size": 2856,
-        "sha256": "f5461dffe37513031c4497dc57cc89855c825cb1405387a283f5cc33937dfb0a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-verde-2-one.webp",
-        "size": 4790,
-        "sha256": "a04a003b19d99728355021901197ff06aaa12928517fdd8062a0536c2ad91225"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-verde-3-one.webp",
-        "size": 4260,
-        "sha256": "97a902730d20ec7758def4c729659de2b227111046a3da9a94e2c831ff5577d2"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
         "size": 2128700,
         "sha256": "b76ab66707a8e349e040849f7278ab41eb037726f6079f7b578ff547d7d3ff89"
@@ -894,36 +819,6 @@
         "sha256": "632233924ea74059070a2e8c63fe834ee892dcba4f30d34f061532c0f44ad19d"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-1.webp",
-        "size": 11532,
-        "sha256": "5949bc7c3ce5179ed7fe8e3105cbb3757ee62507c0dcf8669241fb49c5d003a1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-2.webp",
-        "size": 9354,
-        "sha256": "889796ca6080f0e9f224d81d96dae39c68f7f2aa288fa04616f68b231e114238"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-3.webp",
-        "size": 9112,
-        "sha256": "5f89c52092a313b85be41fd704b36628586d5269e96159849d787c96e5fda85c"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-1.webp",
-        "size": 10984,
-        "sha256": "2f16f61af12f5b634de1ad483e1ccad3c8dddb1281f403d5c37523ad9bba45cf"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-2.webp",
-        "size": 9480,
-        "sha256": "bc8b969f8238fa59f3ac72346b69bb887ba8f362646066b61abbf08312415c7c"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-3.webp",
-        "size": 9266,
-        "sha256": "0359110704c616049dc8e9f5e337e08806625cf5632ec06802ce04f284da7a8a"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
         "size": 509378,
         "sha256": "7f3d3754ef7a08cfc96629696a80651e2559361c569a6378ef2a9a2f5b8c327c"
@@ -1081,7 +976,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "bc169e3d8daae775b51e0ab8fa18a5bbee43b85af0ecf9fe0b74cc2500e13057"
+        "sha256": "81911ce4112e712e3c039507432cd8a7302d5352965a64c319f7179312996c64"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/AdvancedPanel.qml",
@@ -1201,32 +1096,32 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "7de8d0e1a5159bf7a1335b4712aa0d6608b7c1b16ec25b1b78059653b8044653"
+        "sha256": "3427db57da4209e5c3be6ba3deeb450edb313c49c585e374fc73d30375d39ea7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "2d701fd4436148b10aca9cab5773b7f75c88eefe909cf425f15232406c462b0a"
+        "sha256": "d6cb800e510c688153992f74d84b01dccd329daee39b857cda5299a9054c769d"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
         "size": 1317972,
-        "sha256": "d2492a22a180990e4e406b7e2bf00bf02d39f89f5d60862e8176746642fda9aa"
+        "sha256": "62e4216bc1aabe73baa67feea4445cb2f11b52891cd90ed038fedb1a88c62f14"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 10682370,
-        "sha256": "585b365aa96ff11e04371adcfdde672c446c352f261d3016a2b2a492553ca6cf"
+        "size": 10710965,
+        "sha256": "70b143793d5b539253560f7890a11bfab4bce75c0582095ec34d7393acaf8bb1"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "fe282e3365fedfd2649a7a3dff0488bcd5f9180d75fade21c66599551a95f152"
+        "sha256": "0d742be36747746a7c86a7b8d336b6a51666c429c769779eace84510ac72dfa6"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "6db448c2741a44f0c0bcd9000927fac5cf89574c370ba80f351d6e9b9a281cbc"
+        "sha256": "f564cb83be541c14dc72b93441896c3a9446f5486e91b318a81477eff26da4f7"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/INSTALLER",
@@ -1241,7 +1136,7 @@
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "25e1682dc264fa6f76aba0a4fe79421938461657dac298eb4c017c8752ac00a2"
+        "sha256": "8c1ea1dd9792ed6da7b0864d77fe902410febf2c02f46aa83f8f85894eeea26f"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/WHEEL",
@@ -1549,11 +1444,6 @@
         "sha256": "c4356413420f26bfb887eb07146fc94ac7dad0258f89444fe20809ffdb759662"
       },
       {
-        "path": "SRStudio5/_internal/srstudio/assets/fonts/SRLousa-Regular.ttf",
-        "size": 27092,
-        "sha256": "d14f15797bb36d4e4e63f6aad3b991a4862a36337cf5a5d4ac06412d402c516c"
-      },
-      {
         "path": "SRStudio5/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
         "size": 509378,
         "sha256": "7f3d3754ef7a08cfc96629696a80651e2559361c569a6378ef2a9a2f5b8c327c"
@@ -1566,12 +1456,12 @@
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "7d9c214a404f8b4d8a95180e30ed5d533d32c980546783939f1f1c89844315c7"
+        "sha256": "61cbc330ca24f3e2ce6d01015cb431463ba1b0f8c45590156ea41c809b5df998"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "6d10d0ba26ffadfc82a0234aaab762a6072275c82a66f409cd2065c0b1458a50"
+        "sha256": "dc8cf51502f3afe6d2359053df15b9655a7b7763fd745465d66bbeecf3063753"
       }
     ],
     "delete": [
@@ -1642,58 +1532,6 @@
       "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/top_level.txt"
     ],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.141",
-        "to": "5.0.0-hybrid.g2beta.142",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/NOTICE.md",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/SRLousa-Regular.ttf",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/03f4b0c2f8e9234e99bb.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5d0732b785f3cb3938c1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/64242c6c543388923f69.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/68f7e9838a6bf69356ad.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9646c38b1f048481ff3d.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/ae1ea54b2133198933cd.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/b7dcd1022f110c21a60c.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e42863c4f0efb215aaf5.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/figures.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-verde-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-verde-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/volta-as-aulas-verde-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/volta-as-aulas-verde-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
-          "SRStudio5/_internal/srstudio/assets/fonts/NOTICE.md",
-          "SRStudio5/_internal/srstudio/assets/fonts/SRLousa-Regular.ttf",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.142",
         "to": "5.0.0-hybrid.g2beta.143",
@@ -2266,11 +2104,35 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.151",
+        "to": "5.0.0-hybrid.g2beta.152",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": []
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-151/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-152/SR_Studio_Beta.exe",
     "sha256": "4fde2dd05691137d8c666c482d9382c5c97f143a8d5d1a9841d6502a667182fd",
     "size": 211456,
     "version": "1.5.0.0"
