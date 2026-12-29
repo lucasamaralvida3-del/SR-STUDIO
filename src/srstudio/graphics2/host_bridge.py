@@ -77,6 +77,7 @@ def bridge_core(Base, host):
             self.fileJobDone.connect(self._finish_file_job)
             self.fileJobProgress.connect(self._show_file_progress)
             self._last_export = ""
+            self._last_video = ""  # para "Mandar para as TVs"
             self.autosaveDone.connect(self._finish_autosave)
             self.backgroundRemovalDone.connect(self._finish_background_removal)
             self.productImageDone.connect(self._finish_product_image)
@@ -387,7 +388,7 @@ def bridge_core(Base, host):
             self._can_cancel = kind == "video"
             host.player.rest(True)
             labels = {"save": "Salvando projeto", "pdf": "Exportando PDF", "png": "Exportando imagem",
-                      "images": "Exportando as páginas em", "psd": "Exportando o PSD com camadas", "app": "Preparando para o celular", "video": "Gerando o vídeo"}
+                      "images": "Exportando as páginas em", "psd": "Exportando o PSD com camadas", "app": "Preparando para o celular", "video": "Gerando o vídeo", "tvs": "Mandando para as TVs"}
             self._status = f"{labels.get(kind, 'Processando')} · {target.name}..."
             if kind in ("pdf", "png", "images", "app", "video", "psd"):
                 from .slot_export_audit import inspect_smart_slot_flyer
@@ -446,9 +447,11 @@ def bridge_core(Base, host):
                 # "images" devolve a pasta nova junto com o aviso.
                 message, _, folder = message.partition("\n")
                 self._last_export = folder or str(Path(target).parent)
+                if kind == "video":
+                    self._last_video = target
             self._status = message if ok else f"Falha: {message}"
-            if not ok and kind in ("app", "video"):
-                self._status = message
+            if not ok and kind in ("app", "video", "tvs"):
+                self._status = f"TVs: {message}" if kind == "tvs" else message
             self.statusChanged.emit()
             self._publish_scene()
 

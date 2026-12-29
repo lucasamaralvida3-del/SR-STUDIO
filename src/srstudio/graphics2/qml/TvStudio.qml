@@ -1122,7 +1122,10 @@ Rectangle {
     Rectangle {
         id: progress
         objectName: "tvProgress"
-        readonly property bool done: !sceneBridge.busy && /^(Painel animado pronto|.*imagens? prontas? para o painel)/.test(sceneBridge.status)
+        readonly property bool film: /^Painel animado pronto/.test(sceneBridge.status)
+        readonly property bool sent: /^Vídeo nas TVs/.test(sceneBridge.status)
+        readonly property bool refused: /^TVs: /.test(sceneBridge.status)
+        readonly property bool done: !sceneBridge.busy && (film || sent || refused || /imagens? prontas? para o painel/.test(sceneBridge.status))
         property bool dismissed: false
         Connections { target: sceneBridge; function onStatusChanged() { if (sceneBridge.busy) progress.dismissed = false } }
         visible: (sceneBridge.busy || done) && !dismissed
@@ -1140,7 +1143,8 @@ Rectangle {
             BusyIndicator { visible: sceneBridge.busy; running: visible; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
             Label { text: sceneBridge.status; color: "#FFFFFF"; font.pixelSize: 13; Layout.maximumWidth: studio.width - 320; elide: Text.ElideRight }
             Tap { objectName: "tvCancel"; visible: sceneBridge.canCancel; text: "Cancelar"; hint: "Para a gravação. Nenhum arquivo é criado."; onClicked: sceneBridge.cancelFileJob() }
-            Tap { visible: progress.done; text: "Abrir a pasta"; onClicked: sceneBridge.openLastExport() }
+            Tap { objectName: "tvSendOpen"; visible: progress.done && (progress.film || progress.refused); text: progress.film ? "Mandar para as TVs" : "Tentar de novo"; chosen: true; tone: "#EA580C"; onClicked: sendTv.start() }
+            Tap { visible: progress.done && !progress.sent && !progress.refused; text: "Abrir a pasta"; onClicked: sceneBridge.openLastExport() }
             Tap { visible: progress.done; text: "✕"; onClicked: progress.dismissed = true }
         }
     }
@@ -1167,6 +1171,44 @@ Rectangle {
                 Item { Layout.fillWidth: true }
                 Tap { text: "Ver no encarte"; onClicked: { checks.close(); studio.host.studioSection = 0; studio.host.openCheck() } }
                 Tap { objectName: "tvExportAnyway"; text: "Gerar assim mesmo"; chosen: true; tone: "#EA580C"; onClicked: { checks.close(); studio.host.pendingExport = "tv"; studio.host.continueExport() } }
+            }
+        }
+    }
+
+    // Mandar o vídeo para as três TVs do meio, com o dia de sair.
+    Dialog {
+        id: sendTv
+        objectName: "tvSend"
+        property var info: ({})
+        property string trouble: ""
+        function start() {
+            info = JSON.parse(sceneBridge.tvSendJson())
+            until.text = info.until
+            trouble = info.video ? "" : "Gere o vídeo do painel primeiro."
+            open()
+        }
+        modal: true
+        anchors.centerIn: parent
+        width: 460
+        padding: 18
+        background: Rectangle { radius: 14; color: studio.ink("#FFFFFF"); border.color: studio.host.uiColor("#CFD9EA", "border") }
+        contentItem: ColumnLayout {
+            spacing: 9
+            Label { text: "Mandar para as TVs"; font.pixelSize: 17; font.bold: true; color: studio.ink("#152033") }
+            Note { text: "Vai para as três TVs do meio. As pontas continuam com a tabela do açougue. " + (sendTv.info.video || "") }
+            RowLayout {
+                spacing: 8
+                Label { text: "Fica até"; font.pixelSize: 13; color: studio.ink("#152033") }
+                Field { id: until; objectName: "tvSendUntil"; Layout.preferredWidth: 130; onAccepted: sendNow.clicked() }
+            }
+            Label { objectName: "tvSendTrouble"; visible: text !== ""; text: sendTv.trouble; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 12; font.bold: true; color: "#B42318" }
+            RowLayout {
+                Layout.topMargin: 4
+                spacing: 8
+                Item { Layout.fillWidth: true }
+                Tap { text: "Cancelar"; onClicked: sendTv.close() }
+                Tap { id: sendNow; objectName: "tvSendNow"; text: "Mandar agora"; enabled: !!sendTv.info.video; chosen: true; tone: "#EA580C"
+                      onClicked: { sendTv.trouble = sceneBridge.sendToTvs(until.text); if (sendTv.trouble === "") sendTv.close() } }
             }
         }
     }

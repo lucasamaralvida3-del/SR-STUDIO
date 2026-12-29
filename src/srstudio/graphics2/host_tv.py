@@ -6,6 +6,10 @@ A janela é montada em camadas (ver ``launch_qt_quick_editor``): cada arquivo ac
 """
 
 import json
+from datetime import date
+from pathlib import Path
+
+DATA = Path.home() / ".srstudio5"  # o mesmo lugar do programa principal
 
 
 def tv_slots(Base, host):
@@ -66,6 +70,43 @@ def tv_slots(Base, host):
         @Slot(str)
         def saveTvOptions(self, raw: str) -> None:
             QSettings("SRStudio", "GraphicsEditor").setValue("tvOptions", str(raw)[:1500])
+
+        # ---- Mandar para as TVs do meio (Beta 2.0) --------------------------
+        @Slot(result=str)
+        def tvSendJson(self) -> str:
+            """O vídeo que acabou de ser gerado e até que dia ele fica, tirado da validade do encarte."""
+            from srstudio.products.ciss import CissLink
+            from srstudio.products.tv_site import default_until
+
+            from .reference_flyers import sheet_validity
+            shown = next((str(page.metadata["campaign_date_display"]) for page in session.document.pages if page.metadata.get("campaign_date_display")), "")
+            until = default_until(shown or str(sheet_validity(session.document) or ""))
+            video = Path(self._last_video) if self._last_video else None
+            return json.dumps({"video": video.name if video is not None and video.is_file() else "", "ready": CissLink(DATA / "ciss.json").ready(),
+                               "until": f"{until:%d/%m/%Y}"})
+
+        @Slot(str, result=str)
+        def sendToTvs(self, until: str) -> str:
+            """Manda o vídeo. Devolve o que falta corrigir; vazio quando o envio começou."""
+            from srstudio.core.promo_dates import find_period
+            from srstudio.products.ciss import CissLink
+            from srstudio.products.tv_site import TvSite
+
+            from .export_center import flyer_title
+            found, link = find_period(f"DIA {until.strip()}") if until.strip() else None, CissLink(DATA / "ciss.json")
+            if found is None:
+                return "Escreva o dia assim: 31/12/2026."
+            if found.end < date.today():
+                return "Esta data já passou."
+            if not link.ready():
+                return "No SR Studio, entre no CISS (aba Verduras, Atualizar do CISS) e clique aqui de novo."
+            title = flyer_title(session.document)
+
+            def task(_snapshot, video: Path) -> str:
+                TvSite(link, DATA / "tvs.json").send(video, title, found.end, lambda done: self.fileJobProgress.emit(f"Mandando para as TVs · {done}%"))
+                return f"Vídeo nas TVs do meio até {found.end:%d/%m}. Ele sai sozinho no dia seguinte, quando o SR Studio entrar no CISS."
+            self._start_file_job("tvs", Path(self._last_video), task)
+            return ""
 
         @Slot(bool)
         def setTvDetail(self, on: bool) -> None:
