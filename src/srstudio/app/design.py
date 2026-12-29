@@ -100,6 +100,7 @@ NAVIGATION = (
     ("Configurações", "⚙"),
     ("Promoções", "⚡"),
     ("Atacado", "▦"),
+    ("Montador", "☰"),
     ("Cartaz manual", "✎"),
     ("Verduras", "♣"),
 )
@@ -107,7 +108,7 @@ NAVIGATION = (
 # Menu lateral: "CRIAR" (Promoções e Atacado) vem antes, montado pelo Professional, que põe o Cartaz manual e as Verduras junto.
 NAV_SECTIONS = (
     ("ESTÚDIO", ("Início", "Encartes Studio", "Biblioteca", "Central 5.0", "Configurações")),
-    ("CRIAR", ("Cartaz manual", "Verduras")),
+    ("CRIAR", ("Montador", "Cartaz manual", "Verduras")),
 )
 
 NAV_ICONS = dict(NAVIGATION)
@@ -121,6 +122,7 @@ PAGE_META = {
         "Gerador de Cartazes de Atacado",
         "Cartazes Atacarejo para impressão · varejo, atacado, quantidade e histórico",
     ),
+    "Montador": ("Montador de promoção", "Da foto do caderno à planilha pronta, com custo e última promoção do CISS"),
     "Cartaz manual": ("Cartaz manual", "Escolha o modelo, preencha e imprima, sem planilha"),
     "Verduras": ("Cartazes de Verduras", "Dois produtos por folha, com os preços do CISS"),
     "Início": ("Início", "Visão geral do projeto e atalhos rápidos"),

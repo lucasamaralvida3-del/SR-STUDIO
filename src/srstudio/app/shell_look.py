@@ -32,6 +32,7 @@ LOGO_BLUE = "#2C4BFA"
 TONES = {
     "Promoções": "#E5322D",
     "Atacado": "#7C3AED",
+    "Montador": "#0891B2",
     "Cartaz manual": "#CA8A04",
     "Verduras": "#4D7C0F",
     "Início": "#1E4FD8",
@@ -46,6 +47,7 @@ TONES = {
 ICONS = {
     "Promoções": "promocao",
     "Atacado": "atacado",
+    "Montador": "planilha",
     "Cartaz manual": "precos",
     "Verduras": "verduras",
     "Início": "inicio",
@@ -60,7 +62,7 @@ ICONS = {
 # O nome que a pessoa lê no menu; o nome interno da área continua o mesmo.
 SHOWN = {"Encartes Studio": "Estúdio de Encartes"}
 SUBTITLES = {"Promoções": "Cartaz de oferta", "Atacado": "Varejo + atacado"}
-MORE_SUBTITLES = {"Cartaz manual": "Preencha e imprima", "Verduras": "Com o preço do CISS"}  # Beta 1.20 e 1.48
+MORE_SUBTITLES = {"Montador": "Monte a promoção", "Cartaz manual": "Preencha e imprima", "Verduras": "Com o preço do CISS"}  # Beta 1.20 e 1.48
 
 # As sete cores que aparecem na abertura e na barra de progresso.
 OPENING_TILES = tuple((ICONS[name], TONES[name]) for name in (

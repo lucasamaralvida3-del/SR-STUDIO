@@ -20,6 +20,7 @@ from srstudio.app.background import run_background
 from srstudio.app.fitting import shorten
 from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
+from srstudio.app.builder_view import BuilderView
 from srstudio.app.greens_view import GreensView
 from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.palette import CommandPalette
@@ -39,8 +40,11 @@ from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
 from srstudio.products.ciss import CissLink
+from srstudio.products.club import ClubLink
 from srstudio.products.costs import CostBook
 from srstudio.products.live import LiveShelf
+from srstudio.products.match import Memory
+from srstudio.products.promo_data import PromoData
 from srstudio.products.shelf import ShelfBook
 from srstudio.products.database import ProductDatabase
 from srstudio.projects.package import ProjectPackage
@@ -102,6 +106,8 @@ class SRStudioWorkspace(tk.Tk):
         self.sheet_shelf = SheetShelf(self.data_dir / "planilhas")
         self.costs = CostBook(self.data_dir / "products.sqlite3")
         self.ciss = CissLink(self.data_dir / "ciss.json")
+        self.club = ClubLink(self.data_dir / "clube.json")
+        self.promo_data = PromoData(self.ciss, self.club, Memory(self.data_dir / "lista-aprendida.json"), self.costs.names)
         self.crash_guard = CrashGuard(self.data_dir / "crashes", __version__)
         self.crash_guard.install(lambda: self.session.state.project_path if hasattr(self, "session") else "")
         self.audit = ProjectAudit()
@@ -556,6 +562,7 @@ class SRStudioWorkspace(tk.Tk):
             "Central 5.0": self._central,
             "Cartaz manual": self._manual_poster_view,
             "Verduras": self._greens_view,
+            "Montador": self._builder_view,
             "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
             "Planilhas": self._imports_view,
@@ -701,6 +708,18 @@ class SRStudioWorkspace(tk.Tk):
         self._manual_desk = getattr(self, "_manual_desk", {})
         ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start,
                          desk=self._manual_desk, shelves=ShelfBook(self.costs), live=LiveShelf(self.ciss, self.costs))
+
+    def _builder_view(self) -> None:
+        self._builder_desk = getattr(self, "_builder_desk", {})
+        BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
+                    on_posters=self.open_promotion_sheet)
+
+    def open_promotion_sheet(self, path: Path) -> None:
+        """A planilha que o Montador salvou, já aberta em Promoções."""
+        from srstudio.posters.core import PosterKind
+
+        self.navigate("Promoções")
+        self._read_poster_source(PosterKind.PROMOTION, Path(path))
 
     def _greens_view(self) -> None:
         self._greens_desk = getattr(self, "_greens_desk", {})

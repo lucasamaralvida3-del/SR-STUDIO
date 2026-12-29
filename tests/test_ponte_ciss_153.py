@@ -123,9 +123,10 @@ def _no_office(monkeypatch):
 
 
 # ---- A trava ------------------------------------------------------------------
-def test_the_program_only_knows_three_requests_and_none_of_them_writes():
+def test_the_program_only_knows_these_requests_and_none_of_them_writes():
     assert {key: (method, path) for key, (method, _port, path) in ciss._ALLOWED.items()} == {
-        "login": ("POST", "/entrar"), "search": ("GET", "/api/precos-lojas/ceasa/buscar"), "prices": ("POST", "/api/precos-lojas/ceasa/conferir")}
+        "login": ("POST", "/entrar"), "search": ("GET", "/api/precos-lojas/ceasa/buscar"), "prices": ("POST", "/api/precos-lojas/ceasa/conferir"),
+        "lookup": ("GET", "/api/buscar"), "history": ("GET", "/api/historico/produto")}  # as duas últimas: Beta 2.0, também só leitura
     for path in SRC.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"ceasa/mandar|precos-lojas/mandar|ciss/criar|promocao/escrita/", text), path

@@ -199,7 +199,7 @@ class ClubLink:
         url = SITE + path.format(id=id) + (f"?{urlencode(query)}" if query else "")
         headers = {"User-Agent": "SR Studio", "Accept": "text/html"}
         if self._cookies:
-            headers["Cookie"] = "; ".join(f"{name}={value}" for name, value in self._cookies.items())
+            headers["Cookie"] = "; ".join(f"{name}={value}" for name, value in dict(self._cookies).items())
         data = urlencode(form).encode() if form is not None else None
         try:
             with build_opener(_Stay()).open(Request(url, data=data, headers=headers, method=method), timeout=25) as answer:
@@ -218,8 +218,8 @@ class ClubLink:
                     self.leave()
                     raise NeedLogin("O acesso ao site do Clube venceu. Entre de novo.") from None
                 raise CissError(ODD) from None
-            if exc.code == 401:
-                raise NeedLogin("O acesso ao site do Clube venceu. Entre de novo.") from None
+            if exc.code in (401, 422):
+                raise NeedLogin("E-mail ou senha do Clube não conferem." if what == "login" else "O acesso ao site do Clube venceu. Entre de novo.") from None
             raise CissError(f"O site do Clube não respondeu como esperado ({exc.code}). O preço do Clube ficou em branco.") from None
         except (URLError, OSError) as exc:
             raise CissError("Não consegui falar com o site do Clube. Confira a internet. O preço do Clube ficou em branco.") from exc

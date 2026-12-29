@@ -56,6 +56,7 @@ PRIMARY_WORKFLOWS = {
 # Não entra nos fluxos de cima: ele não troca o modo do projeto nem depende de planilha.
 MANUAL_TILE = {"title": "CARTAZ MANUAL", "heading": "CARTAZ MANUAL", "about": "Escolha o modelo e preencha na mão, sem planilha.",
                "bg": "#A16207", "hover": "#854D0E"}
+BUILDER_TILE = {"heading": "MONTAR PROMOÇÃO", "about": "Da foto do caderno à planilha, com o CISS.", "bg": "#0E7490"}
 GREENS_TILE = {"title": "VERDURAS", "heading": "VERDURAS", "about": "Com o preço do CISS, dois por folha.", "bg": "#4D7C0F", "hover": "#3F6212"}
 
 
@@ -123,6 +124,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 StudioCommand("cartaz.atacado", "Criar cartaz de Atacado", "Criar cartaz", "Alt+2", ("atacado", "varejo", "quantidade", "dois precos"), lambda: self.navigate("Atacado")),
                 StudioCommand("cartaz.manual", "Fazer cartaz manual", "Criar cartaz", "Alt+3", ("manual", "cartaz", "digitar", "avulso", "plaquinha"), lambda: self.navigate("Cartaz manual")),
                 StudioCommand("cartaz.verduras", "Fazer cartazes de verduras", "Criar cartaz", "Alt+4", ("verdura", "legume", "fruta", "hortifruti", "208", "meio a meio"), lambda: self.navigate("Verduras")),
+                StudioCommand("cartaz.montador", "Montar uma promoção", "Criar cartaz", "Alt+5", ("montador", "promocao", "lista", "caderno", "foto", "planilha", "ciss"), lambda: self.navigate("Montador")),
                 StudioCommand("canva.train", "Treinar biblioteca com Canva/PPTX", "Encartes", "", ("canva", "treinar", "zip", "imagens", "layouts"), self.train_canva_library),
                 StudioCommand("images.bank", "Abrir Banco de Imagens", "Encartes", "", ("imagens", "produtos", "fotos"), lambda: self.navigate("Banco de Imagens")),
             )
@@ -134,6 +136,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         self.bind_all("<Alt-Key-2>", lambda _e=None: self.navigate("Atacado"))
         self.bind_all("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
         self.bind_all("<Alt-Key-4>", lambda _e=None: self.navigate("Verduras"))
+        self.bind_all("<Alt-Key-5>", lambda _e=None: self.navigate("Montador"))
 
     def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
         if tab == "Imagens":
@@ -178,7 +181,17 @@ class SRStudioProfessional(SRStudioWorkspace):
             panel.bind("<Configure>", fit)
             for widget in (panel, icon, text, *text.winfo_children(), action):
                 widget.bind("<Button-1>", lambda _e, name=label: self.navigate(name))
-        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual   ·   Alt+4 Verduras", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
+        band = tk.Frame(launch, bg=BUILDER_TILE["bg"], cursor="hand2")
+        band.pack(fill="x", pady=(9, 0))
+        icon = tk.Label(band, image=tile_photo(self, AREAS["Montador"][0], "#FFFFFF", 40, .18) or "", bg=BUILDER_TILE["bg"], bd=0, cursor="hand2")
+        icon.pack(side="left", padx=(20, 14), pady=9)
+        heading = tk.Label(band, text=BUILDER_TILE["heading"], bg=BUILDER_TILE["bg"], fg="white", font=(FONT["family"], 15, "bold"), cursor="hand2")
+        heading.pack(side="left")
+        about = tk.Label(band, text=BUILDER_TILE["about"], bg=BUILDER_TILE["bg"], fg="#EEF2FE", font=(FONT["family"], FONT["body"]), cursor="hand2")
+        about.pack(side="left", padx=(16, 0))
+        for widget in (band, icon, heading, about):
+            widget.bind("<Button-1>", lambda _e: self.navigate("Montador"))
+        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual   ·   Alt+4 Verduras   ·   Alt+5 Montador", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
         WeekAgenda(launch, self.data_dir, lambda: self.project.products, on_import=lambda: self.navigate("Promoções"),
                    on_open_studio=lambda: self.navigate("Encartes Studio")).pack(fill="x", pady=(14, 0))
         super()._home()

@@ -248,3 +248,135 @@ def test_the_reader_key_stays_in_this_computer(tmp_path):
     with pytest.raises(ReaderError):
         read_photo(b"isto nao e foto")
     assert datetime.now()
+
+
+# ---- O caminho inteiro -------------------------------------------------------------------
+class Store(Link):
+    """O CISS de mentira, com preço, custo e histórico."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.cost, self.retail = Decimal(10), Decimal(20)
+
+    def ready(self, now=None):
+        return True
+
+    def prices(self, codes):
+        from srstudio.products.ciss import Item
+        return {code: Item(code, CATALOG[code][1], self.retail, self.cost, True, "KG" in CATALOG[code][1].split()) for code in codes if code in CATALOG}
+
+    def deals(self, code):
+        from srstudio.products.ciss import Deal
+        return [Deal(date(2026, 12, 31), date(2027, 1, 1), Decimal(1)), Deal(date(2026, 12, 11), date(2026, 12, 12), Decimal("17.90"))]
+
+
+class Club:
+    def __init__(self, ready=True):
+        self._ready = ready
+
+    def ready(self):
+        return self._ready
+
+    def last(self, code):
+        from srstudio.products.club import ClubPrice
+        return ClubPrice(datetime(2026, 12, 11, 7), Decimal(20), Decimal("16.90"))
+
+
+def data(tmp_path, club=True):
+    from srstudio.products.promo_data import PromoData
+    return PromoData(Store(), Club(club), Memory(tmp_path / "lista-aprendida.json"))
+
+
+def test_the_last_promotion_is_the_one_before_this_list(tmp_path):
+    service = data(tmp_path)
+    [(made, _found)] = service.find(["Campari 998ml"])
+    problem = service.lasts([made], "2026-12-31")
+    assert (made.last_price, made.last_when, made.last_club, made.last_club_when) == ("17.90", "2026-12-11", "16.90", "2026-12-11") and made.checked and not problem.ciss
+    assert made.variants[0].ean == CATALOG[BY_NAME["CAMPARI 998ML"]][0]
+
+
+def test_one_site_down_does_not_stop_the_other(tmp_path):
+    from srstudio.products.ciss import CissError
+    service = data(tmp_path)
+    [(made, _found)] = service.find(["Campari 998ml"])
+
+    def down(_code):
+        raise CissError("fora do ar")
+    service.club.last = down
+    problem = service.lasts([made], "2026-12-31")
+    assert made.last_price == "17.90" and problem.club == "fora do ar" and not made.checked
+
+
+import os  # noqa: E402
+
+needs_screen = pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
+
+
+def _until(root, ready, seconds: float = 8) -> None:
+    import time
+    end = time.monotonic() + seconds
+    while not ready():
+        assert time.monotonic() < end, "a tela não terminou"
+        root.update()
+        time.sleep(.01)
+
+
+@needs_screen
+def test_from_the_notebook_to_the_posters(tmp_path, monkeypatch):
+    import tkinter as tk
+
+    from srstudio.app import builder_view
+    asked, opened = [], []
+    monkeypatch.setattr(builder_view, "documents", lambda: tmp_path / "Promoções")
+    monkeypatch.setattr(builder_view.messagebox, "askyesno", lambda title, *_args, **_kwargs: asked.append(title) or True)
+    monkeypatch.setattr(builder_view.messagebox, "showwarning", lambda *args, **_kwargs: pytest.fail(str(args)))
+    root, desk = tk.Tk(), {}
+    try:
+        root.geometry("1200x760")
+        view = builder_view.BuilderView(root, tmp_path, data(tmp_path), desk=desk, on_posters=opened.append)
+        root.update()
+        assert view.entry.winfo_ismapped() and not view.table.winfo_ismapped()
+        view.vars["start"].set("31/12/2026")
+        view.vars["end"].set("01/01/2027")
+        view.text.insert("1.0", "Campari 998ml\nDet. ypê\n\nPaçoca Hem 750gr\nCampari 998ml")
+        view.find()
+        _until(root, lambda: not view.busy and view.made.lines and view.made.lines[0].checked)
+        assert [item.ready for item in view.made.lines] == [True, False, False] and (view.made.start, view.made.end) == ("2026-12-31", "2027-01-01")
+        view.tree.selection_set(view.made.lines[2].id)
+        view.remove()
+        view.tree.selection_set(view.made.lines[1].id)
+        view.choose()
+        window = next(child for child in view.winfo_children() if isinstance(child, builder_view.ChooseProducts))
+        assert len(window.marked) == 3
+        window._use()
+        _until(root, lambda: not view.busy and view.made.lines[1].ready and view.made.lines[1].checked)
+        assert view.made.lines[1].name == "DET YPE 500ML SABORES"
+        view.start_prices()
+        root.update()
+        assert view._cell == (view.made.lines[0].id, "promo")
+        for text in ("9,90", "", "15,9", "14,90"):
+            view.cell_value.set(text)
+            view._next_cell(1)
+            root.update()
+        assert view._cell is None and [(item.promo, item.club) for item in view.made.lines] == [("9,90", ""), ("15,90", "14,90")]
+        assert "vermelho" in view.status.cget("text") and "Abaixo do custo" in view.issue.cget("text")
+        view._edit(view.made.lines[0].id, "promo")
+        view.cell_value.set("18,90")
+        view._close_cell(keep=True)
+        view.save()
+        assert asked == ["Planilha salva"] and len(opened) == 1 and opened[0].is_file()
+        products = PromotionWorkbookImporter().import_file(opened[0]).products
+        assert {(item.name, item.price, item.app_price) for item in products} == {("CAMPARI 998ML", Decimal("18.90"), None), ("DET YPE 500ML SABORES", Decimal("15.90"), Decimal("14.90"))}
+        view.destroy()
+        again = builder_view.BuilderView(root, tmp_path, data(tmp_path), desk=desk)
+        assert again.made is desk["list"] and again.table.winfo_manager()
+        again.destroy()
+        fresh = builder_view.BuilderView(root, tmp_path, data(tmp_path), desk={})
+        assert not fresh.made.lines and len(fresh.shelf.all()) == 1  # a que já virou planilha não volta sozinha
+    finally:
+        root.destroy()
+
+
+def test_the_dates_of_the_notebook():
+    from srstudio.app.builder_view import read_day
+    assert read_day("31/12/2026") == "2026-12-31" and read_day("") == "" and read_day("abc") == ""

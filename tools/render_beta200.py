@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Beta 2.0: as telas novas com dados inventados."""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import tempfile
+import time
+import tkinter as tk
+from decimal import Decimal
+from pathlib import Path
+
+os.environ.setdefault("SR_STUDIO_SKIP_LOGIN", "1")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--size", default="1366x768")
+    args = parser.parse_args()
+    out = args.output_dir.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    home = Path(tempfile.mkdtemp())
+    os.environ.update(APPDATA=str(home), LOCALAPPDATA=str(home), HOME=str(home), USERPROFILE=str(home))
+    from PIL import ImageGrab
+    from test_montador_200 import CATALOG, Club, Store
+
+    from srstudio.app import builder_view
+    from srstudio.app.turbo_posters import SRStudioTurboPosters
+    from srstudio.posters.price_form import pages
+    from srstudio.products.match import Memory
+    from srstudio.products.promo_data import PromoData
+
+    app = SRStudioTurboPosters()
+    width, height = (int(part) for part in args.size.split("x"))
+    app.geometry(f"{args.size}+0+0")
+
+    def wait(ready=lambda: False, seconds: float = 1.2) -> None:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not ready():
+            app.update()
+            time.sleep(.02)
+
+    def shot(name: str) -> None:
+        wait()
+        ImageGrab.grab(bbox=(0, 0, width, height)).save(out / f"{name}.png")
+
+    shot("super-200-inicio")
+    app.promo_data = PromoData(Store(), Club(), Memory(home / "a.json"))
+    app.navigate("Montador")
+    shot("super-200-montador-1-lista")
+    view = _find(app, builder_view.BuilderView)
+    view.vars["start"].set("31/12")
+    view.vars["end"].set("01/01")
+    view.text.insert("1.0", "Água de Coco Ducoco Blend 1lt\nMaionese Hellmanns 500gr\nSh. Seda\nLeite cond. Δ 395gr\nPaçoca Hem 750gr\nCampari 998ml\nArroz Vasconcelos\nLentilha Kodilar 500gr\nToddy 750gr")
+    view.find()
+    wait(lambda: not view.busy and all(line.checked for line in view.made.lines if line.ready) and view.made.lines, 15)
+    shot("super-200-montador-2-produtos")
+    view.tree.selection_set(view.made.lines[2].id)
+    view.choose()
+    shot("super-200-montador-3-sabores")
+    window = _find(view, builder_view.ChooseProducts)
+    window._use()
+    wait(lambda: not view.busy and view.made.lines[2].checked, 10)
+    ready = [line for line in view.made.lines if line.ready]
+    for line, (promo, club) in zip(ready, (("15,90", "14,90"), ("9,50", ""), ("12,90", ""), ("10,80", ""), ("17,90", "18,90")), strict=False):
+        line.promo, line.club = promo, club
+    view._show()
+    view.start_prices()
+    view.cell_value.set("16,9")
+    shot("super-200-montador-4-precos")
+    view._close_cell(keep=False)
+    view.tree.selection_set(ready[1].id)
+    shot("super-200-montador-5-aviso")
+    pages(view.made)[0].save(out / "super-200-folha.png")
+    view._keep = lambda: None
+    assert CATALOG and Decimal
+    try:
+        app.destroy()
+    except tk.TclError:
+        pass
+    return 0
+
+
+def _find(parent, kind):
+    for child in parent.winfo_children():
+        if isinstance(child, kind):
+            return child
+        if (found := _find(child, kind)) is not None:
+            return found
+    return None
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

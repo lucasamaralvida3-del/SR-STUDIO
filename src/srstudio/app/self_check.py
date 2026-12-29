@@ -12,6 +12,7 @@ import json
 import pkgutil
 
 FLAG = "--self-check"
+OUTSIDE = ("zxingcpp",)  # partes de fora que o programa usa sem parar quando faltam: aqui a falta aparece
 PACKAGES = ("access", "app", "core", "diagnostics", "importers", "mobile", "posters", "products", "projects", "settings", "updater", "validation", "workflows")
 
 
@@ -40,6 +41,11 @@ def check() -> dict[str, object]:
                 import_module(name)
             except Exception as error:  # noqa: BLE001 - a lista inteira interessa, não só a primeira falha
                 failures[name] = f"{type(error).__name__}: {error}"
+    for name in OUTSIDE:
+        try:
+            import_module(name)
+        except ImportError as error:
+            failures[name] = str(error)
     answers: dict[str, int] = {}
     try:
         answers = _studio_answers()

@@ -15,23 +15,27 @@ from srstudio.products.ciss import CissLink, NeedLogin
 class CissLoginWindow(tk.Toplevel):
     """``done()`` roda depois de entrar; ``cancelled()``, se a pessoa desistir."""
 
+    window_title = "SR Studio · Entrar no CISS"
+    heading = "Entrar nas Ferramentas SR"
+    about = "Use o mesmo usuário e senha do site. Vale até as 4h da manhã. O SR Studio não guarda a senha e só consulta: não muda nada no CISS."
+    fields = (("address", "Endereço do site (só na primeira vez)", ""), ("user", "Usuário", ""), ("password", "Senha", "•"))
+
     def __init__(self, parent, link: CissLink, done: Callable[[], None], cancelled: Callable[[], None] | None = None) -> None:
         super().__init__(parent)
         self.link, self.done, self.cancelled = link, done, cancelled
         self.busy = False
         self._root()._sr_ciss_login = self  # a tarefa que entra não pode ser a última a soltar a janela: o Tk é da thread principal
-        self.title("SR Studio · Entrar no CISS")
+        self.title(self.window_title)
         self.transient(parent.winfo_toplevel())
         self.resizable(False, False)
         self.configure(bg=COLORS.surface)
         body = tk.Frame(self, bg=COLORS.surface, padx=30, pady=24)
         body.pack()
-        tk.Label(body, text="Entrar nas Ferramentas SR", bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 17, "bold")).pack(anchor="w")
-        tk.Label(body, text="Use o mesmo usuário e senha do site. Vale até as 4h da manhã. O SR Studio não guarda a senha e só consulta: não muda nada no CISS.",
-                 bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], 10), wraplength=380, justify="left").pack(anchor="w", pady=(4, 12))
-        self.vars = {"address": tk.StringVar(self, link.address), "user": tk.StringVar(self, link.user), "password": tk.StringVar(self)}
+        tk.Label(body, text=self.heading, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 17, "bold")).pack(anchor="w")
+        tk.Label(body, text=self.about, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], 10), wraplength=380, justify="left").pack(anchor="w", pady=(4, 12))
+        self.vars = {key: tk.StringVar(self, "" if key == "password" else getattr(link, key)) for key, _text, _show in self.fields}
         self.entries: dict[str, ttk.Entry] = {}
-        for key, text, show in (("address", "Endereço do site (só na primeira vez)", ""), ("user", "Usuário", ""), ("password", "Senha", "•")):
+        for key, text, show in self.fields:
             tk.Label(body, text=text, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 10, "bold")).pack(anchor="w", pady=(6, 2))
             self.entries[key] = ttk.Entry(body, textvariable=self.vars[key], show=show, width=44, font=(FONT["family"], FONT["body"]))
             self.entries[key].pack(fill="x")
@@ -56,7 +60,7 @@ class CissLoginWindow(tk.Toplevel):
         if self.busy:
             return
         self._busy(True)
-        address, user, password = (self.vars[key].get() for key in ("address", "user", "password"))
+        values = [self.vars[key].get() for key, _text, _show in self.fields]
         self.vars["password"].set("")
 
         def entered(_result) -> None:
@@ -68,7 +72,7 @@ class CissLoginWindow(tk.Toplevel):
             self.status.configure(text=explain("Entrar no CISS", error), fg=COLORS.danger)
             self.entries["password"].focus_set()
 
-        run_background(self, lambda: self.link.login(address, user, password), entered, failed, name="sr-ciss-entrar")
+        run_background(self, lambda: self.link.login(*values), entered, failed, name="sr-ciss-entrar")
 
     def _busy(self, busy: bool) -> None:
         self.busy = busy
@@ -79,6 +83,13 @@ class CissLoginWindow(tk.Toplevel):
         self.destroy()
         if self.cancelled:
             self.cancelled()
+
+
+class ClubLoginWindow(CissLoginWindow):
+    window_title = "SR Studio · Entrar no Clube"
+    heading = "Entrar no site do Clube"
+    about = "Use o e-mail e a senha do painel do aplicativo da loja. O SR Studio não guarda a senha e só lê o preço das promoções: não muda nada no Clube."
+    fields = (("user", "E-mail", ""), ("password", "Senha", "•"))
 
 
 def ask_ciss(widget: tk.Misc, link: CissLink, work: Callable[..., Any], done: Callable[[Any], None], failed: Callable[[Exception], None],
@@ -96,4 +107,4 @@ def ask_ciss(widget: tk.Misc, link: CissLink, work: Callable[..., Any], done: Ca
     start() if link.ready() else login()
 
 
-__all__ = ["CissLoginWindow", "ask_ciss"]
+__all__ = ["CissLoginWindow", "ClubLoginWindow", "ask_ciss"]

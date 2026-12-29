@@ -12,7 +12,8 @@ dependencies = [
   "Pillow>=10.0.0,<14",
   "pypdf>=4.0.0",
   "pypdfium2>=4.30.0",
-  "lxml>=5.0"
+  "lxml>=5.0",
+  "zxing-cpp>=2.2"
 ]
 
 [project.optional-dependencies]

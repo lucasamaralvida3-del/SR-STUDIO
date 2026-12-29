@@ -107,6 +107,13 @@ def build() -> dict[str, Image.Image]:
     page = made["atacado"] = sheet(shell.TONES["Atacado"])
     put(page, poster("wholesale", "LEITE 1L", "4,99", second="4,49", quantity="12"), 300, 142, turn=3)
     put(page, rows(330, 150, (("precos", "#7C3AED", "Varejo", "R$ 4,99"), ("atacado", "#7C3AED", "Leve 12 ou mais", "R$ 4,49"))), 590, 140)
+    page = made["montador"] = sheet(shell.TONES["Montador"])
+    note, draw = panel(250, 214)
+    for index, text in enumerate(("Maionese 500gr", "Arroz 5K", "Café 500gr", "Leite cond. 395gr")):
+        draw.line((18, 50 + index * 46, 232, 50 + index * 46), fill=(195, 206, 232, 255), width=2)
+        draw.text((22, 44 + index * 46), text, font=_face("body", 20), fill=INK, anchor="ls")
+    put(page, note, 210, 140, turn=4)
+    put(page, rows(420, 216, (("certo", "#0E7490", "Maionese 500g", "R$ 7,99"), ("certo", "#0E7490", "Arroz 5kg", "R$ 24,90"), ("aviso", "#DC2626", "Café 500g", "Abaixo do custo"))), 590, 140)
     page = made["cartaz-manual"] = sheet(shell.TONES["Cartaz manual"])
     form, draw = panel(360, 214)
     for index, (label, value) in enumerate((("Nome do produto", "PICANHA KG"), ("Preço", "59,90"), ("Validade", "31/12/2026"))):
