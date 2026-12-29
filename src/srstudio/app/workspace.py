@@ -43,6 +43,7 @@ from srstudio.products.ciss import CissLink
 from srstudio.products.club import ClubLink
 from srstudio.products.costs import CostBook
 from srstudio.products.live import LiveShelf
+from srstudio.products.results import ResultBook
 from srstudio.products.store_prices import LiveStore, StoreShelf
 from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
@@ -108,7 +109,7 @@ class SRStudioWorkspace(tk.Tk):
         self.costs = CostBook(self.data_dir / "products.sqlite3")
         self.ciss = CissLink(self.data_dir / "ciss.json")
         self.club = ClubLink(self.data_dir / "clube.json")
-        self.promo_data = PromoData(self.ciss, self.club, Memory(self.data_dir / "lista-aprendida.json"), self.costs.names)
+        self.promo_data = PromoData(self.ciss, self.club, Memory(self.data_dir / "lista-aprendida.json"), self.costs.names, ResultBook(self.data_dir / "resultados.json"))
         self.crash_guard = CrashGuard(self.data_dir / "crashes", __version__)
         self.crash_guard.install(lambda: self.session.state.project_path if hasattr(self, "session") else "")
         self.audit = ProjectAudit()
@@ -713,7 +714,7 @@ class SRStudioWorkspace(tk.Tk):
     def _builder_view(self) -> None:
         self._builder_desk = getattr(self, "_builder_desk", {})
         BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
-                    on_posters=self.open_promotion_sheet)
+                    on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None))
 
     def open_promotion_sheet(self, path: Path) -> None:
         """A planilha que o Montador salvou, já aberta em Promoções."""

@@ -10,6 +10,7 @@ from srstudio.posters.promo_list import Line, PromoList, Variant
 from srstudio.products.ciss import CissError, CissLink, Hit, NeedLogin
 from srstudio.products.club import ClubLink
 from srstudio.products.match import Found, Matcher, Memory
+from srstudio.products.results import ResultBook
 
 Tell = Callable[[str], None]
 
@@ -28,6 +29,7 @@ class PromoData:
     club: ClubLink
     memory: Memory
     names: Callable[[], Iterable[tuple[str, str]]] = tuple
+    results: ResultBook = field(default_factory=lambda: ResultBook(""))
     _eans: dict[str, str] = field(default_factory=dict)
 
     def find(self, texts: Iterable[str], tell: Tell | None = None) -> list[tuple[Line, Found]]:
@@ -91,7 +93,9 @@ class PromoData:
             first, whole = line.variants[0], True
             if not problem.ciss:
                 try:
-                    deals = [deal for deal in self.link.deals(first.code) if deal.start < limit]
+                    every = self.link.deals(first.code)
+                    self.results.learn(first.code, first.name, every)
+                    deals = [deal for deal in every if deal.start < limit]
                     line.last_price, line.last_when = (str(deals[0].price), deals[0].start.isoformat()) if deals else ("", "")
                 except CissError as exc:
                     problem.ciss = str(exc)
@@ -109,7 +113,23 @@ class PromoData:
             for number, _done in enumerate(pool.map(one, lines), 1):
                 if tell:
                     tell(f"Buscando a última promoção: {number} de {len(lines)}")
+        self.results.save()
         return problem
+
+    def learn(self, products: Iterable[tuple[str, str]], tell: Tell | None = None) -> int:
+        """O resultado das promoções destes (código, nome). O que já veio fica guardado mesmo se a rede cair."""
+        products = list(products)
+
+        def one(product: tuple[str, str]) -> None:
+            self.results.learn(*product, self.link.deals(product[0]))
+        try:
+            with ThreadPoolExecutor(max_workers=3, thread_name_prefix="sr-resultado") as pool:
+                for number, _done in enumerate(pool.map(one, products), 1):
+                    if tell:
+                        tell(f"Vendo o que vendeu: {number} de {len(products)}")
+        finally:
+            self.results.save()
+        return len(products)
 
 
 __all__ = ["Lasts", "NeedLogin", "PromoData"]

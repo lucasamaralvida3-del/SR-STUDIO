@@ -16,6 +16,7 @@ from srstudio.app.ciss_login import ClubLoginWindow, ask_ciss
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.manual_poster_view import open_file
+from srstudio.app.results_view import ResultsWindow
 from srstudio.app.ui_kit import Tooltip
 from srstudio.core.money import reais
 from srstudio.core.promo_dates import find_period
@@ -23,7 +24,7 @@ from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain
 from srstudio.importers.photo_list import PHOTOS, Reading, ReaderKey, read_photo
 from srstudio.importers.shelf import SheetShelf
-from srstudio.posters import price_form, printing
+from srstudio.posters import price_form, printing, share_text
 from srstudio.posters.promo_list import CAMPAIGNS, Issue, Line, ListShelf, PromoList, amount, check, file_name, problems, repeat, same_price, span, twins, write_sheet
 from srstudio.products.ciss import Hit
 from srstudio.products.match import Found
@@ -202,10 +203,11 @@ class BuilderView(tk.Frame):
     """``desk`` fica com o programa: ir a outra aba e voltar não perde nada."""
 
     def __init__(self, master: tk.Widget, data_dir: Path, data: PromoData, *, sheets: SheetShelf | None = None, toast=None, desk: dict | None = None,
-                 on_posters: Callable[[Path], None] | None = None) -> None:
+                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.data_dir, self.data, self.sheets, self.toast, self.on_posters = Path(data_dir), data, sheets, toast, on_posters
+        self.on_studio = on_studio
         self.desk = desk if desk is not None else {}
         self.shelf = ListShelf(self.data_dir / "listas")
         self.key = ReaderKey(self.data_dir / "leitor.json")
@@ -265,6 +267,9 @@ class BuilderView(tk.Frame):
         self.open_button.pack(side="right", padx=6)
         self.open_menu = tk.Menu(self.open_button, tearoff=False, postcommand=self._fill_menu)
         self.open_button.configure(menu=self.open_menu)
+        results = ttk.Button(row, text="Resultados", style="Toolbar.TButton", command=self.results)
+        results.pack(side="right")
+        Tooltip(results, "O que vendeu mais nas últimas promoções, o que só deu desconto e o que vale repetir.")
 
     def _build_entry(self) -> None:
         panel = self.entry = card(self.stage)
@@ -358,6 +363,14 @@ class BuilderView(tk.Frame):
         self.print_button.pack(side="right")
         self.pdf_button = ttk.Button(bar, text="PDF", style="Toolbar.TButton", command=self.save_form)
         self.pdf_button.pack(side="right", padx=(0, 8))
+        self.share_button = ttk.Menubutton(bar, text="Divulgar", style="Toolbar.TButton")
+        self.share_button.pack(side="right", padx=(0, 8))
+        menu = tk.Menu(self.share_button, tearoff=False)
+        menu.add_command(label="Copiar texto para o WhatsApp", command=self.copy_text)
+        menu.add_command(label="Cartazes em Promoções", command=lambda: self._send(self.on_posters))
+        menu.add_command(label="Encarte e vídeo das TVs no Estúdio", command=lambda: self._send(self.on_studio))
+        self.share_button.configure(menu=menu)
+        Tooltip(self.share_button, "Cartazes, encarte, vídeo e texto, tudo da mesma lista.")
         self.status = tk.Label(bar, bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=520)
         self.status.pack(side="left", fill="x", expand=True)
 
@@ -447,6 +460,30 @@ class BuilderView(tk.Frame):
         self.new()
         self.text.insert("1.0", "\n".join(product.code if len(product.code) >= 8 else product.name for product in products))
         self.find()
+
+    def results(self) -> None:
+        if not self.busy:
+            ResultsWindow(self, self.data, self.shelf.all(), {code for line in self.made.lines for code in line.codes}, self._add_codes)
+
+    def _add_codes(self, codes: list[str]) -> None:
+        """Os produtos marcados na janela de resultados, já com o preço e o custo de agora."""
+        self._close_cell(keep=True)
+        self._set_busy(True)
+
+        def done(variants) -> None:
+            self._set_busy(False)
+            added = []
+            for code in codes:
+                if code in variants:
+                    line = Line(variants[code].name)
+                    line.fill([variants[code]])
+                    added.append(line)
+            self.made.lines += added
+            self._keep()
+            self._show_table()
+            self._say(f"{plural(len(added), 'produto entrou', 'produtos entraram')} na lista." + (" Os outros não estão mais ativos no CISS." if len(added) < len(codes) else ""))
+            self._lasts(added)
+        self._ask(lambda tell: self.data.variants(codes, tell), done, progress=self._say, name="sr-montador-sugestoes")
 
     # ---- Entrada ----------------------------------------------------------------------
     def _show_entry(self) -> None:
@@ -676,6 +713,7 @@ class BuilderView(tk.Frame):
         table = bool(self.table.winfo_manager())
         for button in (self.print_button, self.price_button, self.pdf_button):
             button.state(["!disabled"] if ready and table and not self.busy else ["disabled"])
+        self.share_button.state(["!disabled"] if priced and table and not self.busy else ["disabled"])
         self.save_button.state(["!disabled"] if priced and table and not self.busy else ["disabled"])
         for button in (self.find_button, self.photo_button, self.refresh_button, self.add_button, self.open_button):
             button.state(["disabled"] if self.busy else ["!disabled"])
@@ -692,7 +730,9 @@ class BuilderView(tk.Frame):
         issues = check(line) if priced or not line.ready else []
         tone = self._worst(issues)
         color = {"danger": COLORS.danger, "warning": COLORS.warning}.get(tone, COLORS.text_muted if issues or not priced else COLORS.success)
-        self.issue.configure(text="  ".join(issue.text for issue in issues) or ("Preço certo." if priced else ""), fg=color)
+        past = self.data.results.found.get(line.variants[0].code) if line.ready else None
+        note = [issue.text for issue in issues] or (["Preço certo."] if priced else [])
+        self.issue.configure(text="  ".join([*note, *([past.text] if past is not None and tone != "danger" else [])]), fg=color)
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -917,6 +957,27 @@ class BuilderView(tk.Frame):
         self._say(f"Planilha salva: {target}")
         if self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{target.name}\n\nFicou em Documentos, SR Studio, Promoções.\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
             self.on_posters(target)
+
+    # ---- Divulgar -----------------------------------------------------------------------------------------------
+    def copy_text(self) -> None:
+        self._close_cell(keep=True)
+        self._head_changed()
+        try:
+            text = share_text.whatsapp(self.made)
+        except ValueError as error:
+            messagebox.showinfo("Falta pouco", str(error), parent=self)
+            return
+        self.clipboard_clear()
+        self.clipboard_append(text)
+        self._say("Texto copiado. Abra o WhatsApp e cole.")
+
+    def _send(self, where: Callable[[Path], None] | None) -> None:
+        """Leva a planilha já salva; sem salvar, ela não existe ainda."""
+        saved = Path(self.made.saved) if self.made.saved else None
+        if saved is None or not saved.is_file():
+            messagebox.showinfo("Falta pouco", "Clique primeiro em Salvar planilha.", parent=self)
+        elif where is not None:
+            where(saved)
 
     def _join_posters(self) -> None:
         """O mesmo produto em duas promoções seguidas, com o mesmo preço: um cartaz só resolve."""

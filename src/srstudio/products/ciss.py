@@ -71,6 +71,7 @@ class Deal:
     sold_day: Decimal | None = None  # quanto vendeu por dia na promoção
     usual_day: Decimal | None = None  # quanto vendia por dia antes dela
     name: str = ""
+    normal: Decimal = Decimal(0)  # o preço de venda da época
 
 
 class _Stay(HTTPRedirectHandler):
@@ -256,7 +257,7 @@ class CissLink:
         rows = self._ask("history", query={"loja": STORE, "codigo": bare(code)}).get("promocoes") or []
         try:
             found = [Deal(_day(row["inicio"]), _day(row.get("fim") or row["inicio"]), _cents(row["preco_promo"]), _cents(row.get("custo")),
-                          _amount(row.get("vendeu_dia")), _amount(row.get("antes_dia"))) for row in rows if row.get("preco_promo")]
+                          _amount(row.get("vendeu_dia")), _amount(row.get("antes_dia")), normal=_cents(row.get("preco_normal"))) for row in rows if row.get("preco_promo")]
         except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
             raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
         return sorted(found, key=lambda deal: (deal.start, deal.end), reverse=True)

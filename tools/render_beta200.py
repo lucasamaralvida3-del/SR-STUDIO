@@ -25,6 +25,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     home = Path(tempfile.mkdtemp())
     os.environ.update(APPDATA=str(home), LOCALAPPDATA=str(home), HOME=str(home), USERPROFILE=str(home))
+    from datetime import date
+
     from PIL import ImageGrab
     from test_montador_200 import CATALOG, Club, Store
 
@@ -76,9 +78,22 @@ def main() -> int:
     view._close_cell(keep=False)
     view.tree.selection_set(ready[1].id)
     shot("super-200-montador-5-aviso")
-    pages(view.made)[0].save(out / "super-200-folha.png")
-    from datetime import date
+    from datetime import timedelta
 
+    from srstudio.app.results_view import ResultsWindow
+    from srstudio.products.ciss import Deal as Past
+
+    for number, (code, (_ean, name)) in enumerate(list(CATALOG.items())[:18]):
+        sold, price = (("34", "16"), ("12", "15"), ("28", "11"))[number % 3]
+        day = date.today() - timedelta(days=40 + number)
+        app.promo_data.results.learn(code, name, [Past(day, day + timedelta(days=1), Decimal(price), Decimal(10), Decimal(sold), Decimal("11.5"), normal=Decimal(20))])
+    view.results()
+    window = _find(view, ResultsWindow)
+    window.tree.selection_set(next(iter(window.rows)))
+    window._toggle(next(iter(window.rows)))
+    shot("super-200-resultados")
+    window.destroy()
+    pages(view.made)[0].save(out / "super-200-folha.png")
     from srstudio.core.models import Product
     from srstudio.posters import verify
     from srstudio.products.ciss import Deal, Hit
