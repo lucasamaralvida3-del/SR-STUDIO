@@ -174,6 +174,11 @@ class GreensBook:
         granel = {shelf.code for shelf in shelves.rows() if has_mark(shelf.name)}  # castanhas e temperos com "V" primeiro
         return sorted(found, key=lambda item: (item.code not in granel, fold(item.name)))[:limit]
 
+    def outside(self, found: Iterable[Shelf], shown: Iterable[str]) -> list[Green]:
+        """Produtos achados no CISS que ainda não estão na lista (Beta 1.53)."""
+        shown = set(shown)
+        return sorted((self._row(shelf) for shelf in found if shelf.code not in shown), key=lambda item: fold(item.name))
+
     # ---- Correções ------------------------------------------------------------
     def rename(self, code: str, name: str, unit: str) -> None:
         if name := " ".join(str(name or "").split()):

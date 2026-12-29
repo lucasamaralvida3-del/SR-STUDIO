@@ -12,8 +12,9 @@ from srstudio import __version__, __version_name__
 from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.brand import icon_path
+from srstudio.app.ciss_login import ask_ciss
 from srstudio.app.commands import StudioCommand
-from srstudio.app.components import action_tile, metric_card, page_header
+from srstudio.app.components import action_tile, card, metric_card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
 from srstudio.app.image_bank_view import ImageBankView
 from srstudio.app.look import AREAS, tile_photo
@@ -24,7 +25,8 @@ from srstudio.app.week_agenda import WeekAgenda
 from srstudio.app.workspace import SRStudioWorkspace
 from srstudio.diagnostics.day_panel import queue as queue_products
 from srstudio.images.library import ImageLibrary
-from srstudio.products.costs import read_report
+from srstudio.products.costs import OFFERS, read_report
+from srstudio.products.live import refresh_offers
 from srstudio.templates.corpus import LayoutCorpus
 from srstudio.workflows.professional import ProfessionalWorkflow
 
@@ -54,7 +56,7 @@ PRIMARY_WORKFLOWS = {
 # Não entra nos fluxos de cima: ele não troca o modo do projeto nem depende de planilha.
 MANUAL_TILE = {"title": "CARTAZ MANUAL", "heading": "CARTAZ MANUAL", "about": "Escolha o modelo e preencha na mão, sem planilha.",
                "bg": "#A16207", "hover": "#854D0E"}
-GREENS_TILE = {"title": "VERDURAS", "heading": "VERDURAS", "about": "Os preços do relatório 208, dois por folha.", "bg": "#4D7C0F", "hover": "#3F6212"}
+GREENS_TILE = {"title": "VERDURAS", "heading": "VERDURAS", "about": "Com o preço do CISS, dois por folha.", "bg": "#4D7C0F", "hover": "#3F6212"}
 
 
 class SRStudioProfessional(SRStudioWorkspace):
@@ -216,7 +218,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         Tooltip(training, "O Studio aprende só o que dá para reutilizar: a foto de cada produto, as posições da arte, a paleta e as letras. "
                           "Preços e produtos de uma campanha não viram regra. O que ficar em dúvida espera revisão no Banco de Imagens.")
         if access.can("prices"):
-            last = f"{len(self.costs)} produtos, de {datetime.fromisoformat(self.costs.report_at):%d/%m/%Y}." if len(self.costs) else "Avisa oferta abaixo do custo."
+            last = f"{len(self.costs)} produtos, de {datetime.fromisoformat(self.costs.report_at):%d/%m/%Y}." if self.costs.report_at else "Avisa oferta abaixo do custo."
             action_tile(
                 actions,
                 title="Importar custos (CISS 208)",
@@ -225,6 +227,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 command=self.import_costs,
                 tone="warning",
             ).grid(row=0, column=3, sticky="nsew", padx=(6, 0))
+            self._ciss_bar(root)
         ShelfView(root, self, self.sheet_shelf).pack(fill="both", expand=True, pady=(0, 14))
 
         stats = self.image_library.stats()
@@ -240,6 +243,60 @@ class SRStudioProfessional(SRStudioWorkspace):
         for index, (label, value, icon, tone) in enumerate(data):
             metrics.columnconfigure(index, weight=1)
             metric_card(metrics, label=label, value=str(value), icon=icon, tone=tone).grid(row=0, column=index, sticky="nsew", padx=5)
+
+    def _ciss_bar(self, root: tk.Misc) -> None:
+        """O custo das ofertas abertas, direto do CISS (Beta 1.53)."""
+        bar = card(root)
+        bar.pack(fill="x", pady=(0, 14))
+        self.ciss_button = ttk.Button(bar, text="Atualizar do CISS", style="Primary.TButton", command=self.update_costs)
+        self.ciss_button.pack(side="right", padx=16, pady=12)
+        Tooltip(self.ciss_button, "Busca o custo e o preço dos produtos em Promoções e Atacado, sem PDF. Só consulta: não muda nada no CISS.")
+        if self.ciss.ready():
+            leave = ttk.Button(bar, text=f"Sair ({self.ciss.user})", style="Toolbar.TButton", command=self._leave_ciss)
+            leave.pack(side="right", pady=12)
+            Tooltip(leave, "Apaga o acesso de hoje deste computador, para outra pessoa entrar com o dela.")
+        last = self.costs.updated_at(OFFERS)
+        self.ciss_note = tk.Label(bar, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"]), anchor="w", justify="left",
+                                  text="Custo das ofertas abertas. " + (f"Última atualização: {datetime.fromisoformat(last):%d/%m/%Y às %H:%M}." if last else "Ainda não foi buscado no CISS."))
+        self.ciss_note.pack(side="left", fill="x", expand=True, padx=16, pady=12)
+
+    def _leave_ciss(self) -> None:
+        self.ciss.leave()
+        self.navigate("Biblioteca")
+
+    def update_costs(self) -> None:
+        products = [*queue_products(self.project, "promotion"), *queue_products(self.project, "wholesale")]
+        if not products:
+            self.toast.show("Importe uma planilha de Promoções ou o relatório do Atacado primeiro: o custo é buscado para os produtos em oferta.", "info", 6000)
+            return
+        button, note = self.ciss_button, self.ciss_note
+        before = note.cget("text")
+        button.state(["disabled"])
+
+        def say(text: str) -> None:
+            if note.winfo_exists():
+                note.configure(text=text)
+
+        def stop() -> None:
+            say(before)
+            if button.winfo_exists():
+                button.state(["!disabled"])
+
+        def done(result) -> None:
+            stop()
+            below = len(self.costs.losses(products))
+            extra = f" {result.without_cost} sem custo no CISS." if result.without_cost else ""
+            extra += f" Não achei {len(result.unknown)}: {', '.join(result.unknown[:3])}{'...' if len(result.unknown) > 3 else ''}." if result.unknown else ""
+            self.toast.show(f"Custo de {result.found} produtos atualizado.{extra}" + (f" ATENÇÃO: {below} abaixo do custo (veja na Central)." if below else ""),
+                            "warning" if below or result.unknown else "success", 9000)
+            if self._active_nav == "Biblioteca":
+                self.navigate("Biblioteca")
+
+        def failed(error: Exception) -> None:
+            stop()
+            messagebox.showwarning("Atualizar do CISS", explain("Biblioteca", error), parent=self)
+
+        ask_ciss(self, self.ciss, lambda tell: refresh_offers(self.ciss, self.costs, products, tell), done, failed, stop, progress=say, name="sr-custos-ciss")
 
     def import_costs(self) -> None:
         """Relatório 208 do CISSPoder: custo, varejo e atacado de cada produto."""

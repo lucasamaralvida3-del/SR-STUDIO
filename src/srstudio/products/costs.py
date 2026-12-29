@@ -1,4 +1,4 @@
-"""Custo dos produtos, do relatório 208 do CISSPoder (Beta 1.26).
+"""Custo dos produtos, do relatório 208 do CISSPoder (Beta 1.26) ou direto do CISS (Beta 1.53, ``refresh``).
 
 O custo é da loja: fica no banco deste computador e aparece só para quem pode mudar preços. Não entra no projeto
 salvo, no encarte, no cartaz, no aplicativo nem no servidor.
@@ -22,6 +22,9 @@ MARKER = "208-LISTAGEM DE PRECO VAREJO/ATACADO COM CUSTO"
 _ROW = re.compile(r"^\s*(\d+)\s+(.+?)\s*(Ativo|Inativo)\s+([\d.]*,\d{2})\s+([\d.]*,\d{2})\s+([\d.]*,\d{2})\s*$", re.IGNORECASE)
 _SECTION = re.compile(r"Seção:\s*\d+\s+(.*?)\s*Grupo:\s*\d+\s+(.*?)\s*Subgrupo:", re.IGNORECASE)
 _WHEN = re.compile(r"\b(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}:\d{2})\b")
+
+
+REPORT, GREENS, OFFERS = "208", "verduras", "ofertas"  # de onde veio cada atualização
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,12 +113,18 @@ class CostBook:
                     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, cost TEXT NOT NULL, retail TEXT NOT NULL, wholesale TEXT NOT NULL,
                     report_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS ix_cost_history ON cost_history(code, id DESC);
+                CREATE TABLE IF NOT EXISTS cost_updates(source TEXT PRIMARY KEY, made TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS cost_links(code TEXT NOT NULL, name TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY(code, name));
                 """)
             if "section" not in {row["name"] for row in con.execute("PRAGMA table_info(costs)")}:  # Beta 1.50
                 con.execute("ALTER TABLE costs ADD COLUMN section TEXT NOT NULL DEFAULT ''")
+            if "checked_at" not in {row["name"] for row in con.execute("PRAGMA table_info(costs)")}:  # Beta 1.53: última consulta ao CISS
+                con.execute("ALTER TABLE costs ADD COLUMN checked_at TEXT NOT NULL DEFAULT ''")
+            if con.execute("SELECT 1 FROM cost_updates").fetchone() is None:  # Beta 1.53: banco que só conhecia o PDF
+                con.execute("INSERT INTO cost_updates SELECT ?, MAX(report_at) FROM costs HAVING COUNT(*) > 0", (REPORT,))
         self._known: dict[str, Cost] | None = None
         self._names: dict[str, str] = {}
-        self.report_at = ""
+        self._links: dict[tuple[str, str], str] = {}
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.path, timeout=20)
@@ -126,8 +135,9 @@ class CostBook:
         if self._known is None:
             with closing(self._connect()) as con:
                 rows = con.execute("SELECT * FROM costs").fetchall()
+                links = con.execute("SELECT code, name, target FROM cost_links").fetchall()
+            self._links = {(row["code"], row["name"]): row["target"] for row in links}
             self._known = {row["code"]: Cost(row["code"], row["name"], Decimal(row["cost"]), Decimal(row["retail"]), Decimal(row["wholesale"]), bool(row["active"]), row["section"]) for row in rows}
-            self.report_at = max((row["report_at"] for row in rows), default="")
             names: dict[str, list[str]] = {}
             for item in self._known.values():
                 names.setdefault(_fold(item.name), []).append(item.code)
@@ -137,15 +147,35 @@ class CostBook:
     def __len__(self) -> int:
         return len(self._load())
 
+    def updated_at(self, *sources: str) -> str:
+        """A data mais nova entre estas origens (``REPORT``, ``GREENS``, ``OFFERS``); vazio quando nunca houve."""
+        with closing(self._connect()) as con:
+            return max((row["made"] for row in con.execute("SELECT source, made FROM cost_updates") if row["source"] in sources), default="")
+
+    @property
+    def report_at(self) -> str:
+        """Quando saiu o último relatório 208 importado."""
+        return self.updated_at(REPORT)
+
+    @staticmethod
+    def _stamp(con: sqlite3.Connection, source: str, made: str) -> None:
+        con.execute("INSERT INTO cost_updates VALUES(?,?) ON CONFLICT(source) DO UPDATE SET made=excluded.made", (source, made))
+
     def apply(self, report: CostReport) -> tuple[int, int]:
         """Guarda o relatório. Devolve (novos, com custo ou preço diferente). Relatório mais velho que o guardado é recusado."""
         known, made = self._load(), report.made_at or datetime.now().isoformat(timespec="seconds")
-        if self.report_at and made < self.report_at:
+        last = self.report_at
+        if last and made < last:
             raise ValueError(f"Este relatório é de {datetime.fromisoformat(made):%d/%m/%Y}, mais antigo que o já importado "
-                             f"({datetime.fromisoformat(self.report_at):%d/%m/%Y}).")
+                             f"({datetime.fromisoformat(last):%d/%m/%Y}).")
         new = changed = 0
         with closing(self._connect()) as con, con:
+            self._stamp(con, REPORT, made)
+            newer = {row["code"] for row in con.execute("SELECT code FROM costs WHERE checked_at > ?", (made,))}
             for row in report.rows:
+                if row.code in newer:  # o CISS já foi consultado depois deste PDF: fica só o que a consulta não traz
+                    con.execute("UPDATE costs SET wholesale=?, section=? WHERE code=?", (str(row.wholesale), row.section, row.code))
+                    continue
                 values = (str(row.cost), str(row.retail), str(row.wholesale))
                 old = known.get(row.code)
                 if old is None:
@@ -157,6 +187,35 @@ class CostBook:
                 con.execute("""INSERT INTO costs(code, name, cost, retail, wholesale, active, report_at, section) VALUES(?,?,?,?,?,?,?,?)
                     ON CONFLICT(code) DO UPDATE SET name=excluded.name, cost=excluded.cost, retail=excluded.retail, wholesale=excluded.wholesale,
                     active=excluded.active, report_at=excluded.report_at, section=excluded.section""", (row.code, row.name, *values, int(row.active), made, row.section))
+        self._known = None
+        return new, changed
+
+    def refresh(self, items: Iterable, source: str, links: Iterable[tuple[str, str, str]] = (), *, made: str = "") -> tuple[int, int]:
+        """Guarda o que veio do CISS agora (``ciss.Item``): só estes produtos. Devolve (novos, com preço de varejo diferente).
+
+        Uma mudança de preço continua "nova" nas próximas consultas, até virar cartaz: por isso a data da linha só anda quando o preço muda.
+        ``links`` traz (código da planilha, nome ou vazio, código interno).
+        """
+        known, made = self._load(), made or datetime.now().isoformat(timespec="milliseconds")
+        new = changed = 0
+        with closing(self._connect()) as con, con:
+            once = {row["code"] for row in con.execute("SELECT code FROM cost_history GROUP BY code HAVING COUNT(*) = 1")}
+            for item in items:
+                old = known.get(item.code)
+                moved = old is None or old.retail != item.retail
+                new, changed = new + (old is None), changed + (old is not None and moved)
+                wholesale, section = (str(old.wholesale), old.section) if old else ("0", "")
+                if moved:
+                    con.execute("INSERT INTO cost_history(code, cost, retail, wholesale, report_at) VALUES(?,?,?,?,?)",
+                                (item.code, str(item.cost), str(item.retail), wholesale, made))
+                con.execute("""INSERT INTO costs(code, name, cost, retail, wholesale, active, report_at, section, checked_at) VALUES(?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(code) DO UPDATE SET name=excluded.name, cost=excluded.cost, retail=excluded.retail, active=excluded.active, checked_at=excluded.checked_at""",
+                            (item.code, item.name, str(item.cost), str(item.retail), wholesale, int(item.active), made, section, made))
+                if moved or item.code in once:  # quem só apareceu uma vez deixa de ser novidade
+                    con.execute("UPDATE costs SET report_at=? WHERE code=?", (made, item.code))
+            con.executemany("INSERT INTO cost_links VALUES(?,?,?) ON CONFLICT(code, name) DO UPDATE SET target=excluded.target",
+                            [(code, _fold(name), target) for code, name, target in links])
+            self._stamp(con, source, made)
         self._known = None
         return new, changed
 
@@ -180,9 +239,9 @@ class CostBook:
         return found
 
     def of(self, product: Product) -> Cost | None:
-        """Pelo código do CISS; sem código, pelo nome igual, quando só um produto tem esse nome."""
-        known = self._load()
-        found = known.get(product.code.strip().lstrip("0") or "-")
+        """Pelo código do CISS, ou pelo de barras que uma consulta já ligou; sem código, pelo nome igual, quando só um produto tem esse nome."""
+        known, code = self._load(), product.code.strip().lstrip("0") or "-"
+        found = known.get(self._links.get((code, "")) or self._links.get((code, _fold(product.name))) or code)
         if found is None and not product.code.strip():
             found = known.get(self._names.get(_fold(product.name), ""))
         return found if found is not None and found.cost > 0 else None
@@ -217,4 +276,4 @@ def _sold(product: Product) -> Decimal | None:
     return min(prices, default=None)
 
 
-__all__ = ["Cost", "CostBook", "CostReport", "Loss", "parse_pages", "read_report"]
+__all__ = ["GREENS", "OFFERS", "REPORT", "Cost", "CostBook", "CostReport", "Loss", "parse_pages", "read_report"]

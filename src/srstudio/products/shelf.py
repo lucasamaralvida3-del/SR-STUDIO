@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from srstudio.products.costs import CostBook, Shelf, read_report
+from srstudio.products.costs import GREENS, OFFERS, REPORT, CostBook, Shelf, read_report
 
 
 class ShelfBook:
@@ -20,7 +20,8 @@ class ShelfBook:
 
     @property
     def report_at(self) -> str:
-        return self.__costs.report_at
+        """A última vez que as verduras mudaram: PDF importado ou consulta ao CISS (1.53)."""
+        return self.__costs.updated_at(REPORT, GREENS)
 
     def rows(self) -> list[Shelf]:
         return self.__costs.shelf()
@@ -30,4 +31,4 @@ class ShelfBook:
         self.__costs.apply(read_report(path))
 
 
-__all__ = ["Shelf", "ShelfBook"]
+__all__ = ["GREENS", "OFFERS", "Shelf", "ShelfBook"]

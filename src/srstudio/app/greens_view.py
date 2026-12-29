@@ -1,4 +1,4 @@
-"""Verduras: os cartazes "Meio a meio" feitos a partir do relatório 208 do CISS (Beta 1.48).
+"""Verduras: os cartazes "Meio a meio" com os preços do CISS, pela consulta direta (Beta 1.53) ou pelo relatório 208 (Beta 1.48).
 
 ``GreensPicker`` é a lista de marcar; ela também aparece no Cartaz manual, embaixo do modelo "Meio a meio".
 """
@@ -14,6 +14,7 @@ from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageTk
 
 from srstudio.app.background import run_background
+from srstudio.app.ciss_login import ask_ciss
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.poster_output import PosterOutput
@@ -23,7 +24,8 @@ from srstudio.diagnostics.error_log import explain
 from srstudio.posters import halves, live_preview, manual
 from srstudio.posters.manual import ManualPoster
 from srstudio.products.greens import Green, GreensBook, fold
-from srstudio.products.shelf import ShelfBook
+from srstudio.products.live import LiveShelf
+from srstudio.products.shelf import Shelf, ShelfBook
 
 ON, OFF = "☑", "☐"
 MODES = (("changed", "Mudou de preço"), ("all", "Todas"), ("others", "Falta alguma?"))
@@ -72,9 +74,12 @@ class GreensPicker(tk.Frame):
     """A lista das verduras do 208, para marcar quais viram cartaz."""
 
     def __init__(self, master: tk.Widget, book: GreensBook, shelves: ShelfBook, desk: dict, *, on_change: Callable[[], None],
-                 on_place: Callable[[Green, bool], None] | None = None, start_marked: bool = True) -> None:
+                 on_place: Callable[[Green, bool], None] | None = None, start_marked: bool = True, live: LiveShelf | None = None) -> None:
         super().__init__(master, bg=COLORS.surface)
-        self.book, self.shelves, self.desk = book, shelves, desk
+        self.book, self.shelves, self.desk, self.live = book, shelves, desk, live
+        self._found: dict[str, list[Shelf]] = {}  # o que o CISS respondeu em "Falta alguma?", por texto buscado
+        self._find_after = None
+        self._find_note = ""
         self.on_change, self.on_place = on_change, on_place
         self.busy = False
         self.greens: list[Green] = []
@@ -88,7 +93,7 @@ class GreensPicker(tk.Frame):
         self.copies = tk.StringVar(self, value=str(desk.get("copies", 1)))
         self._build()
         self.reload()
-        self.search.trace_add("write", lambda *_: self.show())
+        self.search.trace_add("write", lambda *_: self._searched())
         for variable in (self.repeat, self.copies):
             variable.trace_add("write", lambda *_: self._options_changed())
 
@@ -96,7 +101,13 @@ class GreensPicker(tk.Frame):
     def _build(self) -> None:
         top = tk.Frame(self, bg=COLORS.surface)
         top.pack(fill="x", padx=16, pady=(10, 6))
-        self.import_button = ttk.Button(top, text="Importar relatório 208", style="Primary.TButton" if self.on_place is None else "Toolbar.TButton", command=self.import_report)
+        main = "Primary.TButton" if self.on_place is None else "Toolbar.TButton"
+        self.import_button = ttk.Button(top, text="Importar relatório 208" if self.live is None else "PDF 208", style=main if self.live is None else "Toolbar.TButton", command=self.import_report)
+        self.update_button = ttk.Button(top, text="Atualizar do CISS", style=main, command=self.update_from_ciss)
+        if self.live is not None:
+            self.update_button.pack(side="right", padx=(6, 0))
+            Tooltip(self.update_button, "Busca agora o preço das verduras da loja, sem PDF. Só consulta: não muda nada no CISS.")
+            Tooltip(self.import_button, "Reserva, para quando a rede ou o site da loja estiver fora: importa o relatório 208 em PDF.")
         self.import_button.pack(side="right")
         self.title = tk.Label(top, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w", justify="left")
         self.title.pack(side="left", fill="x", expand=True)
@@ -109,7 +120,7 @@ class GreensPicker(tk.Frame):
             chip.pack(side="left", padx=(0, 6))
             chip.bind("<Button-1>", lambda _event, mode=key: self.choose_mode(mode))
             self.chips[key] = chip
-        Tooltip(self.chips["others"], "Procura em todos os produtos do 208. Clique no que faltou para ele entrar na lista.")
+        Tooltip(self.chips["others"], "Procura em todos os produtos. Clique no que faltou para ele entrar na lista.")
         self.all_button = ttk.Button(tools, text="Marcar todas", style="Toolbar.TButton", width=13, command=self.mark_all)
         self.all_button.pack(side="right")
         self.find = ttk.Entry(tools, textvariable=self.search, width=8, font=(FONT["family"], FONT["body"]))
@@ -200,7 +211,9 @@ class GreensPicker(tk.Frame):
     def _visible(self) -> list[Green]:
         text = self.search.get()
         if self.mode == "others":
-            return self.book.others(self.shelves, text)
+            live = self.book.outside(self._found.get(fold(text), ()), (item.code for item in self.greens))
+            fresh = {item.code for item in live}
+            return live + [item for item in self.book.others(self.shelves, text) if item.code not in fresh]
         words = fold(text).split()
         # O que está marcado continua à vista em "Mudou de preço", mesmo quando o preço não mudou.
         return [item for item in self.greens if (self.mode == "all" or item.changed or item.code in self.marks)
@@ -269,15 +282,18 @@ class GreensPicker(tk.Frame):
 
     def _nothing(self) -> str:
         if not len(self.shelves):
-            return "Importe o relatório 208 do CISS (Listagem de Preço Varejo/Atacado com Custo), em PDF.\nAs verduras aparecem aqui sozinhas."
+            return ("Importe o relatório 208 do CISS (Listagem de Preço Varejo/Atacado com Custo), em PDF.\nAs verduras aparecem aqui sozinhas." if self.live is None
+                    else "Clique em Atualizar do CISS para buscar as verduras da loja.\nSem rede, use o relatório 208 em PDF.")
         if self.mode == "others":
-            return "Escreva na busca o produto que faltou." if not self.search.get().strip() else "Não achei no relatório 208."
+            return "Escreva na busca o produto que faltou." if not self.search.get().strip() else self._find_note or "Não achei este produto."
         if self.search.get().strip():
             return "Nenhuma verdura com este nome."
         return "Nenhum preço mudou desde o último cartaz. Veja em \"Todas\"." if self.greens else "Não achei verduras neste relatório. Procure em \"Falta alguma?\"."
 
     def _paint(self) -> None:
-        when = f" de {datetime.fromisoformat(self.shelves.report_at):%d/%m/%Y às %H:%M}" if len(self.shelves) and self.shelves.report_at else ""
+        stamp = self.shelves.report_at if len(self.shelves) else ""
+        direct = self.live is not None and bool(stamp) and self.live.at == stamp
+        when = (f"CISS, {datetime.fromisoformat(stamp):%d/%m às %H:%M}" if direct else f"Relatório 208 de {datetime.fromisoformat(stamp):%d/%m/%Y às %H:%M}") if stamp else ""
         amounts = {"changed": sum(item.changed for item in self.greens), "all": len(self.greens)}
         for key, text in MODES:
             active = key == self.mode
@@ -285,7 +301,7 @@ class GreensPicker(tk.Frame):
                                       fg=COLORS.text_on_primary if active else COLORS.primary)
         marked = len(self.chosen())
         picked = f"  ·  {plural(marked, 'marcada', 'marcadas')}" if marked else ""
-        self.title.configure(text=f"Relatório 208{when}{picked}" if when else "Verduras do relatório 208")
+        self.title.configure(text=f"{when}{picked}" if when else "Verduras do relatório 208" if self.live is None else "Verduras da loja")
         self._all_on = bool(rows := self._visible()) and self.mode != "others" and all(item.code in self.marks for item in rows)
         self.all_button.configure(text="Desmarcar" if self._all_on else "Marcar todas")
         self.tree.heading("mark", text=ON if self._all_on else OFF)
@@ -296,7 +312,8 @@ class GreensPicker(tk.Frame):
         for button in self.row_buttons:
             button.state(["!disabled"] if ready else ["disabled"])
         self.all_button.state(["disabled"] if self.busy or self.mode == "others" or not self.tree.get_children() else ["!disabled"])
-        self.import_button.state(["disabled"] if self.busy else ["!disabled"])
+        for button in (self.import_button, self.update_button):
+            button.state(["disabled"] if self.busy else ["!disabled"])
 
     def set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -395,6 +412,8 @@ class GreensPicker(tk.Frame):
             self.reload()
 
     def include(self, code: str) -> None:
+        if self.live is not None:
+            self.live.keep(code)
         self.book.pick(code, True)
         self.marks.add(code)
         self.greens = self.book.rows(self.shelves)
@@ -404,6 +423,69 @@ class GreensPicker(tk.Frame):
         if self.tree.exists(code):
             self.tree.selection_set(code)
             self.tree.see(code)
+
+    # ---- CISS ------------------------------------------------------------------------
+    def update_from_ciss(self) -> None:
+        """Os preços de agora. O que a pessoa já marcou ou corrigiu continua, menos o preço corrigido de quem mudou no CISS."""
+        if self.busy or self.live is None:
+            return
+        self.set_busy(True)
+        self.title.configure(text="Consultando o CISS...")
+        marks, prices, base = set(self.marks), dict(self.prices), {shelf.code: shelf.retail for shelf in self.shelves.rows()}
+        shown = [item.code for item in self.greens]
+
+        def done(_result) -> None:
+            self.set_busy(False)
+            self._found.clear()
+            now = {shelf.code: shelf.retail for shelf in self.shelves.rows()}
+            self.desk["report"] = self.shelves.report_at
+            self.prices.clear()
+            self.prices.update({code: price for code, price in prices.items() if now.get(code) == base.get(code)})
+            self.mode = self.desk["mode"] = "changed"
+            self.greens = self.book.rows(self.shelves)
+            self.marks.clear()
+            self.marks |= marks | ({item.code for item in self.greens if item.changed and (item.code not in base or now[item.code] != base[item.code])} if self._start_marked else set())
+            self.reload()
+            if self.mode == "changed" and not any(item.changed for item in self.greens):
+                self.choose_mode("all")
+
+        def stop() -> None:
+            self.set_busy(False)
+            self._paint()
+
+        def failed(error: Exception) -> None:
+            stop()
+            messagebox.showwarning("Atualizar do CISS", explain("Verduras", error), parent=self)
+
+        ask_ciss(self, self.live.link, lambda: self.live.refresh(self.book, shown), done, failed, stop, name="sr-verduras-ciss")
+
+    def _searched(self) -> None:
+        """Em "Falta alguma?", espera a pessoa parar de escrever e procura no CISS também."""
+        if self._find_after is not None:
+            self.after_cancel(self._find_after)
+            self._find_after = None
+        self._find_note = ""
+        text = self.search.get()
+        if self.mode == "others" and self.live is not None and len(fold(text)) >= 3 and fold(text) not in self._found:
+            if self.live.link.ready():
+                self._find_note = "Procurando no CISS..."
+                self._find_after = self.after(400, lambda: self._find(text))
+            else:
+                self._find_note = "Não achei nos últimos preços. Clique em Atualizar do CISS para entrar e procurar em toda a loja."
+        self.show()
+
+    def _find(self, text: str) -> None:
+        self._find_after = None
+
+        def answer(note: str, rows: list[Shelf] | None = None) -> None:
+            if rows is not None:
+                self._found[fold(text)] = rows
+            if self.mode == "others" and fold(self.search.get()) == fold(text):
+                self._find_note = note
+                self.show()
+
+        run_background(self, lambda: self.live.search(text), lambda rows: answer("Não achei este produto no CISS.", rows),
+                       lambda error: answer(explain("Verduras", error)), name="sr-verduras-busca")
 
     # ---- Relatório -----------------------------------------------------------------
     def import_report(self, path: str = "") -> None:
@@ -434,7 +516,8 @@ class GreensView(PosterOutput, tk.Frame):
     output_title = "Verduras"
     output_words = ("folha", "folhas")
 
-    def __init__(self, master: tk.Widget, data_dir: Path, shelves: ShelfBook, *, toast=None, settings=None, desk: dict | None = None) -> None:
+    def __init__(self, master: tk.Widget, data_dir: Path, shelves: ShelfBook, *, toast=None, settings=None, desk: dict | None = None,
+                 live: LiveShelf | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.data_dir, self.toast, self.settings = Path(data_dir), toast, settings
@@ -448,7 +531,7 @@ class GreensView(PosterOutput, tk.Frame):
         self._build_preview()
         left = card(self)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
-        self.picker = GreensPicker(left, GreensBook(self.data_dir / "verduras.json"), shelves, desk if desk is not None else {}, on_change=self._changed)
+        self.picker = GreensPicker(left, GreensBook(self.data_dir / "verduras.json"), shelves, desk if desk is not None else {}, on_change=self._changed, live=live)
         self.picker.pack(fill="both", expand=True)
         self._build_actions()
 

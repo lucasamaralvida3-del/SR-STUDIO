@@ -1,0 +1,253 @@
+"""Preço e custo do CISS pelas Ferramentas SR, o site interno da loja (Beta 1.53). Só leitura.
+
+O site também manda preço e cria promoção no CISS, com o mesmo login. Por isso este módulo só sabe fazer os pedidos de ``_ALLOWED``; não há função
+que receba um caminho. A senha passa por ``login`` e não é guardada: em ``ciss.json`` ficam o endereço, o usuário e o acesso do dia.
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+from http.cookies import CookieError, SimpleCookie
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+STORE = 2  # Santa Juliana
+HOME_PORT, DATA_PORT = 8005, 8030
+BATCH = 60
+EXPIRES_HOUR = 4  # o acesso das Ferramentas SR vence às 4h
+_MOST = 8 * 1024 * 1024
+_ALLOWED = {
+    "login": ("POST", HOME_PORT, "/entrar"),
+    "search": ("GET", DATA_PORT, "/api/precos-lojas/ceasa/buscar"),
+    "prices": ("POST", DATA_PORT, "/api/precos-lojas/ceasa/conferir"),  # é POST só para levar a lista de códigos
+}
+KEPT = "Nada foi trocado: continuam os últimos preços."
+
+
+class CissError(RuntimeError):
+    """Não deu para consultar. A mensagem já é para a pessoa."""
+
+
+class NeedLogin(CissError):
+    """Sem acesso, ou o acesso venceu."""
+
+
+@dataclass(frozen=True, slots=True)
+class Hit:
+    code: str
+    ean: str
+    name: str
+    active: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Item:
+    code: str
+    name: str
+    retail: Decimal
+    cost: Decimal
+    active: bool
+
+
+class _Stay(HTTPRedirectHandler):
+    """Não segue desvio: o pedido e o acesso só vão para onde o programa mandou."""
+
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+def bare(code: object) -> str:
+    """Código sem zeros à esquerda; vazio quando não é número."""
+    text = str(code or "").strip()
+    return (text.lstrip("0") or "0") if text.isascii() and text.isdigit() else ""
+
+
+def clean_address(text: str) -> str:
+    """O nome ou IP do servidor, sem porta nem caminho. Só rede interna: a senha não pode sair da loja."""
+    text = str(text or "").strip()
+    try:
+        host = urlsplit(text if "://" in text else f"//{text}").hostname or ""
+    except ValueError:
+        host = ""
+    try:
+        inside = (number := ipaddress.ip_address(host)).version == 4 and number.is_private
+    except ValueError:
+        inside = bool(re.fullmatch(r"[a-z0-9][a-z0-9-]*(\.local)?", host)) and not host.isdigit()
+    if not inside:
+        raise ValueError("Confira o endereço das Ferramentas SR. É o mesmo que você abre no navegador, da rede da loja.")
+    return host
+
+
+def expiry(now: datetime) -> datetime:
+    today = now.replace(hour=EXPIRES_HOUR, minute=0, second=0, microsecond=0)
+    return today if now < today else today + timedelta(days=1)
+
+
+def _cents(value: object) -> Decimal:
+    if value is None:
+        return Decimal("0.00")
+    if isinstance(value, bool) or not isinstance(value, (int, Decimal)) or value < 0:
+        raise ValueError("valor")
+    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _strange(_text: str):
+    raise ValueError("número inválido")
+
+
+class CissLink:
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        self.address = self.user = self._access = self._until = ""
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        if isinstance(raw, dict):
+            self.address, self.user, self._access, self._until = (str(raw.get(key) or "") for key in ("address", "user", "access", "until"))
+        if self._access and not self.ready():  # venceu: não fica nem o acesso velho no disco
+            self.leave()
+
+    # ---- Acesso ------------------------------------------------------------
+    def ready(self, now: datetime | None = None) -> bool:
+        try:
+            return bool(self._access) and (now or datetime.now()) < datetime.fromisoformat(self._until)
+        except (ValueError, TypeError):
+            return False
+
+    def leave(self) -> None:
+        self._access = self._until = ""
+        self._save()
+
+    def _save(self) -> None:
+        data = {"address": self.address, "user": self.user, "access": self._access, "until": self._until}
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            temporary.replace(self.path)
+        except OSError:
+            pass  # sem gravar, o acesso vale só até fechar
+
+    def login(self, address: str, user: str, password: str) -> None:
+        user = str(user or "").strip()
+        host = clean_address(address)
+        if not user or not password:
+            raise ValueError("Digite o usuário e a senha das Ferramentas SR.")
+        before = self.address, self.user, self._access, self._until
+        self.address = host
+        try:
+            _body, cookies = self._send("login", form={"volta": "/", "usuario": user, "senha": password})
+            self._access = "; ".join(f"{name}={value}" for name, value in cookies.items() if value)
+            if not self._access:
+                raise NeedLogin("Usuário ou senha não conferem..")
+            self.user, self._until = user, expiry(datetime.now()).isoformat(timespec="seconds")
+            try:
+                self.search("banana")  # só vale se a consulta abrir de verdade
+            except NeedLogin:
+                raise NeedLogin("Usuário ou senha não conferem..") from None
+        except Exception:
+            self.address, self.user, self._access, self._until = before
+            raise
+        self._save()
+
+    # ---- Consultas ------------------------------------------------------------
+    def search(self, text: str) -> list[Hit]:
+        """Até 20 produtos, por pedaço do nome, código interno ou código de barras."""
+        text = " ".join(str(text or "").split())
+        if len(text) < 3:
+            return []
+        rows = self._ask("search", query={"q": text}).get("produtos")
+        try:
+            return [Hit(bare(row["sub"]), bare(row.get("ean")), " ".join(str(row["descricao"]).split()), not row.get("inativo")) for row in rows]
+        except (TypeError, KeyError, AttributeError) as exc:
+            raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
+
+    def prices(self, codes: Iterable[str]) -> dict[str, Item]:
+        """Preço e custo por código interno. Ou vem tudo certo, ou dá erro: não há resposta pela metade."""
+        asked = list(dict.fromkeys(code for code in map(bare, codes) if code and code != "0"))
+        found: dict[str, Item] = {}
+        for start in range(0, len(asked), BATCH):
+            part = asked[start:start + BATCH]
+            data = self._ask("prices", body={"lojas": [STORE], "subs": [int(code) for code in part]})
+            try:
+                if str(STORE) not in data["lojas"]:
+                    raise CissError("Seu usuário das Ferramentas SR não vê os preços de Santa Juliana. Fale com quem cuida das Ferramentas SR.")
+                for code, row in data["produtos"].items():
+                    here = row["lojas"].get(str(STORE))
+                    if code in part and here is not None:
+                        found[code] = Item(code, " ".join(str(row["descricao"]).split()), _cents(here["preco"]), _cents(here["custo"]), not row.get("inativo"))
+            except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
+                raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
+        if len(found) < len(asked) * (.8 if len(asked) >= 20 else 0) or asked and not found:
+            raise CissError(f"A resposta das Ferramentas SR veio incompleta ({len(found)} de {len(asked)} produtos). {KEPT}")
+        return found
+
+    # ---- Rede -------------------------------------------------------------------
+    def _ask(self, what: str, *, query: dict | None = None, body: dict | None = None) -> dict:
+        if not self.ready():
+            raise NeedLogin("Entre nas Ferramentas SR para atualizar.")
+        raw, _cookies = self._send(what, query=query, body=body)
+        try:
+            data = json.loads(raw.decode("utf-8"), parse_float=Decimal, parse_constant=_strange)
+        except ValueError as exc:
+            raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
+        if not isinstance(data, dict):
+            raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}")
+        if data.get("erro"):
+            raise CissError(f"As Ferramentas SR avisaram: {str(data['erro'])[:200]}")
+        return data
+
+    def _send(self, what: str, *, query: dict | None = None, body: dict | None = None, form: dict | None = None) -> tuple[bytes, dict[str, str]]:
+        method, port, path = _ALLOWED[what]
+        url = f"http://{clean_address(self.address)}:{port}{path}" + (f"?{urlencode(query)}" if query else "")
+        headers = {"Accept": "application/json, text/html", "User-Agent": "SR Studio"}
+        data = None
+        if form is not None:
+            data, headers["Content-Type"] = urlencode(form).encode(), "application/x-www-form-urlencoded"
+        elif body is not None:
+            data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+        if what != "login":
+            headers["Cookie"] = self._access
+        try:
+            # Sem o proxy do Windows: o site fica na rede da loja.
+            with build_opener(ProxyHandler({}), _Stay()).open(Request(url, data=data, headers=headers, method=method), timeout=25) as answer:
+                raw, cookies = answer.read(_MOST + 1), answer.headers.get_all("Set-Cookie") or []
+        except HTTPError as exc:
+            with exc:
+                moved, cookies = exc.code in (301, 302, 303, 307, 308), exc.headers.get_all("Set-Cookie") or []
+            if what == "login" and moved:  # entrou: o site manda para a tela inicial
+                return b"", _cookies(cookies)
+            if exc.code == 401 or moved:
+                if what != "login":
+                    self.leave()
+                raise NeedLogin("O acesso às Ferramentas SR venceu. Entre de novo." if what != "login"
+                                else "Usuário ou senha não conferem..") from None
+            if exc.code == 403:
+                raise CissError("Seu usuário não pode ver esta consulta nas Ferramentas SR. Fale com quem cuida das Ferramentas SR.") from None
+            raise CissError(f"As Ferramentas SR não responderam como esperado ({exc.code}). {KEPT}") from None
+        except (URLError, OSError) as exc:
+            raise CissError("Não consegui falar com as Ferramentas SR. Confira se este computador está na rede da loja. " + KEPT) from exc
+        if len(raw) > _MOST:
+            raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}")
+        return raw, _cookies(cookies)
+
+
+def _cookies(lines: Iterable[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for line in lines:
+        try:
+            found.update({name: part.coded_value for name, part in SimpleCookie(line).items()})
+        except CookieError:
+            continue
+    return found
+
+
+__all__ = ["CissError", "CissLink", "Hit", "Item", "NeedLogin", "bare", "clean_address", "expiry"]

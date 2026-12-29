@@ -40,7 +40,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
     ask_sheet = True
 
     def __init__(self, master: tk.Widget, project, data_dir: Path, *, toast=None, settings=None, start: ManualPoster | None = None,
-                 on_settings: Callable[..., object] | None = None, desk: dict | None = None, shelves: ShelfBook | None = None) -> None:
+                 on_settings: Callable[..., object] | None = None, desk: dict | None = None, shelves: ShelfBook | None = None, live=None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.project, self.data_dir, self.toast = project, Path(data_dir), toast
@@ -49,6 +49,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         # A mesa fica com o programa: ir a outra tela e voltar não perde a lista nem o cartaz começado.
         self.desk = desk if desk is not None else {}
         self.items: list[ManualPoster] = self.desk.setdefault("items", [])
+        self.live = live  # as verduras direto do CISS (1.53)
         self.shelves, self.greens = shelves, GreensBook(self.data_dir / "verduras.json")
         self.picker: GreensPicker | None = None  # as verduras do 208, só no "Meio a meio"
         self._from_greens: list[ManualPoster] = []
@@ -465,7 +466,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         half = self.model == "half" and self.shelves is not None
         if half and self.picker is None:
             self.picker = GreensPicker(self.panel, self.greens, self.shelves, self.desk.setdefault("verduras", {}), on_change=self._changed,
-                                       on_place=self._place, start_marked=False)
+                                       on_place=self._place, start_marked=False, live=self.live)
         for part in (self.list_top, self.tree, self.picker):
             if part is not None:
                 part.pack_forget()

@@ -122,7 +122,7 @@ PAGE_META = {
         "Cartazes Atacarejo para impressão · varejo, atacado, quantidade e histórico",
     ),
     "Cartaz manual": ("Cartaz manual", "Escolha o modelo, preencha e imprima, sem planilha"),
-    "Verduras": ("Cartazes de Verduras", "Dois produtos por folha, com os preços do relatório 208 do CISS"),
+    "Verduras": ("Cartazes de Verduras", "Dois produtos por folha, com os preços do CISS"),
     "Início": ("Início", "Visão geral do projeto e atalhos rápidos"),
     "Central 5.0": ("Central 5.0", "O que resolver hoje, consulta de preço e últimos cartazes"),
     "Encartes Studio": ("Encartes Studio", "Editor visual de encartes e artes livres"),

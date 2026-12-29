@@ -38,7 +38,9 @@ from srstudio.diagnostics.error_log import explain, log_error, note_error, watch
 from srstudio.images.quality import ImageQualityAnalyzer
 from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
+from srstudio.products.ciss import CissLink
 from srstudio.products.costs import CostBook
+from srstudio.products.live import LiveShelf
 from srstudio.products.shelf import ShelfBook
 from srstudio.products.database import ProductDatabase
 from srstudio.projects.package import ProjectPackage
@@ -99,6 +101,7 @@ class SRStudioWorkspace(tk.Tk):
         self.product_db = ProductDatabase(self.data_dir / "products.sqlite3")
         self.sheet_shelf = SheetShelf(self.data_dir / "planilhas")
         self.costs = CostBook(self.data_dir / "products.sqlite3")
+        self.ciss = CissLink(self.data_dir / "ciss.json")
         self.crash_guard = CrashGuard(self.data_dir / "crashes", __version__)
         self.crash_guard.install(lambda: self.session.state.project_path if hasattr(self, "session") else "")
         self.audit = ProjectAudit()
@@ -697,11 +700,12 @@ class SRStudioWorkspace(tk.Tk):
         start, self._manual_start = getattr(self, "_manual_start", None), None
         self._manual_desk = getattr(self, "_manual_desk", {})
         ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start,
-                         desk=self._manual_desk, shelves=ShelfBook(self.costs))
+                         desk=self._manual_desk, shelves=ShelfBook(self.costs), live=LiveShelf(self.ciss, self.costs))
 
     def _greens_view(self) -> None:
         self._greens_desk = getattr(self, "_greens_desk", {})
-        GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk)
+        GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk,
+                   live=LiveShelf(self.ciss, self.costs))
 
     def _library_view(self) -> None:
         """One navigation destination for all reusable production material."""

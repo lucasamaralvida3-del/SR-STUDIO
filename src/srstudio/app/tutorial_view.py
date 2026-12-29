@@ -49,7 +49,7 @@ STEPS = (
     _tab("Cartaz manual", "Um cartaz rápido, sem precisar de planilha.",
          ("Escolha o modelo, na parte de cima", "Preencha nome, preço e validade", "Imprima em A4 ou A5, ou junte vários na lista"), "cartaz-manual"),
     _tab("Verduras", "Os preços de verduras, dois produtos em cada folha.",
-         ("Importe o relatório 208 do CISS", "O que mudou de preço já vem marcado", "Confira os nomes e imprima tudo de uma vez"), "verduras"),
+         ("Clique em Atualizar do CISS", "O que mudou de preço já vem marcado", "Confira os nomes e imprima tudo de uma vez"), "verduras"),
     _tab("Início", "O resumo da semana e do projeto que está aberto.",
          ("Veja quais encartes da semana faltam fazer", "Clique em Importar campanha para trazer a planilha do encarte"), "inicio"),
     _tab("Encartes Studio", "Aqui você monta os encartes. Ele abre em outra janela.",
