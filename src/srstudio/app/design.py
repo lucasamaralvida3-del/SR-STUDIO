@@ -124,7 +124,7 @@ PAGE_META = {
     ),
     "Montador": ("Montador de promoção", "Da foto do caderno à planilha pronta, com custo e última promoção do CISS"),
     "Cartaz manual": ("Cartaz manual", "Escolha o modelo, preencha e imprima, sem planilha"),
-    "Verduras": ("Cartazes de Verduras", "Dois produtos por folha, com os preços do CISS"),
+    "Verduras": ("Verduras e preços da loja", "O que mudou de preço no CISS, dois produtos por folha"),
     "Início": ("Início", "Visão geral do projeto e atalhos rápidos"),
     "Central 5.0": ("Central 5.0", "O que resolver hoje, consulta de preço e últimos cartazes"),
     "Encartes Studio": ("Encartes Studio", "Editor visual de encartes e artes livres"),

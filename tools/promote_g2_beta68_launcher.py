@@ -109,6 +109,7 @@ RELEASES = {
     142: ("Beta 1.42 - Volta às Aulas", "Encarte novo Volta às Aulas, nas versões laranja e verde, copiado do Canva da loja. Planilha com Volta às Aulas ou Material Escolar no nome já abre nele."),
     143: ("Beta 1.43 - Tutorial do primeiro acesso", "Mini tutorial no primeiro acesso: depois da pergunta da senha, o SR Studio mostra cada aba do menu, uma por vez. Dá para pular e ver de novo clicando no seu nome."),
     144: ("Beta 1.44 - Tutorial do Estúdio", "Tutorial do Estúdio de Encartes no primeiro acesso: como gerar o encarte, separar por categoria, ajustar, conferir e exportar, e o que faz cada aba. Para ver de novo: Ajuda, Ver o tutorial."),
+    200: ("Beta 2.0 - Montador de promoção e a loja toda pelo CISS", "Montador de promoção: cole os nomes, bipe ou mande a foto do caderno; o SR Studio acha os produtos no CISS, com custo, venda e a última promoção do sistema e do Clube. Imprima a folha para pôr os preços e o que estiver errado aparece na hora. Em Promoções, Conferir no CISS compara cada cartaz com a oferta cadastrada e com o Clube. Em Verduras, Loja toda mostra o que mudou de preço em cada setor. Resultados diz o que vendeu mais e o que só deu desconto. No Estúdio, o vídeo do painel vai direto para as TVs do meio, com data para sair. A Central ganhou o resumo da manhã. Pelo celular, na Beta 14 do aplicativo, dá para bipar, fotografar, pôr preço e aprovar. O SR Studio não muda nada no CISS nem no Clube."),
     153: ("Beta 1.53 - Verduras e custos direto do CISS", "Verduras e o custo das ofertas agora vêm direto do CISS, sem gerar PDF. Clique em Atualizar do CISS, na aba Verduras ou em Biblioteca, Planilhas, e entre com o seu usuário das Ferramentas SR: vale até as 4h da manhã e a senha não fica guardada. O SR Studio só consulta, não muda nada no CISS. Em Falta alguma?, a busca procura na loja toda. O aviso de oferta abaixo do custo agora reconhece o código de barras da planilha. Sem rede, ficam os últimos preços com data e hora, e o PDF 208 continua valendo. O Atacado não mudou."),
     152: ("Beta 1.52 - Imprimir em A4 ou A5", "Em Promoções e no Cartaz manual, o botão Imprimir agora mostra as folhas A4 e A5 na tela. Clique na folha, confira e confirme. A A4 sai da bandeja normal e a A5 da bandeja multi. Se o programa não reconhecer a bandeja da sua impressora, ele pergunta uma vez e lembra. No Atacado e nas Verduras, o Imprimir continua como era. O Cartaz manual ficou mais leve em tela pequena, e saiu um aviso de erro que o vídeo do encarte deixava no registro."),
     151: ("Beta 1.51 - Verduras sem as frutas picadas", "As frutas picadas, que no CISS começam com V FRUT, não aparecem mais na aba Verduras. Se um dia precisar de alguma, ela está em Falta alguma?."),
@@ -147,6 +148,14 @@ def sha256_file(path: Path) -> str:
     return result.hexdigest()
 
 
+PREVIOUS = {200: 153}  # a Beta 2.0 veio logo depois da 1.53
+
+
+def before_of(beta: int) -> int:
+    """A versão que tem de estar no canal antes desta."""
+    return PREVIOUS.get(beta, beta - 1)
+
+
 def safe_member(path: str) -> str:
     """Reject zip-slip, symlinks are rejected separately via mode bits."""
     value = path.replace("\\", "/")
@@ -163,8 +172,8 @@ def prepare(source: Path, target: Path, existing_manifest: Path, result_manifest
     asset = f"SR_STUDIO_G2_BETA_{beta}_LAUNCHER_BUNDLE.zip"
     url = f"https://github.com/{REPO}/releases/download/{tag}/{asset}"
     base = json.loads(existing_manifest.read_text(encoding="utf-8-sig"))
-    if base.get("channel") != "beta" or base.get("version") != f"5.0.0-hybrid.g2beta.{beta - 1}":
-        raise ValueError(f"Beta channel must currently point to Beta{beta - 1}")
+    if base.get("channel") != "beta" or base.get("version") != f"5.0.0-hybrid.g2beta.{before_of(beta)}":
+        raise ValueError(f"Beta channel must currently point to Beta{before_of(beta)}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(source, "r") as previous, ZipFile(target, "w", compression=ZIP_DEFLATED, compresslevel=3, allowZip64=True) as out:
         members = {safe_member(x.filename): x for x in previous.infolist() if not x.is_dir()}
@@ -380,8 +389,8 @@ def manifest_from_published(previous_bundle: Path, current_bundle: Path, delta: 
     Used when the assets were uploaded but the channel was not activated.
     """
     before = json.loads(existing_manifest.read_text(encoding="utf-8-sig"))
-    if before.get("channel") != "beta" or before.get("version") != f"5.0.0-hybrid.g2beta.{beta - 1}":
-        raise ValueError(f"Beta channel must currently point to Beta{beta - 1}")
+    if before.get("channel") != "beta" or before.get("version") != f"5.0.0-hybrid.g2beta.{before_of(beta)}":
+        raise ValueError(f"Beta channel must currently point to Beta{before_of(beta)}")
     if (previous_bundle.stat().st_size != before["bundle"]["size"]
             or sha256_file(previous_bundle) != before["bundle"]["sha256"]):
         raise ValueError("Previous bundle differs from the active manifest")

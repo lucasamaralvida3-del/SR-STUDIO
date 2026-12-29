@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from zipfile import ZipFile
 
-from promote_g2_beta68_launcher import _delta_plan, _known_steps, prepare, prepare_delta, safe_member
+from promote_g2_beta68_launcher import _delta_plan, _known_steps, before_of, prepare, prepare_delta, safe_member
 
 
 class LauncherPromotionTests(unittest.TestCase):
@@ -225,6 +225,10 @@ class LauncherPromotionTests(unittest.TestCase):
             manifest.write_text('{"channel":"beta","version":"5.0.0-hybrid.g2beta.67"}')
             with self.assertRaises(ValueError):
                 prepare(source, root / "launcher.zip", manifest, root / "beta68.json")
+
+
+    def test_beta_2_comes_after_153(self):
+        self.assertEqual([before_of(153), before_of(200), before_of(201)], [152, 153, 200])
 
 
 if __name__ == "__main__":

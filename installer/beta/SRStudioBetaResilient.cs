@@ -19,8 +19,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("SR Studio")]
 [assembly: System.Reflection.AssemblyCompany("SR")]
 [assembly: System.Reflection.AssemblyDescription("Acesso universal resiliente ao canal Beta do SR Studio")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.6.0.0")]
 
 namespace SRStudioBeta
 {
@@ -186,6 +186,8 @@ namespace SRStudioBeta
             Match m = Regex.Match(version, @"g2beta\.(\d+)");
             if (!m.Success) return version;
             int n = Int32.Parse(m.Groups[1].Value);
+            if (n == 200) return "Beta 2.0";
+            if (n > 200) return "Beta 2." + (n - 200).ToString("00");
             if (n >= 103) return "Beta 1." + (n - 100).ToString("00");
             return "Beta " + n;
         }

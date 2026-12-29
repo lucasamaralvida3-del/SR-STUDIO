@@ -103,6 +103,7 @@ def test_update_screen_shows_real_progress_and_a_clear_failure():
 def test_friendly_version_rule_matches_the_python_side():
     source = BETA_FORM.read_text(encoding="utf-8-sig")
     assert re.search(r'"Beta 1\." \+ \(n - 100\)\.ToString\("00"\)', source)
+    assert 'if (n == 200) return "Beta 2.0";' in source and 'if (n > 200) return "Beta 2."' in source
 
 
 def test_sidebar_is_navy_and_opens_the_same_areas(tmp_path, monkeypatch):
