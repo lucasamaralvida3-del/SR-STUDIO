@@ -6,3 +6,4 @@
 - Se o driver recusar o papel, nada é impresso.
 - Conferido no Windows com "Microsoft Print to PDF" (tamanho da página). Bandeja de verdade só na impressora da loja (Samsung M332x/382x/402x).
 - Vídeo: o registro da loja mostrou "Caminho rápido do vídeo". O Pillow 13 mudou uma função interna usada como atalho; o vídeo saía certo pelo caminho comum. O atalho saiu (ganhava cerca de 1 ms por quadro).
+- Cartaz manual: com a janela por volta de 1270 de largura, os quadros dos modelos se reajustavam sem parar (a quebra do texto mudava a coluna, que mudava a quebra). Gastava processador e travava ao abrir outra janela por cima. `fitting.wrap` agora só muda a quebra quando faz diferença.

@@ -113,7 +113,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
             detail = tk.Label(words, text=model.detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["micro"]), anchor="w",
                               justify="left", wraplength=150, cursor="hand2")
             detail.pack(fill="x")
-            words.bind("<Configure>", lambda event, label=detail: label.configure(wraplength=max(60, event.width - 4)))
+            wrap(detail, words)
             wrap(name, words)
             parts = [box, thumb, words, name, detail]
             for part in parts:
@@ -232,7 +232,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         if half:  # ao lado, para sobrar altura para a lista das verduras
             self.hint.grid(row=row, column=24, columnspan=36, sticky="ew", padx=5, pady=(6, 0))
             self.hint.configure(wraplength=300)
-            self.hint.bind("<Configure>", lambda event, label=self.hint: label.configure(wraplength=max(120, event.width - 4)))
+            wrap(self.hint, least=120)
         else:
             self.hint.pack(fill="x", padx=21, pady=(0, 10))
 
@@ -338,7 +338,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.real.pack(side="right")
         self.preview_note = tk.Label(panel, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=420)
         self.preview_note.pack(side="bottom", fill="x", padx=16, pady=(6, 12))
-        self.preview_note.bind("<Configure>", lambda event: self.preview_note.configure(wraplength=max(120, event.width - 4)))
+        wrap(self.preview_note, least=120)
         self.paper = tk.Label(panel, bg=COLORS.surface_alt, bd=0)
         self.paper._sr_theme_keep = True
         self.paper.pack(fill="both", expand=True, padx=16)

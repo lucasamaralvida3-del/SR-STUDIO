@@ -11,6 +11,7 @@ from srstudio import __release_label__, __version_name__
 from srstudio.app.background import run_background
 from srstudio.app.components import card, divider
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.fitting import wrap
 from srstudio.app.manual_poster_view import open_file
 from srstudio.app.sounds import LABELS as SOUND_LABELS
 from srstudio.diagnostics import backup
@@ -44,7 +45,7 @@ def row(body: tk.Frame, title: str, detail: str, *, line: bool = True) -> tk.Fra
     tk.Label(words, text=title, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold"), anchor="w").pack(fill="x")
     label = tk.Label(words, text=detail, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=330)
     label.pack(fill="x", pady=(1, 0))
-    words.bind("<Configure>", lambda event: label.configure(wraplength=max(120, event.width - 4)))
+    wrap(label, words, least=120)
     right.detail = label
     return right
 

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import tkinter as tk
 
+STEADY = 3  # folga, em pontos: menos que isto não vale refazer a linha
+
 SHORTER = {
     "＋ Importar Relatório 782 / Excel": "＋ Importar 782 / Excel",
     "＋ Importar planilha de Promoções": "＋ Importar planilha",
@@ -49,9 +51,20 @@ def shorten(box, names: dict | None = None) -> None:
 
 
 def wrap(label, around=None, *, spare: int = 4, least: int = 60) -> None:
-    """O texto quebra a linha na largura que houver, em vez de sair cortado."""
+    """O texto quebra a linha na largura que houver, em vez de sair cortado.
+
+    A quebra só muda quando faz diferença. Seguindo cada ponto, o texto mudava a largura da coluna, que mudava o texto, sem parar:
+    na janela com 1270 de largura o Cartaz manual gastava processador à toa e podia travar ao abrir outra janela por cima.
+    """
     label.configure(justify="left")
-    (around or label).bind("<Configure>", lambda event: label.configure(wraplength=max(least, event.width - spare)), add="+")
+    now = [0]
+
+    def follow(event) -> None:
+        wanted = max(least, event.width - spare)
+        if now[0] > max(least, event.width - 2) or wanted > now[0] + STEADY:  # não cabe mais, ou sobrou lugar de verdade
+            now[0] = wanted
+            label.configure(wraplength=wanted)
+    (around or label).bind("<Configure>", follow, add="+")
 
 
 def room(widget, most: tuple[int, int], *, margin: int = 8, least: int = 60) -> tuple[int, int]:

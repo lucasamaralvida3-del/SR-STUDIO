@@ -40,3 +40,13 @@ def pytest_runtest_logfinish(nodeid, location) -> None:
             if getattr(thread, "_sr_background", False):
                 thread.join(10)
         gc.collect()
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    """Na conferência do GitHub, o nome do teste que falhou aparece no resumo, sem abrir o registro inteiro."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    for kind in ("failed", "error"):
+        for report in terminalreporter.stats.get(kind, []):
+            reason = str(getattr(getattr(report.longrepr, "reprcrash", None), "message", report.longrepr))[-600:]
+            terminalreporter.write_line("::error::" + f"{report.nodeid}: {reason}".replace("%", "%25").replace("\r", "").replace("\n", "%0A"))

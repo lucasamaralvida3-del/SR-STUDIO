@@ -222,6 +222,29 @@ def test_manual_poster_asks_for_the_sheet_and_greens_do_not(tmp_path, driver, mo
     assert printed[1] == (batch, chosen)
 
 
+def test_wrapped_text_settles_instead_of_moving_the_column_forever(root):
+    """Com a janela em 1270, a coluna ia de 85 a 86 pontos sem parar, e abrir a janela Imprimir travava o programa."""
+    from srstudio.app import fitting
+    box = tk.Frame(root)
+    label = tk.Label(box, text="Preço normal e preço do Clube SR")
+    fitting.wrap(label, box)
+    changes = []
+    real = label.configure
+    label.configure = lambda **options: (changes.append(options["wraplength"]), real(**options))
+
+    def width(value: int) -> None:
+        box.event_generate("<Configure>", width=value, height=80)
+    box.place(x=0, y=0, width=200, height=80)
+    root.update()
+    changes.clear()
+    for value in (86, 85, 86, 84, 85, 86):
+        width(value)
+    assert changes == [82]
+    width(150)
+    width(90)
+    assert changes == [82, 146, 86]  # mudança de verdade continua valendo, para mais e para menos
+
+
 def test_the_video_frame_leaves_nothing_in_the_error_log(monkeypatch):
     """O Pillow 13 mudou uma peça interna que o vídeo usava: o registro da loja ganhou "Caminho rápido do vídeo"."""
     av = pytest.importorskip("av")
@@ -249,12 +272,15 @@ def test_windows_really_uses_the_chosen_paper(tmp_path, paper):
     source, output = tmp_path / "cartaz.pdf", tmp_path / "saiu.pdf"
     Image.new("RGB", (595, 842), (229, 50, 45)).save(source, resolution=72)
     printing.print_pdf(source, printing.PrinterChoice(target, printing.paper_settings(target, paper)), output=str(output))
-    for _ in range(40):
-        if output.is_file() and output.stat().st_size > 0:
-            break
-        time.sleep(0.25)
     import pypdfium2 as pdfium
-    document = pdfium.PdfDocument(str(output))
+    document, limit = None, time.monotonic() + 30
+    while document is None:  # o Windows grava aos poucos: o arquivo já existe antes de estar inteiro
+        try:
+            document = pdfium.PdfDocument(output.read_bytes())
+        except (OSError, pdfium.PdfiumError):
+            if time.monotonic() > limit:
+                raise
+            time.sleep(0.25)
     try:
         size = sorted(round(side / 72 * 25.4) for side in document[0].get_size())
     finally:
