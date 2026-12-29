@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import queue
 from datetime import datetime
+from functools import partial
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -12,7 +13,7 @@ from srstudio import __version__, __version_name__
 from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.brand import icon_path
-from srstudio.app.ciss_login import ask_ciss
+from srstudio.app.ciss_login import ClubLoginWindow, ask_ciss
 from srstudio.app.commands import StudioCommand
 from srstudio.app.components import action_tile, card, metric_card, page_header
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_SECTIONS, PAGE_META
@@ -23,8 +24,9 @@ from srstudio.app.ui_kit import ToastManager, Tooltip
 from srstudio.app.notices import Bell, NoticeBook
 from srstudio.app.week_agenda import WeekAgenda
 from srstudio.app.workspace import SRStudioWorkspace
-from srstudio.diagnostics.day_panel import queue as queue_products
+from srstudio.diagnostics.day_panel import plural, queue as queue_products
 from srstudio.images.library import ImageLibrary
+from srstudio.posters import verify
 from srstudio.products.costs import OFFERS, read_report
 from srstudio.products.live import refresh_offers
 from srstudio.templates.corpus import LayoutCorpus
@@ -310,6 +312,51 @@ class SRStudioProfessional(SRStudioWorkspace):
             messagebox.showwarning("Atualizar do CISS", explain("Biblioteca", error), parent=self)
 
         ask_ciss(self, self.ciss, lambda tell: refresh_offers(self.ciss, self.costs, products, tell), done, failed, stop, progress=say, name="sr-custos-ciss")
+
+    def check_offers(self, *, quiet: bool = False, club: bool = True) -> None:
+        """Os cartazes de Promoções contra o CISS e o Clube. ``quiet`` é a conferência que roda sozinha depois de importar a planilha."""
+        products = queue_products(self.project, "promotion")
+        if not products or getattr(self, "_checking_offers", False):
+            if not products and not quiet:
+                self.toast.show("Importe a planilha de Promoções primeiro.", "info", 5000)
+            return
+        if not quiet and club and not self.club.ready() and any(verify.prices_of(product)[1] for product in products):
+            again = partial(self.check_offers, club=False)
+            ClubLoginWindow(self, self.club, again, again)  # quem desiste do Clube confere só o CISS
+            return
+        self._checking_offers = True
+
+        def say(text: str) -> None:
+            if (view := getattr(self, "_active_poster_view", None)) is not None and hasattr(view, "status_label") and view.winfo_exists():
+                view.status_label.configure(text=text)
+
+        def stop() -> None:
+            self._checking_offers = False
+            say("Pronto para gerar cartazes.")
+
+        def done(result) -> None:
+            stop()
+            verify.keep(products, result)
+            self._mark_changed()
+            if (view := getattr(self, "_active_poster_view", None)) is not None and hasattr(view, "refresh_products") and view.winfo_exists():
+                view.refresh_products()
+            parts = [plural(result.wrong, "cartaz diferente", "cartazes diferentes")] if result.wrong else []
+            parts += [plural(result.doubts, "para olhar", "para olhar")] if result.doubts else []
+            text = f"Conferi {plural(len(result.notes), 'cartaz', 'cartazes')} com o CISS{'' if result.club else ' e o Clube'}: " + (" e ".join(parts) if parts else "tudo certo") + "."
+            self.toast.show(f"{text} {result.club}".strip(), "warning" if parts or result.club else "success", 9000)
+
+        def failed(error: Exception) -> None:
+            stop()
+            if not quiet:
+                messagebox.showwarning("Conferir no CISS", explain("Cartazes", error), parent=self)
+
+        def work(tell):
+            return verify.look(self.ciss, self.club, products, tell)
+
+        if quiet:
+            run_background(self, work, done, failed, progress=say, name="sr-conferir")
+        else:
+            ask_ciss(self, self.ciss, work, done, failed, stop, progress=say, name="sr-conferir")
 
     def import_costs(self) -> None:
         """Relatório 208 do CISSPoder: custo, varejo e atacado de cada produto."""

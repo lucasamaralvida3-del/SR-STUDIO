@@ -6,12 +6,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from srstudio.core.models import Product
-from srstudio.products.ciss import CissLink, Hit, Item, bare
+from srstudio.products.ciss import BARCODE, CissLink, Item, bare, pick
 from srstudio.products.greens import GreensBook, fold
 from srstudio.products.greens_catalog import CATALOG
 from srstudio.products.shelf import GREENS, OFFERS, Shelf
-
-BARCODE = 8  # daqui para cima o código é de barras; menor pode ser de outro produto
 
 
 class LiveShelf:
@@ -55,18 +53,6 @@ class OfferCosts:
     unknown: list[str] = field(default_factory=list)  # nomes que não deu para ligar a um produto do CISS
 
 
-def _choose(code: str, name: str, hits: Iterable[Hit]) -> str:
-    """O produto deste código da planilha. Código curto pode ser o interno de um e o de barras de outro: aí o nome decide."""
-    same = [hit for hit in hits if code in (hit.code, hit.ean)]
-    if len(code) >= BARCODE and len(same) == 1:
-        return same[0].code
-    words = {word for word in fold(name).split() if len(word) > 2}
-    scores = sorted(((len(words & set(fold(hit.name).split())), hit.code) for hit in same), reverse=True)
-    if not scores or not scores[0][0] or len(scores) > 1 and scores[0][0] == scores[1][0]:
-        return ""
-    return scores[0][1]
-
-
 def refresh_offers(link: CissLink, costs, products: Iterable[Product], progress: Callable[[str], None] | None = None) -> OfferCosts:
     """Custo e varejo dos produtos em oferta. Nada é guardado se alguma consulta falhar."""
     result, targets, links = OfferCosts(), {}, []
@@ -81,7 +67,7 @@ def refresh_offers(link: CissLink, costs, products: Iterable[Product], progress:
         if progress and number % 5 == 1:
             progress(f"Consultando o CISS: {number} de {len(todo)}")
         # O relatório 782 já traz o código interno.
-        target = code if product.source == "atacado_report_782" else _choose(code, product.name, link.search(code.zfill(3)))
+        target = code if product.source == "atacado_report_782" else pick(code, product.name, link.search(code.zfill(3)))
         if target:
             targets[target] = product.name
             links.append((code, key, target))

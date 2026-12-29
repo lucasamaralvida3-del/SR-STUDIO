@@ -21,6 +21,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 STORE = 2  # Santa Juliana
 HOME_PORT, DATA_PORT = 8005, 8030
 BATCH = 60
+BARCODE = 8  # daqui para cima o código é de barras; menor pode ser de outro produto
 EXPIRES_HOUR = 4  # o acesso das Ferramentas SR vence às 4h
 _MOST = 8 * 1024 * 1024
 _ALLOWED = {
@@ -99,6 +100,20 @@ def clean_address(text: str) -> str:
     if not inside:
         raise ValueError("Confira o endereço das Ferramentas SR. É o mesmo que você abre no navegador, da rede da loja.")
     return host
+
+
+def pick(code: str, name: str, hits: Iterable[Hit]) -> str:
+    """O produto deste código da planilha. Código curto pode ser o interno de um e o de barras de outro: aí o nome decide."""
+    from srstudio.products.greens import fold
+
+    same = [hit for hit in hits if code in (hit.code, hit.ean)]
+    if len(code) >= BARCODE and len(same) == 1:
+        return same[0].code
+    words = {word for word in fold(name).split() if len(word) > 2}
+    scores = sorted(((len(words & set(fold(hit.name).split())), hit.code) for hit in same), reverse=True)
+    if not scores or not scores[0][0] or len(scores) > 1 and scores[0][0] == scores[1][0]:
+        return ""
+    return scores[0][1]
 
 
 def expiry(now: datetime) -> datetime:
@@ -219,21 +234,22 @@ class CissLink:
             raise CissError(f"A resposta das Ferramentas SR veio incompleta ({len(found)} de {len(asked)} produtos). {KEPT}")
         return found
 
-    def registered(self, code: str) -> Deal | None:
-        """A oferta cadastrada para este produto que vale agora ou ainda vai começar."""
-        code = bare(code)
+    def offer(self, code: str, name: str = "") -> tuple[Hit | None, Deal | None]:
+        """O produto deste código da planilha (interno ou de barras) e a oferta cadastrada que vale agora ou ainda vai começar."""
+        code, found = bare(code), {}
         rows = self._ask("lookup", query={"q": code}).get("produtos") or []
         try:
             for row in rows:
-                if bare(row.get("codigo")) != code:
-                    continue
+                hit = Hit(bare(row.get("codigo")), bare(row.get("ean")), " ".join(str(row["descricao"]).split()), not row.get("inativo"))
+                deal = None
                 for shop in row.get("lojas") or []:
                     offer = shop.get("promo")
                     if "JULIANA" in str(shop.get("loja") or "").upper() and offer and offer.get("fim"):
-                        return Deal(_day(offer.get("inicio") or offer["fim"]), _day(offer["fim"]), _cents(offer.get("valor")), name=str(offer.get("nome") or ""))
+                        deal = Deal(_day(offer.get("inicio") or offer["fim"]), _day(offer["fim"]), _cents(offer.get("valor")), name=str(offer.get("nome") or ""))
+                found[hit.code] = hit, deal
         except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
             raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
-        return None
+        return found.get(pick(code, name, [hit for hit, _deal in found.values()]), (None, None))
 
     def deals(self, code: str) -> list[Deal]:
         """As promoções dos últimos seis meses, da mais nova para a mais antiga."""
@@ -305,4 +321,4 @@ def _cookies(lines: Iterable[str]) -> dict[str, str]:
     return found
 
 
-__all__ = ["CissError", "CissLink", "Deal", "Hit", "Item", "NeedLogin", "bare", "clean_address", "expiry"]
+__all__ = ["CissError", "CissLink", "Deal", "Hit", "Item", "NeedLogin", "bare", "clean_address", "expiry", "pick"]

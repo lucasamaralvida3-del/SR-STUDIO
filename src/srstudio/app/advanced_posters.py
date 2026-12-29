@@ -15,6 +15,7 @@ import srstudio.app.staged_posters as staged
 from srstudio import access
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.professional import _show_splash
+from srstudio.app.ui_kit import Tooltip
 from srstudio.core.models import Product
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.posters import PosterKind
@@ -173,6 +174,11 @@ class _AdvancedPosterViewMixin:
                 mode="determinate",
                 style="PosterThin.Horizontal.TProgressbar",
             ).pack(fill="x", pady=(3, 0))
+
+        if not self.is_wholesale:
+            check = ttk.Button(shell, text="Conferir no CISS", style="Secondary.TButton", command=self._check_offers)
+            check.grid(row=0, column=2, padx=(4, 12), pady=7)
+            Tooltip(check, "Compara cada cartaz com a oferta cadastrada no CISS e com o preço do Clube. O que estiver diferente aparece em vermelho.")
 
         body.grid(row=3, column=0, sticky="nsew", padx=24, pady=(0, 10))
         footer.grid(row=4, column=0, sticky="ew", padx=24, pady=(0, 18))

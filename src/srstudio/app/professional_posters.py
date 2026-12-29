@@ -75,6 +75,11 @@ class _PosterQueueMixin:
                     controls.grid_configure(pady=(14 if event.height < 640 else 0, 10))
             self.bind("<Configure>", make_room, add="+")
 
+    def _check_offers(self) -> None:
+        check = getattr(self.winfo_toplevel(), "check_offers", None)
+        if check is not None:
+            check()
+
     def _load_saved_templates(self) -> None:
         super()._load_saved_templates()
         catalog = PosterModelCatalog()

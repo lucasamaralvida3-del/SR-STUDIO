@@ -389,6 +389,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if kind == PosterKind.PROMOTION and imported.products and not imported.errors:
             retain_other_campaigns(self.project, imported.products)
         super()._apply_import_result(kind, source, imported, parent=parent)
+        if kind == PosterKind.PROMOTION and imported.products and not imported.errors and self.ciss.ready():
+            self.check_offers(quiet=True)
 
     def _mark_changed(self) -> None:
         super()._mark_changed()

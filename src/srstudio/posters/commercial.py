@@ -12,6 +12,7 @@ from srstudio.core.office import load_workbook
 from srstudio.core.models import Product, to_decimal
 from srstudio.posters.core import PosterKind
 from srstudio.posters.importers import PromotionWorkbookImporter
+from srstudio.posters import verify
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +137,9 @@ class PosterCommercialValidator:
             )
 
         issues.extend(self.typing_issues(promo, club, sale))
+        if kind == PosterKind.PROMOTION:  # o que a conferência com o CISS e o Clube achou (Beta 2.0)
+            issues.extend(CommercialIssue("CISS_DIFERENTE" if severity == self.ERROR else "CISS_CONFERIR", severity, group, message, "app_price" if group == "club" else "price")
+                          for severity, group, message in verify.notes_of(product))
 
         unit_warning = self.unit_warning(product)
         if unit_warning:

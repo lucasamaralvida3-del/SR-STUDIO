@@ -28,12 +28,13 @@ def main() -> int:
     from PIL import ImageGrab
     from test_montador_200 import CATALOG, Club, Store
 
-    from srstudio.app import builder_view
+    from srstudio.app import builder_view, cartazes_productivity, professional_posters
     from srstudio.app.turbo_posters import SRStudioTurboPosters
     from srstudio.posters.price_form import pages
     from srstudio.products.match import Memory
     from srstudio.products.promo_data import PromoData
 
+    professional_posters.PromotionPosterModule = cartazes_productivity.CartazesProductivityPromotionPosterModule
     app = SRStudioTurboPosters()
     width, height = (int(part) for part in args.size.split("x"))
     app.geometry(f"{args.size}+0+0")
@@ -76,8 +77,34 @@ def main() -> int:
     view.tree.selection_set(ready[1].id)
     shot("super-200-montador-5-aviso")
     pages(view.made)[0].save(out / "super-200-folha.png")
+    from datetime import date
+
+    from srstudio.core.models import Product
+    from srstudio.posters import verify
+    from srstudio.products.ciss import Deal, Hit
+    from srstudio.products.club import Discount
+
+    class Offers(Store):
+        def ready(self):
+            return True
+
+        def offer(self, code, name=""):
+            return Hit(code, code, name, True), Deal(date(2026, 12, 31), date(2027, 1, 1), Decimal("15.90"))
+
+    class Members(Club):
+        def find(self, code):
+            return Discount("1", "", code, Decimal(20), Decimal("13.90"))
+
     view._keep = lambda: None
-    assert CATALOG and Decimal
+    names = [name for _ean, name in list(CATALOG.values())[:14]]
+    items = [Product(code=str(7890000000000 + number), original_name=name, price="15,90" if number % 4 else "14,90", app_price="13,90" if number % 3 == 0 else None,
+                     validity="31/12/2026 A 01/01/2027", source="promotion_workbook") for number, name in enumerate(names)]
+    app.project.products.extend(items)
+    app.project.settings["poster_queues"] = {"promotion": [item.id for item in items]}
+    verify.keep(items, verify.look(Offers(), Members(), items))
+    app.navigate("Promoções")
+    shot("super-200-conferencia")
+    assert CATALOG
     try:
         app.destroy()
     except tk.TclError:
