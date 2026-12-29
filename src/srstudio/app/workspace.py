@@ -718,7 +718,7 @@ class SRStudioWorkspace(tk.Tk):
 
     def _builder_view(self) -> None:
         self._builder_desk = getattr(self, "_builder_desk", {})
-        BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
+        self._builder_page = BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
                     on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None))
 
     def open_promotion_sheet(self, path: Path) -> None:

@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -133,6 +134,8 @@ class PromoList:
     changed: str = ""
     printed: str = ""
     saved: str = ""  # onde a planilha foi salva
+    approved: str = ""  # quem aprovou pelo celular, e quando
+    approved_mark: str = ""  # o ``mark`` do que foi aprovado
 
     @property
     def spec(self) -> Campaign:
@@ -149,6 +152,17 @@ class PromoList:
         except ValueError:
             return None
         return (first, last) if first <= last else None
+
+    @property
+    def mark(self) -> str:
+        """Muda com qualquer produto, preço ou data: quem aprova, aprova o que viu."""
+        text = json.dumps([self.campaign, self.start, self.end, [[line.id, sorted(line.codes), line.promo, line.club, line.limit, line.unit] for line in self.lines]], ensure_ascii=False)
+        return sha256(text.encode()).hexdigest()[:16]
+
+    @property
+    def approval(self) -> str:
+        """Quem aprovou, enquanto a lista for a mesma."""
+        return self.approved if self.approved and self.approved_mark == self.mark else ""
 
     @property
     def average_margin(self) -> Decimal | None:

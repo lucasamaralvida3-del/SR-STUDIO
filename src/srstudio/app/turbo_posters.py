@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import os
+from datetime import date
 from pathlib import Path
 import sqlite3
 import sys
@@ -19,7 +20,7 @@ from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
 from srstudio.diagnostics.backup import restore_pending
 from srstudio.diagnostics.cache_care import prune_opened, prune_posters, prune_reports
-from srstudio.diagnostics.day_panel import plural
+from srstudio.diagnostics.day_panel import plural, queue as queue_products
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
 from srstudio.app.components import card
@@ -50,9 +51,11 @@ from srstudio.images.cloud_sync import ImageBankCloudSync
 from srstudio.mobile.catalog import retain_other_campaigns
 from srstudio.mobile.cloud import CloudSync, pc_name
 from srstudio.mobile.jobs import JobWorker
+from srstudio.mobile.lists import PhoneLists
 from srstudio.mobile.receiver import RequestReceiver
 from srstudio.mobile.requests import RequestStore
 from srstudio.posters import PosterKind
+from srstudio.posters.validity import validity_end
 from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_report_status
 
 
@@ -322,7 +325,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
         self._mobile_cloud = CloudSync(directory / "cloud.json", receiver.store, receiver.catalog)
         from srstudio.graphics2.mobile_job import options
-        self._mobile_cloud.jobs = JobWorker(options=options)
+        self.phone_lists = PhoneLists(self.data_dir, self.promo_data, self.costs)
+        self._mobile_cloud.jobs = JobWorker(options=options, local=self.phone_lists)
         self.after(3000, self._watch_mobile_jobs)
         self._mobile_receiver = receiver
         self._refresh_mobile_catalog()
@@ -351,12 +355,32 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         """Mostra o que o celular pediu e este PC fez."""
         self.after(3000, self._watch_mobile_jobs)  # marcado antes: um aviso com erro não pode parar os próximos
         self._announce_requests()
+        self._take_phone_lists()
         worker = self._mobile_cloud.jobs
         while worker.finished:
             job, answer = worker.finished.popleft()
+            if self.phone_lists.handles(job):
+                continue  # a lista já avisou, em _take_phone_lists
             what = "Encarte" if job.get("kind") == "flyer" else "Foto"
             who = job.get("display_name") or "Celular"
             self.toast.show(f"{what} pedido por {who}: {job.get('title')}. {answer.get('message') or ''}", "success" if answer.get("ok") else "warning", 8000)
+
+    def _take_phone_lists(self) -> None:
+        """O que chegou do celular para o Montador e para Loja toda (Beta 2.0)."""
+        from srstudio.products.store_prices import StoreBook
+
+        def pick(codes: list[str]) -> None:
+            book = StoreBook(self.data_dir / "precos-da-loja.json")
+            book.start(self.store_shelf)
+            for code in codes:
+                book.pick(code, True)
+        desk = getattr(self, "_builder_desk", {})
+        told = self.phone_lists.take(desk.get("list"), pick)
+        page = getattr(self, "_builder_page", None)
+        if told and page is not None and page.winfo_exists():
+            page.phone_changed([made for _text, made in told if made is not None])
+        for text, _made in told:
+            self.toast.show(text, "info", 8000, title="DO CELULAR", sound="request")
 
     def _announce_requests(self) -> None:
         """Pedido de cartaz novo do celular: aviso com som, uma vez por pedido."""
@@ -402,6 +426,9 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             self.after_cancel(self._mobile_catalog_after)
             self._mobile_catalog_after = None
         self._mobile_receiver.catalog.refresh(self.project)
+        if self._mobile_cloud is not None:
+            today = date.today()
+            self.phone_lists.ended = tuple(product.name for product in queue_products(self.project, "promotion") if (last := validity_end(product.validity)) is not None and last < today)
         if self._mobile_cloud is not None:
             self._mobile_cloud.refresh()
 

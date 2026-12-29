@@ -72,8 +72,10 @@ def run_host(request: dict[str, Any], folder: Path, *, command: list[str] | None
 class JobWorker:
     """Pergunta por pedidos junto com a sincronização dos cartazes."""
 
-    def __init__(self, *, host: Callable[[dict[str, Any], Path], dict[str, Any]] = run_host, options: Callable[[], dict[str, Any]] | None = None) -> None:
+    def __init__(self, *, host: Callable[[dict[str, Any], Path], dict[str, Any]] = run_host, options: Callable[[], dict[str, Any]] | None = None, local=None) -> None:
         self.host, self.options = host, options
+        self.local = local  # as listas do Montador (mobile.lists), feitas aqui mesmo, sem abrir o estúdio
+        self._told: dict[str, Any] = {}
         self.state = ""
         self.finished: deque[tuple[dict[str, Any], dict[str, Any]]] = deque(maxlen=20)  # a janela lê daqui; outra linha não pode mexer no Tk
         self._busy = threading.Lock()
@@ -92,9 +94,12 @@ class JobWorker:
             return
         try:
             # Na primeira vez depois de abrir: o que este PC sabe montar, e o pedido que ficou pela metade volta para a fila.
-            data: dict[str, Any] = {} if self._introduced else {"fresh": True, **({"options": self.options()} if self.options is not None else {})}
+            data: dict[str, Any] = {} if self._introduced else {"fresh": True}
+            board = self._board()
+            if (not self._introduced or board != self._told) and (self.options is not None or board):
+                data["options"] = {**(self.options() if self.options is not None else {}), **board}
             answer = relay.call("POST", "jobs", data, instance, explain=True)
-            self._introduced = True
+            self._introduced, self._told = True, board
             job = answer.get("job")
         except ValueError as exc:
             if "incompatível" in str(exc):  # servidor sem esta parte
@@ -108,6 +113,13 @@ class JobWorker:
             self._busy.release()
             return
         threading.Thread(target=self._work, args=(relay, instance, job), name="sr-mobile-job", daemon=True).start()
+
+    def _board(self) -> dict[str, Any]:
+        try:
+            return self.local.board() if self.local is not None else {}
+        except Exception:  # noqa: BLE001 - uma lista estragada não pode parar os pedidos do celular
+            logging.getLogger(__name__).exception("Listas para o celular")
+            return self._told
 
     @staticmethod
     def _alive(relay: RelayConnection, instance: str) -> None:
@@ -125,7 +137,7 @@ class JobWorker:
                     folder, file = Path(name), dict(job.get("file") or {})
                     target = folder / Path(str(file.get("file") or "arquivo")).name
                     fetch(relay, str(job.get("url") or ""), int(file.get("size") or 0), target)
-                    answer = self.host({"job": job, "file": str(target)}, folder)
+                    answer = self.local.run(job, target) if self.local is not None and self.local.handles(job) else self.host({"job": job, "file": str(target)}, folder)
             except RelayOffline:
                 return  # fica "trabalhando"; a loja devolve para a fila sozinha
             except (ValueError, OSError) as exc:

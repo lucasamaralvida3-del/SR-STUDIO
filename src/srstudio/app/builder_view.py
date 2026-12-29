@@ -427,6 +427,16 @@ class BuilderView(tk.Frame):
         self.options.clear()
         self._load()
 
+    def phone_changed(self, lists: list[PromoList]) -> None:
+        """O celular mudou alguma lista. A tela vazia abre a que chegou; a que está aberta só se redesenha."""
+        if self.busy:
+            return
+        if any(made is self.made for made in lists):
+            self._close_cell(keep=True)
+            self._load()
+        elif lists and not self.made.lines and not self.text.get("1.0", "end").strip():
+            self.open(lists[-1])
+
     def _fill_menu(self) -> None:
         self.open_menu.delete(0, "end")
         lists = self.shelf.all()
@@ -705,6 +715,8 @@ class BuilderView(tk.Frame):
             parts.append(f"{len(priced)} com preço")
         if margin is not None:
             parts.append(f"sobra em média {margin * 100:.0f}% do preço")
+        if self.made.approval:
+            parts.append(f"aprovada por {self.made.approval}")
         self.heading.configure(text="  ·  ".join(parts))
         if self.data.club.ready():
             self.club_button.pack_forget()
