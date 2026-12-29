@@ -147,6 +147,10 @@ class CostBook:
     def __len__(self) -> int:
         return len(self._load())
 
+    def names(self) -> list[tuple[str, str]]:
+        """(código, nome) de todos os produtos ativos que este PC já viu."""
+        return [(item.code, item.name) for item in self._load().values() if item.active]
+
     def updated_at(self, *sources: str) -> str:
         """A data mais nova entre estas origens (``REPORT``, ``GREENS``, ``OFFERS``); vazio quando nunca houve."""
         with closing(self._connect()) as con:

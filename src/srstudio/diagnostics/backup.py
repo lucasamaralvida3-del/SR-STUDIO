@@ -25,7 +25,7 @@ FORMAT = "SR_COPIA_1"
 PENDING = "voltar-copia.json"
 PHOTOS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 DATABASES = {".sqlite3", ".db"}
-SECRET = {"cloud.json", "acesso.json", "ciss.json"}  # conexão da loja, acesso das contas e acesso do dia ao CISS
+SECRET = {"cloud.json", "acesso.json", "ciss.json", "clube.json", "leitor.json"}  # conexão da loja, acesso das contas e acesso do dia ao CISS
 FLYERS = "graphics2-bridge"  # onde o SR Studio guarda os encartes
 FLYER_DAYS, FLYER_KEEP = 60, 180  # copia os mexidos há até dois meses; na pasta da cópia, ficam seis
 JUNK = (".tmp", ".parte", "-wal", "-shm", "-journal", ".lock")
@@ -43,7 +43,7 @@ def sources() -> dict[str, Source]:
     local = Path(os.environ.get("LOCALAPPDATA") or home / ".local" / "share")
     return {
         "programa": Source(home / ".srstudio5", (
-            "products.sqlite3", "atacado-history.sqlite3", "colunas.json", "recent-projects.json", "cartaz-manual.json", "verduras.json", "layout-corpus.json",
+            "products.sqlite3", "atacado-history.sqlite3", "colunas.json", "recent-projects.json", "cartaz-manual.json", "verduras.json", "layout-corpus.json", "lista-aprendida.json", "listas",
             "android-requests", "registro", "autosave", "templates", "modelos", "assets", "images", "planilhas")),
         "estudio": Source(roaming / "SRStudio", ("estilos", "fotos-editadas", "fotos-sem-fundo", "section-campaigns.json", "product-highlights.json")),
         "fotos-do-estudio": Source(local / "SRStudio", ("ProductImages", "encartes-prontos.json")),

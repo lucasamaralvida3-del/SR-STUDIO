@@ -10,7 +10,7 @@ import json
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
@@ -27,6 +27,8 @@ _ALLOWED = {
     "login": ("POST", HOME_PORT, "/entrar"),
     "search": ("GET", DATA_PORT, "/api/precos-lojas/ceasa/buscar"),
     "prices": ("POST", DATA_PORT, "/api/precos-lojas/ceasa/conferir"),  # é POST só para levar a lista de códigos
+    "lookup": ("GET", DATA_PORT, "/api/buscar"),  # a oferta cadastrada agora (2.0)
+    "history": ("GET", DATA_PORT, "/api/historico/produto"),  # as promoções dos últimos seis meses (2.0)
 }
 KEPT = "Nada foi trocado: continuam os últimos preços."
 
@@ -54,6 +56,20 @@ class Item:
     retail: Decimal
     cost: Decimal
     active: bool
+    by_weight: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Deal:
+    """Uma promoção que já passou, ou que está valendo, no CISS."""
+
+    start: date
+    end: date
+    price: Decimal
+    cost: Decimal = Decimal(0)
+    sold_day: Decimal | None = None  # quanto vendeu por dia na promoção
+    usual_day: Decimal | None = None  # quanto vendia por dia antes dela
+    name: str = ""
 
 
 class _Stay(HTTPRedirectHandler):
@@ -98,6 +114,14 @@ def _cents(value: object) -> Decimal:
     return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def _amount(value: object) -> Decimal | None:
+    return Decimal(value) if isinstance(value, (int, Decimal)) and not isinstance(value, bool) else None
+
+
+def _day(value: object) -> date:
+    return date.fromisoformat(str(value)[:10])
+
+
 def _strange(_text: str):
     raise ValueError("número inválido")
 
@@ -121,6 +145,11 @@ class CissLink:
             return bool(self._access) and (now or datetime.now()) < datetime.fromisoformat(self._until)
         except (ValueError, TypeError):
             return False
+
+    @property
+    def cookie(self) -> str:
+        """O acesso do dia, para o envio às TVs (``tv_site``), que é o mesmo login."""
+        return self._access if self.ready() else ""
 
     def leave(self) -> None:
         self._access = self._until = ""
@@ -147,12 +176,12 @@ class CissLink:
             _body, cookies = self._send("login", form={"volta": "/", "usuario": user, "senha": password})
             self._access = "; ".join(f"{name}={value}" for name, value in cookies.items() if value)
             if not self._access:
-                raise NeedLogin("Usuário ou senha não conferem..")
+                raise NeedLogin("Usuário ou senha não conferem.")
             self.user, self._until = user, expiry(datetime.now()).isoformat(timespec="seconds")
             try:
                 self.search("banana")  # só vale se a consulta abrir de verdade
             except NeedLogin:
-                raise NeedLogin("Usuário ou senha não conferem..") from None
+                raise NeedLogin("Usuário ou senha não conferem.") from None
         except Exception:
             self.address, self.user, self._access, self._until = before
             raise
@@ -183,12 +212,38 @@ class CissLink:
                 for code, row in data["produtos"].items():
                     here = row["lojas"].get(str(STORE))
                     if code in part and here is not None:
-                        found[code] = Item(code, " ".join(str(row["descricao"]).split()), _cents(here["preco"]), _cents(here["custo"]), not row.get("inativo"))
+                        found[code] = Item(code, " ".join(str(row["descricao"]).split()), _cents(here["preco"]), _cents(here["custo"]), not row.get("inativo"), bool(row.get("kg")))
             except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
                 raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
         if len(found) < len(asked) * (.8 if len(asked) >= 20 else 0) or asked and not found:
             raise CissError(f"A resposta das Ferramentas SR veio incompleta ({len(found)} de {len(asked)} produtos). {KEPT}")
         return found
+
+    def registered(self, code: str) -> Deal | None:
+        """A oferta cadastrada para este produto que vale agora ou ainda vai começar."""
+        code = bare(code)
+        rows = self._ask("lookup", query={"q": code}).get("produtos") or []
+        try:
+            for row in rows:
+                if bare(row.get("codigo")) != code:
+                    continue
+                for shop in row.get("lojas") or []:
+                    offer = shop.get("promo")
+                    if "JULIANA" in str(shop.get("loja") or "").upper() and offer and offer.get("fim"):
+                        return Deal(_day(offer.get("inicio") or offer["fim"]), _day(offer["fim"]), _cents(offer.get("valor")), name=str(offer.get("nome") or ""))
+        except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
+            raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
+        return None
+
+    def deals(self, code: str) -> list[Deal]:
+        """As promoções dos últimos seis meses, da mais nova para a mais antiga."""
+        rows = self._ask("history", query={"loja": STORE, "codigo": bare(code)}).get("promocoes") or []
+        try:
+            found = [Deal(_day(row["inicio"]), _day(row.get("fim") or row["inicio"]), _cents(row["preco_promo"]), _cents(row.get("custo")),
+                          _amount(row.get("vendeu_dia")), _amount(row.get("antes_dia"))) for row in rows if row.get("preco_promo")]
+        except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
+            raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
+        return sorted(found, key=lambda deal: (deal.start, deal.end), reverse=True)
 
     # ---- Rede -------------------------------------------------------------------
     def _ask(self, what: str, *, query: dict | None = None, body: dict | None = None) -> dict:
@@ -229,7 +284,7 @@ class CissLink:
                 if what != "login":
                     self.leave()
                 raise NeedLogin("O acesso às Ferramentas SR venceu. Entre de novo." if what != "login"
-                                else "Usuário ou senha não conferem..") from None
+                                else "Usuário ou senha não conferem.") from None
             if exc.code == 403:
                 raise CissError("Seu usuário não pode ver esta consulta nas Ferramentas SR. Fale com quem cuida das Ferramentas SR.") from None
             raise CissError(f"As Ferramentas SR não responderam como esperado ({exc.code}). {KEPT}") from None
@@ -250,4 +305,4 @@ def _cookies(lines: Iterable[str]) -> dict[str, str]:
     return found
 
 
-__all__ = ["CissError", "CissLink", "Hit", "Item", "NeedLogin", "bare", "clean_address", "expiry"]
+__all__ = ["CissError", "CissLink", "Deal", "Hit", "Item", "NeedLogin", "bare", "clean_address", "expiry"]
