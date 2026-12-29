@@ -43,6 +43,7 @@ from srstudio.products.ciss import CissLink
 from srstudio.products.club import ClubLink
 from srstudio.products.costs import CostBook
 from srstudio.products.live import LiveShelf
+from srstudio.products.store_prices import LiveStore, StoreShelf
 from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
 from srstudio.products.shelf import ShelfBook
@@ -724,7 +725,7 @@ class SRStudioWorkspace(tk.Tk):
     def _greens_view(self) -> None:
         self._greens_desk = getattr(self, "_greens_desk", {})
         GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk,
-                   live=LiveShelf(self.ciss, self.costs))
+                   live=LiveShelf(self.ciss, self.costs), store=(StoreShelf(self.costs), LiveStore(self.ciss, self.costs)))
 
     def _library_view(self) -> None:
         """One navigation destination for all reusable production material."""

@@ -104,6 +104,21 @@ def main() -> int:
     verify.keep(items, verify.look(Offers(), Members(), items))
     app.navigate("Promoções")
     shot("super-200-conferencia")
+    from test_loja_toda_200 import GOODS, Link
+
+    from srstudio.products.costs import Cost, CostReport
+
+    app.costs.apply(CostReport([Cost(code, name, Decimal(1), Decimal(price), Decimal(0), True, section) for code, name, price, section in GOODS], "2026-12-20T08:00:00"))
+    app.ciss = Link()
+    app.ciss.now.update({"101": Decimal("26.90"), "201": Decimal("8.90"), "301": Decimal("42.00")})
+    app._greens_desk = {"side": "store"}
+    app.navigate("Verduras")
+    from srstudio.app.greens_view import GreensView
+
+    greens = _find(app, GreensView)
+    greens.picker.update_from_ciss()
+    wait(lambda: not greens.picker.busy, 8)
+    shot("super-200-loja-toda")
     assert CATALOG
     try:
         app.destroy()
