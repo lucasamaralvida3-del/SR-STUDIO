@@ -63,9 +63,10 @@ class Morning:
 
     def collect(self, *, prices: bool) -> list[DayItem]:
         app = self.app
-        if prices:
+        shelf = LiveShelf(app.ciss, app.costs)
+        if prices and not shelf.at.startswith(date.today().isoformat()):  # quem já atualizou hoje não perde o que marcou na tela
             try:
-                LiveShelf(app.ciss, app.costs).refresh(GreensBook(app.data_dir / "verduras.json"))
+                shelf.refresh(GreensBook(app.data_dir / "verduras.json"))
             except CissError:
                 pass  # a lista continua com os últimos preços; a aba Verduras diz por quê
         return self._tvs()

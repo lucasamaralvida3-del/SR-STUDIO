@@ -89,6 +89,17 @@ def test_each_poster_is_checked_and_the_warning_reaches_the_print_gate():
     json.dumps(right.metadata[verify.KEY])
 
 
+def test_the_check_does_not_change_the_flyer_project():
+    from srstudio.core.models import StudioProject
+    from srstudio.graphics2.legacy_sync import fingerprint_studio_project
+
+    project = StudioProject(name="X")
+    project.products.append(poster(price="9,99"))
+    before = fingerprint_studio_project(project)
+    verify.keep(project.products, verify.look(Link(c7890000000031=DEAL), Club(), project.products, today=TODAY))
+    assert verify.notes_of(project.products[0]) and fingerprint_studio_project(project) == before
+
+
 def test_without_the_club_only_that_part_is_left_out():
     club, products = Club(), [poster(app="12,99")]
     club.on = False

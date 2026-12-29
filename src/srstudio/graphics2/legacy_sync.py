@@ -373,7 +373,7 @@ def _strip_volatile(value: Any) -> Any:
         cleaned = {}
         for key, item in value.items():
             key_text = str(key)
-            if key_text.startswith("render_") or key_text in {"last_rendered_at", "preview_cache_key"}:
+            if key_text.startswith("render_") or key_text in {"last_rendered_at", "preview_cache_key", "conferencia"}:
                 continue
             cleaned[key_text] = _strip_volatile(item)
         return cleaned

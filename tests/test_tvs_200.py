@@ -141,8 +141,8 @@ def test_problems_come_in_words(tvs, site, video, tmp_path):
 
 def test_the_computer_of_the_tvs(tvs, site):
     assert tvs.stopped() == ""
-    site.pc = {"tem": True, "parado": True, "ultimo": "28/12 17:04", "pc": "ACOUGUE-201"}
-    assert tvs.stopped() == "O computador das TVs (ACOUGUE-201) parou de buscar novidades: a última vez foi 28/12 17:04."
+    site.pc = {"tem": True, "parado": True, "ultimo": "28/12 17:04", "pc": "PC-DAS-TVS"}
+    assert tvs.stopped() == "O computador das TVs (PC-DAS-TVS) parou de buscar novidades: a última vez foi 28/12 17:04."
 
 
 def test_the_last_day_comes_from_the_flyer():

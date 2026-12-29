@@ -337,7 +337,8 @@ class SRStudioProfessional(SRStudioWorkspace):
         def done(result) -> None:
             stop()
             verify.keep(products, result)
-            self._mark_changed()
+            if not quiet:  # a conferência que roda sozinha não deixa o projeto "alterado"
+                self._mark_changed()
             if (view := getattr(self, "_active_poster_view", None)) is not None and hasattr(view, "refresh_products") and view.winfo_exists():
                 view.refresh_products()
             parts = [plural(result.wrong, "cartaz diferente", "cartazes diferentes")] if result.wrong else []

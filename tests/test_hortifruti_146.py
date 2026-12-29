@@ -50,6 +50,7 @@ def test_every_release_starts_from_the_beta_before_it():
         if number < 142:
             continue
         text = path.read_text(encoding="utf-8")
-        assert set(re.findall(r"gh release download g2-beta-(\d+)", text)) == {str(number - 1)}, path.name
-        assert set(re.findall(r"--delta-base promotion/SR_STUDIO_G2_BETA_(\d+)_", text)) == {str(number - 1)}, path.name
+        before = {200: 153}.get(number, number - 1)  # a Beta 2.0 (200) veio logo depois da 1.53
+        assert set(re.findall(r"gh release download g2-beta-(\d+)", text)) == {str(before)}, path.name
+        assert set(re.findall(r"--delta-base promotion/SR_STUDIO_G2_BETA_(\d+)_", text)) == {str(before)}, path.name
         assert set(re.findall(r"--beta (\d+)", text)) == {str(number)}, path.name
