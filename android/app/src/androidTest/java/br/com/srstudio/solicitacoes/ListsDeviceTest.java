@@ -169,6 +169,15 @@ public final class ListsDeviceTest {
         });
         tap("Usar as da última (2)");
         tools.runOnMainSync(() -> assertNotNull(find(screen.getWindow().getDecorView(), "já estão na lista")));
+        tap("CERVEJA AMSTEL 350ML LT");  // muda a parte e o preço
+        shot("listas-9-mudar");
+        android.view.accessibility.AccessibilityNodeInfo dialog = tools.getUiAutomation().getRootInActiveWindow();
+        assertTrue("a janela mostra as partes", !dialog.findAccessibilityNodeInfosByText("Economia").isEmpty() && !dialog.findAccessibilityNodeInfosByText("3,58").isEmpty());
+        dialog.findAccessibilityNodeInfosByText("Economia").get(0).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+        dialog.findAccessibilityNodeInfosByText("Pronto").get(0).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+        tools.waitForIdleSync();
+        Thread.sleep(600);
+        tools.runOnMainSync(() -> assertNotNull(find(screen.getWindow().getDecorView(), "6CX\nEconomia")));
         tap("Voltar");
         tools.runOnMainSync(() -> assertNotNull(find(screen.getWindow().getDecorView(), "Continuar bipando (2)")));
         String kept = context.getSharedPreferences("sr_lists", Context.MODE_PRIVATE).getString("scans", "");
