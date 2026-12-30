@@ -188,3 +188,21 @@ def test_a_name_that_only_changed_its_capitals_is_not_deleted():
     new = {"a/VCRUNTIME140.dll": (item, "1"), "a/fica.dll": (item, "3")}
     _steps, changed, removed = _delta_plan({"version": "x1"}, {"version": "x2"}, old, new)
     assert changed == ["a/VCRUNTIME140.dll"] and removed == ["a/sai.dll"]
+
+
+def test_the_barcode_reader_takes_its_own_library(tmp_path, monkeypatch):
+    """Beta 2.0: o numpy traz uma DLL com o mesmo nome; o empacotador guardava só a dele e o leitor não abria."""
+    from types import SimpleNamespace
+
+    import pytest
+
+    shell = _load("build_shell")
+    package, libraries = tmp_path / "zxingcpp", tmp_path / "zxing_cpp.libs"
+    package.mkdir()
+    libraries.mkdir()
+    (libraries / "msvcp140-abc.dll").write_bytes(b"MZ")
+    monkeypatch.setattr(shell, "find_spec", lambda _name: SimpleNamespace(origin=str(package / "__init__.py")))
+    assert shell.wheel_libraries("zxingcpp", "zxing_cpp.libs") == ["--add-binary", f"{libraries / 'msvcp140-abc.dll'}{shell.os.pathsep}zxing_cpp.libs"]
+    monkeypatch.setattr(shell, "find_spec", lambda _name: None)
+    with pytest.raises(RuntimeError, match="Falta instalar"):
+        shell.wheel_libraries("zxingcpp", "zxing_cpp.libs")
