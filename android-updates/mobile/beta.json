@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 17,
-  "versionName": "2.0-beta14",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-17/SR-Studio-Mobile.apk",
-  "size": 2260603,
-  "sha256": "b3744b797f396df53007672f4e63f931172121e51657f6fc5ef0c9df5c117ba1",
-  "notes": "Montar promoção pelo celular: bipar os produtos, fotografar o caderno, colocar os preços, aprovar e conferir o preço na gôndola. Precisa do SR Studio Beta 2.0 no PC. O pedido manual também aceita vírgula no preço."
+  "versionCode": 18,
+  "versionName": "2.0-beta15",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-18/SR-Studio-Mobile.apk",
+  "size": 2264699,
+  "sha256": "f4f54a209dc786bbf0f1d7d3b048f812d5737c71e931b9012da20034dd17279f",
+  "notes": "Montar promoção: agora a promoção é escolhida antes e cada produto entra na sua parte, como Limpeza, Economia e Cervejas, também na foto do caderno. Usar as da última traz as cervejas com promoção, Clube e limite. Precisa do SR Studio Beta 2.01 no PC."
 }
