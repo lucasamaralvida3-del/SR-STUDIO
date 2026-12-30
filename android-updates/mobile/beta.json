@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 15,
-  "versionName": "2.0-beta12",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-15/SR-Studio-Mobile.apk",
-  "size": 2235635,
-  "sha256": "7155e104a233db4bfdadb8b1039fd7b24b8a5eb18263ac5f4e397c252afd91d4",
-  "notes": "Meus pedidos mostra o que virou cada cartaz: na fila, aprovado, impresso ou recusado, com o motivo. Atualiza sozinho."
+  "versionCode": 17,
+  "versionName": "2.0-beta14",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-17/SR-Studio-Mobile.apk",
+  "size": 2260603,
+  "sha256": "b3744b797f396df53007672f4e63f931172121e51657f6fc5ef0c9df5c117ba1",
+  "notes": "Montar promoção pelo celular: bipar os produtos, fotografar o caderno, colocar os preços, aprovar e conferir o preço na gôndola. Precisa do SR Studio Beta 2.0 no PC. O pedido manual também aceita vírgula no preço."
 }
