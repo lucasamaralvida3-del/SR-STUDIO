@@ -518,12 +518,12 @@ public final class ListsActivity extends Activity {
         List<ListBoard.Part> parts = parted() ? chosen().parts : new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             android.widget.RadioButton one = new android.widget.RadioButton(this);
-            one.setId(i + 1);
+            one.setId(View.generateViewId());
             one.setText(parts.get(i).name);
             one.setTextSize(16);
             one.setMinHeight(dp(48));
             choices.addView(one);
-            if (parts.get(i).id.equals(row[PART])) choices.check(i + 1);
+            if (parts.get(i).id.equals(row[PART])) choices.check(one.getId());
         }
         box.addView(choices);
         boolean prices = !row[NAME].isEmpty() && MobileSession.can("prices");
@@ -541,7 +541,7 @@ public final class ListsActivity extends Activity {
                 catch (IllegalArgumentException wrong) { fields[i].setError(wrong.getMessage()); return; }
             }
             if (prices) { row[PROMO] = values[0]; row[CLUB] = values[1]; row[LIMIT] = StudioJob.clean(fields[2].getText().toString(), 12); }
-            if (choices.getCheckedRadioButtonId() > 0) row[PART] = parts.get(choices.getCheckedRadioButtonId() - 1).id;
+            for (int i = 0; i < parts.size(); i++) if (((android.widget.RadioButton) choices.getChildAt(i)).isChecked()) row[PART] = parts.get(i).id;
             keepDraft();
             dialog.dismiss();
         });
