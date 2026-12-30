@@ -51,8 +51,15 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m srstudio.graphics2.release_smoke --output-dir review/beta200-smoke
-      - name: Telas da ponte com o CISS no Windows
-        run: python tools/render_beta200_ponte.py --output-dir review/ponte
+      - name: Telas da 2.0 no Windows
+        run: python tools/render_beta200.py --output-dir review/super
+      - name: Mandar o video para as TVs, na janela do Estudio
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tools/render_beta200_tvs.py --output-dir review/tvs
+      - name: Leitor de texto do Windows (so informa)
+        continue-on-error: true
+        run: python tools/check_windows_ocr.py
   package:
     needs: validate
     runs-on: windows-latest
