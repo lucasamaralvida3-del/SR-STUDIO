@@ -1,0 +1,26 @@
+name: Beta 2.0 - leitor de barras empacotado
+on:
+  push:
+    branches: [dev/g2beta200-leitor]
+permissions:
+  contents: read
+jobs:
+  leitor:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zxing-cpp Pillow "PyInstaller>=6.21,<7"
+      - shell: pwsh
+        run: |
+          'import sys, zxingcpp; from PIL import Image; print(zxingcpp.read_barcodes(Image.new("RGB", (50, 50))), zxingcpp.__file__)' | Set-Content probe.py
+          python -c "import sys; sys.path.insert(0,'build'); import subprocess, build_shell as b; [subprocess.run([sys.executable,'-m','PyInstaller','--noconfirm','--console','--name',n,*x,'probe.py'],check=True,capture_output=True) for n,x in (('sem',[]),('com',b.wheel_libraries('zxingcpp','zxing_cpp.libs')))]"
+          foreach ($n in @("sem", "com")) {
+            Get-ChildItem "dist/$n/_internal" -Recurse -Include "msvcp*","vcruntime*","zxing*" | ForEach-Object { Write-Host "$n $($_.FullName)" }
+            & "dist/$n/$n.exe"; Write-Host "::notice title=$n::saiu com $LASTEXITCODE"
+          }
+          & "dist/com/com.exe"
+          exit $LASTEXITCODE

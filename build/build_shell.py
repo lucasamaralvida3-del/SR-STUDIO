@@ -6,6 +6,7 @@ O Estúdio leva o Qt, o vídeo e o recorte de fotos. O programa principal não u
 segunda cópia, com o navegador do Qt junto, e quase metade do download era repetição.
 """
 
+from importlib.util import find_spec
 from pathlib import Path
 import argparse
 import json
@@ -21,6 +22,15 @@ ONLY_IN_STUDIO = ("PySide6", "shiboken6", "av", "cv2", "onnxruntime", "withoutbg
 ASSETS = ("brand", "poster_templates", "fonts")
 
 
+def wheel_libraries(module: str, folder: str) -> list[str]:
+    """As DLLs que um pacote traz na pasta vizinha dele: o PyInstaller não leva todas sozinho (o leitor de código de barras abria só aqui)."""
+    spec = find_spec(module)
+    if spec is None or not spec.origin:
+        raise RuntimeError(f"Falta instalar {module}.")
+    found = sorted((Path(spec.origin).parents[1] / folder).glob("*.dll"))
+    return [part for dll in found for part in ("--add-binary", f"{dll}{os.pathsep}{folder}")]
+
+
 def pyinstaller_args() -> list[str]:
     args = [str(ENTRY), "--noconfirm", "--clean", "--windowed", "--name", NAME, "--paths", str(ROOT / "src"),
             "--collect-all", "pypdfium2", "--collect-all", "pypdfium2_raw", "--icon", str(ROOT / "src/srstudio/assets/brand/SR_Studio.ico"),
@@ -30,6 +40,7 @@ def pyinstaller_args() -> list[str]:
         args += ["--collect-submodules", f"srstudio.{package}"]
     for name in ASSETS:
         args += ["--add-data", f"{ROOT / 'src/srstudio/assets' / name}{os.pathsep}srstudio/assets/{name}"]
+    args += wheel_libraries("zxingcpp", "zxing_cpp.libs")
     for name in ONLY_IN_STUDIO:
         args += ["--exclude-module", name]
     return args
