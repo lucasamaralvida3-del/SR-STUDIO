@@ -209,6 +209,27 @@ def test_the_chosen_ones_enter_the_montador(screen, link):  # noqa: F811
 
 
 @needs_screen
+def test_every_promotion_can_be_clicked(link):
+    """Na 2.02, clicar na de caixa ("C/ 18") ou na "leve 6 pague 5" dava erro."""
+    import tkinter as tk
+
+    from srstudio.app.scanntech_view import ScanList
+    root = tk.Tk()
+    try:
+        picker = ScanList(root, link, {}, lambda: None)
+        picker.pack()
+        said = {}
+        picker.warnings = lambda _offer: []  # com aviso, os detalhes não aparecem
+        for offer in picker.offers():
+            picker.tree.selection_set(offer.id)
+            root.update()
+            said[offer.id] = picker.about.cget("text")
+        assert "caixa com 18 por R$ 53,82" in said["1"] and "leve 6 pague 5, paga R$ 42,25" in said["4"] and len(set(said.values())) == len(said)
+    finally:
+        root.destroy()
+
+
+@needs_screen
 def test_the_tab_makes_the_poster_with_date_and_limit(tmp_path, link, monkeypatch):
     import tkinter as tk
 

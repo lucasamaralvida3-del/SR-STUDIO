@@ -9,6 +9,7 @@ from __future__ import annotations
 import gc
 import os
 import threading
+import traceback
 
 import pytest
 
@@ -30,6 +31,21 @@ if tkinter is not None:
         _destroy(self)
 
     tkinter.Tk.destroy = _tracked_destroy
+
+    # O Tk só escreve no terminal o erro de um clique, e o teste passava. Um erro assim chegou à loja na 2.02.
+    _clicks: list[str] = []
+
+    def _noted(self, kind, value, trace) -> None:
+        _clicks.append("".join(traceback.format_exception(kind, value, trace)))
+
+    tkinter.Tk.report_callback_exception = _noted
+
+    @pytest.fixture(autouse=True)
+    def _no_error_in_a_click():
+        _clicks.clear()
+        yield
+        found, _clicks[:] = list(_clicks), []
+        assert not found, "Erro dentro de um clique ou aviso da tela:\n" + "\n".join(found[:3])
 
 
 @pytest.hookimpl(trylast=True)

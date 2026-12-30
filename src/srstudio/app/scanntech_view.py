@@ -13,6 +13,7 @@ from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.fitting import wrap
 from srstudio.app.greens_view import GreensView
 from srstudio.app.ui_kit import Tooltip
+from srstudio.core.models import to_decimal
 from srstudio.core.money import reais
 from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain
@@ -127,11 +128,11 @@ class ScanList(tk.Frame):
             self.about.configure(text="Clique no quadradinho para marcar. Clique no nome para ver os detalhes.", fg=COLORS.text_muted)
             return
         notes = self.warnings(offer)
-        parts = [offer.author]
-        if offer.pack > 1 and offer.total:
-            parts.append(f"caixa com {offer.pack} por R$ {reais(offer.total)}")
-        if offer.deal and offer.total:
-            parts.append(f"{offer.deal.lower()}, paga R$ {reais(offer.total)}")
+        parts, total = [offer.author], to_decimal(offer.total) if offer.total else None
+        if offer.pack > 1 and total:
+            parts.append(f"caixa com {offer.pack} por R$ {reais(total)}")
+        if offer.deal and total:
+            parts.append(f"{offer.deal.lower()}, paga R$ {reais(total)}")
         if offer.usual:
             parts.append(f"preço normal na loja: {reais(offer.usual)}")
         parts.append(f"código {', '.join(offer.codes[:3])}{'...' if len(offer.codes) > 3 else ''}")

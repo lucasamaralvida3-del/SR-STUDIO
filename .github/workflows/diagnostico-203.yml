@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [igual, sem-os-novos, so-estudio, limpando]
+        caso: [registro, sem-tela, so-tela, vazios, no-fim]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,17 +19,31 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: python -m pip install -e ".[dev,graphics2]" onnxruntime
-      - uses: actions/cache@v4
-        with:
-          path: modelos-recorte
-          key: modelos-recorte-${{ hashFiles('tools/fetch_cutout_model.py') }}
-          enableCrossOsArchive: true
       - run: python tools/build_photo_engine.py
       - name: Prova
         env:
           QT_QPA_PLATFORM: offscreen
-          SR_PROVA: ${{ matrix.caso }}
         run: |
-          if ($env:SR_PROVA -eq "sem-os-novos") { python -m pytest -q --ignore=tests/test_clube_enviar_203.py }
-          elseif ($env:SR_PROVA -eq "so-estudio") { python -m pytest -q tests/test_graphics2_qml_load.py tests/test_graphics2_image_replace_qml.py tests/test_photo_direct_editing.py tests/test_photo_studio_104.py tests/test_sabores_145.py tests/test_tutorial_estudio_144.py }
-          else { python -m pytest -q }
+          $caso = "${{ matrix.caso }}"
+          $meu = "tests/test_clube_enviar_203.py"
+          $tela = @("test_the_button_only_exists_with_near_expiry_marked", "test_from_the_poster_to_the_club_and_back_again", "test_poster_without_code_asks_for_the_product", "test_after_a_lost_answer_the_window_looks_before_sending")
+          if ($caso -eq "registro") {
+            $key = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\python.exe"
+            New-Item -Path $key -Force | Out-Null
+            New-Item -ItemType Directory -Force -Path C:\dumps | Out-Null
+            New-ItemProperty -Path $key -Name DumpFolder -Value "C:\dumps" -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $key -Name DumpType -Value 1 -PropertyType DWord -Force | Out-Null
+            python -m pytest -q
+            Get-ChildItem C:\dumps
+            $cdb = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -ErrorAction SilentlyContinue
+            $dump = Get-ChildItem C:\dumps\*.dmp | Select-Object -First 1
+            if ($cdb -and $dump) { & $cdb.FullName -z $dump.FullName -y "srv*C:\sym*https://msdl.microsoft.com/download/symbols" -c ".ecxr; kn 60; ~*kn 12; !gle; q" }
+            exit 0
+          }
+          if ($caso -eq "sem-tela") { python -m pytest -q $($tela | ForEach-Object { "--deselect=${meu}::$_" }) }
+          if ($caso -eq "so-tela") { python -m pytest -q -k "not test_clube_enviar_203 or ($($tela -join ' or '))" }
+          if ($caso -eq "vazios") {
+            "import pytest`n`n@pytest.mark.parametrize('n', range(36))`ndef test_vazio(n):`n    assert n >= 0`n" | Set-Content tests/test_clube_vazio.py -Encoding ascii
+            python -m pytest -q --ignore=$meu
+          }
+          if ($caso -eq "no-fim") { Move-Item $meu tests/test_zz_clube.py; python -m pytest -q }
