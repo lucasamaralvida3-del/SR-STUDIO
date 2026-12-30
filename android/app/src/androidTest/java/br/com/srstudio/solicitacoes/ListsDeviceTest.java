@@ -123,6 +123,74 @@ public final class ListsDeviceTest {
         });
     }
 
+    /** O quadro da Beta 2.01 do PC: a promoção é escolhida antes e cada produto entra em uma parte. */
+    private void newBoard() throws Exception {
+        JSONArray parts = new JSONArray();
+        String[][] names = {{"limpeza", "Limpeza", "00"}, {"economia", "Economia", "01"}, {"cervejas", "Cervejas", "02"}};
+        for (String[] one : names) parts.put(new JSONObject().put("id", one[0]).put("name", one[1]).put("tag", one[2]));
+        JSONObject board = new JSONObject().put("montador", 1).put("campaigns_list", new JSONArray().put(new JSONObject().put("id", "segunda").put("name", "Segunda da Limpeza").put("tag", "00").put("parts", parts))
+                .put(new JSONObject().put("id", "terca").put("name", "Terça Verde").put("tag", "10")))
+            .put("lists", new JSONArray().put(new JSONObject().put("id", LIST).put("name", "Segunda da Limpeza").put("campaign", "segunda").put("days", "04/01 a 05/01").put("state", "preco").put("mark", "x").put("lines", new JSONArray()
+                .put(line("l1", "AMACIANTE YPE 2L", "12,64", "9,83", "", "").put("part", "Limpeza")).put(line("l2", "ARROZ PATOSUL 5KG", "23,69", "21,87", "", "").put("part", "Economia")))))
+            .put("beers", new JSONObject().put("where", "Fim de Semana, 25/12 a 27/12").put("rows", new JSONArray()
+                .put(new JSONObject().put("code", "7896045506934").put("name", "CERVEJA AMSTEL 350ML LT").put("promo", "3,58").put("club", "3,58").put("limit", "6CX"))
+                .put(new JSONObject().put("code", "7896045523412").put("name", "CERVEJA HEINEKEN 350ML LT").put("promo", "5,89").put("club", "5,89").put("limit", "6CX"))));
+        tools.runOnMainSync(screen::finish);
+        context.getSharedPreferences("sr_lists", Context.MODE_PRIVATE).edit().clear().putString("board", board.toString()).commit();
+        tools.getUiAutomation().executeShellCommand("pm grant " + context.getPackageName() + " android.permission.CAMERA").close();
+        Thread.sleep(800);
+        screen = tools.startActivitySync(new Intent(context, ListsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    @Test public void eachProductGoesToAPartAndTheLastBeersComeReady() throws Exception {
+        newBoard();
+        tap("Bipar produtos");
+        tools.runOnMainSync(() -> assertNotNull(find(screen.getWindow().getDecorView(), "Juntar em Segunda da Limpeza · 04/01 a 05/01")));
+        shot("listas-6-qual-promocao");
+        tools.runOnMainSync(() -> {
+            View whole = screen.getWindow().getDecorView();
+            TextView join = find(whole, "Juntar em");
+            ViewGroup page = (ViewGroup) join.getParent();
+            for (int i = page.indexOfChild(join) + 1; i < page.getChildCount(); i++)
+                if (page.getChildAt(i) instanceof TextView && "Segunda da Limpeza".contentEquals(((TextView) page.getChildAt(i)).getText())) { page.getChildAt(i).performClick(); return; }
+            throw new AssertionError("faltou a promoção");
+        });
+        tools.waitForIdleSync();
+        tools.runOnMainSync(() -> {
+            assertTrue(find(screen.getWindow().getDecorView(), "Limpeza").isShown());
+            assertNull("as cervejas só aparecem na parte delas", find(screen.getWindow().getDecorView(), "Usar as da última"));
+        });
+        tap("Cervejas");
+        tap("Usar as da última (2)");
+        shot("listas-7-cervejas");
+        tools.runOnMainSync(() -> {
+            assertNotNull(find(screen.getWindow().getDecorView(), "2 produtos lidos"));
+            assertNotNull(find(screen.getWindow().getDecorView(), "Promoção 3,58 · Clube 3,58 · 6CX"));
+        });
+        tap("Usar as da última (2)");
+        tools.runOnMainSync(() -> assertNotNull(find(screen.getWindow().getDecorView(), "já estão na lista")));
+        tap("Voltar");
+        tools.runOnMainSync(() -> assertNotNull(find(screen.getWindow().getDecorView(), "Continuar bipando (2)")));
+        String kept = context.getSharedPreferences("sr_lists", Context.MODE_PRIVATE).getString("scans", "");
+        assertTrue(kept, kept.contains("segunda") && kept.contains("cervejas") && kept.contains("3,58"));
+        tap("Segunda da Limpeza · 04/01 a 05/01");
+        tools.runOnMainSync(() -> { assertNotNull(find(screen.getWindow().getDecorView(), "LIMPEZA")); assertNotNull(find(screen.getWindow().getDecorView(), "ECONOMIA")); });
+    }
+
+    @Test public void theNotebookPhotoAsksThePart() throws Exception {
+        newBoard();
+        tap("Foto do caderno");
+        tools.runOnMainSync(() -> {
+            ViewGroup page = (ViewGroup) find(screen.getWindow().getDecorView(), "LISTA NOVA").getParent();
+            for (int i = page.indexOfChild(find(page, "LISTA NOVA")) + 1; i < page.getChildCount(); i++)
+                if ("Segunda da Limpeza".contentEquals(((TextView) page.getChildAt(i)).getText())) { page.getChildAt(i).performClick(); return; }
+        });
+        tools.waitForIdleSync();
+        tap("Economia");
+        shot("listas-8-foto-por-parte");
+        tools.runOnMainSync(() -> { assertNotNull(find(screen.getWindow().getDecorView(), "A foto entra em Economia")); assertNotNull(find(screen.getWindow().getDecorView(), "Tirar foto")); });
+    }
+
     @Test public void theNoticeIsShown() throws Exception {
         if (android.os.Build.VERSION.SDK_INT >= 33) tools.getUiAutomation().executeShellCommand("pm grant " + context.getPackageName() + " android.permission.POST_NOTIFICATIONS").close();
         NoticeJob.show(context, Arrays.asList("Fim de Semana: falta colocar preço.", "Lista: 12 produtos no Montador."));

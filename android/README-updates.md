@@ -41,3 +41,7 @@ O preço do pedido manual aceita vírgula (12,90 virava 1290). O botão Mostrar 
 ## Mobile 2.0 Beta 14
 
 Tela Montar promoção: bipar os produtos, fotografar o caderno, colocar os preços, aprovar e conferir a gôndola. Usa a mesma fila de pedidos dos encartes (nada muda no servidor) e precisa do SR Studio Beta 2.0 no PC principal. O custo não vem para o celular. Avisos opcionais, a cada 15 minutos. Inclui as correções da Beta 13, que não chegou a ser publicada. Pacote, certificado e dados locais são mantidos.
+
+## Mobile 2.0 Beta 15
+
+Montar promoção escolhe a promoção antes de bipar ou fotografar. Nas que têm mais de uma parte (Segunda, Carnes e Verduras, Quinta Filé e Fim de Semana), cada produto entra na parte marcada e pode mudar depois. Em Cervejas, Usar as da última traz as da promoção mais recente, com o preço que quem tem permissão de preço pode mudar. Precisa do SR Studio Beta 2.01 no PC; com a 2.0, a tela continua como na Beta 14. Nada muda no servidor. O custo não vem para o celular. Pacote, certificado e dados locais são mantidos.

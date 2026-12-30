@@ -11,12 +11,12 @@ final class ListBoard {
     static final String GOAL = "sr:", NOTEBOOK = "SR:CADERNO:";
 
     static final class Item {
-        final String id, name, unit, retail, last, lastClub, note;
+        final String id, name, unit, retail, last, lastClub, note, part;
         String promo, club, limit;
 
         Item(JSONObject row) {
             id = row.optString("id"); name = row.optString("name"); unit = row.optString("unit", "UN"); retail = row.optString("retail");
-            last = row.optString("last"); lastClub = row.optString("last_club"); note = row.optString("note");
+            last = row.optString("last"); lastClub = row.optString("last_club"); note = row.optString("note"); part = row.optString("part");
             promo = row.optString("promo"); club = row.optString("club"); limit = row.optString("limit");
         }
 
@@ -30,13 +30,13 @@ final class ListBoard {
     }
 
     static final class Promo {
-        final String id, name, days, state, mark, approved;
+        final String id, name, days, state, mark, approved, campaign;
         final int waiting;
         final List<Item> items = new ArrayList<>();
 
         Promo(JSONObject row) {
             id = row.optString("id"); name = row.optString("name"); days = row.optString("days"); state = row.optString("state");
-            mark = row.optString("mark"); approved = row.optString("approved"); waiting = row.optInt("waiting");
+            mark = row.optString("mark"); approved = row.optString("approved"); campaign = row.optString("campaign"); waiting = row.optInt("waiting");
             JSONArray lines = row.optJSONArray("lines");
             for (int i = 0; lines != null && i < lines.length(); i++) if (lines.optJSONObject(i) != null) items.add(new Item(lines.optJSONObject(i)));
         }
@@ -54,6 +54,39 @@ final class ListBoard {
         }
     }
 
+    /** Uma parte da planilha, como Limpeza, Economia e Cervejas. {@code tag}: promoção e parte em duas letras, para o pedido da foto. */
+    static final class Part {
+        final String id, name, tag;
+        Part(JSONObject row) { id = row.optString("id"); name = row.optString("name"); tag = row.optString("tag"); }
+    }
+
+    static final class Campaign {
+        final String id, name, tag;
+        final List<Part> parts = new ArrayList<>();
+
+        Campaign(JSONObject row) {
+            id = row.optString("id"); name = row.optString("name"); tag = row.optString("tag");
+            JSONArray rows = row.optJSONArray("parts");
+            for (int i = 0; rows != null && i < rows.length(); i++) if (rows.optJSONObject(i) != null) parts.add(new Part(rows.optJSONObject(i)));
+        }
+
+        String tagOf(String part) {
+            for (Part one : parts) if (one.id.equals(part)) return one.tag;
+            return tag;
+        }
+
+        String nameOf(String part) {
+            for (Part one : parts) if (one.id.equals(part)) return one.name;
+            return "";
+        }
+    }
+
+    /** Uma cerveja da última promoção, com o preço que ela teve. */
+    static final class Beer {
+        final String code, name, promo, club, limit;
+        Beer(JSONObject row) { code = row.optString("code"); name = row.optString("name"); promo = row.optString("promo"); club = row.optString("club"); limit = row.optString("limit"); }
+    }
+
     static final class Swap {
         final String name, price, before;
         Swap(JSONObject row) { name = row.optString("name"); price = row.optString("price"); before = row.optString("before"); }
@@ -63,7 +96,10 @@ final class ListBoard {
     final List<Promo> promos = new ArrayList<>();
     final List<Swap> swaps = new ArrayList<>();
     final List<String> ended = new ArrayList<>();
-    final JSONArray campaigns;
+    final List<Campaign> campaigns = new ArrayList<>();
+    final List<Beer> beers = new ArrayList<>();
+    final String beersFrom;  // "Fim de Semana, 25/12 a 27/12"
+    final boolean parts;  // o PC (Beta 2.01) já entende a parte de cada produto
 
     ListBoard(JSONObject options) {
         ready = options.optInt("montador") > 0;
@@ -76,11 +112,27 @@ final class ListBoard {
         for (int i = 0; rows != null && i < rows.length(); i++) if (rows.optJSONObject(i) != null) swaps.add(new Swap(rows.optJSONObject(i)));
         rows = options.optJSONArray("ended");
         for (int i = 0; rows != null && i < rows.length(); i++) if (!rows.optString(i).isEmpty()) ended.add(rows.optString(i));
-        campaigns = options.optJSONArray("campaigns_list") == null ? new JSONArray() : options.optJSONArray("campaigns_list");
+        rows = options.optJSONArray("campaigns_list");
+        boolean tagged = false;
+        for (int i = 0; rows != null && i < rows.length(); i++) if (rows.optJSONObject(i) != null) {
+            Campaign one = new Campaign(rows.optJSONObject(i));
+            campaigns.add(one);
+            tagged |= !one.tag.isEmpty();
+        }
+        parts = tagged;
+        JSONObject last = options.optJSONObject("beers");
+        beersFrom = last == null ? "" : last.optString("where");
+        rows = last == null ? null : last.optJSONArray("rows");
+        for (int i = 0; rows != null && i < rows.length(); i++) if (rows.optJSONObject(i) != null && !rows.optJSONObject(i).optString("code").isEmpty()) beers.add(new Beer(rows.optJSONObject(i)));
     }
 
     Promo promo(String id) {
         for (Promo one : promos) if (one.id.equals(id)) return one;
+        return null;
+    }
+
+    Campaign campaign(String id) {
+        for (Campaign one : campaigns) if (one.id.equals(id)) return one;
         return null;
     }
 
@@ -92,8 +144,9 @@ final class ListBoard {
             .put("file", new JSONObject().put("name", "lista.xlsx").put("type", StudioJob.XLSX).put("size", size));
     }
 
-    static JSONObject notebook(String id, String title, String group, long size) throws Exception {
-        return StudioJob.photo(id, title, NOTEBOOK + group, false, size);
+    /** {@code tag}: em qual promoção e parte a folha entra; vazio quando o PC ainda não separa. */
+    static JSONObject notebook(String id, String title, String group, String tag, long size) throws Exception {
+        return StudioJob.photo(id, title, NOTEBOOK + group + (tag.isEmpty() ? "" : ":" + tag), false, size);
     }
 
     /** O preço que a pessoa digitou, do jeito que o PC lê; vazio fica vazio. */

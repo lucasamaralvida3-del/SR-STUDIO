@@ -50,10 +50,33 @@ public class ListBoardTest {
         assertEquals(LIST, params.getString("note"));
         assertEquals("original", params.getString("model"));
         assertEquals(StudioJob.XLSX, order.getJSONObject("file").getString("type"));
-        JSONObject photo = ListBoard.notebook(ID, "Caderno: folha 1", LIST, 10);
+        JSONObject photo = ListBoard.notebook(ID, "Caderno: folha 1", LIST, "", 10);
         assertEquals("photo", photo.getString("kind"));
         assertEquals("SR:CADERNO:" + LIST, photo.getJSONObject("params").getString("code"));
         assertTrue(photo.getJSONObject("params").getString("code").length() <= 30);
+    }
+
+    @Test public void thePartsAndTheLastBeersComeFromThePc() throws Exception {
+        JSONObject monday = new JSONObject().put("id", "segunda").put("name", "Segunda da Limpeza").put("tag", "00").put("parts", new JSONArray()
+            .put(new JSONObject().put("id", "limpeza").put("name", "Limpeza").put("tag", "00")).put(new JSONObject().put("id", "cervejas").put("name", "Cervejas").put("tag", "02")));
+        JSONObject given = options("preco").put("campaigns_list", new JSONArray().put(monday).put(new JSONObject().put("id", "terca").put("name", "Terça Verde").put("tag", "10")))
+            .put("beers", new JSONObject().put("where", "Fim de Semana, 25/12 a 27/12").put("rows", new JSONArray().put(new JSONObject().put("code", "7896045506934").put("name", "CERVEJA AMSTEL").put("promo", "3,58").put("club", "3,58").put("limit", "6CX")).put(new JSONObject().put("name", "SEM CÓDIGO"))));
+        ListBoard board = new ListBoard(given);
+        assertTrue(board.parts);
+        assertEquals("02", board.campaign("segunda").tagOf("cervejas"));
+        assertEquals("Cervejas", board.campaign("segunda").nameOf("cervejas"));
+        assertEquals("10", board.campaign("terca").tagOf(""));
+        assertNull(board.campaign("nada"));
+        assertEquals(1, board.beers.size());
+        assertEquals("6CX", board.beers.get(0).limit);
+        assertEquals("Fim de Semana, 25/12 a 27/12", board.beersFrom);
+        String code = ListBoard.notebook(ID, "Caderno: folha 1 (Cervejas)", LIST, "02", 10).getJSONObject("params").getString("code");
+        assertEquals("SR:CADERNO:" + LIST + ":02", code);
+        assertTrue(code.length() <= 30);
+        ListBoard old = new ListBoard(options("preco"));  // PC na Beta 2.0
+        assertFalse(old.parts);
+        assertTrue(old.beers.isEmpty());
+        assertEquals("Fim de Semana", old.campaigns.get(0).name);
     }
 
     @Test public void pricesAreTheOnesTyped() {

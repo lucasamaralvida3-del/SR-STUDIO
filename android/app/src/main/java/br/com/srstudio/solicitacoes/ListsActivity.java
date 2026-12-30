@@ -59,8 +59,10 @@ public final class ListsActivity extends Activity {
     private ListBoard board = new ListBoard(new JSONObject());
     private ListBoard.Promo shown;  // a lista que está na tela, do jeito que foi aberta
     private List<StudioJob> jobs = new ArrayList<>();
-    private String screen = "home", mode = LIST, group = "", campaign = "", dates = "", lastCode = "";
+    private String screen = "home", mode = LIST, group = "", campaign = "", dates = "", part = "", lastCode = "";
     private long lastAt;
+    /** Produto, preço da etiqueta (gôndola), parte da planilha, promoção, Clube, limite e nome: os quatro últimos só nas cervejas da última. */
+    private static final int CODE = 0, SEEN = 1, PART = 2, PROMO = 3, CLUB = 4, LIMIT = 5, NAME = 6, SIZE = 7;
     private final List<String[]> scans = new ArrayList<>();
     private final List<EditText[]> fields = new ArrayList<>();
     private boolean busy, visible;
@@ -77,13 +79,15 @@ public final class ListsActivity extends Activity {
         prefs = getSharedPreferences("sr_lists", MODE_PRIVATE);
         restoreDraft();
         try { board = new ListBoard(new JSONObject(prefs.getString("board", "{}"))); } catch (org.json.JSONException broken) { prefs.edit().remove("board").apply(); }
-        if (state != null) { group = state.getString("group", group); photosSent = state.getInt("photos"); }
         showHome();
+        if (state != null) { group = state.getString("group", group); campaign = state.getString("campaign", campaign); part = state.getString("part", part); photosSent = state.getInt("photos"); }  // depois do início: a volta da câmera precisa saber a promoção e a parte
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("group", group);
+        state.putString("campaign", campaign);
+        state.putString("part", part);
         state.putInt("photos", photosSent);
     }
 
@@ -214,6 +218,7 @@ public final class ListsActivity extends Activity {
 
     // ---- Início ------------------------------------------------------------------------------
     private void showHome() {
+        if (scans.isEmpty()) group = campaign = part = dates = "";  // nada pendente: a próxima começa escolhendo a promoção
         frame("home", "Montar promoção", "Buscando as listas do PC…");
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -308,10 +313,11 @@ public final class ListsActivity extends Activity {
     private void openScan(String wanted) {
         if (!scans.isEmpty() && !wanted.equals(mode)) {
             new AlertDialog.Builder(this).setTitle("Começar outra?").setMessage("Você tem " + scans.size() + " itens lidos que ainda não foram mandados.")
-                .setPositiveButton("Apagar e começar", (dialog, which) -> { scans.clear(); group = ""; keepDraft(); openScan(wanted); }).setNegativeButton("Voltar", null).show();
+                .setPositiveButton("Apagar e começar", (dialog, which) -> { scans.clear(); group = campaign = part = dates = ""; keepDraft(); openScan(wanted); }).setNegativeButton("Voltar", null).show();
             return;
         }
         mode = wanted;
+        if (LIST.equals(mode) && board.parts && board.campaign(campaign) == null) { showChoose(false); return; }
         if (group.isEmpty()) group = fresh();
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {Manifest.permission.CAMERA}, ALLOW_SCAN);
@@ -322,11 +328,16 @@ public final class ListsActivity extends Activity {
 
     private void showScan() {
         boolean shelf = SHELF.equals(mode);
-        frame("scan", shelf ? "Conferir a gôndola" : "Bipar produtos", shelf ? "Bipe e escreva o preço da etiqueta. O PC compara com o CISS." : "Bipe um atrás do outro. Não precisa apertar nada.");
+        frame("scan", shelf ? "Conferir a gôndola" : chosen() == null ? "Bipar produtos" : chosen().name, shelf ? "Bipe e escreva o preço da etiqueta. O PC compara com o CISS." : "Bipe um atrás do outro. Não precisa apertar nada.");
         counter = PremiumUi.text(this, "", 15, PremiumUi.GOLD, true);
+        if (!shelf) showParts(this::showScan);
         add(page, counter, 12);
+        if (!shelf && "cervejas".equals(part) && !board.beers.isEmpty()) {
+            action(page, "Usar as da última (" + board.beers.size() + ")", false, this::useBeers, 10);
+            add(page, PremiumUi.text(this, "De " + board.beersFrom + (MobileSession.can("prices") ? ", já com os preços." : "."), 13, PremiumUi.MUTED, false), 4);
+        }
         action(page, "Escrever um produto", false, this::typeOne, 10);
-        action(page, "Terminei", true, () -> { if (scans.isEmpty()) status.setText("Bipe pelo menos um produto."); else if (shelf) sendScans(); else showFinish(); }, 10);
+        action(page, "Terminei", true, () -> { if (scans.isEmpty()) status.setText("Bipe pelo menos um produto."); else if (shelf || chosen() != null) sendScans(); else showFinish(); }, 10);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         add(page, body, 6);
@@ -342,9 +353,10 @@ public final class ListsActivity extends Activity {
             line.setGravity(android.view.Gravity.CENTER_VERTICAL);
             line.setPadding(dp(14), dp(4), dp(4), dp(4));
             line.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 12));
-            TextView words = PremiumUi.text(this, row[0] + (row[1].isEmpty() ? "" : "   R$ " + row[1]), 15, PremiumUi.TEXT, false);
+            TextView words = PremiumUi.text(this, describe(row), 15, PremiumUi.TEXT, false);
             line.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
             if (SHELF.equals(mode)) words.setOnClickListener(view -> askPrice(row));
+            else if (parted() || !row[NAME].isEmpty()) words.setOnClickListener(view -> editRow(row));
             Button remove = new Button(this);
             remove.setText("×");
             remove.setTextSize(20);
@@ -365,17 +377,17 @@ public final class ListsActivity extends Activity {
         lastCode = code;
         lastAt = now;
         page.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        for (String[] row : scans) if (row[0].equals(code)) {
+        for (String[] row : scans) if (row[CODE].equals(code)) {
             status.setText("Este já está na lista.");
             if (SHELF.equals(mode)) askPrice(row);
             return;
         }
         if (scans.size() >= 200) { status.setText("São 200 por vez. Mande estes e comece outra leva."); return; }
-        String[] row = {code, ""};
+        String[] row = fresh(code);
         scans.add(row);
         keepDraft();
         drawScans();
-        status.setText("Li " + code + ".");
+        status.setText("Li " + code + (parted() && LIST.equals(mode) ? ", em " + chosen().nameOf(part) : "") + ".");
         if (SHELF.equals(mode)) askPrice(row);
     }
 
@@ -406,13 +418,136 @@ public final class ListsActivity extends Activity {
             String value = StudioJob.clean(name.getText().toString(), 100);
             if (value.isEmpty() || !"scan".equals(screen)) return;
             if (SHELF.equals(mode) && !value.matches("[0-9]{4,14}")) { status.setText("Na gôndola, use o código de barras."); return; }
-            scans.add(new String[] {value, ""});
+            scans.add(fresh(value));
             keepDraft();
             drawScans();
         }).show();
     }
 
-    /** Em qual promoção entra: uma nova ou uma lista que já está no PC. */
+    // ---- Promoção e partes: Limpeza, Economia e Cervejas -------------------------------------------
+    private ListBoard.Campaign chosen() { return LIST.equals(mode) || "photo".equals(screen) || "choose".equals(screen) ? board.campaign(campaign) : null; }
+
+    private boolean parted() { return chosen() != null && !chosen().parts.isEmpty(); }
+
+    private String[] fresh(String code) {
+        String[] row = new String[SIZE];
+        Arrays.fill(row, "");
+        row[CODE] = code;
+        if (LIST.equals(mode) && parted()) row[PART] = part;
+        return row;
+    }
+
+    private String describe(String[] row) {
+        StringBuilder made = new StringBuilder(row[NAME].isEmpty() ? row[CODE] : row[NAME]);
+        if (!row[SEEN].isEmpty()) made.append("   R$ ").append(row[SEEN]);
+        if (!row[PROMO].isEmpty()) made.append("\nPromoção ").append(row[PROMO]);
+        if (!row[CLUB].isEmpty()) made.append(row[PROMO].isEmpty() ? "\nClube " : " · Clube ").append(row[CLUB]);
+        if (!row[LIMIT].isEmpty()) made.append(" · ").append(row[LIMIT]);
+        if (parted() && !chosen().nameOf(row[PART]).isEmpty()) made.append("\n").append(chosen().nameOf(row[PART]));
+        return made.toString();
+    }
+
+    /** Antes de bipar ou fotografar: em qual promoção entra, uma nova ou uma lista que já está no PC. */
+    private void showChoose(boolean photo) {
+        frame("choose", "Qual promoção?", photo ? "Depois você escolhe a parte e tira a foto. A data o PC lê do caderno." : "Depois é só bipar.");
+        for (ListBoard.Promo one : board.promos) if (!"salva".equals(one.state) && board.campaign(one.campaign) != null)
+            action(page, "Juntar em " + one.title(), false, () -> begin(photo, one.id, one.campaign, ""), 10);
+        heading("LISTA NOVA");
+        EditText when = photo ? null : input("Validade, como 31/12 a 01/01 (opcional)", dates, false, 40);
+        if (when != null) add(page, when, 10);
+        for (ListBoard.Campaign one : board.campaigns)
+            action(page, one.name, false, () -> begin(photo, fresh(), one.id, when == null ? "" : when.getText().toString()), 10);
+    }
+
+    private void begin(boolean photo, String list, String which, String when) {
+        group = list;
+        campaign = which;
+        dates = when;
+        part = board.campaign(which).parts.isEmpty() ? "" : board.campaign(which).parts.get(0).id;
+        if (photo) { photosSent = 0; screen = "photo"; showNotebook(); return; }
+        keepDraft();
+        openScan(LIST);
+    }
+
+    /** Os botões das partes; o marcado recebe o que for bipado ou fotografado. */
+    private void showParts(Runnable redraw) {
+        if (!parted()) return;
+        LinearLayout line = new LinearLayout(this);
+        for (ListBoard.Part one : chosen().parts) {
+            boolean on = one.id.equals(part);
+            Button button = new Button(this);
+            button.setAllCaps(false);
+            button.setText(one.name);
+            button.setTextSize(14);
+            button.setSelected(on);
+            button.setTextColor(on ? PremiumUi.BG : PremiumUi.TEXT);
+            button.setMinHeight(dp(50));
+            button.setPadding(dp(4), 0, dp(4), 0);
+            button.setContentDescription(one.name + (on ? ", marcada" : ""));
+            button.setBackground(PremiumUi.touch(this, on ? PremiumUi.GOLD : PremiumUi.PANEL, 14));
+            button.setOnClickListener(view -> { if (!busy && !one.id.equals(part)) { part = one.id; keepDraft(); redraw.run(); } });
+            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
+            layout.leftMargin = line.getChildCount() == 0 ? 0 : dp(8);
+            line.addView(button, layout);
+        }
+        add(page, line, 12);
+    }
+
+    private void useBeers() {
+        boolean prices = MobileSession.can("prices");
+        int added = 0;
+        for (ListBoard.Beer beer : board.beers) {
+            boolean known = scans.size() >= 200;
+            for (String[] row : scans) known |= row[CODE].equals(beer.code);
+            if (known) continue;
+            scans.add(new String[] {beer.code, "", "cervejas", prices ? beer.promo : "", prices ? beer.club : "", beer.limit, beer.name});
+            added++;
+        }
+        keepDraft();
+        drawScans();
+        status.setText(added == 0 ? "Estas cervejas já estão na lista." : added + (added == 1 ? " cerveja entrou." : " cervejas entraram.") + " Toque em uma para mudar o preço.");
+    }
+
+    /** Muda a parte do produto e, nas cervejas da última, o preço. */
+    private void editRow(String[] row) {
+        if (camera != null) camera.pause();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        android.widget.RadioGroup choices = new android.widget.RadioGroup(this);
+        List<ListBoard.Part> parts = parted() ? chosen().parts : new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            android.widget.RadioButton one = new android.widget.RadioButton(this);
+            one.setId(i + 1);
+            one.setText(parts.get(i).name);
+            one.setTextSize(16);
+            one.setMinHeight(dp(48));
+            choices.addView(one);
+            if (parts.get(i).id.equals(row[PART])) choices.check(i + 1);
+        }
+        box.addView(choices);
+        boolean prices = !row[NAME].isEmpty() && MobileSession.can("prices");
+        EditText[] fields = {input("Promoção", row[PROMO], true, 10), input("Clube", row[CLUB], true, 10), input("Limite", row[LIMIT], false, 12)};
+        if (prices) for (EditText field : fields) add(box, field, 8);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(row[NAME].isEmpty() ? row[CODE] : row[NAME]).setView(scroll).setPositiveButton("Pronto", null).setNegativeButton("Cancelar", null).create();
+        dialog.setOnDismissListener(made -> { if ("scan".equals(screen)) { drawScans(); lastAt = android.os.SystemClock.elapsedRealtime(); if (camera != null && visible) camera.resume(); } });
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String[] values = {"", ""};
+            for (int i = 0; prices && i < 2; i++) {
+                try { values[i] = ListBoard.price(fields[i].getText().toString()); }
+                catch (IllegalArgumentException wrong) { fields[i].setError(wrong.getMessage()); return; }
+            }
+            if (prices) { row[PROMO] = values[0]; row[CLUB] = values[1]; row[LIMIT] = StudioJob.clean(fields[2].getText().toString(), 12); }
+            if (choices.getCheckedRadioButtonId() > 0) row[PART] = parts.get(choices.getCheckedRadioButtonId() - 1).id;
+            keepDraft();
+            dialog.dismiss();
+        });
+    }
+
+    /** Com o PC na Beta 2.0, a promoção ainda é escolhida no fim: uma nova ou uma lista que já está no PC. */
     private void showFinish() {
         frame("finish", "Para qual promoção?", scans.size() + (scans.size() == 1 ? " produto lido." : " produtos lidos."));
         for (ListBoard.Promo one : board.promos) if (!"salva".equals(one.state))
@@ -420,28 +555,35 @@ public final class ListsActivity extends Activity {
         heading("LISTA NOVA");
         EditText when = input("Validade, como 31/12 a 01/01 (opcional)", dates, false, 40);
         add(page, when, 10);
-        JSONArray names = board.campaigns;
-        for (int i = 0; i < names.length(); i++) {
-            JSONObject row = names.optJSONObject(i);
-            if (row == null) continue;
-            action(page, row.optString("name"), i == 0, () -> { campaign = row.optString("id"); dates = when.getText().toString(); if (board.promo(group) != null) group = fresh(); sendScans(); }, 10);
+        for (ListBoard.Campaign one : board.campaigns) {
+            action(page, one.name, one == board.campaigns.get(0), () -> { campaign = one.id; dates = when.getText().toString(); if (board.promo(group) != null) group = fresh(); sendScans(); }, 10);
         }
     }
 
     private void sendScans() {
         boolean shelf = SHELF.equals(mode);
         String count = scans.size() + (scans.size() == 1 ? " produto" : " produtos");
-        send(shelf ? SHELF : LIST, (shelf ? "Gôndola: " : "Lista: ") + count, group, shelf ? "" : campaign, shelf ? "" : dates, new ArrayList<>(scans), () -> {
+        List<String[]> rows = new ArrayList<>();
+        for (String[] row : scans) rows.add(shelf ? new String[] {row[CODE], row[SEEN]} : new String[] {row[CODE], row[PART], row[PROMO], row[CLUB], row[LIMIT]});
+        send(shelf ? SHELF : LIST, (shelf ? "Gôndola: " : "Lista: ") + count, group, shelf ? "" : campaign, shelf ? "" : dates, rows, () -> {
             scans.clear();
-            group = campaign = dates = "";
+            group = campaign = part = dates = "";
             keepDraft();
         });
     }
 
     // ---- Caderno ---------------------------------------------------------------------------------
     private void showNotebook() {
-        if (!"photo".equals(screen)) { group = scans.isEmpty() ? fresh() : group; photosSent = 0; }
+        if (!"photo".equals(screen)) {
+            photosSent = 0;
+            if (board.parts && (scans.isEmpty() || board.campaign(campaign) == null)) { showChoose(true); return; }
+            group = scans.isEmpty() ? fresh() : group;
+        }
         frame("photo", "Foto do caderno", "Uma folha por foto, de cima e com boa luz. O PC lê e monta a lista.");
+        if (parted()) {
+            showParts(this::showNotebook);
+            add(page, PremiumUi.text(this, "A foto entra em " + chosen().nameOf(part) + ". Uma foto para cada parte.", 14, PremiumUi.MUTED, false), 8);
+        }
         action(page, photosSent == 0 ? "Tirar foto" : "Tirar foto de outra folha", true, this::openCamera, 14);
         action(page, "Escolher da galeria", false, this::openGallery, 10);
         if (photosSent > 0) {
@@ -501,7 +643,7 @@ public final class ListsActivity extends Activity {
         if (!"photo".equals(screen)) { screen = "photo"; showNotebook(); }
         busy = true;
         final int mine = round, before = photosSent;
-        final String list = group;
+        final String list = group, tag = chosen() == null ? "" : chosen().tagOf(part), into = parted() ? " (" + chosen().nameOf(part) + ")" : "";
         page.setAlpha(.6f);
         worker.execute(() -> {
             int sent = 0;
@@ -512,7 +654,7 @@ public final class ListsActivity extends Activity {
                 byte[] data;
                 try { data = PhotoFile.shrink(this, one, 2400); }
                 catch (Exception | OutOfMemoryError unreadable) { problem = "Não consegui abrir uma das fotos. Tente outra."; break; }
-                try { deliver(ListBoard.notebook(UUID.randomUUID().toString(), "Caderno: folha " + (before + number), list, data.length), data); }
+                try { deliver(ListBoard.notebook(UUID.randomUUID().toString(), "Caderno: folha " + (before + number) + into, list, tag, data.length), data); }
                 catch (Exception error) { problem = PosterApi.words(error); break; }
                 sent++;
             }
@@ -535,7 +677,9 @@ public final class ListsActivity extends Activity {
         boolean prices = MobileSession.can("prices");
         frame("promo", one.title(), one.label() + (prices ? ". Escreva os preços e mande." : "."));
         JSONObject typed = drafts().optJSONObject(id);
+        String above = "";
         for (ListBoard.Item item : one.items) {
+            if (!item.part.isEmpty() && !item.part.equals(above)) heading((above = item.part).toUpperCase(new java.util.Locale("pt", "BR")));
             LinearLayout card = card(page, 10);
             card.addView(PremiumUi.text(this, item.name, 16, PremiumUi.TEXT, true));
             card.addView(PremiumUi.text(this, item.about(), 13, PremiumUi.MUTED, false));
@@ -627,8 +771,8 @@ public final class ListsActivity extends Activity {
     private void keepDraft() {
         try {
             JSONArray rows = new JSONArray();
-            for (String[] row : scans) rows.put(new JSONArray().put(row[0]).put(row[1]));
-            prefs.edit().putString("scans", new JSONObject().put("mode", mode).put("group", group).put("rows", rows).toString()).apply();
+            for (String[] row : scans) rows.put(new JSONArray(Arrays.asList(row)));
+            prefs.edit().putString("scans", new JSONObject().put("mode", mode).put("group", group).put("campaign", campaign).put("part", part).put("dates", dates).put("rows", rows).toString()).apply();
         } catch (org.json.JSONException impossible) { status.setText("Não consegui guardar o rascunho."); }
     }
 
@@ -636,8 +780,18 @@ public final class ListsActivity extends Activity {
         try {
             JSONObject kept = new JSONObject(prefs.getString("scans", "{}"));
             JSONArray rows = kept.optJSONArray("rows");
-            for (int i = 0; rows != null && i < rows.length(); i++) scans.add(new String[] {rows.getJSONArray(i).getString(0), rows.getJSONArray(i).getString(1)});
-            if (!scans.isEmpty()) { mode = kept.optString("mode", LIST); group = kept.optString("group"); }
+            for (int i = 0; rows != null && i < rows.length(); i++) {
+                String[] row = new String[SIZE];
+                for (int k = 0; k < SIZE; k++) row[k] = rows.getJSONArray(i).optString(k);  // o rascunho da Beta 14 só tinha os dois primeiros
+                scans.add(row);
+            }
+            if (!scans.isEmpty()) {
+                mode = kept.optString("mode", LIST);
+                group = kept.optString("group");
+                campaign = kept.optString("campaign");
+                part = kept.optString("part");
+                dates = kept.optString("dates");
+            }
         } catch (org.json.JSONException broken) { scans.clear(); }
     }
 
