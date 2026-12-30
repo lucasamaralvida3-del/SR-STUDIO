@@ -20,34 +20,31 @@ from srstudio.core.money import reais
 from srstudio.products.greens import fold
 
 LOW_MARGIN = Decimal("0.10")  # sobre o custo, como no Montador da versão 4
-CLEANING = ("DETERGENTE", "AMACIANTE", "DESINFETANTE", "AGUA SANITARIA", "SABAO", "LIMPADOR", "ESPONJA", "RODO", "VASSOURA", "SAPONACEO", "SACO LIXO", "CERA ", "LAVA ROUPA", "ALVEJANTE", "MULTIUSO")
+CLEANING = ("DETERGENTE", "DET ", "AMACIANTE", "DESINFETANTE", "DESINF ", "AGUA SANITARIA", "SABAO", "LIMPADOR", "LIMP ", "LIMPA ", "ESPONJA", "LA DE ACO", "LA ACO", "RODO", "VASSOURA", "VASS ", "SAPONACEO",
+            "SACO LIXO", "SACO DE LIXO", "SACO P LIXO", "CERA ", "LAVA ROUPA", "ALVEJANTE", "MULTIUSO", "ODORIZ", "PANO ", "SODA ", "FLANELA", "INSETICIDA", "LUSTRA", "TIRA MANCHA", "AROMATIZ")
 MEAT = ("ACEM", "ALMONDEGA", "BACON", "BIFE", "CARNE ", "COSTELA", "COXA ", "COXAO", "LINGUICA", "LOMBO", "MOCOTO", "MUSCULO", "PANCETA", "PERNIL", "PICANHA", "SALSICHA", "FRANGO", "FILE", "ALCATRA",
         "FRALDINHA", "MAMINHA", "PATINHO", "CONTRA", "SUINO", "BOVINO")
 GREENS = ("BANANA", "ABACAXI", "ABACATE", "ALFACE", "ALHO ", "BATATA ", "BETERRABA", "CENOURA", "CEBOLA", "CHUCHU", "LARANJA", "LIMAO", "MACA ", "MAMAO", "MANGA", "MELANCIA", "MORANGO", "PERA ", "REPOLHO",
           "TOMATE", "UVA ", "VAGEM", "BROCOLIS", "PEPINO", "PIMENTAO", "ABOBORA", "MANDIOCA", "QUIABO", "JILO")
-DRINKS = ("CERVEJA", "REFRIGERANTE", "SUCO", "AGUA ", "VINHO", "ENERGETICO", "VODKA", "WHISKY", "CACHACA", "GIN ", "ESPUMANTE", "CAMPARI", "COCA", "GUARANA")
 
 
 @dataclass(frozen=True, slots=True)
 class Campaign:
     id: str
     label: str
-    titles: tuple[tuple[str, str], ...]  # (bloco, enunciado); o primeiro recebe o que não é dos outros
-    headers: tuple[str, ...]
+    titles: tuple[tuple[str, str], ...]  # (bloco, enunciado), na ordem da planilha da loja
+    rest: str = "main"  # o bloco que recebe o que não é dos outros
 
 
 CAMPAIGNS = {item.id: item for item in (
-    Campaign("segunda", "Segunda da Limpeza", (("economia", "OFERTAS DA ECONOMIA SANJU"), ("limpeza", "OFERTAS DA LIMPEZA SANJU"), ("cervejas", "OFERTA CERVEJAS SANJU")),
-             ("EAN", "ENTRADA", "PRODUTO", "CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "KD/BZ/SD", "LIMITE")),
-    Campaign("terca", "Terça Verde", (("main", "OFERTA TERÇA VERDE SANJU"),), ("EAN", "ENTRADA", "PRODUTO", "CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "KD", "DIA", "BZ", "LIMITE")),
-    Campaign("quarta", "Quarta Café com Pão", (("main", "QUARTA CAFÉ COM PÃO SANJU"),), ("CÓDIGO", "ENTRADA", "PRODUTO", "CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "LIMITE")),
-    Campaign("quinta", "Quinta Filé", (("main", "QUINTA FILÉ SANJU"), ("cervejas", "OFERTA CERVEJAS SANJU")),
-             ("CÓDIGO", "ENTRADA", "PRODUTO", "PROMOÇÃO", "CLUBE", "VENDA", "CUSTO", "BZ", "KD", "PAI", "DIA", "LIMITE")),
-    Campaign("fds", "Fim de Semana", (("main", "FIM DE SEMANA SANJU"), ("bebidas", "OFERTA BEBIDAS SANJU")), ("CÓDIGO", "ENTRADA", "PRODUTOS", "CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "KD/SD/BZ", "LIMITE")),
-    Campaign("carnes", "Carnes e Verduras", (("carnes", "OFERTAS DAS CARNES SANJU"), ("verduras", "OFERTAS DAS VERDURAS SANJU")),
-             ("EAN", "ENTRADA", "PRODUTO", "CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "KD", "DIA", "BZ/PV", "LIMITE")),
-    Campaign("clube", "Ofertas do Clube", (("main", "OFERTAS EXCLUSIVAS CLUBE SANJU"),), ("CÓDIGO", "ENTRADA", "PRODUTO", "CUSTO", "VENDA", "CLUBE", "LIMITE")),
-    Campaign("outra", "Outra", (("main", "OFERTAS ESPECIAIS SANJU"),), ("CÓDIGO", "ENTRADA", "PRODUTO", "CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "LIMITE")),
+    Campaign("segunda", "Segunda da Limpeza", (("limpeza", "OFERTAS DA LIMPEZA SANJU"), ("economia", "OFERTAS DA ECONOMIA SANJU"), ("cervejas", "OFERTAS DAS CERVEJAS SANJU")), "economia"),
+    Campaign("terca", "Terça Verde", (("main", "OFERTA TERÇA VERDE SANJU"),)),
+    Campaign("quarta", "Quarta Café com Pão", (("main", "CAFÉ COM PÃO SANJU"),)),
+    Campaign("quinta", "Quinta Filé", (("main", "OFERTA QUINTA FILÉ SANJU"), ("cervejas", "OFERTA DAS CERVEJAS SANJU"))),
+    Campaign("fds", "Fim de Semana", (("main", "OFERTA FIM DE SEMANA SANJU"), ("cervejas", "OFERTA DAS CERVEJAS SANJU"))),
+    Campaign("carnes", "Carnes e Verduras", (("verduras", "OFERTAS DAS VERDURAS SANJU"), ("carnes", "OFERTAS DAS CARNES SANJU")), "carnes"),
+    Campaign("clube", "Ofertas do Clube", (("main", "OFERTAS EXCLUSIVAS CLUBE SANJU"),)),
+    Campaign("outra", "Outra", (("main", "OFERTAS ESPECIAIS SANJU"),)),
 )}
 
 
@@ -300,14 +297,12 @@ def block_of(made: PromoList, line: Line) -> str:
         return "cervejas"
     if "limpeza" in blocks and name.startswith(CLEANING):
         return "limpeza"
-    if "bebidas" in blocks and name.startswith(DRINKS):
-        return "bebidas"
     if "verduras" in blocks and not name.startswith(MEAT) and (name.startswith(GREENS) or any(item.name.upper().startswith("V ") for item in line.variants)):
         return "verduras"
-    return made.spec.titles[0][0]
+    return made.spec.rest
 
 
-def _sections(made: PromoList) -> list[tuple[str, list[Line]]]:
+def sections(made: PromoList) -> list[tuple[str, list[Line]]]:
     first, last = made.days or (date.today(), date.today())
     found = []
     for key, title in made.spec.titles:
@@ -328,74 +323,9 @@ def file_name(made: PromoList) -> str:
     return re.sub(r'[\\/:*?"<>|]+', " ", f"{made.label.upper()} SANJU {text}.xlsx")
 
 
-def _value(header: str, line: Line):
-    first = line.variants[0]
-    code = first.ean or first.code
-    return {"EAN": int(code), "CÓDIGO": int(code), "ENTRADA": line.unit, "PRODUTO": line.name, "PRODUTOS": line.name, "CUSTO": line.cost or None, "VENDA": line.retail or None,
-            "PROMOÇÃO": amount(line.promo), "CLUBE": amount(line.club), "LIMITE": line.limit.strip() or None,
-            "ÚLT. SISTEMA": amount(line.last_price), "ÚLT. CLUBE": amount(line.last_club)}.get(header)
-
-
-def write_sheet(made: PromoList, path: str | Path) -> Path:
-    from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-    from openpyxl.utils import get_column_letter
-
-    if stop := problems(made):
-        raise ValueError(stop[0])
-    path = Path(path)
-    book = Workbook()
-    page = book.active
-    page.title = "PROMOÇÃO"
-    headers = [*made.spec.headers, "ÚLT. SISTEMA", "ÚLT. CLUBE"]
-    if made.campaign == "clube" and any(line.promo.strip() for line in made.lines):
-        headers.insert(headers.index("CLUBE"), "PROMOÇÃO")
-    thin = Side(style="thin", color="9AA7C2")
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
-    row = 1
-    for title, lines in _sections(made):
-        if not lines:
-            continue
-        page.merge_cells(start_row=row, start_column=1, end_row=row, end_column=len(headers))
-        cell = page.cell(row, 1, title)
-        cell.font, cell.fill, cell.alignment = Font(bold=True, size=16, color="FFFFFF"), PatternFill("solid", fgColor="1F3FBF"), Alignment(horizontal="center", vertical="center")
-        page.row_dimensions[row].height = 28
-        for column, header in enumerate(headers, 1):
-            cell = page.cell(row + 1, column, header)
-            cell.font, cell.fill, cell.border, cell.alignment = Font(bold=True), PatternFill("solid", fgColor="FFE066"), border, Alignment(horizontal="center")
-        row += 2
-        for line in lines:
-            for column, header in enumerate(headers, 1):
-                cell = page.cell(row, column, _value(header, line))
-                cell.border = border
-                if header in ("EAN", "CÓDIGO"):
-                    cell.number_format = "0"
-                elif header in ("CUSTO", "VENDA", "PROMOÇÃO", "CLUBE", "ÚLT. SISTEMA", "ÚLT. CLUBE"):
-                    cell.number_format = "#,##0.00"
-                if header in ("PROMOÇÃO", "CLUBE"):
-                    cell.font = Font(bold=True, size=12, color="C00000" if header == "PROMOÇÃO" else "1F3FBF")
-            row += 1
-        row += 1
-    for column, header in enumerate(headers, 1):
-        page.column_dimensions[get_column_letter(column)].width = {"PRODUTO": 48, "PRODUTOS": 48, "EAN": 17, "CÓDIGO": 17}.get(header, 11)
-    page.page_setup.orientation, page.page_setup.fitToWidth, page.page_setup.fitToHeight = "landscape", 1, 0
-    page.sheet_properties.pageSetUpPr.fitToPage = True
-    # Todos os códigos de cada cartaz, para cadastrar no CISS e no Clube. Os títulos são outros para esta aba não virar cartaz.
-    codes = book.create_sheet("CÓDIGOS")
-    for column, (header, width) in enumerate((("CÓD. BARRAS", 17), ("CÓD. CISS", 11), ("DESCRIÇÃO NO CISS", 46), ("NO SISTEMA", 12), ("NO CLUBE APP", 13), ("CARTAZ", 46)), 1):
-        codes.cell(1, column, header).font = Font(bold=True)
-        codes.column_dimensions[get_column_letter(column)].width = width
-    row = 2
-    for line in made.lines:
-        for item in line.variants:
-            note = f"{line.name} (cartaz já sai na outra lista)" if line.covered else line.name
-            for column, value in enumerate((int(item.ean) if item.ean else None, int(item.code), item.name, amount(line.promo), amount(line.club), note), 1):
-                cell = codes.cell(row, column, value)
-                cell.number_format = "0" if column < 3 else "#,##0.00" if column in (4, 5) else "General"
-            row += 1
-    path.parent.mkdir(parents=True, exist_ok=True)
-    book.save(path)
-    return path
+def write_sheet(made: PromoList, path: str | Path, *, priced: bool = True) -> Path:
+    from srstudio.posters.promo_sheet import write_sheet as write
+    return write(made, path, priced=priced)
 
 
 # ---- Guardar -------------------------------------------------------------------------------
@@ -442,5 +372,5 @@ def repeat(old: PromoList) -> PromoList:
     return made
 
 
-__all__ = ["CAMPAIGNS", "Issue", "Line", "ListShelf", "PromoList", "Variant", "amount", "block_of", "check", "file_name", "problems", "repeat", "same_price", "shared_name", "span", "twins",
+__all__ = ["CAMPAIGNS", "Issue", "Line", "ListShelf", "PromoList", "Variant", "amount", "block_of", "check", "file_name", "problems", "repeat", "same_price", "sections", "shared_name", "span", "twins",
            "write_sheet"]
