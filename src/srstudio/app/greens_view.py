@@ -35,13 +35,29 @@ MODES = (("changed", "Mudou de preço"), ("all", "Todas"), ("others", "Falta alg
 
 def posters_of(greens: Iterable[Green], *, repeat: bool = False, copies: int = 1) -> list[ManualPoster]:
     """As folhas "Meio a meio" dos produtos marcados, dois a dois."""
-    found = []
-    for top, below in halves.pairs(greens, repeat=repeat):
-        poster = ManualPoster("half", name=top.name, price=manual.reais(top.price), unit=top.unit, code=top.code, copies=copies, repeat=below is top)
-        if below is not top:
-            poster.below_name, poster.below_price, poster.below_unit, poster.below_code = below.name, manual.reais(below.price), below.unit, below.code
-        found.append(poster)
-    return found
+    return [poster_of(top, below, copies) for top, below in halves.pairs(greens, repeat=repeat)]
+
+
+def poster_of(top: Green, below: Green, copies: int = 1) -> ManualPoster:
+    poster = ManualPoster("half", name=top.name, price=manual.reais(top.price), unit=top.unit, code=top.code, copies=copies, repeat=below is top)
+    if below is not top:
+        poster.below_name, poster.below_price, poster.below_unit, poster.below_code = below.name, manual.reais(below.price), below.unit, below.code
+    return poster
+
+
+def units_right(parent: tk.Misc, book: GreensBook, greens: Iterable[Green], batch: Iterable[ManualPoster]) -> bool:
+    """Antes do primeiro cartaz de um produto com unidade duvidosa, pergunta. O "sim" fica guardado."""
+    unsure = {item.code for item in greens if item.doubt}
+    found = {code: (name, unit) for code, name, unit, _price in parts_of(batch) if code in unsure}
+    if not found:
+        return True
+    lines = [f"{name}: {'CADA' if unit == 'UN' else unit}" for name, unit in found.values()]
+    more = f"\n... e mais {len(lines) - 14}" if len(lines) > 14 else ""
+    if not messagebox.askyesno("Confira a unidade", "O relatório não diz se estes são por quilo ou por unidade. No cartaz vai sair assim:\n\n"
+                               + "\n".join(lines[:14]) + more + "\n\nEstá certo? Se não, clique em Não e use Corrigir.", parent=parent):
+        return False
+    book.confirm((code, unit) for code, (_name, unit) in found.items())
+    return True
 
 
 def parts_of(batch: Iterable[ManualPoster]) -> list[tuple[str, str, str, str]]:
@@ -76,6 +92,7 @@ class GreensPicker(tk.Frame):
     """A lista das verduras do 208, para marcar quais viram cartaz."""
 
     modes = MODES
+    pick_note = "Marque os produtos na lista"
     whole = "all"  # a lista completa, para onde a tela vai quando nada mudou
     title_empty = "Verduras da loja"
     nothing_live = "Clique em Atualizar do CISS para buscar as verduras da loja.\nSem rede, use o relatório 208 em PDF."
@@ -244,19 +261,11 @@ class GreensPicker(tk.Frame):
             self.reload()
 
     def units_right(self, batch: Iterable[ManualPoster]) -> bool:
-        """Antes do primeiro cartaz de um produto com unidade duvidosa, pergunta. O "sim" fica guardado."""
-        unsure = {item.code for item in self.greens if item.doubt}
-        found = {code: (name, unit) for code, name, unit, _price in parts_of(batch) if code in unsure}
-        if not found:
-            return True
-        lines = [f"{name}: {'CADA' if unit == 'UN' else unit}" for name, unit in found.values()]
-        more = f"\n... e mais {len(lines) - 14}" if len(lines) > 14 else ""
-        if not messagebox.askyesno("Confira a unidade", "O relatório não diz se estes são por quilo ou por unidade. No cartaz vai sair assim:\n\n"
-                                   + "\n".join(lines[:14]) + more + "\n\nEstá certo? Se não, clique em Não e use Corrigir.", parent=self):
-            return False
-        self.book.confirm((code, unit) for code, (_name, unit) in found.items())
-        self.reload()
-        return True
+        unsure = any(item.doubt for item in self.greens)
+        right = units_right(self, self.book, self.greens, batch)
+        if right and unsure:
+            self.reload()
+        return right
 
     # ---- Desenho ---------------------------------------------------------------
     @staticmethod
@@ -550,17 +559,22 @@ class GreensView(PosterOutput, tk.Frame):
         self._desk, self._store = desk if desk is not None else {}, store
         self._greens = shelves, live
         self.tabs: dict[str, tk.Label] = {}
+        pages = [("greens", "Verduras", "Os cartazes das verduras, dois por folha.")]
+        if live is not None:
+            pages.append(("list", "Colar lista", "Cole a lista de plaquinhas que chegou no celular: os preços vêm do CISS."))
         if store is not None:
+            pages.append(("store", "Loja toda", "O que mudou de preço nos outros setores e ainda está com o preço velho."))
+        if len(pages) > 1:
             row = tk.Frame(self._left, bg=COLORS.surface)
             row.pack(fill="x", padx=16, pady=(12, 0))
-            for key, text, tip in (("greens", "Verduras", "Os cartazes das verduras, dois por folha."), ("store", "Loja toda", "O que mudou de preço nos outros setores e ainda está com o preço velho.")):
+            for key, text, tip in pages:
                 tab = tk.Label(row, text=text, padx=14, pady=6, cursor="hand2", font=(FONT["family"], FONT["body"], "bold"))
                 tab.pack(side="left", padx=(0, 6))
                 tab.bind("<Button-1>", lambda _event, which=key: self.switch(which))
                 Tooltip(tab, tip)
                 self.tabs[key] = tab
         self.picker: GreensPicker | None = None
-        self.switch(self._desk.get("side", "greens") if store is not None else "greens")
+        self.switch(side if (side := self._desk.get("side", "greens")) in self.tabs else "greens")
         self._build_actions()
 
     def switch(self, side: str) -> None:
@@ -576,6 +590,12 @@ class GreensView(PosterOutput, tk.Frame):
             from srstudio.app.store_prices_view import StorePicker
 
             self.picker = StorePicker(self._left, StoreBook(self.data_dir / "precos-da-loja.json"), self._store[0], self._desk.setdefault("store", {}), on_change=self._changed, live=self._store[1])
+        elif side == "list":
+            from srstudio.app.greens_list_view import GreensListPage
+
+            shelves, live = self._greens
+            self.picker = GreensListPage(self._left, GreensBook(self.data_dir / "verduras.json"), shelves, live, self.data_dir / "verduras-lista.json",
+                                         self._desk.setdefault("list", {}), on_change=self._changed)
         else:
             shelves, live = self._greens
             self.picker = GreensPicker(self._left, GreensBook(self.data_dir / "verduras.json"), shelves, self._desk, on_change=self._changed, live=live)
@@ -644,7 +664,7 @@ class GreensView(PosterOutput, tk.Frame):
         except (OSError, ValueError, KeyError) as error:
             self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Verduras', error)}")
             return
-        self.preview_note.configure(text=f"Folha {self.page + 1} de {len(self.sheets)}" if self.sheets else "Marque os produtos na lista")
+        self.preview_note.configure(text=f"Folha {self.page + 1} de {len(self.sheets)}" if self.sheets else self.picker.pick_note)
         if not self.busy and halves.font_missing():
             self.status.configure(text=FONT_NOTE)
         self._paint_buttons()
@@ -706,4 +726,4 @@ class GreensView(PosterOutput, tk.Frame):
         self.picker.printed(batch)
 
 
-__all__ = ["FONT_NOTE", "GreensPicker", "GreensView", "font_right", "parts_of", "posters_of", "printed_prices"]
+__all__ = ["FONT_NOTE", "GreensPicker", "GreensView", "font_right", "parts_of", "poster_of", "posters_of", "printed_prices", "units_right"]

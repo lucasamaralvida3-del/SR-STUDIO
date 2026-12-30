@@ -76,9 +76,9 @@ def _stamp(path: Path) -> str:
 class ChooseProducts(tk.Toplevel):
     """Escolher o produto de uma escrita; marcar vários junta os sabores em um cartaz só."""
 
-    def __init__(self, parent, data: PromoData, text: str, options: list[Hit], marked: list[str], done: Callable[[list[str]], None]) -> None:
+    def __init__(self, parent, data: PromoData, text: str, options: list[Hit], marked: list[str], done: Callable[[list[str]], None], *, single: bool = False) -> None:
         super().__init__(parent)
-        self.data, self.done = data, done
+        self.data, self.done, self.single = data, done, single  # ``data`` só precisa de ``search``; ``single``: um produto só, um clique já escolhe
         self.options = {hit.code: hit for hit in options}
         self.marked = [code for code in marked if code in self.options]
         self.title("SR Studio · Escolher o produto")
@@ -89,7 +89,7 @@ class ChooseProducts(tk.Toplevel):
         body = tk.Frame(self, bg=COLORS.surface, padx=22, pady=18)
         body.pack(fill="both", expand=True)
         tk.Label(body, text=text, bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 16, "bold"), wraplength=560, justify="left").pack(anchor="w")
-        tk.Label(body, text="Clique no produto certo. Se forem vários sabores com o mesmo preço, marque todos: sai um cartaz só.", bg=COLORS.surface, fg=COLORS.text_muted,
+        tk.Label(body, text="Clique no produto certo." if single else "Clique no produto certo. Se forem vários sabores com o mesmo preço, marque todos: sai um cartaz só.", bg=COLORS.surface, fg=COLORS.text_muted,
                  font=(FONT["family"], FONT["small"]), wraplength=560, justify="left").pack(anchor="w", pady=(3, 10))
         self.search = tk.StringVar(self, text)
         entry = ttk.Entry(body, textvariable=self.search, font=(FONT["family"], FONT["body"]))
@@ -130,7 +130,11 @@ class ChooseProducts(tk.Toplevel):
         self.use.state(["!disabled"] if self.marked else ["disabled"])
 
     def _toggle(self, code: str) -> None:
-        if code in self.options:
+        if code in self.options and self.single:
+            self.marked = [code]
+            self._show()
+            self.after(120, self._use)
+        elif code in self.options:
             self.marked.remove(code) if code in self.marked else self.marked.append(code)
             self._show()
 
