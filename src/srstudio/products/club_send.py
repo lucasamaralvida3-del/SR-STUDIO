@@ -79,6 +79,10 @@ class _Gone(CissError):
     """O cadastro não existe mais no site."""
 
 
+class _Moved(CissError):
+    """O site mandou uma leitura para outra página."""
+
+
 @dataclass(frozen=True, slots=True)
 class Offer:
     name: str
@@ -674,6 +678,21 @@ class ClubSender:
         return {"Cookie": "; ".join(f"{name}={value}" for name, value in dict(self.link._cookies).items())}
 
     def _ask(self, what: str, *, id: str = "", query: dict | None = None, data: bytes | None = None, kind: str = "") -> bytes:  # noqa: A002
+        """O pedido. Se o site desvia uma leitura para outra página, tenta mais uma vez antes de tirar conclusão."""
+        for last in (False, True):
+            try:
+                return self._once(what, id=id, query=query, data=data, kind=kind)
+            except _Moved:
+                if not last:
+                    continue
+                if what == "open":
+                    self._ask("list", query={"by_family_code": "0", "by_shop_store": STORE})  # o acesso está bom? então foi o cadastro que sumiu
+                    raise _Gone("O cadastro não existe mais no site do Clube.") from None
+                self.link.leave()  # a lista e o formulário existem sempre: se não abrem, o acesso não vale mais
+                raise NeedLogin("O site do Clube não abriu a lista. Entre de novo.") from None
+        raise CissError(CHANGED)
+
+    def _once(self, what: str, *, id: str = "", query: dict | None = None, data: bytes | None = None, kind: str = "") -> bytes:  # noqa: A002
         """A página; ao gravar, o endereço para onde o site manda depois de dar certo."""
         method, path = _ALLOWED[what]
         writing = method == "POST"
@@ -698,7 +717,9 @@ class ClubSender:
                     raise NeedLogin("O acesso ao site do Clube venceu. Entre de novo.") from None
                 if writing:
                     return where.encode()
-                raise _Gone("O cadastro não existe mais no site do Clube.") from None
+                raise _Moved(where) from None
+            if exc.code == 404 and what != "open" and not writing:
+                raise _Moved(where) from None
             if exc.code == 404:
                 raise _Gone("O cadastro não existe mais no site do Clube.") from None
             if exc.code == 401:

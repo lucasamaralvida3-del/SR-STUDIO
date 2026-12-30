@@ -18,7 +18,7 @@ from srstudio.core.models import Product
 from srstudio.diagnostics import backup
 from srstudio.posters.legacy_bridge import LegacyPosterBridge
 from srstudio.products import ciss
-from srstudio.products.ciss import CissError, CissLink, Item, NeedLogin, clean_address, expiry
+from srstudio.products.ciss import CissError, CissLink, Item, NeedLogin, Refused, clean_address, expiry
 from srstudio.products.costs import GREENS, OFFERS, Cost, CostBook, CostReport
 from srstudio.products.greens import GreensBook
 from srstudio.products.greens_catalog import CATALOG
@@ -71,6 +71,8 @@ class Site:
                     return self._answer(200, b"<html></html>")
                 if site.mode == "erro":
                     return self._answer(200, {"erro": "CISS fora do ar"})
+                if url.path.endswith("/buscar") and (site.mode == "400" or site.mode == "odd" and re.search(r"[^\w ]", parse_qs(url.query)["q"][0])):
+                    return self._answer(400, {"erro": "busca invalida"})
                 if url.path.endswith("/buscar"):
                     words = parse_qs(url.query)["q"][0].upper().split()
                     rows = [{"sub": int(code), "ean": ean, "descricao": name, "inativo": False} for code, (ean, name, *_rest) in site.store.items()
@@ -189,6 +191,21 @@ def test_an_access_that_ended_on_the_site_asks_again(link, site, tmp_path):
 def test_prices_come_in_cents(link):
     items = link.prices(["62311", "24002", "15035"])
     assert (items["62311"].retail, items["24002"].cost, items["15035"].cost) == (Decimal("3.00"), Decimal("1.82"), Decimal("0.00"))
+
+
+def test_a_text_the_search_refuses_is_only_not_found(link, site, tmp_path):
+    """30/12, 14:29: no Montador, um texto que as Ferramentas SR recusaram (400) virava erro."""
+    site.mode = "odd"
+    assert [hit.code for hit in link.search("cafe, 500g*")] == ["777"]  # tenta de novo só com as palavras
+    site.mode = "400"
+    assert link.search("cafe pilao") == []
+    with pytest.raises(Refused):
+        link._ask("search", query={"q": "cafe"})
+    with pytest.raises(CissError):  # entrar continua exigindo uma consulta que funcione
+        CissLink(tmp_path / "outro.json").login("127.0.0.1", "lucas", PASSWORD)
+    site.mode = "500"
+    with pytest.raises(CissError):
+        link.search("cafe pilao")
 
 
 @pytest.mark.parametrize("mode", ["403", "500", "html", "erro", "half", "no-price", "no-store"])

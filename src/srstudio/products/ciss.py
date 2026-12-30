@@ -38,6 +38,10 @@ class CissError(RuntimeError):
     """Não deu para consultar. A mensagem já é para a pessoa."""
 
 
+class Refused(CissError):
+    """As Ferramentas SR não aceitaram o que foi perguntado (400)."""
+
+
 class NeedLogin(CissError):
     """Sem acesso, ou o acesso venceu."""
 
@@ -195,7 +199,7 @@ class CissLink:
                 raise NeedLogin("Usuário ou senha não conferem.")
             self.user, self._until = user, expiry(datetime.now()).isoformat(timespec="seconds")
             try:
-                self.search("banana")  # só vale se a consulta abrir de verdade
+                self._ask("search", query={"q": "banana"})  # só vale se a consulta abrir de verdade
             except NeedLogin:
                 raise NeedLogin("Usuário ou senha não conferem.") from None
         except Exception:
@@ -209,7 +213,13 @@ class CissLink:
         text = " ".join(str(text or "").split())
         if len(text) < 3:
             return []
-        rows = self._ask("search", query={"q": text}).get("produtos")
+        words = " ".join(re.findall(r"\w+", text))
+        for tried in dict.fromkeys((text, words)):
+            try:
+                rows = self._ask("search", query={"q": tried}).get("produtos") if len(tried) >= 3 else []
+                break
+            except Refused:  # o texto não serve para a busca: tenta só as palavras e, se nem assim, é "não achei"
+                rows = []
         try:
             return [Hit(bare(row["sub"]), bare(row.get("ean")), " ".join(str(row["descricao"]).split()), not row.get("inativo")) for row in rows]
         except (TypeError, KeyError, AttributeError) as exc:
@@ -304,7 +314,7 @@ class CissLink:
                                 else "Usuário ou senha não conferem.") from None
             if exc.code == 403:
                 raise CissError("Seu usuário não pode ver esta consulta nas Ferramentas SR. Fale com quem cuida das Ferramentas SR.") from None
-            raise CissError(f"As Ferramentas SR não responderam como esperado ({exc.code}). {KEPT}") from None
+            raise (Refused if exc.code == 400 else CissError)(f"As Ferramentas SR não responderam como esperado ({exc.code}). {KEPT}") from None
         except (URLError, OSError) as exc:
             raise CissError("Não consegui falar com as Ferramentas SR. Confira se este computador está na rede da loja. " + KEPT) from exc
         if len(raw) > _MOST:

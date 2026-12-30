@@ -207,6 +207,25 @@ def test_access_ended(sender, site):
     assert not sender.ready()
 
 
+def test_the_site_opening_another_page_is_not_a_missing_product(sender, site):
+    """30/12, 13:59: a lista foi desviada para a página inicial e o aviso dizia que o cadastro não existia mais."""
+    site.mode = "moved-once"
+    assert sender.look(MILK, NOW).id == ""
+    first_time(sender)
+    site.mode = "moved"
+    with pytest.raises(NeedLogin, match="Entre de novo"):
+        sender.look(MILK, NOW)
+    assert sender.book.get(MILK)["id"] == "300000"  # não esquece o cadastro por causa disso
+    assert not sender.ready()
+
+
+def test_a_deleted_one_may_also_open_the_home_page(sender, site):
+    first_time(sender)
+    site.records.clear()
+    site.mode = "gone-home"
+    assert sender.look(MILK, NOW).id == "" and sender.book.get(MILK) is None and sender.ready()
+
+
 def test_the_answer_may_already_bring_the_number(sender, site):
     site.mode = "to-show"
     assert first_time(sender).id == "300000"

@@ -87,6 +87,9 @@ class FakeClub:
             return answer(200, self.records[int(match[1])]["image"]) if match[2] == self.photo else answer(404)
         if "sessao=entrou" not in (web.headers.get("Cookie") or "") or self.mode == "expired":
             return answer(302, Location="/admin/login")
+        if web.command == "GET" and self.mode in ("moved", "moved-once"):  # o site às vezes abre a página inicial no lugar da pedida
+            self.mode = "" if self.mode == "moved-once" else self.mode
+            return answer(302, Location=f"{self.url}/admin")
         base = "/admin/discounts/without_points"
         if web.command == "POST":
             return self._write(web, url.path, body, answer)
@@ -96,7 +99,7 @@ class FakeClub:
             return answer(200, self._form(None, None))
         match = re.fullmatch(rf"{base}/(\d+)/edit", url.path)
         if not match or int(match[1]) not in self.records:
-            return answer(404)
+            return answer(302, Location=f"{self.url}/admin") if self.mode == "gone-home" else answer(404)
         return answer(200, self._form(int(match[1]), self.records[int(match[1])]))
 
     def _write(self, web, path: str, body: bytes, answer) -> None:
