@@ -10,6 +10,7 @@ from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
 
+from srstudio import access
 from srstudio.app.background import run_background
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
@@ -40,7 +41,8 @@ class ManualPosterView(PosterOutput, tk.Frame):
     ask_sheet = True
 
     def __init__(self, master: tk.Widget, project, data_dir: Path, *, toast=None, settings=None, start: ManualPoster | None = None,
-                 on_settings: Callable[..., object] | None = None, desk: dict | None = None, shelves: ShelfBook | None = None, live=None) -> None:
+                 on_settings: Callable[..., object] | None = None, desk: dict | None = None, shelves: ShelfBook | None = None, live=None,
+                 sender=None, ciss=None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.project, self.data_dir, self.toast = project, Path(data_dir), toast
@@ -50,6 +52,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.desk = desk if desk is not None else {}
         self.items: list[ManualPoster] = self.desk.setdefault("items", [])
         self.live = live  # as verduras direto do CISS (1.53)
+        self.sender, self.ciss = sender, ciss  # mandar para o Clube SR (2.03)
         self.shelves, self.greens = shelves, GreensBook(self.data_dir / "verduras.json")
         self.picker: GreensPicker | None = None  # as verduras do 208, só no "Meio a meio"
         self._from_greens: list[ManualPoster] = []
@@ -224,7 +227,11 @@ class ManualPosterView(PosterOutput, tk.Frame):
             row += 1
         self.near_box = ttk.Checkbutton(grid, text="Avisar no cartaz: PRODUTO PRÓXIMO À VALIDADE", variable=self.near_expiry, cursor="hand2")
         if manual.has_band(spec):
-            self.near_box.grid(row=row, column=0, columnspan=60, sticky="w", padx=5, pady=(6, 0))
+            self.near_box.grid(row=row, column=0, columnspan=38, sticky="w", padx=5, pady=(6, 0))
+        self.club_button = ttk.Button(grid, text="Mandar para o Clube SR...", style="Secondary.TButton", command=self.to_club)
+        self.club_button.grid(row=row, column=38, columnspan=22, sticky="e", padx=5, pady=(6, 0))
+        Tooltip(self.club_button, "Abre a conferência: foto, códigos, preço e data. Só na loja de Santa Juliana.")
+        self._paint_club()
         self.repeat_box = ttk.Checkbutton(grid, text="Repetir o mesmo embaixo", variable=self.repeat, cursor="hand2", command=self._paint_below)
         if half:
             self.repeat_box.grid(row=row, column=0, columnspan=24, sticky="w", padx=5, pady=(6, 0))
@@ -241,6 +248,22 @@ class ManualPosterView(PosterOutput, tk.Frame):
         for widget in self.below:
             free = "readonly" if isinstance(widget, ttk.Combobox) else "normal"
             widget.configure(state="disabled" if self.repeat.get() else free)
+
+    def _paint_club(self) -> None:
+        """O botão só existe com "próximo à validade" marcado, em modelo que tem a data da promoção."""
+        show = self.sender is not None and self.near_expiry.get() and "validity" in manual.BY_ID[self.model].fields and access.can("prices")
+        self.club_button.grid() if show else self.club_button.grid_remove()
+
+    def to_club(self) -> None:
+        poster = self.current()
+        if self.busy or not poster.near_expiry:
+            return
+        if manual.problems(poster):
+            self._show_hint(poster, strict=True)
+            return
+        from srstudio.app.club_send_view import ClubSendWindow
+
+        ClubSendWindow(self, self.sender, poster, ciss=self.ciss, desk=self.desk.setdefault("clube", {}))
 
     def _changed(self, *_args) -> None:
         if self._loading:
@@ -348,6 +371,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _show_preview(self) -> None:
         self._preview_after = None
         poster = self.desk["now"] = self.current()
+        self._paint_club()
         try:
             shown = self._shown(poster)
             self._put(manual.preview(shown, self._paper_width(manual.model_path(shown))))

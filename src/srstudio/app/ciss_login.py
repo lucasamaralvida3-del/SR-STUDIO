@@ -96,7 +96,7 @@ class ScanLoginWindow(CissLoginWindow):
 class ClubLoginWindow(CissLoginWindow):
     window_title = "SR Studio · Entrar no Clube"
     heading = "Entrar no site do Clube"
-    about = "Use o e-mail e a senha do painel do aplicativo da loja. O SR Studio não guarda a senha e só lê o preço das promoções: não muda nada no Clube."
+    about = "Use o e-mail e a senha do painel do aplicativo da loja. O SR Studio não guarda a senha e só lê os preços. Ele só cadastra um produto quando você manda, no Cartaz manual."
     fields = (("user", "E-mail", ""), ("password", "Senha", "•"))
 
 

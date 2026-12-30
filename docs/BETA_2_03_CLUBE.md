@@ -1,0 +1,24 @@
+# Beta 2.03 — mandar para o Clube SR
+
+Pedido em 30/12/2026: mandar o produto direto do SR Studio para o aplicativo do Clube, começando pelos próximos à validade.
+
+| Parte | Código |
+| --- | --- |
+| Ler, criar, atualizar e conferir o cadastro | `products/club_send.py` |
+| Janela de conferência | `app/club_send_view.py` |
+| Botão, no Cartaz manual | `ManualPosterView.to_club` |
+
+## Travas
+
+- O botão só existe com **PRODUTO PRÓXIMO À VALIDADE** marcado, em modelo com validade, para quem tem a permissão **Mudar preço**.
+- **Só Santa Juliana** (`STORE`). O formulário do site vem com as duas lojas marcadas; o SR Studio manda só a 200594.
+- A oferta termina às 23:59 do último dia escrito no cartaz.
+- **Cadastro novo só na primeira vez.** `clube-enviados.json` guarda o número do cadastro que o SR Studio criou; depois ele atualiza sempre o mesmo. A lista é deste PC e entra na cópia de segurança.
+- **Dos cadastros antigos só se lê:** foto, códigos da família e se há oferta valendo agora (para avisar). Nenhum é alterado.
+- Nada sai sem o botão. Antes de mandar o número fica anotado como pendente: se a internet cair, a próxima tentativa procura o cadastro em vez de criar outro.
+- Depois de gravar, o cadastro é aberto e conferido. Preço ou loja diferente: a oferta é encerrada na hora. Outra diferença: aviso na tela.
+
+## Como o formulário é preenchido
+
+Os campos são achados pelo rótulo da tela, e o resto vai como o navegador mandaria. Se faltar um rótulo, nada é mandado. Os nomes internos dos campos não foram vistos: o primeiro envio de verdade é o teste final.
+"Preço por loja" não é usado: ele vale por cima do preço do cadastro. Se alguém criar um no site, o SR Studio para e avisa.

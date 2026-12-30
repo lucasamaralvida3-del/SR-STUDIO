@@ -43,6 +43,7 @@ from srstudio.importers.shelf import SheetShelf, describe
 from srstudio.intelligence.suggestions import SuggestionEngine
 from srstudio.products.ciss import CissLink
 from srstudio.products.club import ClubLink
+from srstudio.products.club_send import ClubSender
 from srstudio.products.costs import CostBook
 from srstudio.products.live import LiveShelf
 from srstudio.products.results import ResultBook
@@ -113,6 +114,7 @@ class SRStudioWorkspace(tk.Tk):
         self.costs = CostBook(self.data_dir / "products.sqlite3")
         self.ciss = CissLink(self.data_dir / "ciss.json")
         self.club = ClubLink(self.data_dir / "clube.json")
+        self.club_sender = ClubSender(self.club, self.data_dir / "clube-enviados.json")
         self.promo_data = PromoData(self.ciss, self.club, Memory(self.data_dir / "lista-aprendida.json"), self.costs.names, ResultBook(self.data_dir / "resultados.json"))
         self.scanntech = ScanLink(self.data_dir / "scanntech.json")
         self.tv_site = TvSite(self.ciss, self.data_dir / "tvs.json")
@@ -718,7 +720,7 @@ class SRStudioWorkspace(tk.Tk):
         start, self._manual_start = getattr(self, "_manual_start", None), None
         self._manual_desk = getattr(self, "_manual_desk", {})
         ManualPosterView(self.content, self.project, self.data_dir, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, start=start,
-                         desk=self._manual_desk, shelves=ShelfBook(self.costs), live=LiveShelf(self.ciss, self.costs))
+                         desk=self._manual_desk, shelves=ShelfBook(self.costs), live=LiveShelf(self.ciss, self.costs), sender=self.club_sender, ciss=self.ciss)
 
     def _builder_view(self) -> None:
         self._builder_desk = getattr(self, "_builder_desk", {})

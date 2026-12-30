@@ -49,7 +49,7 @@ STEPS = (
     _tab("Montador", "Monta a promoção, da lista de produtos até a planilha.",
          ("Cole os nomes, bipe ou mande a foto do caderno", "Na Segunda, cada parte tem a sua caixa, e as cervejas da última vêm prontas", "Coloque os preços: o que estiver errado aparece na hora"), "montador"),
     _tab("Cartaz manual", "Um cartaz rápido, sem precisar de planilha.",
-         ("Escolha o modelo, na parte de cima", "Preencha nome, preço e validade", "Imprima em A4 ou A5, ou junte vários na lista"), "cartaz-manual"),
+         ("Escolha o modelo, na parte de cima", "Preencha nome, preço e validade", "Marcou próximo à validade? Dá para mandar direto para o Clube SR"), "cartaz-manual"),
     _tab("Verduras", "Os preços de verduras, dois produtos em cada folha.",
          ("Clique em Atualizar do CISS", "O que mudou de preço já vem marcado", "Em Loja toda, veja o que mudou nos outros setores"), "verduras"),
     _tab("Scanntech", "As promoções que a loja aceitou no Clube de Promoções.",
