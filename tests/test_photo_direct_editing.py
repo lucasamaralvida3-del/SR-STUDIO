@@ -158,6 +158,14 @@ def editor(tmp_path_factory):
     window.show()
     yield app, window, bridge, problems, engine
     window.close()
+    if os.environ.get("SR_PROVA", "limpando") == "limpando":
+        import gc
+
+        import shiboken6
+        app.processEvents()
+        shiboken6.delete(engine)
+        app.processEvents()
+        gc.collect()
 
 
 def _wait(app, ms: int) -> None:
