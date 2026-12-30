@@ -17,6 +17,7 @@ from .host_common import build_editor_diagnostics, prepare_qml_payload, _Cancele
 from .model import GraphicsDocument
 from .project_session import replaced_flyer
 from .qt_image_provider import inject_preview_image_urls
+from .scene_update import scene_json
 
 
 def bridge_core(Base, host):
@@ -256,7 +257,7 @@ def bridge_core(Base, host):
             return self._scene_update_cache
 
         def _build_scene_json(self) -> str:
-            return json.dumps(prepare_qml_payload(self._scene_payload()), ensure_ascii=False, separators=(",", ":"))
+            return scene_json(prepare_qml_payload(self._scene_payload()))
 
         def _scene_payload(self, *, diagnostics: bool = True) -> dict:
             preview_provider.sync_document(session.document)

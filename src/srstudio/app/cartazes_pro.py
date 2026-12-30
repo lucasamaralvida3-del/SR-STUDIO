@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import heapq
 import json
 import re
 import shutil
@@ -11,6 +12,7 @@ from tkinter import filedialog, messagebox, ttk, font as tkfont
 
 from srstudio import __distribution_version__, __release_label__
 from srstudio.app.background import run_background
+from srstudio.app.tk_safe import idle_once
 from srstudio.app.design import COLORS, FONT
 from srstudio.app import responsive_posters as responsive
 from srstudio.diagnostics.error_log import explain, note_error
@@ -109,6 +111,16 @@ def cartazes_generation_gate(critical: int, warnings: int, allow_errors: bool) -
     return "proceed"
 
 
+_THIN, _WIDE = frozenset("iljtfrIJ.,:;|!'()[] -"), frozenset("MW@%mw⚠⛔")
+
+
+def _widest(font, texts) -> int:
+    """Largura do maior texto. Medir é caro: com 300 produtos eram 15 mil medidas e a tela parava; aqui só os cinco candidatos são medidos."""
+    def guess(text: str) -> float:
+        return sum(.35 if char in _THIN else 1.0 if char in _WIDE else .7 if char.isupper() else .6 for char in text)
+    return max((font.measure(text) for text in heapq.nlargest(5, {str(text) for text in texts}, key=guess)), default=0)
+
+
 class _CartazesProViewMixin:
     """Professional final gate layered on top of the existing poster workflow.
 
@@ -138,7 +150,7 @@ class _CartazesProViewMixin:
                 variable=self._cartazes_allow_errors_var,
             )
             self._cartazes_allow_errors_check.pack(side="right", padx=(10, 4), pady=9)
-        self.after_idle(self._fit_table_columns)
+        idle_once(self, self._fit_table_columns)
 
     def _ensure_extra_columns(self) -> None:
         super()._ensure_extra_columns()
@@ -186,16 +198,17 @@ class _CartazesProViewMixin:
         body_font = resolve_font(name, "TkDefaultFont")
         header_font = resolve_font(name + ".Heading", "TkHeadingFont")
         columns = tuple(self.tree["columns"])
-        rows = self.tree.get_children("")
+        shown = [self.tree.item(row, "values") for row in self.tree.get_children("")]
+        cells = list(zip(*shown, strict=False)) if shown else []  # uma lista por coluna
         minimums = {"code": 76, "name": 240, "price1": 85, "price2": 85,
                     "quantity": 88, "unit": 65, "limit": 60, "status": 90,
                     "print": 76, "print_state": 90, "copies": 65, "sector": 100, "check": 80}
         widths = {}
-        for column in columns:
+        for place, column in enumerate(columns):
             heading = self.tree.heading(column, "text") or headers.get(column, column)
             if not self.tree.heading(column, "text"):
                 self.tree.heading(column, text=heading)
-            widest = max((body_font.measure(str(self.tree.set(row, column))) for row in rows), default=0)
+            widest = _widest(body_font, cells[place] if place < len(cells) else ())
             widths[column] = max(minimums.get(column, 70), header_font.measure(heading + " ▲") + 18, widest + 22)
         available = max(0, self.tree.winfo_width() - 4)
         widths["name"] += max(0, available - sum(widths.values()))

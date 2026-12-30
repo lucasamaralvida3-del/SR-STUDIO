@@ -30,6 +30,7 @@ from srstudio.app.scanntech_view import ScanView
 from srstudio.app.scroll_page import ScrollPage
 from srstudio.app.sounds import Sounder
 from srstudio.app import tk_safe
+from srstudio.core import steady_files
 from srstudio.app.window import show_maximized
 from srstudio.assets.catalog import AssetCatalog
 from srstudio.core.models import StudioProject
@@ -85,6 +86,7 @@ class SRStudioWorkspace(tk.Tk):
 
     def __init__(self) -> None:
         tk_safe.install()
+        steady_files.install()
         super().__init__()
         self._ui_theme_store = SettingsStore()
         self._ui_theme_settings = self._ui_theme_store.load()
@@ -996,11 +998,13 @@ class SRStudioWorkspace(tk.Tk):
         run_background(self, lambda: self.sheet_shelf.keep(source, kind=kind, titles=titles, validity=validity, products=len(products)),
                        lambda _sheet: None, lambda _error: None, name="sr-guardar-planilha")
 
-    def run_backup(self, ended: Callable[[], object] | None = None, *, quiet: bool = False) -> None:
-        """Copia agora, fora da janela. ``quiet``: a cópia do dia só avisa quando algo deu errado."""
+    def run_backup(self, ended: Callable[[], object] | None = None, *, quiet: bool = False) -> bool:
+        """Copia agora, fora da janela; ``False`` se não começou. ``quiet``: a cópia do dia só avisa quando algo deu errado."""
         folder = self._ui_theme_settings.backup_folder
         if not folder or self._backing_up:
-            return
+            if folder and not quiet:
+                self.toast.show("A cópia já está sendo feita.", "info", 3000)
+            return False
         self._backing_up = True
 
         def finish() -> None:
@@ -1024,6 +1028,7 @@ class SRStudioWorkspace(tk.Tk):
             finish()
 
         run_background(self, lambda: backup.make(folder), done, failed, name="sr-copia")
+        return True
 
     def _daily_backup(self) -> None:
         """Confere de hora em hora: o programa costuma ficar aberto de um dia para o outro."""

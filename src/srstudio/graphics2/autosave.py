@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import RLock
@@ -42,6 +43,36 @@ def newer_autosave(source: str | Path, document_id: str) -> Path | None:
         return None
     newest = max(found, default=None)
     return newest[2] if newest is not None and newest[0] > saved + 1 else None
+
+
+def newer_autosaves(source: str | Path, document_id: str) -> list[Path]:
+    """Todas as gravações automáticas mais novas que o arquivo, da mais nova para a mais velha."""
+    newest = newer_autosave(source, document_id)
+    if newest is None:
+        return []
+    saved = Path(source).stat().st_mtime
+    others = [(path.stat().st_mtime, path.name, path) for path in newest.parent.glob("*.srscene") if path != newest]
+    return [newest, *(path for when, _name, path in sorted(others, reverse=True) if when > saved + 1)]
+
+
+def rescue(source: str | Path, wanted: Callable[[GraphicsDocument], bool], cache: str | Path) -> GraphicsDocument | None:
+    """O arquivo do encarte não abre: a gravação automática mais nova que abre, ou a cópia de segurança ao lado."""
+    package = Path(source)
+    found = [*source_autosave_root(package).glob("*/*.srscene"), *(package.with_name(package.stem + tail) for tail in COPIES[:2])]
+    dated = []
+    for path in found:
+        try:
+            dated.append((path.stat().st_mtime, path.name, path))
+        except OSError:
+            continue
+    for _when, _name, path in sorted(dated, reverse=True):
+        try:
+            document = load_package(path, extract_assets_to=Path(cache) / "resgate")
+        except Exception:  # noqa: BLE001 - esta também estragou: tenta a anterior
+            continue
+        if wanted(document):
+            return document
+    return None
 
 
 def default_autosave_root() -> Path:

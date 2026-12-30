@@ -95,7 +95,9 @@ def main(argv: list[str] | None = None) -> int:
 
         return smoke_main(raw)
 
+    from srstudio.core import steady_files
     from srstudio.diagnostics.error_log import watch_threads
+    steady_files.install()
     watch_threads(Path.home() / ".srstudio5" / "logs")  # tarefa em segundo plano que falha também deixa registro
     logger, log_path = configure_logging()
     action = "startup"

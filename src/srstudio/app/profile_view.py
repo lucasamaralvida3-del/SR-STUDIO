@@ -133,10 +133,13 @@ class ProfilePanel:
 
     def _watch(self) -> None:
         self._bound = None
-        if self.alive:
+        if self.alive and self.window.winfo_exists():
             self.window.bind("<FocusOut>", self._left)
             root = self.anchor.winfo_toplevel()
-            self._click = root.bind("<Button-1>", lambda _event: self.close(), add="+")
+            first = not hasattr(root, "_person_menu_open")
+            root._person_menu_open = self
+            if first:  # uma ligação por janela: abrir o menu cem vezes deixava cem avisos em cada clique
+                root.bind("<Button-1>", lambda _event: root._person_menu_open.close(), add="+")
 
     def _left(self, _event=None) -> None:
         """Alt+Tab ou clique em outra janela. O foco que só troca de linha dentro do menu não fecha."""

@@ -47,7 +47,7 @@ def learned() -> dict[str, str]:
     """{cabeçalho: campo} apontados pela pessoa."""
     try:
         data = json.loads(_path().read_text(encoding="utf-8"))
-        return {str(key): str(value) for key, value in data.items() if value in FIELDS} if isinstance(data, dict) else {}
+        return {str(key): str(value) for key, value in data.items() if isinstance(value, str) and value in FIELDS} if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
 

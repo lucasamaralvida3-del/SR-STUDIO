@@ -12,6 +12,7 @@ Formato: ``{"full": cena}`` ou ``{"set": {...}, "drop": [...], "editor": {...}, 
 """
 
 import json
+import math
 from typing import Any
 
 from .model import plain_copy
@@ -108,4 +109,19 @@ def apply_update(scene: dict[str, Any] | None, raw: str) -> dict[str, Any]:
 
 
 def _dumps(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    """Um número sem valor (infinito, "nan") em uma peça deixava a tela inteira sem conseguir ler o encarte."""
+    try:
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    except ValueError:
+        return json.dumps(_finite(value), ensure_ascii=False, separators=(",", ":"))
+
+
+def _finite(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _finite(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite(item) for item in value]
+    return 0.0 if isinstance(value, float) and not math.isfinite(value) else value
+
+
+scene_json = _dumps

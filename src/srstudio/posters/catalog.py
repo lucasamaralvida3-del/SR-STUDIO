@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from srstudio.diagnostics.error_log import note_error
 from srstudio.posters.core import PosterKind, PosterTemplate, PosterTemplateAnalyzer
 from srstudio.posters.legacy_bridge import legacy_models_root
 
@@ -114,7 +115,10 @@ class PosterModelCatalog:
                     destination = self.originals_root / source.name
                 else:
                     destination = self.custom_root / source.name
-                    self._set_custom_kind(source.name, self._infer_kind(source.name))
+                    try:
+                        self._set_custom_kind(source.name, self._infer_kind(source.name))
+                    except OSError:
+                        continue
                 copied += int(self._copy_if_missing(source, destination))
 
             old_originals = candidate / "originais"
@@ -135,8 +139,17 @@ class PosterModelCatalog:
             destination = self.originals_root / source.name
             if destination.exists() and not force:
                 continue
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
+            working = destination.with_name(destination.name + ".tmp")  # cópia cortada no meio não pode ficar como modelo pronto
+            try:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, working)
+                working.replace(destination)
+            except OSError:
+                working.unlink(missing_ok=True)
+                if force:  # a pessoa pediu para restaurar: precisa saber que não deu
+                    raise
+                note_error("Modelos de cartaz")
+                continue
             copied += 1
         return copied
 
@@ -168,7 +181,12 @@ class PosterModelCatalog:
                 item.filename.casefold(),
             ),
         )
-        self._write_catalog(ordered)
+        self._unsaved = []
+        try:
+            self._write_catalog(ordered)
+        except OSError:  # disco cheio ou arquivo preso: a lista pronta serve, e a tela de cartazes abre do mesmo jeito
+            note_error("Modelos de cartaz")
+            self._unsaved = ordered
         return ordered
 
     def list(
@@ -178,7 +196,7 @@ class PosterModelCatalog:
         include_versions: bool = True,
         groups: set[str] | None = None,
     ) -> list[PosterModelEntry]:
-        entries = self._read_catalog()
+        entries = self._unsaved or self._read_catalog()
         if not entries:
             entries = self.reindex()
         result: list[PosterModelEntry] = []
@@ -338,8 +356,10 @@ class PosterModelCatalog:
             raw = json.loads(self.catalog_path.read_text(encoding="utf-8"))
         except (OSError, ValueError, json.JSONDecodeError):
             return []
+        if not isinstance(raw, dict) or not isinstance(raw.get("entries"), list):
+            return []
         result: list[PosterModelEntry] = []
-        for item in raw.get("entries", []):
+        for item in raw["entries"]:
             if not isinstance(item, dict):
                 continue
             try:

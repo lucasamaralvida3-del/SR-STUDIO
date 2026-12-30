@@ -17,6 +17,7 @@ from uuid import uuid4
 
 from srstudio.core.models import to_decimal
 from srstudio.core.money import reais
+from srstudio.core.saved import fields_of
 from srstudio.products.greens import fold
 
 LOW_MARGIN = Decimal("0.10")  # sobre o custo, como no Montador da versão 4
@@ -180,14 +181,26 @@ class PromoList:
 
     @classmethod
     def from_json(cls, raw: dict) -> PromoList:
-        def only(kind, data: dict) -> dict:
-            return {key: value for key, value in data.items() if key in kind.__dataclass_fields__}
-        made = cls(**only(cls, {key: value for key, value in raw.items() if key != "lines"}))
-        for row in raw.get("lines") or []:
-            line = Line(**only(Line, {key: value for key, value in row.items() if key != "variants"}))
-            line.variants = [Variant(**only(Variant, item)) for item in row.get("variants") or []]
+        def many(rows: object) -> list:
+            return rows if isinstance(rows, list) else []
+        made = cls(**fields_of(cls, raw))
+        for row in many(raw.get("lines")):
+            try:  # um produto estragado não leva a lista junto
+                line = Line(**fields_of(Line, row))
+                line.variants = [Variant(**fields_of(Variant, item)) for item in many(row.get("variants"))]
+            except ValueError:
+                continue
+            for item in line.variants:
+                item.retail, item.cost = (value if (to_decimal(value) is not None and _plain(value)) else "0" for value in (item.retail, item.cost))
             made.lines.append(line)
         return made
+
+
+def _plain(text: str) -> bool:
+    try:
+        return Decimal(text).is_finite()
+    except ArithmeticError:
+        return False
 
 
 def amount(text: object) -> Decimal | None:
@@ -389,8 +402,8 @@ class ListShelf:
 
     def save(self, made: PromoList) -> None:
         made.changed = datetime.now().isoformat(timespec="seconds")
+        path = self._file(made)
         self.folder.mkdir(parents=True, exist_ok=True)
-        path = self.folder / f"{made.id}.json"
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(made.to_json(), ensure_ascii=False), encoding="utf-8")
         temporary.replace(path)
@@ -399,7 +412,9 @@ class ListShelf:
         found = []
         for path in self.folder.glob("*.json") if self.folder.is_dir() else ():
             try:
-                found.append(PromoList.from_json(json.loads(path.read_text(encoding="utf-8"))))
+                made = PromoList.from_json(json.loads(path.read_text(encoding="utf-8")))
+                made.id = path.stem
+                found.append(made)
             except (OSError, ValueError, TypeError, AttributeError):
                 continue
         found.sort(key=lambda item: item.changed or item.created, reverse=True)
@@ -408,7 +423,12 @@ class ListShelf:
         return found[:self.MOST]
 
     def remove(self, made: PromoList) -> None:
-        (self.folder / f"{made.id}.json").unlink(missing_ok=True)
+        self._file(made).unlink(missing_ok=True)
+
+    def _file(self, made: PromoList) -> Path:
+        if not re.fullmatch(r"[\w-]{1,60}", made.id):  # o número da lista também chega do celular: nunca sai desta pasta
+            raise ValueError("Lista com número inválido.")
+        return self.folder / f"{made.id}.json"
 
 
 def repeat(old: PromoList) -> PromoList:

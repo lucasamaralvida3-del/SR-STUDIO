@@ -9,6 +9,7 @@ from typing import Callable
 from PIL import Image, ImageTk
 
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.tk_safe import idle_once
 from srstudio.app.fitting import room
 from srstudio.core.models import StudioProject
 from srstudio.diagnostics.error_log import explain, note_error
@@ -190,7 +191,7 @@ class PosterGeneratorView(tk.Frame):
         self.tree.configure(yscrollcommand=scroll.set)
         self.tree.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
-        self.tree.bind("<<TreeviewSelect>>", lambda _e: self._refresh_preview())
+        self.tree.bind("<<TreeviewSelect>>", lambda _e: idle_once(self, self._refresh_preview))  # tirar 500 marcados avisa 500 vezes; a prévia é uma
         self.tree.bind("<Double-1>", lambda _e: self._refresh_preview())
 
         right = tk.Frame(body, bg=COLORS.surface, highlightbackground=COLORS.border, highlightthickness=1)

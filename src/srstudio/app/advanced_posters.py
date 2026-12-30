@@ -14,6 +14,7 @@ import srstudio.app.professional_posters as base
 import srstudio.app.staged_posters as staged
 from srstudio import access
 from srstudio.app.design import COLORS, FONT
+from srstudio.app.tk_safe import idle_once
 from srstudio.app.professional import _show_splash
 from srstudio.app.ui_kit import Tooltip
 from srstudio.core.models import Product
@@ -261,7 +262,7 @@ class _AdvancedPosterViewMixin:
         self.tree.bind("<F2>", lambda _e: self._begin_selected_field("price1"), add="+")
         self.tree.bind("<Motion>", self._tree_hover, add="+")
         self.tree.bind("<Leave>", self._hover_popup.hide, add="+")
-        self.tree.bind("<<TreeviewSelect>>", self._selection_changed, add="+")
+        self.tree.bind("<<TreeviewSelect>>", lambda _event: idle_once(self, self._selection_changed), add="+")
         self.tree.tag_configure("commercial_error", foreground="#B42318")
         self.tree.tag_configure("commercial_warning", foreground="#9A6700")
         self.tree.tag_configure("edited_ok", foreground="#155EEF")

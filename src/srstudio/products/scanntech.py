@@ -21,6 +21,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from srstudio import access
 from srstudio.core.models import to_decimal
+from srstudio.core.saved import fields_of
 from srstudio.products.ciss import CissError, NeedLogin
 
 SITE = "https://backend.clubedepromos.com.br"
@@ -167,11 +168,16 @@ class ScanLink:
         self._open = open_ or build_opener(_Stay()).open
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
-            self.user, self.store, self.at = str(raw["user"]), int(raw["store"]), str(raw["at"])
-            self.stores = {int(code): str(name) for code, name in raw["stores"].items()}
-            self.offers = [Offer(**row) for row in raw["offers"]]
+            user, store, at = str(raw["user"]), int(raw["store"]), str(raw["at"])
+            stores = {int(code): str(name) for code, name in raw["stores"].items()}
+            offers = [Offer(**fields_of(Offer, row)) for row in raw["offers"]]
+            if at:
+                datetime.fromisoformat(at)
+            if any(offer.many < 1 or not all(offer.days) for offer in offers):
+                raise ValueError("Consulta guardada estragada.")
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            pass
+            return  # uma consulta nova refaz tudo; meia consulta mostraria promoção faltando
+        self.user, self.store, self.at, self.stores, self.offers = user, store, at, stores, offers
 
     def __repr__(self) -> str:
         return f"ScanLink({self.path.name})"  # a senha não aparece em registro de erro

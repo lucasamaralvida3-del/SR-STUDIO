@@ -5,6 +5,7 @@ from decimal import Decimal
 from tkinter import messagebox
 
 from srstudio.app import cartazes_table_visual as visual
+from srstudio.app.tk_safe import idle_once
 from srstudio.app.cartazes_pro import cartazes_table_headers
 from srstudio.core.models import Product
 from srstudio.posters.commercial import CommercialStatus, PosterCommercialValidator
@@ -182,7 +183,7 @@ class _CartazesProductivityMixin:
         self._apply_current_sort()
         self._refresh_sort_headings()
         if self.is_wholesale:
-            self.after_idle(self._fit_table_columns)
+            idle_once(self, self._fit_table_columns)
 
     def _prioritize_problems(self) -> str:
         self._cartazes_sort_column = "check"
@@ -255,7 +256,7 @@ class _CartazesProductivityMixin:
         self._refresh_sort_headings()
         self._refresh_selection_summary()
         if self.is_wholesale:
-            self.after_idle(self._fit_table_columns)
+            idle_once(self, self._fit_table_columns)
 
     def _apply_filters_in_place(self, products: list[Product]) -> None:
         query = self.search_var.get().strip().casefold() if hasattr(self, "search_var") else ""

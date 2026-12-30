@@ -4,6 +4,7 @@ from tkinter import ttk
 
 from srstudio.diagnostics.error_log import note_error
 from srstudio.app import cartazes_pro as cartazes
+from srstudio.app.tk_safe import idle_once
 from srstudio.app.design import FONT
 from srstudio.posters.commercial import PosterCommercialValidator
 from srstudio.pricing.engine import PriceEngine
@@ -111,7 +112,7 @@ class _CartazesTableVisualMixin:
         self._poster_selection_before_copy_click: tuple[str, ...] = ()
         super()._build()
         self._configure_cartazes_table_style()
-        self.after_idle(self._finish_cartazes_first_paint)
+        idle_once(self, self._finish_cartazes_first_paint)
 
     def _configure_editable_tree(self) -> None:
         super()._configure_editable_tree()
@@ -249,7 +250,7 @@ class _CartazesTableVisualMixin:
         self._normalize_initial_promotion_selection()
         self._apply_cartazes_row_visuals()
         self._refresh_promotion_copy_summary()
-        self.after_idle(self._finish_cartazes_first_paint)
+        idle_once(self, self._finish_cartazes_first_paint)
 
     def _normalize_initial_promotion_selection(self) -> None:
         if getattr(self, "_cartazes_initial_selection_normalized", False):

@@ -419,7 +419,7 @@ class BuilderView(tk.Frame):
 
     def texts(self) -> dict[str, str]:
         """O que está escrito e ainda não virou lista."""
-        return {key: box.get("1.0", "end").strip() for key, box in self.boxes.items()}
+        return {key: box.get("1.0", "end").strip() for key, box in getattr(self, "boxes", {}).items()}
 
     def destroy(self) -> None:
         try:

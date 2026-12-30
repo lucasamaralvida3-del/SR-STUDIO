@@ -655,7 +655,11 @@ class _PosterQueueMixin:
         path = filedialog.asksaveasfilename(defaultextension=".xlsx", filetypes=[("Excel", "*.xlsx")],
                                             initialfile="Controle_Atacado.xlsx", parent=self)
         if path:
-            wm.export_workbook(self.project, self._queue_products(), path)
+            try:
+                wm.export_workbook(self.project, self._queue_products(), path)
+            except Exception as exc:  # noqa: BLE001 - aberto no Excel, pendrive tirado, disco cheio
+                messagebox.showerror("Exportar controle", explain("Cartazes", exc), parent=self)
+                return
             self._notify("Controle Atacado exportado.", "success")
 
     def _remember_wholesale_pdf(self, products, pdf):

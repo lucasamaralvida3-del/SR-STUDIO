@@ -13,6 +13,7 @@ from .model import GraphicsDocument
 
 COPIES = (".previous.srscene", ".saved.srscene", ".anterior.srscene")  # cópias de segurança ao lado do encarte do projeto
 STARTED_OVER = "started_over"
+RESCUED = "rescued_flyer"  # o arquivo do encarte estava estragado: "copia" quando voltou de uma cópia, "novo" quando não havia nenhuma
 LINKS = ("legacy_project_id", "legacy_source_fingerprint", LEGACY_SOURCE_SNAPSHOT_KEY)
 
 
@@ -39,4 +40,4 @@ def replaced_flyer(package: Path) -> Path:
     return package.with_name(package.stem + ".anterior.srscene")
 
 
-__all__ = ["COPIES", "STARTED_OVER", "keep_link", "project_package", "replaced_flyer"]
+__all__ = ["COPIES", "RESCUED", "STARTED_OVER", "keep_link", "project_package", "replaced_flyer"]

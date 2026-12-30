@@ -550,14 +550,22 @@ class BatchImageBankView(ImageBankView):
         self._update_batch_count()
 
     def _install_shortcuts(self) -> None:
+        """Um atalho por janela, sempre para a tela de fotos que está aberta: cada visita à Biblioteca deixava mais sete ligados a uma tela que já fechou."""
         top = self.winfo_toplevel()
-        top.bind("<KeyPress-a>", self._key_approve, add="+")
-        top.bind("<KeyPress-A>", self._key_approve, add="+")
-        top.bind("<KeyPress-r>", self._key_reject, add="+")
-        top.bind("<KeyPress-R>", self._key_reject, add="+")
-        top.bind("<Control-a>", self._key_select_all, add="+")
-        top.bind("<Control-A>", self._key_select_all, add="+")
-        top.bind("<Escape>", self._key_escape, add="+")
+        first = not hasattr(top, "_photo_keys")
+        top._photo_keys = self
+        if not first:
+            return
+
+        def ask(name: str):
+            def answer(event):
+                view = top._photo_keys
+                return getattr(view, name)(event) if view.winfo_exists() else None
+            return answer
+        for keys, name in ((("<KeyPress-a>", "<KeyPress-A>"), "_key_approve"), (("<KeyPress-r>", "<KeyPress-R>"), "_key_reject"),
+                           (("<Control-a>", "<Control-A>"), "_key_select_all"), (("<Escape>",), "_key_escape")):
+            for key in keys:
+                top.bind(key, ask(name), add="+")
 
     def _shortcut_allowed(self, event) -> bool:
         if not self.winfo_ismapped():

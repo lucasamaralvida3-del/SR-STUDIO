@@ -9,11 +9,18 @@ import uuid
 from .money import price_text
 
 
+_TOO_MUCH = Decimal(10) ** 12  # nenhum preço nem quantidade chega perto; "1e300" de uma célula estragada derrubava a conta dos centavos
+
+
+def _usable(amount: Decimal) -> Decimal | None:
+    return amount if amount.is_finite() and abs(amount) < _TOO_MUCH else None
+
+
 def to_decimal(value: Any, *, unit_tail: bool = False) -> Decimal | None:
     if value in (None, ""):
         return None
     if isinstance(value, Decimal):
-        return value if value.is_finite() else None
+        return _usable(value)
     text = price_text(value, unit_tail=unit_tail)
     if not text:
         return None
@@ -21,7 +28,7 @@ def to_decimal(value: Any, *, unit_tail: bool = False) -> Decimal | None:
         amount = Decimal(text)
     except InvalidOperation:
         return None
-    return amount if amount.is_finite() else None
+    return _usable(amount)
 
 
 @dataclass(slots=True)

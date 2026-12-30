@@ -198,10 +198,12 @@ def safety(app, body: tk.Frame) -> None:
         copy.configure(state="disabled", text="Copiando...")
 
         def ended() -> None:
-            copy.configure(text="Copiar agora")
-            told()
+            if copy.winfo_exists():  # a cópia continua se a pessoa for para outra tela
+                copy.configure(text="Copiar agora")
+                told()
 
-        app.run_backup(ended)
+        if not app.run_backup(ended):
+            ended()
 
     def pick() -> None:
         chosen = filedialog.askdirectory(parent=app, title="Pasta da cópia de segurança", initialdir=settings.backup_folder or None, mustexist=True)

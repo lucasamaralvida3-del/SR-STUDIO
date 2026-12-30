@@ -61,4 +61,18 @@ def install() -> bool:
     return True
 
 
-__all__ = ["install"]
+def idle_once(widget, func) -> None:
+    """Como ``after_idle``, mas o mesmo ajuste pedido dez vezes seguidas roda uma vez só."""
+    waiting = widget.__dict__.setdefault("_sr_idle", set())
+    name = func.__name__
+    if name in waiting:
+        return
+    waiting.add(name)
+
+    def run() -> None:
+        waiting.discard(name)
+        func()
+    widget.after_idle(run)
+
+
+__all__ = ["idle_once", "install"]

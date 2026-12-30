@@ -19,6 +19,21 @@ from .semantic_blocks import semantic_block, semantic_member_ids, semantic_owner
 
 
 COMMANDS = {**ITEMS, **PAGES, **OFFERS, **SLOTS}
+MEASURES = frozenset({"x", "y", "dx", "dy", "width", "height", "font_size", "min_size", "size", "angle", "radius", "opacity", "zoom", "factor", "font_factor", "stroke_width", "curve", "grid_spacing", "line_height", "letter_spacing", "rotation"})
+MOST = 100_000  # uma peça maior que isto esgotava a memória do computador ao ser desenhada
+
+
+def _numbers_ok(command: dict[str, Any]) -> bool:
+    """Medida infinita, "nan" ou enorme nunca entra no encarte: a tela parava de atualizar até fechar."""
+    for key in MEASURES & command.keys():
+        value = command[key]
+        try:
+            number = float(value) if isinstance(value, (int, float, str)) else 0.0
+        except (ValueError, OverflowError):
+            continue  # texto que não é número: o próprio comando explica
+        if not abs(number) <= MOST:
+            return False
+    return True
 
 
 class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotCommands):
@@ -118,6 +133,8 @@ class GraphicsCommandRouter(ItemCommands, PageCommands, OfferCommands, SlotComma
             command = json.loads(raw)
             if not isinstance(command, dict):
                 raise ValueError("Comando JSON deve ser um objeto.")
+            if not _numbers_ok(command):
+                return json.dumps(CommandResult(False, False, "Esse número não serve: use um valor até 100 mil.").to_dict(), ensure_ascii=False)
             result = self.dispatch(command)
         except Exception as exc:
             result = CommandResult(False, False, f"Erro: {exc}")

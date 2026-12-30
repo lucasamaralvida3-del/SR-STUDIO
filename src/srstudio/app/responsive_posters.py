@@ -7,6 +7,7 @@ from tkinter import ttk
 from PIL import Image
 
 import srstudio.app.advanced_posters as advanced
+from srstudio.app.tk_safe import idle_once
 from srstudio.app.design import FONT
 from srstudio.app.professional import _show_splash
 
@@ -74,7 +75,7 @@ class _ResponsivePosterViewMixin:
         if self.is_wholesale:
             self.tree.bind("<Configure>", self._schedule_responsive_reflow, add="+")
         else:  # a largura final só existe depois da divisão com a prévia; sem isto sobrava espaço e os textos saíam cortados
-            self.tree.bind("<Configure>", lambda _event: self.after_idle(self._fit_table_columns), add="+")
+            self.tree.bind("<Configure>", lambda _event: idle_once(self, self._fit_table_columns), add="+")
         self.preview.bind("<Configure>", self._schedule_preview_reflow, add="+")
         self._apply_responsive_reflow()
 
@@ -143,8 +144,8 @@ class _ResponsivePosterViewMixin:
         else:
             body.grid_columnconfigure(0, weight=left_ratio, uniform="poster_workspace", minsize=620)
             body.grid_columnconfigure(1, weight=right_ratio, uniform="poster_workspace", minsize=350)
-        self.after_idle(self._fit_table_columns)
-        self.after_idle(self._fit_preview_text)
+        idle_once(self, self._fit_table_columns)
+        idle_once(self, self._fit_preview_text)
 
     def _toggle_wide_wholesale_grid(self):
         right = getattr(self, "_responsive_right", None)

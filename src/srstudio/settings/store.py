@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 
 
@@ -70,6 +71,11 @@ class SettingsStore:
         for key, value in self._raw().items():
             if key in StudioSettings.__dataclass_fields__ and type(value) is type(getattr(found, key)):
                 setattr(found, key, value)
+        if found.backup_last:
+            try:
+                date.fromisoformat(found.backup_last)
+            except ValueError:
+                found.backup_last = ""  # sem data que se leia, a cópia de hoje é feita de novo
         return found
 
     def update(self, **changes) -> StudioSettings:

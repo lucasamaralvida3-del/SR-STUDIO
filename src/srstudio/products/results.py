@@ -81,12 +81,17 @@ class ResultBook:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             self.seen = {str(code): str(day) for code, day in raw["seen"].items()}
-            for row in raw["found"]:
+            rows = list(raw["found"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return
+        for row in rows:  # uma linha estragada não leva as outras junto
+            try:
                 outcome = Outcome(**{key: str(row[key]) for key in Outcome.__dataclass_fields__})
-                date.fromisoformat(outcome.start), date.fromisoformat(outcome.end), Decimal(outcome.sold), Decimal(outcome.usual)
-                self.found[outcome.code] = outcome
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError):
-            pass
+                date.fromisoformat(outcome.start), date.fromisoformat(outcome.end)
+                if all(Decimal(value).is_finite() for value in (outcome.price, outcome.sold, outcome.usual, outcome.gain or "0")):
+                    self.found[outcome.code] = outcome
+            except (ValueError, KeyError, TypeError, ArithmeticError):
+                continue
 
     def learn(self, code: str, name: str, deals: Iterable[Deal], today: date | None = None) -> None:
         today = today or date.today()

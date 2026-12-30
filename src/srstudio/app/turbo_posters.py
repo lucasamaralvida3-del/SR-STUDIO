@@ -18,6 +18,7 @@ from srstudio import __version__, __version_name__
 from srstudio.app.access_view import LogWindow, PinWindow, UsersWindow, _relay
 from srstudio.app.login_view import LoginScreen
 from srstudio.app.background import run_background
+from srstudio.diagnostics import database_care
 from srstudio.diagnostics.backup import restore_pending
 from srstudio.diagnostics.cache_care import prune_opened, prune_posters, prune_reports
 from srstudio.diagnostics.day_panel import plural, queue as queue_products
@@ -86,10 +87,12 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         self._tutorial = self._pin_window = None
         self._sign_in = None
         access.use(None)
-        restored = restore_pending()  # antes de qualquer arquivo ser aberto
+        restored, healed = restore_pending(), database_care.heal()  # antes de qualquer arquivo ser aberto
         super().__init__()
         if restored:
             self.after(4000, lambda: self.toast.show(restored, "warning" if restored.startswith("A cópia não") else "success", 9000))
+        if healed:
+            self.after(1500, lambda: messagebox.showwarning("Arquivo estragado", healed, parent=self))
         directory = self.data_dir / "android-requests"
         if (directory / "cloud.json").exists():
             try:
@@ -336,7 +339,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         def tidy() -> None:
             from srstudio.graphics2.autosave import prune_idle
             for job in (prune_posters, lambda: prune_opened(self.data_dir), self.store.prune_autosaves, lambda: prune_idle(packages=self.data_dir / "graphics2-bridge"),
-                        lambda: prune_reports(self.data_dir / "auditoria-cartazes")):
+                        lambda: prune_reports(self.data_dir / "auditoria-cartazes"), database_care.keep_copies):
                 try:
                     job()
                 except OSError:  # uma pasta em uso não impede as outras

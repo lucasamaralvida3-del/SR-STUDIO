@@ -334,8 +334,9 @@ class ImageBankCloudSync:
             return {}
         try:
             data = json.loads(self.state_path.read_text(encoding="utf-8"))
-            return data if isinstance(data, dict) else {}
-        except (OSError, json.JSONDecodeError):
+            int(data.get("version", 0) or 0)
+            return data
+        except (OSError, ValueError, TypeError, AttributeError):  # arquivo estragado: confere tudo de novo na próxima sincronização
             return {}
 
     def _save_state(self, payload: dict) -> None:

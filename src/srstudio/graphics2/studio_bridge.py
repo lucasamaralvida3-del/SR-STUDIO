@@ -20,11 +20,13 @@ import subprocess
 import sys
 
 from srstudio.core.models import StudioProject
+from srstudio.diagnostics.error_log import note_error
 from srstudio.settings.features import FeatureFlagStore
 
+from .autosave import rescue
 from .compat import _without_repeats, from_studio_project
 from .cutout_queue import NEW_PHOTOS_KEY
-from .project_session import STARTED_OVER, replaced_flyer
+from .project_session import RESCUED, STARTED_OVER, replaced_flyer
 from .host_runtime import RUNTIME_MANIFEST_NAME, validate_runtime_host
 from .legacy_merge import LEGACY_SOURCE_SNAPSHOT_KEY, LegacyMergeReport, merge_graphics_to_studio_non_conflicting
 from .legacy_sync import LegacySyncReport, fingerprint_studio_project, sync_graphics_to_studio
@@ -88,6 +90,7 @@ def prepare_studio_project(
     source_fingerprint = fingerprint_studio_project(project)
     previous_path: Path | None = None
     started_over = False
+    damaged = ""
 
     if package_path.is_file():
         try:
@@ -95,8 +98,20 @@ def prepare_studio_project(
                 package_path,
                 extract_assets_to=runtime_dir / "cache" / _safe_name(project.id or project.name),
             )
-        except Exception:
-            existing = None
+        except OSError:  # preso por outro programa ou sem disco não é estragado: quem abriu mostra o motivo e nada é trocado
+            raise
+        except Exception:  # noqa: BLE001 - estragado: volta a última gravação boa, em vez de começar um encarte vazio calado
+            note_error("Encarte do projeto estragado")
+            existing = rescue(package_path, lambda found: str(found.metadata.get("legacy_project_id") or "") == str(project.id),
+                              runtime_dir / "cache" / _safe_name(project.id or project.name))
+            damaged = "copia" if existing is not None else "novo"
+            try:
+                os.replace(package_path, package_path.with_name(package_path.name + ".estragado"))
+                if existing is not None:
+                    existing.metadata[RESCUED] = damaged
+                    save_package(existing, package_path, embed_local_assets=True)
+            except OSError:
+                pass  # sem disco para gravar: quem abre mostra o motivo
         if existing is not None:
             existing = _with_latest_work(existing, package_path, runtime_dir / "cache" / _safe_name(project.id or project.name))
             existing_project_id = str(existing.metadata.get("legacy_project_id") or "")
@@ -126,6 +141,8 @@ def prepare_studio_project(
 
         previous_path = package_path.with_name(package_path.stem + ".previous.srscene")
         try:
+            if existing is None:  # o estragado não toma o lugar da última cópia boa
+                raise FileNotFoundError(package_path)
             shutil.copy2(package_path, previous_path)
             if existing is not None and any(page.nodes for page in existing.pages):
                 shutil.copy2(package_path, replaced_flyer(package_path))  # o Estúdio oferece este de volta, em Projeto
@@ -142,6 +159,8 @@ def prepare_studio_project(
     document.metadata[NEW_PHOTOS_KEY] = True  # o Estúdio tira o fundo das fotos dos produtos ao abrir
     if started_over:
         document.metadata[STARTED_OVER] = True
+    if damaged == "novo":
+        document.metadata[RESCUED] = damaged
     gate = inspect_production_gate(document, require_visual_fidelity=False)
     # O snapshot é local e persistente por projeto. Assets que pertencem ao SR
     # Scene são empacotados; image_path legado continua apontando ao Banco SR.
@@ -157,20 +176,27 @@ def prepare_studio_project(
 
 def _with_latest_work(document, package_path: Path, cache: Path):
     """O estúdio grava sozinho enquanto a pessoa trabalha: reabrir continua de onde ela parou."""
-    from .autosave import newer_autosave
-    latest = newer_autosave(package_path, document.id)
-    if latest is None:
-        return document
+    from .autosave import newer_autosaves
     try:
-        recovered = load_package(latest, extract_assets_to=cache / "autosave")
-        if recovered.id != document.id:
-            return document
-        kept = package_path.with_name(package_path.stem + ".saved.srscene")
-        shutil.copy2(package_path, kept)
-        save_package(recovered, package_path, embed_local_assets=True)
-    except Exception:  # gravação incompleta: fica o arquivo salvo, e o botão Recuperar continua lá
+        found = newer_autosaves(package_path, document.id)
+    except OSError:
         return document
-    return recovered
+    for latest in found:
+        try:
+            recovered = load_package(latest, extract_assets_to=cache / "autosave")
+        except Exception:  # noqa: BLE001 - gravação incompleta: vale a anterior a ela
+            continue
+        if recovered.id != document.id:
+            continue
+        if RESCUED in document.metadata:
+            recovered.metadata[RESCUED] = document.metadata[RESCUED]
+        try:
+            shutil.copy2(package_path, package_path.with_name(package_path.stem + ".saved.srscene"))
+            save_package(recovered, package_path, embed_local_assets=True)
+        except Exception:  # noqa: BLE001 - fica o arquivo salvo, e o botão Recuperar continua lá
+            return document
+        return recovered
+    return document
 
 
 OFFER = ("code", "ean", "original_name", "display_name", "price", "app_price", "unit", "quantity", "cpf_limit", "validity", "campaign")

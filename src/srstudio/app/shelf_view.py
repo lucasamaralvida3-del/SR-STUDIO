@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.manual_poster_view import open_file
+from srstudio.diagnostics.error_log import explain
 from srstudio.importers.shelf import KINDS, Sheet, SheetShelf
 from srstudio.posters.core import PosterKind
 
@@ -106,7 +107,11 @@ class ShelfView(tk.Frame):
             return
         target = filedialog.asksaveasfilename(parent=self, title="Salvar uma cópia", initialfile=sheet.name, defaultextension=Path(sheet.name).suffix)
         if target:
-            shutil.copyfile(self.shelf.path(sheet), target)
+            try:
+                shutil.copyfile(self.shelf.path(sheet), target)
+            except (OSError, shutil.SameFileError) as exc:  # aberta no Excel, pendrive tirado, disco cheio
+                messagebox.showerror("Salvar uma cópia", explain("Planilhas guardadas", exc), parent=self)
+                return
             self.app.toast.show("Cópia salva.", "success")
 
     def _remove(self) -> None:
