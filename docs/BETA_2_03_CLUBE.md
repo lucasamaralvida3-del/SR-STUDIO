@@ -22,3 +22,9 @@ Pedido em 30/12/2026: mandar o produto direto do SR Studio para o aplicativo do 
 
 Os campos são achados pelo rótulo da tela, e o resto vai como o navegador mandaria. Se faltar um rótulo, nada é mandado. Os nomes internos dos campos não foram vistos: o primeiro envio de verdade é o teste final.
 "Preço por loja" não é usado: ele vale por cima do preço do cadastro. Se alguém criar um no site, o SR Studio para e avisa.
+
+## Também nesta versão
+
+- Scanntech: clicar na promoção de caixa ("C/ 18") ou na "leve 6 pague 5" dava erro ao mostrar os detalhes (`_describe`).
+- Testes: um erro dentro de um clique agora reprova o teste. Antes o Tk só escrevia no terminal.
+- Testes no Windows: o COM fica ligado do início ao fim, como no Estúdio de verdade. Sem isso o Qt caía em `QSystemLocale` ao abrir mais uma janela.
