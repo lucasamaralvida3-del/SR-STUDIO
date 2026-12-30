@@ -22,7 +22,8 @@ from uuid import uuid4
 from srstudio.core.money import reais
 from srstudio.core.promo_dates import find_period
 from srstudio.importers.photo_list import ReaderError, ReaderKey, read_photo
-from srstudio.posters.promo_list import CAMPAIGNS, Line, ListShelf, PromoList, amount, check, problems
+from srstudio.posters import last_beers
+from srstudio.posters.promo_list import CAMPAIGNS, PART_NAMES, Line, ListShelf, PromoList, amount, block_of, check, part_tag, parts_of, problems, read_tag
 from srstudio.products.ciss import CissError, NeedLogin, bare
 from srstudio.products.promo_data import PromoData
 
@@ -37,6 +38,12 @@ def _money(value: object) -> str:
     return reais(Decimal(str(value)))
 
 
+def _campaign(key: str) -> dict[str, Any]:
+    """A promoção e as partes dela. ``tag`` é o que cabe no pedido da foto do caderno."""
+    parts = [{"id": part, "name": label, "tag": part_tag(key, part)} for part, label in parts_of(key)]
+    return {"id": key, "name": CAMPAIGNS[key].label, "tag": part_tag(key, ""), **({"parts": parts} if parts else {})}
+
+
 def _some(names: list[str], limit: int = 4) -> str:
     return "; ".join(names[:limit]) + (f"; e mais {len(names) - limit}" if len(names) > limit else "")
 
@@ -45,16 +52,16 @@ def _clean(value: object, length: int) -> str:
     return " ".join("".join(char if char.isprintable() else " " for char in str(value if value is not None else "")).split())[:length]
 
 
-def _rows(file: Path) -> list[list[str]]:
+def _rows(file: Path, columns: int = 4) -> list[list[str]]:
     from openpyxl import load_workbook
 
     try:
         book = load_workbook(file, read_only=True, data_only=True)
-        rows = [[_clean(cell, 120) for cell in row[:4]] for row in book.worksheets[0].iter_rows(values_only=True, max_row=MOST_ROWS)]
+        rows = [[_clean(cell, 120) for cell in row[:columns]] for row in book.worksheets[0].iter_rows(values_only=True, max_row=MOST_ROWS)]
         book.close()
     except Exception as exc:  # noqa: BLE001 - arquivo estragado no caminho
         raise ValueError("O pedido chegou estragado. Mande de novo.") from exc
-    return [[*row, "", "", "", ""][:4] for row in rows if row and row[0]]
+    return [[*row, *[""] * columns][:columns] for row in rows if row and row[0]]
 
 
 def warnings_of(line: Line) -> list[str]:
@@ -67,11 +74,12 @@ def warnings_of(line: Line) -> list[str]:
 
 
 class PhoneLists:
-    def __init__(self, data_dir: str | Path, data: PromoData, costs) -> None:
+    def __init__(self, data_dir: str | Path, data: PromoData, costs, sheets=None) -> None:
         self.data_dir, self.data, self.costs = Path(data_dir), data, costs
         self.shelf = ListShelf(self.data_dir / "listas")
         self.inbox = self.data_dir / "listas" / "celular"
         self.key = ReaderKey(self.data_dir / "leitor.json")
+        self.sheets = sheets  # as planilhas guardadas, de onde também podem vir as cervejas da última promoção
         self.ended: tuple[str, ...] = ()  # cartazes para tirar da loja; a janela atualiza
         self._mark: Any = None
         self._board: dict[str, Any] = {}
@@ -114,12 +122,18 @@ class PhoneLists:
         text = str(params.get("note") or "") if job.get("kind") != "photo" else str(params.get("code") or "").removeprefix(PHOTO).strip(":")
         return found[0] if (found := _ID.search(text)) else sha256(str(job.get("id")).encode()).hexdigest()[:12]
 
-    def _add(self, job: dict[str, Any], texts: list[str], *, campaign: str = "", period: str = "") -> str:
-        texts = list(dict.fromkeys(text for text in texts if text))
+    def _add(self, job: dict[str, Any], rows: list[list[str]], *, campaign: str = "", period: str = "") -> str:
+        """Cada linha: produto e, a partir da Beta 15 do celular, a parte da planilha e os preços que já vieram (as cervejas da última)."""
+        given = {row[0]: [*row[1:], "", "", "", ""][:4] for row in reversed(rows) if row and row[0]}
+        texts = list(dict.fromkeys(row[0] for row in rows if row and row[0]))
         if not texts:
             raise ValueError("Não achei nenhum produto neste pedido.")
         ready = self.data.link.ready()
         lines = [line for line, _found in self.data.find(texts)] if ready else [Line(text) for text in texts]
+        for text, line in zip(texts, lines, strict=True):
+            part, promo, club, limit = given[text]
+            line.block = part if part in ("main", *PART_NAMES) else ""
+            line.promo, line.club, line.limit = _price(promo), _price(club), limit[:30]
         if ready:
             self.data.lasts(lines)
         found = find_period(period) if period else None
@@ -132,11 +146,12 @@ class PhoneLists:
         return said + (f" Para escolher no PC: {_some(waiting)}." if waiting else " Todos achados no CISS.")
 
     def _list(self, job: dict[str, Any], file: Path) -> str:
-        return self._add(job, [row[0] for row in _rows(file)], campaign=str(job["params"].get("city") or ""), period=str(job["params"].get("date") or ""))
+        return self._add(job, _rows(file, 5), campaign=str(job["params"].get("city") or ""), period=str(job["params"].get("date") or ""))
 
     def _notebook(self, job: dict[str, Any], file: Path) -> str:
         reading = read_photo(file, self.key.value)
-        said = self._add(job, reading.items, period=reading.title)
+        campaign, part = read_tag(str(job["params"].get("code") or "").removeprefix(PHOTO).strip(":").partition(":")[2])
+        said = self._add(job, [[text, part] for text in reading.items], campaign=campaign, period=reading.title)
         return said + (f" Confira a leitura de: {_some(reading.doubts, 3)}." if reading.doubts else "")
 
     def _shelf(self, job: dict[str, Any], file: Path) -> str:
@@ -254,6 +269,7 @@ class PhoneLists:
                 return f"{who} aprovou {made.label}, mas a lista mudou aqui no PC depois. Peça para aprovar de novo.", made
             made.approved, made.approved_mark = f"{who}, {datetime.now():%d/%m às %H:%M}", made.mark
             text = f"{who} aprovou {made.label}."
+        made.phone = f"{text[:-1]}, {datetime.now():%d/%m às %H:%M}." if text else made.phone
         self.shelf.save(made)
         return text, made
 
@@ -261,7 +277,8 @@ class PhoneLists:
     def board(self) -> dict[str, Any]:
         """As listas abertas e o que trocar na loja. Só refaz a conta quando algum arquivo mudou."""
         folder = self.shelf.folder
-        files = sorted((path.name, path.stat().st_mtime_ns) for path in [*(folder.glob("*.json") if folder.is_dir() else ()), self.data_dir / "verduras.json", self.data_dir / "precos-da-loja.json"] if path.is_file())
+        files = sorted((path.name, path.stat().st_mtime_ns) for path in [*(folder.glob("*.json") if folder.is_dir() else ()), self.data_dir / "verduras.json", self.data_dir / "precos-da-loja.json",
+                                                                                    self.data_dir / "planilhas" / "planilhas.json"] if path.is_file())
         mark = (files, self.ended, self.costs.updated_at("208", "verduras", "ofertas", "loja", "avulso"), date.today())
         if mark != self._mark:
             self._board, self._mark = self._make_board(), mark
@@ -275,14 +292,28 @@ class PhoneLists:
                 continue
             state = "preco" if any(line.lowest is None for line in ready) else "salva" if made.saved else "aprovada" if made.approval else "aprovar"
             days = made.days
-            lists.append({"id": made.id, "name": made.label, "days": f"{days[0]:%d/%m} a {days[1]:%d/%m}" if days and days[0] != days[1] else f"{days[0]:%d/%m}" if days else "", "state": state,
-                          "mark": made.mark, "approved": made.approval, "waiting": len(made.lines) - len(ready), "lines": [self._line(line) for line in ready[:MOST_ROWS]]})
+            lists.append({"id": made.id, "name": made.label, "days": f"{days[0]:%d/%m} a {days[1]:%d/%m}" if days and days[0] != days[1] else f"{days[0]:%d/%m}" if days else "", "state": state, "campaign": made.campaign,
+                          "mark": made.mark, "approved": made.approval, "waiting": len(made.lines) - len(ready), "lines": self._lines(made, ready[:MOST_ROWS])})
             if len(lists) == 5:
                 break
-        board = {"montador": VERSION, "campaigns_list": [{"id": key, "name": item.label} for key, item in CAMPAIGNS.items() if key != "outra"], "lists": lists, "ended": list(self.ended[:60]), "swap": self._swap()}
+        board = {"montador": VERSION, "campaigns_list": [_campaign(key) for key in CAMPAIGNS if key != "outra"], "beers": self._beers(), "lists": lists, "ended": list(self.ended[:60]), "swap": self._swap()}
         while lists and len(json.dumps(board, ensure_ascii=False).encode()) > LARGEST:
             lists.pop()
         return board
+
+    def _beers(self) -> dict[str, Any]:
+        """As cervejas da última promoção, para o celular repetir. Só o preço que o cliente viu; o custo não entra."""
+        found = last_beers.newest(self.shelf.all(), self.sheets)
+        if found is None:
+            return {}
+        rows = [{"code": row.ean or row.codes[0], "name": row.name[:70], "promo": last_beers.price_text(row.promo), "club": last_beers.price_text(row.club), "limit": row.limit[:12]} for row in found.rows[:40]]
+        return {"where": found.where, "rows": rows}
+
+    def _lines(self, made: PromoList, lines: list[Line]) -> list[dict[str, str]]:
+        names = dict(parts_of(made.campaign))
+        keys = [key for key, _title in made.spec.titles]
+        found = sorted(((block_of(made, line), line) for line in lines), key=lambda item: keys.index(item[0]))
+        return [{**self._line(line), **({"part": names[key]} if names else {})} for key, line in found]
 
     @staticmethod
     def _line(line: Line) -> dict[str, str]:

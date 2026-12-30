@@ -219,3 +219,34 @@ def test_the_open_montador_shows_what_arrived(tmp_path, desk):
         assert view.tree.set(view.made.lines[0].id, "promo") == "18,90"
     finally:
         root.destroy()
+
+
+# ---- Beta 2.01: as partes da planilha e as cervejas da última -----------------------------------
+def test_each_product_goes_to_the_part_chosen_on_the_phone(desk, tmp_path):
+    answer = desk.run(job(city="segunda"), sheet(tmp_path, [EAN["CAMPARI 998ML"], "cervejas", "18,90", "17.9", "6CX"], [EAN["TODDY 370G"], "limpeza"], [EAN["TODDY 750G ORIGINAL"], "inventada"], [EAN["CELEBRATE 660ML"]]))
+    assert answer["ok"]
+    [(_text, made)] = desk.take()
+    assert [(row.block, row.promo, row.club, row.limit) for row in made.lines] == [("cervejas", "18,90", "17,90", "6CX"), ("limpeza", "", "", ""), ("", "", "", ""), ("", "", "", "")]
+    assert "Ana mandou 4 produtos" in made.phone
+    [row] = [row for row in desk.board()["lists"] if row["id"] == GROUP]
+    assert row["campaign"] == "segunda" and [line["part"] for line in row["lines"]] == ["Limpeza", "Economia", "Economia", "Cervejas"]
+
+
+def test_the_notebook_photo_carries_the_part(desk, tmp_path, monkeypatch):
+    monkeypatch.setattr(module, "read_photo", lambda _file, _key: Reading(title="", items=["Campari 998ml"], doubts=[]))
+    code = f"SR:CADERNO:{GROUP}:00"
+    assert len(code) <= 30 and desk.run(job(kind="photo", code=code), tmp_path / "foto.jpg")["ok"]
+    [(_text, made)] = desk.take()
+    assert (made.campaign, made.lines[0].block) == ("segunda", "limpeza")
+
+
+def test_the_board_offers_the_beers_of_the_last_promotion_without_the_cost(desk):
+    assert desk.board()["beers"] == {}
+    made = priced(desk, "18,90", "17,90")
+    made.lines[0].name, made.lines[0].limit = "CERVEJA CAMPARI LT", "6CX"
+    desk.shelf.save(made)
+    board = desk.board()
+    assert board["beers"]["rows"] == [{"code": EAN["CAMPARI 998ML"], "name": "CERVEJA CAMPARI LT", "promo": "18,90", "club": "17,90", "limit": "6CX"}] and board["beers"]["where"].startswith("Fim de Semana, 31/12")
+    parts = {row["id"]: [part["name"] for part in row.get("parts", [])] for row in board["campaigns_list"]}
+    assert parts["segunda"] == ["Limpeza", "Economia", "Cervejas"] and parts["terca"] == [] and parts["fds"] == ["Fim de Semana", "Cervejas"]
+    assert "13,37" not in json.dumps(board) and "13.37" not in json.dumps(board)

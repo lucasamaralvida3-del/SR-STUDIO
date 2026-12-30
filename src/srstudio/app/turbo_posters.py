@@ -325,7 +325,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         receiver = RequestReceiver(RequestStore(directory / "requests.sqlite3"))
         self._mobile_cloud = CloudSync(directory / "cloud.json", receiver.store, receiver.catalog)
         from srstudio.graphics2.mobile_job import options
-        self.phone_lists = PhoneLists(self.data_dir, self.promo_data, self.costs)
+        self.phone_lists = PhoneLists(self.data_dir, self.promo_data, self.costs, self.sheet_shelf)
         self._mobile_cloud.jobs = JobWorker(options=options, local=self.phone_lists)
         self.after(3000, self._watch_mobile_jobs)
         self._mobile_receiver = receiver
@@ -379,8 +379,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         page = getattr(self, "_builder_page", None)
         if told and page is not None and page.winfo_exists():
             page.phone_changed([made for _text, made in told if made is not None])
-        for text, _made in told:
-            self.toast.show(text, "info", 8000, title="DO CELULAR", sound="request")
+        for text, made in told:
+            self.toast.show(text + (" Está no Montador." if made is not None else ""), "info", 15000, title="DO CELULAR", sound="request")
+        if told:
+            self.refresh_central()  # o aviso também fica na Central até alguém abrir a lista
 
     def _announce_requests(self) -> None:
         """Pedido de cartaz novo do celular: aviso com som, uma vez por pedido."""

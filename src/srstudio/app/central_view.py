@@ -22,7 +22,7 @@ from srstudio.products.offers import history_line, past_offers
 
 SHOWN_ITEMS = 6
 ICONS = {"phone_requests": "◈", "ended": "!", "ending": "!", "unpriced": "!", "no_promotions": "▦", "report": "▦", "photos": "◇", "phone": "!", "printer": "!",
-         "errors": "!", "dearer": "◈", "losses": "!", "ciss_login": "◈", "greens": "◈", "store": "◈", "tv_out": "✓"}
+         "errors": "!", "dearer": "◈", "losses": "!", "ciss_login": "◈", "greens": "◈", "store": "◈", "tv_out": "✓", "phone_list": "☰"}
 
 
 class CentralView(tk.Frame):
@@ -191,6 +191,8 @@ class CentralView(tk.Frame):
             app.show_missing_photos()
         elif key == "ciss_login":
             CissLoginWindow(self, app.ciss, app.morning.tick)
+        elif key == "phone_list":
+            app.open_phone_list()
         elif key in ("greens", "store"):
             app.open_prices(key)
         elif key == "errors":

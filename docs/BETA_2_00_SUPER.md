@@ -17,7 +17,7 @@ Aprovado em 29/12/2026. Continua a ponte da 1.53: o SR Studio lê o CISS pelas F
 | Parte | Onde | Código |
 | --- | --- | --- |
 | Montador de promoção | aba Montador (Alt+5) | `app/builder_view.py`, `posters/promo_list.py`, `products/match.py`, `products/promo_data.py`, `importers/photo_list.py` |
-| Folha para pôr preço | Montador | `posters/price_form.py` |
+| Folha para pôr preço | saiu na 2.01 | — |
 | Resultado e sugestões | Montador, Resultados | `products/results.py`, `app/results_view.py` |
 | Texto do WhatsApp | Montador, Divulgar | `posters/share_text.py` |
 | Conferência antes de imprimir | Promoções, Conferir no CISS | `posters/verify.py`, mostrado por `posters/commercial.py` |

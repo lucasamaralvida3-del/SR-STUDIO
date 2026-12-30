@@ -13,6 +13,7 @@ from srstudio.core.models import Product
 from srstudio.diagnostics.day_panel import DayItem, plural
 from srstudio.diagnostics.error_log import note_error
 from srstudio.posters import verify
+from srstudio.posters.promo_list import ListShelf
 from srstudio.products.ciss import CissError
 from srstudio.products.greens import GreensBook
 from srstudio.products.live import LiveShelf
@@ -90,6 +91,9 @@ class Morning:
             late = len(app.tv_site.expired())
             found.append(DayItem("ciss_login", "warning" if late else "info", "Entre no CISS para o resumo de hoje",
                                  (f"{plural(late, 'vídeo já devia', 'vídeos já deviam')} ter saído das TVs. " if late else "") + "O SR Studio vê o que mudou de preço e confere os cartazes.", "Entrar"))
+        if arrived := [made for made in ListShelf(app.data_dir / "listas").all() if made.phone]:
+            found.append(DayItem("phone_list", "warning", "Chegou lista do celular" if len(arrived) == 1 else f"Chegaram {len(arrived)} listas do celular",
+                                 f"{arrived[0].label}, {plural(len(arrived[0].lines), 'produto', 'produtos')}. {arrived[0].phone}", "Abrir no Montador"))
         greens = [row.name for row in GreensBook(app.data_dir / "verduras.json").rows(ShelfBook(app.costs)) if row.changed]
         if greens:
             found.append(DayItem("greens", "warning", plural(len(greens), "verdura mudou de preço", "verduras mudaram de preço"), _some(greens), "Abrir Verduras"))

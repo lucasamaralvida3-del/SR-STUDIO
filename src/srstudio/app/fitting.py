@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from time import monotonic
 
 STEADY = 3  # folga, em pontos: menos que isto não vale refazer a linha
 
@@ -55,12 +56,18 @@ def wrap(label, around=None, *, spare: int = 4, least: int = 60) -> None:
 
     A quebra só muda quando faz diferença. Seguindo cada ponto, o texto mudava a largura da coluna, que mudava o texto, sem parar:
     na janela com 1270 de largura o Cartaz manual gastava processador à toa e podia travar ao abrir outra janela por cima.
+    Com vários textos na mesma coluna isso ainda acontecia entre eles (a Central travou assim na 2.01): a largura que acabou de não caber não é
+    tentada de novo na mesma hora.
     """
     label.configure(justify="left")
-    now = [0]
+    now, failed = [0], [0, 0.0]
 
     def follow(event) -> None:
         wanted = max(least, event.width - spare)
+        if now[0] > max(least, event.width - 2):
+            failed[:] = now[0], monotonic()
+        elif failed[0] and wanted >= failed[0] - STEADY and monotonic() - failed[1] < 1:
+            return
         if now[0] > max(least, event.width - 2) or wanted > now[0] + STEADY:  # não cabe mais, ou sobrou lugar de verdade
             now[0] = wanted
             label.configure(wraplength=wanted)

@@ -721,6 +721,16 @@ class SRStudioWorkspace(tk.Tk):
         self._builder_page = BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
                     on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None))
 
+    def open_phone_list(self) -> None:
+        """O Montador já na lista que chegou do celular, vindo da Central."""
+        from srstudio.posters.promo_list import ListShelf
+
+        self._builder_desk = getattr(self, "_builder_desk", {})
+        if (made := next((made for made in ListShelf(self.data_dir / "listas").all() if made.phone), None)) is not None:
+            now = self._builder_desk.get("list")
+            self._builder_desk["list"] = now if now is not None and now.id == made.id else made
+        self.navigate("Montador")
+
     def open_promotion_sheet(self, path: Path) -> None:
         """A planilha que o Montador salvou, já aberta em Promoções."""
         from srstudio.posters.core import PosterKind
@@ -1244,11 +1254,14 @@ class SRStudioWorkspace(tk.Tk):
         """Erro em um clique não pode sumir: fica no registro e a pessoa é avisada."""
         path = log_error(self.data_dir / "logs", "janela", exc_type, exc, trace) if hasattr(self, "data_dir") else None
         toast = getattr(self, "toast", None)
-        if toast is not None and path is not None:
+        if toast is not None and path is not None and not getattr(self, "_telling_error", False):  # o próprio aviso redesenha a tela: um erro ali não pode chamar outro aviso
+            self._telling_error = True
             try:
                 toast.show(_failure_text(exc), "danger", 5200)
             except tk.TclError:
                 pass
+            finally:
+                self._telling_error = False
 
     def _recommendations(self, parent: tk.Widget) -> None:
         panel = card(parent)

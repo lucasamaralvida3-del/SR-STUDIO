@@ -46,6 +46,7 @@ CAMPAIGNS = {item.id: item for item in (
     Campaign("clube", "Ofertas do Clube", (("main", "OFERTAS EXCLUSIVAS CLUBE SANJU"),)),
     Campaign("outra", "Outra", (("main", "OFERTAS ESPECIAIS SANJU"),)),
 )}
+PART_NAMES = {"limpeza": "Limpeza", "economia": "Economia", "cervejas": "Cervejas", "verduras": "Verduras", "carnes": "Carnes"}
 
 
 @dataclass(slots=True)
@@ -75,6 +76,7 @@ class Line:
     checked: bool = False  # última promoção já consultada
     until: str = ""  # o mesmo cartaz vale até o fim da outra lista
     covered: str = ""  # o cartaz desta linha já saiu em outra lista
+    block: str = ""  # a parte da planilha que a pessoa escolheu; vazio, o programa separa pelo nome
 
     @property
     def ready(self) -> bool:
@@ -129,8 +131,10 @@ class PromoList:
     id: str = field(default_factory=lambda: uuid4().hex[:12])
     created: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
     changed: str = ""
-    printed: str = ""
-    saved: str = ""  # onde a planilha foi salva
+    saved: str = ""  # onde a planilha com preço foi salva
+    draft: str = ""  # onde a planilha ainda sem preço foi salva
+    stamp: str = ""  # como o arquivo ficou ao salvar: se alguém mexer nele fora daqui, o programa pergunta antes de trocar
+    phone: str = ""  # o que chegou do celular e ninguém abriu ainda
     approved: str = ""  # quem aprovou pelo celular, e quando
     approved_mark: str = ""  # o ``mark`` do que foi aprovado
 
@@ -212,7 +216,7 @@ def check(line: Line) -> list[Issue]:
             found.append(Issue("danger", f"Não entendi o preço de {label}: {text}."))
     if promo is None and club is None:
         return found or [Issue("danger", "Falta o preço.")]
-    if promo and club and club >= promo:
+    if promo and club and (club > promo or club == promo and not fold(line.name).startswith("CERVEJA")):  # nas cervejas da loja os dois são iguais
         found.append(Issue("danger", "O preço do Clube tem que ser menor que o da promoção."))
     low, cost, retail = line.lowest, line.cost, line.retail
     if cost > 0 and low < cost:
@@ -291,8 +295,30 @@ def _money(value: Decimal) -> str:
 
 
 # ---- Planilha --------------------------------------------------------------------------
+def parts_of(campaign: str) -> list[tuple[str, str]]:
+    """As partes da planilha, com o nome que aparece na tela; vazio quando a promoção tem uma parte só."""
+    spec = CAMPAIGNS.get(campaign, CAMPAIGNS["outra"])
+    return [(key, spec.label if key == "main" else PART_NAMES[key]) for key, _title in spec.titles] if len(spec.titles) > 1 else []
+
+
+def part_tag(campaign: str, part: str) -> str:
+    """Promoção e parte em duas letras, para caber no pedido de foto do celular (30 letras ao todo)."""
+    keys = [key for key, _title in CAMPAIGNS[campaign].titles]
+    return f"{list(CAMPAIGNS).index(campaign):x}{keys.index(part) if part in keys else 0:x}"
+
+
+def read_tag(tag: str) -> tuple[str, str]:
+    if not re.fullmatch(r"[0-9a-f]{2}", tag) or int(tag[0], 16) >= len(CAMPAIGNS):
+        return "", ""
+    campaign = list(CAMPAIGNS)[int(tag[0], 16)]
+    parts = parts_of(campaign)
+    return campaign, parts[int(tag[1], 16)][0] if int(tag[1], 16) < len(parts) else ""
+
+
 def block_of(made: PromoList, line: Line) -> str:
     name, blocks = f"{fold(line.name)} ", {key for key, _title in made.spec.titles}
+    if line.block in blocks:
+        return line.block
     if "cervejas" in blocks and "CERVEJA" in name:
         return "cervejas"
     if "limpeza" in blocks and name.startswith(CLEANING):
@@ -367,10 +393,10 @@ def repeat(old: PromoList) -> PromoList:
     for line in old.lines:
         fresh = Line(line.text or line.name)
         fresh.fill(line.variants)
-        fresh.name, fresh.unit, fresh.limit = line.name, line.unit, line.limit
+        fresh.name, fresh.unit, fresh.limit, fresh.block = line.name, line.unit, line.limit, line.block
         made.lines.append(fresh)
     return made
 
 
-__all__ = ["CAMPAIGNS", "Issue", "Line", "ListShelf", "PromoList", "Variant", "amount", "block_of", "check", "file_name", "problems", "repeat", "same_price", "sections", "shared_name", "span", "twins",
+__all__ = ["CAMPAIGNS", "PART_NAMES", "Issue", "Line", "ListShelf", "PromoList", "Variant", "amount", "block_of", "check", "file_name", "part_tag", "parts_of", "problems", "read_tag", "repeat", "same_price", "sections", "shared_name", "span", "twins",
            "write_sheet"]

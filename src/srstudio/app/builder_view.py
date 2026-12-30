@@ -1,7 +1,7 @@
 """Montador: do caderno (ou da foto) à planilha de promoção (Beta 2.0).
 
-Um caminho só: escrever ou fotografar, conferir os produtos, imprimir para quem põe o preço, colocar o preço com a conferência na hora, salvar e ir
-para Promoções. A lista se guarda sozinha a cada mudança.
+Um caminho só: escrever ou fotografar em cada parte da planilha, conferir os produtos, colocar o preço com a conferência na hora, salvar no
+computador e ir para Promoções. Desde a 2.01 dá para salvar antes de ter preço. A lista se guarda sozinha a cada mudança.
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain
 from srstudio.importers.photo_list import PHOTOS, Reading, ReaderKey, read_photo
 from srstudio.importers.shelf import SheetShelf
-from srstudio.posters import price_form, printing, share_text
-from srstudio.posters.promo_list import CAMPAIGNS, Issue, Line, ListShelf, PromoList, amount, check, file_name, problems, repeat, same_price, span, twins, write_sheet
+from srstudio.posters import last_beers, share_text
+from srstudio.posters.promo_list import CAMPAIGNS, Issue, Line, ListShelf, PromoList, amount, block_of, check, file_name, parts_of, problems, repeat, same_price, span, twins, write_sheet
 from srstudio.products.ciss import Hit
 from srstudio.products.match import Found
 from srstudio.products.promo_data import PromoData
@@ -57,6 +57,18 @@ def read_day(text: str) -> str:
 
 def documents() -> Path:
     return Path.home() / "Documents" / "SR Studio" / "Promoções"
+
+
+def _place(folder: Path) -> str:
+    return "Documentos, SR Studio, Promoções" if folder == documents() else str(folder)
+
+
+def _stamp(path: Path) -> str:
+    try:
+        found = path.stat()
+    except OSError:
+        return ""
+    return f"{found.st_mtime_ns}-{found.st_size}"
 
 
 class ChooseProducts(tk.Toplevel):
@@ -212,7 +224,8 @@ class BuilderView(tk.Frame):
         self.shelf = ListShelf(self.data_dir / "listas")
         self.key = ReaderKey(self.data_dir / "leitor.json")
         self.options: dict[str, Found] = self.desk.setdefault("options", {})  # o que o CISS sugeriu para cada linha em dúvida
-        self.made: PromoList = self.desk.get("list") or self._last_open()
+        now: PromoList | None = self.desk.get("list")
+        self.made: PromoList = now if now is not None and now.lines else self._last_open() if now is None else self._from_phone() or now
         self.busy = False
         self.pricing = False
         self._cell: tuple[str, str] | None = None
@@ -220,9 +233,14 @@ class BuilderView(tk.Frame):
         self._load()
 
     def _last_open(self) -> PromoList:
-        """A lista que ficou pela metade; se a última já virou planilha, uma nova."""
+        """A que chegou do celular ou ficou pela metade; se a última já virou planilha, uma nova."""
+        if (arrived := self._from_phone()) is not None:
+            return arrived
         last = next(iter(self.shelf.all()), None)
         return last if last is not None and not last.saved else PromoList()
+
+    def _from_phone(self) -> PromoList | None:
+        return next((made for made in self.shelf.all() if made.phone and made.lines), None)
 
     # ---- Peças -------------------------------------------------------------------
     def _build(self) -> None:
@@ -276,6 +294,8 @@ class BuilderView(tk.Frame):
         tk.Label(panel, text="Quais produtos entram?", bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], 15, "bold")).pack(anchor="w", padx=18, pady=(14, 0))
         tk.Label(panel, text="Um por linha: nome, código do CISS ou código de barras. Pode bipar, colar do WhatsApp ou mandar a foto do caderno.", bg=COLORS.surface, fg=COLORS.text_muted,
                  font=(FONT["family"], FONT["small"])).pack(anchor="w", padx=18, pady=(2, 8))
+        self.recent = tk.Frame(panel, bg=COLORS.surface)  # as listas abertas, enquanto a tela está vazia
+        self.recent.pack(fill="x", padx=18)
         tools = tk.Frame(panel, bg=COLORS.surface)
         tools.pack(side="bottom", fill="x", padx=18, pady=(8, 14))
         self.find_button = ttk.Button(tools, text="Achar os produtos", style="Primary.TButton", command=self.find)
@@ -284,20 +304,156 @@ class BuilderView(tk.Frame):
         self.photo_button = ttk.Button(tools, text="Ler fotos...", style="Secondary.TButton", command=self.photos)
         self.photo_button.pack(side="left")
         Tooltip(self.photo_button, "Foto do código de barras, da lista impressa ou do caderno. Pode escolher várias.")
-        reader = ttk.Button(tools, text="Leitor de fotos", style="Toolbar.TButton", command=lambda: ReaderKeyWindow(self, self.key))
+        reader = self.reader_button = ttk.Button(tools, text="Leitor de fotos", style="Toolbar.TButton", command=lambda: ReaderKeyWindow(self, self.key))
         reader.pack(side="left", padx=8)
         Tooltip(reader, "A chave gratuita do Google, para ler letra de mão.")
         self.entry_note = tk.Label(panel, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"], "bold"), anchor="w", justify="left", wraplength=900)
         self.entry_note.pack(side="bottom", fill="x", padx=18)
-        place = tk.Frame(panel, bg=COLORS.surface)
-        place.pack(fill="both", expand=True, padx=18)
-        self.text = tk.Text(place, height=8, wrap="none", undo=True, relief="flat", bg=COLORS.surface_alt, fg=COLORS.text, insertbackground=COLORS.text, padx=12, pady=10,
-                            font=(FONT["family"], 12), highlightthickness=1, highlightbackground=COLORS.border_strong, highlightcolor=COLORS.primary)
-        bar = ttk.Scrollbar(place, orient="vertical", command=self.text.yview)
-        self.text.configure(yscrollcommand=bar.set)
-        bar.pack(side="right", fill="y")
-        self.text.pack(side="left", fill="both", expand=True)
-        self.text.bind("<Control-Return>", lambda _event: self.find() or "break")
+        self.boxes_place = tk.Frame(panel, bg=COLORS.surface)
+        self.boxes_place.pack(fill="both", expand=True, padx=18)
+        self.boxes: dict[str, tk.Text] = {}
+        self.box_buttons: list[ttk.Button] = []
+        self.box_counts: dict[str, tk.Label] = {}
+        self._build_boxes()
+
+    def _build_boxes(self) -> None:
+        """Uma caixa por parte da planilha: Limpeza, Economia e Cervejas. O que já estava escrito continua."""
+        parts = parts_of(self.made.campaign)
+        keys = [key for key, _label in parts] or [""]
+        if list(self.boxes) == keys:
+            return
+        kept = self.texts() if self.boxes else dict(self.desk.get("texts") or {})
+        for child in self.boxes_place.winfo_children():
+            child.destroy()
+        self.boxes, self.box_buttons, self.box_counts, self.beer_note = {}, [], {}, None
+        main = self.made.spec.rest if parts else ""
+        for column in range(3):
+            self.boxes_place.columnconfigure(column, weight=1 if column < len(keys) else 0, uniform="partes" if column < len(keys) else "")
+        self.boxes_place.rowconfigure(0, weight=1)
+        for column, key in enumerate(keys):
+            place = tk.Frame(self.boxes_place, bg=COLORS.surface)
+            place.grid(row=0, column=column, sticky="nsew", padx=(0 if column == 0 else 6, 0 if column == len(keys) - 1 else 6))
+            if parts:
+                self._box_head(place, key, dict(parts)[key])
+            text = self.boxes[key] = tk.Text(place, width=10, height=6 if parts else 8, wrap="none", undo=True, relief="flat", bg=COLORS.surface_alt, fg=COLORS.text, insertbackground=COLORS.text, padx=12, pady=10,
+                                             font=(FONT["family"], 12), highlightthickness=1, highlightbackground=COLORS.border_strong, highlightcolor=COLORS.primary)
+            bar = ttk.Scrollbar(place, orient="vertical", command=text.yview)
+            text.configure(yscrollcommand=bar.set)
+            bar.pack(side="right", fill="y")
+            text.pack(side="left", fill="both", expand=True)
+            text.bind("<Control-Return>", lambda _event: self.find() or "break")
+        self.text = self.boxes[main]  # a caixa que recebe o que não tem parte escolhida
+        for key, words in kept.items():
+            if words.strip():
+                self._put(words.strip().splitlines(), key if key in self.boxes else main)
+        if parts:
+            self.photo_button.pack_forget()
+        elif not self.photo_button.winfo_manager():
+            self.photo_button.pack(side="left", before=self.reader_button)
+
+    def _box_head(self, place: tk.Frame, key: str, label: str) -> None:
+        head = tk.Frame(place, bg=COLORS.surface)
+        head.pack(fill="x", pady=(0, 4))
+        tk.Label(head, text=label.upper(), bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold")).pack(side="left")
+        photo = ttk.Button(head, text="Ler fotos...", style="Toolbar.TButton", command=lambda: self.photos(part=key))
+        photo.pack(side="right")
+        Tooltip(photo, f"As fotos lidas aqui entram em {label}.")
+        self.box_buttons.append(photo)
+        count = self.box_counts[key] = tk.Label(place, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w")
+        count.pack(side="bottom", fill="x")
+        if key == "cervejas":
+            self.beer_button = ttk.Button(place, text="Usar as da última", style="Secondary.TButton", command=self.use_last_beers)
+            self.beer_button.pack(side="bottom", fill="x", pady=(6, 0))
+            Tooltip(self.beer_button, "Traz as cervejas da última promoção já com promoção, Clube e limite. O custo e a venda são buscados de novo no CISS.")
+            self.box_buttons.append(self.beer_button)
+            self.beer_note = tk.Label(place, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=280)
+            self.beer_note.pack(side="bottom", fill="x", pady=(4, 0))
+            self._look_beers()
+
+    def texts(self) -> dict[str, str]:
+        """O que está escrito e ainda não virou lista."""
+        return {key: box.get("1.0", "end").strip() for key, box in self.boxes.items()}
+
+    def destroy(self) -> None:
+        try:
+            self.desk["texts"] = self.texts()
+        except tk.TclError:
+            pass  # a janela inteira já está fechando
+        super().destroy()
+
+    def _clear(self) -> None:
+        for box in self.boxes.values():
+            box.delete("1.0", "end")
+
+    def _look_beers(self) -> None:
+        """Diz de qual promoção as cervejas viriam. As planilhas guardadas são lidas fora da janela."""
+        note, skip = self.beer_note, self.made.id
+
+        def done(beers: last_beers.Beers | None) -> None:
+            if note is not self.beer_note or not note.winfo_exists():
+                return
+            note.configure(text=f"{plural(len(beers.rows), 'cerveja', 'cervejas')} de {beers.where}" if beers else "Nenhuma promoção com cerveja guardada ainda.")
+        run_background(self, lambda: last_beers.newest(self.shelf.all(), self.sheets, skip), done, lambda _error: None, name="sr-montador-cervejas")
+
+    def use_last_beers(self) -> None:
+        if self.busy:
+            return
+        self._set_busy(True)
+        made = self.made
+
+        def work(tell):
+            beers = last_beers.newest(self.shelf.all(), self.sheets, made.id)
+            return (beers, *(self.data.again(beers, tell) if beers else ([], [])))
+
+        def done(found) -> None:
+            self._set_busy(False)
+            beers, lines, missing = found
+            if beers is None:
+                self.entry_note.configure(text="Não achei nenhuma promoção com cerveja nas listas nem nas planilhas guardadas.")
+                return
+            known = {code for line in made.lines for code in line.codes}
+            fresh = [line for line in lines if not line.codes & known]
+            made.lines += fresh
+            self._keep()
+            self._count()
+            wrong = [line.name for line in fresh if self._worst(check(line)) == "danger"]
+            notes = [f"{plural(len(fresh), 'cerveja entrou', 'cervejas entraram')}, com os preços de {beers.where}." if fresh else "Estas cervejas já estavam na lista."]
+            if wrong:
+                notes.append(f"Confira o preço de: {', '.join(wrong[:4])}.")
+            if missing:
+                notes.append(f"Não estão mais ativas no CISS: {', '.join(missing[:4])}.")
+            self.entry_note.configure(text="  ".join(notes))
+            if not any(self.texts().values()) and len(made.lines) == len(fresh):
+                self.back_button.pack(side="right", padx=8)
+            self._lasts(fresh)
+        self._ask(work, done, progress=lambda text: self.entry_note.configure(text=text), name="sr-montador-usar-cervejas")
+
+    def _count(self) -> None:
+        """Quantos produtos cada parte já tem, embaixo da caixa."""
+        parts = [block_of(self.made, line) for line in self.made.lines]
+        for key, label in self.box_counts.items():
+            many = parts.count(key)
+            label.configure(text=f"{many} já na lista" if many else "")
+        if self.made.lines:
+            self.back_button.pack(side="right", padx=8)
+        else:
+            self.back_button.pack_forget()
+        self._show_recent()
+
+    def _show_recent(self) -> None:
+        for child in self.recent.winfo_children():
+            child.destroy()
+        lists = [] if self.made.lines else [made for made in self.shelf.all() if made.lines and (made.phone or not made.saved)][:3]
+        if not lists:
+            self.recent.configure(height=1)
+            return
+        tk.Label(self.recent, text="Continuar:", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"], "bold")).pack(side="left", pady=(0, 8))
+        for made in lists:
+            ttk.Button(self.recent, text=self._title_of(made) + (" · do celular" if made.phone else ""), style="Secondary.TButton", command=lambda made=made: self.open(made)).pack(side="left", padx=(8, 0), pady=(0, 8))
+
+    @staticmethod
+    def _title_of(made: PromoList) -> str:
+        return f"{made.label} · {span(*made.days) if made.days else 'sem data'} · {plural(len(made.lines), 'produto', 'produtos')}"
 
     def _build_table(self) -> None:
         panel = self.table = card(self.stage)
@@ -323,6 +479,11 @@ class BuilderView(tk.Frame):
             self.row_buttons.append(button)
         self.issue = tk.Label(bottom, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"], "bold"), anchor="w", justify="left", wraplength=560)
         self.issue.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        self.move_button = ttk.Menubutton(bottom, text="Passar para", style="Toolbar.TButton")
+        self.move_menu = tk.Menu(self.move_button, tearoff=False, postcommand=self._fill_move)
+        self.move_button.configure(menu=self.move_menu)
+        Tooltip(self.move_button, "Muda o produto de parte na planilha, como de Economia para Limpeza.")
+        self.row_buttons.append(self.move_button)
         place = self.place = tk.Frame(panel, bg=COLORS.surface)
         place.pack(fill="both", expand=True, padx=16)
         self.tree = ttk.Treeview(place, columns=[item[0] for item in COLUMNS], show="headings", height=6, selectmode="browse")
@@ -335,6 +496,7 @@ class BuilderView(tk.Frame):
         self.tree.pack(side="left", fill="both", expand=True)
         self.tree.tag_configure("danger", foreground=COLORS.danger)
         self.tree.tag_configure("warning", foreground=COLORS.warning)
+        self.tree.tag_configure("part", foreground=COLORS.primary, background=COLORS.surface_alt, font=(FONT["family"], FONT["small"], "bold"))
         self.tree.tag_configure("wait", foreground=COLORS.text_muted, background=COLORS.surface_alt)
         self.tree.bind("<<TreeviewSelect>>", lambda _event: self._paint_row())
         self.tree.bind("<ButtonRelease-1>", self._clicked)
@@ -357,12 +519,9 @@ class BuilderView(tk.Frame):
         bar.grid(row=2, column=0, sticky="ew", pady=(12, 0))
         self.save_button = ttk.Button(bar, text="Salvar planilha", style="Primary.TButton", command=self.save)
         self.save_button.pack(side="right")
+        Tooltip(self.save_button, "Grava a planilha no computador, em Documentos, SR Studio, Promoções. Pode salvar antes de ter preço.")
         self.price_button = ttk.Button(bar, text="Colocar preços", style="Secondary.TButton", command=self.start_prices)
         self.price_button.pack(side="right", padx=8)
-        self.print_button = ttk.Button(bar, text="Imprimir para pôr preço", style="Secondary.TButton", command=self.print_form)
-        self.print_button.pack(side="right")
-        self.pdf_button = ttk.Button(bar, text="PDF", style="Toolbar.TButton", command=self.save_form)
-        self.pdf_button.pack(side="right", padx=(0, 8))
         self.share_button = ttk.Menubutton(bar, text="Divulgar", style="Toolbar.TButton")
         self.share_button.pack(side="right", padx=(0, 8))
         menu = tk.Menu(self.share_button, tearoff=False)
@@ -382,7 +541,11 @@ class BuilderView(tk.Frame):
         for key in ("start", "end"):
             self.vars[key].set(day_text(getattr(self.made, key)))
         self._title_field()
+        self._build_boxes()
         self._show_table() if self.made.lines else self._show_entry()
+        if self.made.phone:  # já foi vista: a Central para de avisar
+            self.made.phone = ""
+            self._keep()
 
     def _title_field(self) -> None:
         if self.made.campaign == "outra":
@@ -403,6 +566,10 @@ class BuilderView(tk.Frame):
             self.vars["end"].set(day_text(self.made.end))
         self._title_field()
         self._keep()
+        if list(self.boxes) != ([key for key, _label in parts_of(self.made.campaign)] or [""]):
+            self._build_boxes()
+            self._count()
+            self._show()
         self._paint()
 
     def _keep(self) -> None:
@@ -418,7 +585,7 @@ class BuilderView(tk.Frame):
         self._close_cell(keep=True)
         self.made = PromoList(self.made.campaign)
         self.options.clear()
-        self.text.delete("1.0", "end")
+        self._clear()
         self.entry_note.configure(text="")
         self._load()
 
@@ -434,19 +601,16 @@ class BuilderView(tk.Frame):
         if any(made is self.made for made in lists):
             self._close_cell(keep=True)
             self._load()
-        elif lists and not self.made.lines and not self.text.get("1.0", "end").strip():
+        elif lists and not self.made.lines and not any(self.texts().values()):
             self.open(lists[-1])
 
     def _fill_menu(self) -> None:
         self.open_menu.delete(0, "end")
         lists = self.shelf.all()
-
-        def name(made: PromoList) -> str:
-            return f"{made.label} · {span(*made.days) if made.days else 'sem data'} · {plural(len(made.lines), 'produto', 'produtos')}"
         for title, action in (("Continuar", self.open), ("Repetir com data nova", lambda made: self.open(self._again(made)))):
             menu = tk.Menu(self.open_menu, tearoff=False)
             for made in lists[:18]:
-                menu.add_command(label=name(made), command=lambda made=made, action=action: action(made))
+                menu.add_command(label=self._title_of(made), command=lambda made=made, action=action: action(made))
             self.open_menu.add_cascade(label=title, menu=menu, state="normal" if lists else "disabled")
         menu = tk.Menu(self.open_menu, tearoff=False)
         rows = self.sheets.list("", "promotion")[:18] if self.sheets is not None else []
@@ -468,7 +632,10 @@ class BuilderView(tk.Frame):
             messagebox.showwarning("Montador", explain("Montador", error), parent=self)
             return
         self.new()
-        self.text.insert("1.0", "\n".join(product.code if len(product.code) >= 8 else product.name for product in products))
+        for product in products:
+            title = str(product.metadata.get("source_campaign_title") or "").upper()
+            part = next((key for key, word in (("cervejas", "CERVEJA"), ("limpeza", "LIMPEZA"), ("economia", "ECONOMIA"), ("verduras", "VERDURA"), ("carnes", "CARNES")) if word in title and key in self.boxes), "")
+            self._put([product.code if len(product.code) >= 8 else product.name], part)
         self.find()
 
     def results(self) -> None:
@@ -500,7 +667,9 @@ class BuilderView(tk.Frame):
         self._close_cell(keep=True)
         self.table.grid_forget()
         self.entry.grid(row=0, column=0, sticky="nsew")
-        self.back_button.pack(side="right", padx=8) if self.made.lines else self.back_button.pack_forget()
+        self._count()
+        if self.beer_note is not None:
+            self._look_beers()
         self.text.focus_set()
         self._paint()
 
@@ -509,12 +678,12 @@ class BuilderView(tk.Frame):
         self.table.grid(row=0, column=0, sticky="nsew")
         self._show()
 
-    def photos(self, paths: tuple[str, ...] = ()) -> None:
+    def photos(self, paths: tuple[str, ...] = (), part: str = "") -> None:
         paths = paths or filedialog.askopenfilenames(parent=self, title="Fotos da lista ou dos códigos", filetypes=[("Fotos", " ".join(f"*{kind}" for kind in PHOTOS)), ("Todos", "*.*")])
         if paths and not self.busy:
-            self.read([Path(path) for path in paths])
+            self.read([Path(path) for path in paths], part)
 
-    def read(self, photos: list) -> None:
+    def read(self, photos: list, part: str = "") -> None:
         """Lê as fotos (caminho ou bytes do celular) e põe o texto na caixa, para a pessoa conferir."""
         key = self.key.value
         self._set_busy(True)
@@ -532,7 +701,7 @@ class BuilderView(tk.Frame):
         def done(found: list[Reading | Exception]) -> None:
             self._set_busy(False)
             good = [item for item in found if isinstance(item, Reading)]
-            self._put([text for item in good for text in item.items])
+            self._put([text for item in good for text in item.items], part)
             for item in good:
                 self._title_dates(item.title)
             notes = [f"{plural(sum(len(item.items) for item in good), 'produto lido', 'produtos lidos')}. Confira antes de procurar."] if good else []
@@ -546,10 +715,11 @@ class BuilderView(tk.Frame):
         run_background(self, work, done, lambda error: (self._set_busy(False), self.entry_note.configure(text=explain("Leitor de fotos", error))),
                        progress=lambda text: self.entry_note.configure(text=text), name="sr-montador-fotos")
 
-    def _put(self, texts: list[str]) -> None:
-        now = self.text.get("1.0", "end").strip()
-        self.text.delete("1.0", "end")
-        self.text.insert("1.0", "\n".join([*([now] if now else []), *texts]) + ("\n" if now or texts else ""))
+    def _put(self, texts: list[str], part: str = "") -> None:
+        box = self.boxes.get(part, self.text)
+        now = box.get("1.0", "end").strip()
+        box.delete("1.0", "end")
+        box.insert("1.0", "\n".join([*([now] if now else []), *texts]) + ("\n" if now or texts else ""))
 
     def _title_dates(self, title: str) -> None:
         """"31 a 01/01" no topo do caderno: preenche as datas, se ainda estão em branco."""
@@ -566,9 +736,12 @@ class BuilderView(tk.Frame):
         self._head_changed()
 
     def find(self) -> None:
-        texts = [" ".join(line.split()) for line in self.text.get("1.0", "end").splitlines()]
-        texts = [text for text in texts if text]
+        wanted = [(part, text) for part, words in self.texts().items() for line in words.splitlines() if (text := " ".join(line.split()))]
+        texts = [text for _part, text in wanted]
         if self.busy:
+            return
+        if not texts and self.made.lines:
+            self._show_table()  # só tinha as cervejas da última
             return
         if not texts:
             self.entry_note.configure(text="Escreva ou leia os produtos primeiro.")
@@ -580,7 +753,8 @@ class BuilderView(tk.Frame):
             self._set_busy(False)
             known = {code for line in self.made.lines for code in line.codes}
             again = []
-            for line, found in rows:
+            for (line, found), (part, _text) in zip(rows, wanted, strict=True):
+                line.block = part
                 if line.codes and line.codes <= known:
                     again.append(line.name)
                     continue
@@ -588,7 +762,7 @@ class BuilderView(tk.Frame):
                 if not line.ready:
                     self.options[line.id] = found
                 self.made.lines.append(line)
-            self.text.delete("1.0", "end")
+            self._clear()
             self.entry_note.configure(text="")
             self._keep()
             self._show_table()
@@ -690,12 +864,40 @@ class BuilderView(tk.Frame):
     def _show(self) -> None:
         kept = self._selected()
         self.tree.delete(*self.tree.get_children())
-        for line in self.made.lines:
+        parts, last = dict(parts_of(self.made.campaign)), ""
+        blocks = [block_of(self.made, line) for line in self.made.lines]
+        for line in self._ordered():
+            block = block_of(self.made, line)
+            if len(set(blocks)) > 1 and block != last:
+                last = block
+                self.tree.insert("", "end", iid=f"parte-{block}", values=("", f"{parts[block].upper()} · {blocks.count(block)}", *("",) * (len(COLUMNS) - 2)), tags=("part",))
             values, tag = self._values(line)
             self.tree.insert("", "end", iid=line.id, values=values, tags=(tag,) if tag else ())
         if kept and self.tree.exists(kept):
             self.tree.selection_set(kept)
         self._paint()
+
+    def _ordered(self) -> list[Line]:
+        """Na ordem da tela: uma parte embaixo da outra. A lista guardada não muda de ordem, para não desfazer uma aprovação."""
+        keys = [key for key, _title in self.made.spec.titles]
+        return sorted(self.made.lines, key=lambda line: keys.index(block_of(self.made, line)))
+
+    def _fill_move(self) -> None:
+        self.move_menu.delete(0, "end")
+        if (line := self._line(self._selected())) is not None:
+            for key, label in parts_of(self.made.campaign):
+                if key != block_of(self.made, line):
+                    self.move_menu.add_command(label=label, command=lambda key=key: self.move(key))
+
+    def move(self, part: str) -> None:
+        line = self._line(self._selected())
+        if line is None or self.busy:
+            return
+        self._close_cell(keep=True)
+        line.block = part
+        self._keep()
+        self._show()
+        self.tree.see(line.id)
 
     def _update_row(self, line: Line) -> None:
         values, tag = self._values(line)
@@ -723,11 +925,15 @@ class BuilderView(tk.Frame):
         else:
             self.club_button.pack(side="right", padx=(6, 0))
         table = bool(self.table.winfo_manager())
-        for button in (self.print_button, self.price_button, self.pdf_button):
+        for button in (self.price_button, self.save_button):
             button.state(["!disabled"] if ready and table and not self.busy else ["disabled"])
+        if parts_of(self.made.campaign):
+            if not self.move_button.winfo_manager():
+                self.move_button.pack(side="left", padx=(0, 6), before=self.issue)
+        else:
+            self.move_button.pack_forget()
         self.share_button.state(["!disabled"] if priced and table and not self.busy else ["disabled"])
-        self.save_button.state(["!disabled"] if priced and table and not self.busy else ["disabled"])
-        for button in (self.find_button, self.photo_button, self.refresh_button, self.add_button, self.open_button):
+        for button in (self.find_button, self.photo_button, self.refresh_button, self.add_button, self.open_button, *self.box_buttons):
             button.state(["disabled"] if self.busy else ["!disabled"])
         self._paint_row()
 
@@ -797,7 +1003,7 @@ class BuilderView(tk.Frame):
                 self._keep()
                 self._show()
                 self._lasts([line])
-                following = next((item for item in self.made.lines if not item.ready), None)
+                following = next((item for item in self._ordered() if not item.ready), None)
                 if following is not None:
                     self.tree.selection_set(following.id)
                     self.tree.see(following.id)
@@ -825,7 +1031,8 @@ class BuilderView(tk.Frame):
         self.pricing = True
         self._say("Digite e aperte Enter. Enter vazio pula.")
         first = "club" if self.made.campaign == "clube" else "promo"
-        line = next((line for line in self.made.lines if line.ready and not getattr(line, first).strip()), None) or next((line for line in self.made.lines if line.ready), None)
+        lines = [line for line in self._ordered() if line.ready]
+        line = next((line for line in lines if not getattr(line, first).strip()), next(iter(lines), None))
         if line is not None:
             self._edit(line.id, first)
 
@@ -870,7 +1077,7 @@ class BuilderView(tk.Frame):
             return "break"
         key, column = self._cell
         self._close_cell(keep=True)
-        ready = [line.id for line in self.made.lines if line.ready]
+        ready = [line.id for line in self._ordered() if line.ready]
         steps = [(line, name) for line in ready for name in (("club",) if self.made.campaign == "clube" else PRICES)]
         if (key, column) in steps:
             place = steps.index((key, column)) + step
@@ -887,7 +1094,7 @@ class BuilderView(tk.Frame):
             return "break"
         key, column = self._cell
         self._close_cell(keep=True)
-        ready = [line.id for line in self.made.lines if line.ready]
+        ready = [line.id for line in self._ordered() if line.ready]
         place = ready.index(key) + step
         if 0 <= place < len(ready):
             self._edit(ready[place], column)
@@ -895,7 +1102,7 @@ class BuilderView(tk.Frame):
 
     def _finished(self) -> None:
         self.tree.focus_set()
-        wrong = [line for line in self.made.lines if self._worst(check(line)) == "danger"]
+        wrong = [line for line in self._ordered() if self._worst(check(line)) == "danger"]
         if wrong:
             self.tree.selection_set(wrong[0].id)
             self.tree.see(wrong[0].id)
@@ -903,72 +1110,61 @@ class BuilderView(tk.Frame):
         else:
             self._say("Tudo conferido. Clique em Salvar planilha.")
 
-    # ---- Papel ------------------------------------------------------------------------------------------
-    def print_form(self) -> None:
-        if not printing.available():
-            self.save_form()
-            return
-        try:
-            choice = printing.resolve(printing.load_choice(self.data_dir))
-        except printing.PrintingError as error:
-            messagebox.showerror("Imprimir", explain("Montador", error), parent=self)
-            return
-        self._set_busy(True)
-
-        def work() -> int:
-            pdf = price_form.make_pdf(self.made, self.data_dir / "listas" / "para-preco.pdf")
-            return printing.print_pdf(pdf, choice, title="Lista para pôr preço")
-
-        def done(sent: int) -> None:
-            self._set_busy(False)
-            self.made.printed = date.today().isoformat()
-            self._keep()
-            self._say(f"{plural(sent, 'folha enviada', 'folhas enviadas')} para {choice.where}. Quando os preços voltarem, clique em Colocar preços.")
-        run_background(self, work, done, self._print_failed, name="sr-montador-imprimir")
-
-    def _print_failed(self, error: Exception) -> None:
-        self._set_busy(False)
-        messagebox.showerror("Imprimir", explain("Montador", error), parent=self)
-
-    def save_form(self, path: str = "") -> None:
-        path = path or filedialog.asksaveasfilename(parent=self, title="Lista para pôr preço", initialfile=Path(file_name(self.made)).with_suffix(".pdf").name, defaultextension=".pdf",
-                                                    filetypes=[("PDF", "*.pdf")])
-        if path:
-            try:
-                open_file(price_form.make_pdf(self.made, path))
-            except OSError as error:
-                self._print_failed(error)
-
     # ---- Salvar ---------------------------------------------------------------------------------------------
     def save(self) -> None:
+        """Grava direto no computador, com ou sem preço. Quem quiser no papel imprime pela própria planilha."""
         self._close_cell(keep=True)
         self._head_changed()
         if stop := problems(self.made):
             messagebox.showinfo("Falta pouco", "\n\n".join(stop[:4]), parent=self)
             return
-        wrong = [(line, issue) for line in self.made.lines if not line.covered for issue in check(line) if issue.tone == "danger"]
+        without = [line for line in self.made.lines if line.lowest is None and not line.covered]
+        priced = len(without) < len(self.made.lines)
+        wrong = [(line, issue) for line in self.made.lines if not line.covered for issue in check(line) if issue.tone == "danger"] if priced else []
         if wrong:
             lines = [f"{line.name}: {issue.text}" for line, issue in wrong]
             if not messagebox.askyesno("Confira antes de salvar", "\n".join(lines[:10]) + (f"\n... e mais {len(lines) - 10}" if len(lines) > 10 else "") + "\n\nSalvar assim mesmo?", parent=self, default="no"):
                 self.tree.selection_set(wrong[0][0].id)
                 self.tree.see(wrong[0][0].id)
                 return
-        self._join_posters()
-        folder = documents()
-        target = folder / file_name(self.made)
-        if self.made.saved and Path(self.made.saved).parent.is_dir():
-            target = Path(self.made.saved).parent / target.name
+        if priced:
+            self._join_posters()
+        target = self._target()
+        if target is None:
+            return
         try:
             write_sheet(self.made, target)
+            self.made.stamp = _stamp(target)
         except (OSError, ValueError) as error:
             messagebox.showerror("Salvar planilha", explain("Montador", error), parent=self)
             return
-        self.made.saved = str(target)
+        if priced:
+            self.made.saved = str(target)
+        else:
+            self.made.draft = str(target)
         self._keep()
         self._show()
         self._say(f"Planilha salva: {target}")
-        if self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{target.name}\n\nFicou em Documentos, SR Studio, Promoções.\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
+        where = f"{target.name}\n\nFicou em {_place(target.parent)}."
+        if not priced:
+            if messagebox.askyesno("Planilha salva", f"{where}\n\nAinda está sem preço. Quer abrir a planilha agora?", parent=self):
+                open_file(target)
+        elif self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{where}\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
             self.on_posters(target)
+
+    def _target(self) -> Path | None:
+        """Onde gravar. Um arquivo que mudou fora daqui, ou que é de outra lista, só é trocado se a pessoa quiser."""
+        before = next((Path(path) for path in (self.made.saved, self.made.draft) if path and Path(path).parent.is_dir()), None)
+        target = (before.parent if before else documents()) / file_name(self.made)
+        if not target.exists() or str(target) in (self.made.saved, self.made.draft) and _stamp(target) == self.made.stamp:
+            return target
+        answer = messagebox.askyesnocancel("Esta planilha já existe", f"{target.name}\n\nEla foi mudada fora do Montador, ou é de outra lista.\n\nSim: troca pela lista desta tela.\nNão: guarda as duas.", parent=self)
+        if answer is None:
+            return None
+        number = 2
+        while not answer and (other := target.with_name(f"{target.stem} ({number}){target.suffix}")).exists():
+            number += 1
+        return target if answer else other
 
     # ---- Divulgar -----------------------------------------------------------------------------------------------
     def copy_text(self) -> None:

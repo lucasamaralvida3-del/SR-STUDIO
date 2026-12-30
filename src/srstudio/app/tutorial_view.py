@@ -47,7 +47,7 @@ STEPS = (
     _tab("Atacado", "Os cartazes com preço de varejo e preço de atacado.",
          ("Importe o relatório 782 ou o Excel", "Confira a quantidade mínima e os dois preços", "Imprima tudo de uma vez"), "atacado"),
     _tab("Montador", "Monta a promoção, da lista de produtos até a planilha.",
-         ("Cole os nomes, bipe ou mande a foto do caderno", "Imprima a folha para pôr os preços", "Coloque os preços: o que estiver errado aparece na hora"), "montador"),
+         ("Cole os nomes, bipe ou mande a foto do caderno", "Na Segunda, cada parte tem a sua caixa, e as cervejas da última vêm prontas", "Coloque os preços: o que estiver errado aparece na hora"), "montador"),
     _tab("Cartaz manual", "Um cartaz rápido, sem precisar de planilha.",
          ("Escolha o modelo, na parte de cima", "Preencha nome, preço e validade", "Imprima em A4 ou A5, ou junte vários na lista"), "cartaz-manual"),
     _tab("Verduras", "Os preços de verduras, dois produtos em cada folha.",

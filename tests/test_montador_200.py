@@ -12,7 +12,6 @@ from PIL import Image
 
 from srstudio.importers import photo_list
 from srstudio.importers.photo_list import ReaderError, ReaderKey, read_photo
-from srstudio.posters import price_form
 from srstudio.posters.importers import PromotionWorkbookImporter
 from srstudio.posters.promo_list import CAMPAIGNS, Line, ListShelf, PromoList, Variant, check, file_name, problems, repeat, same_price, shared_name, twins, write_sheet
 from srstudio.products.ciss import Hit
@@ -179,14 +178,6 @@ def test_lists_are_kept_and_can_be_repeated(tmp_path):
     assert back == made
     again = repeat(back)
     assert again.id != made.id and not again.start and again.lines[0].codes == {"1"} and not again.lines[0].promo and not again.lines[0].last_price
-
-
-def test_the_price_form_fits_the_paper(tmp_path):
-    from pypdf import PdfReader
-    made = promo("fds", "2026-12-31", "2027-01-01", *(line(f"PRODUTO COM NOME BEM COMPRIDO PARA CABER NA FOLHA NUMERO {number}", code=str(number), last_price="24.90", last_when="2026-12-20") for number in range(1, 51)))
-    path = price_form.make_pdf(made, tmp_path / "folha.pdf")
-    pages = PdfReader(str(path)).pages
-    assert len(pages) == -(-50 // price_form.PER_PAGE) and float(pages[0].mediabox.width) == pytest.approx(842, abs=2)
 
 
 # ---- Fotos ----------------------------------------------------------------------------

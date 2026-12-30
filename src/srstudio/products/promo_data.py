@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
 
+from srstudio.posters.last_beers import Beers, price_text
 from srstudio.posters.promo_list import Line, PromoList, Variant
 from srstudio.products.ciss import CissError, CissLink, Hit, NeedLogin
 from srstudio.products.club import ClubLink
@@ -72,6 +73,24 @@ class PromoData:
                 if hit.code == code:
                     self._eans[code] = hit.ean
         return {code: Variant(code, self._eans.get(code, ""), item.name, str(item.retail), str(item.cost), item.by_weight) for code, item in items.items() if item.active}
+
+    def again(self, beers: Beers, tell: Tell | None = None) -> tuple[list[Line], list[str]]:
+        """As cervejas da última promoção, com o preço dela e o custo e a venda de agora. Também devolve o nome das que não estão mais no CISS."""
+        variants = self.variants({code for row in beers.rows for code in row.codes}, tell) if any(row.codes for row in beers.rows) else {}
+        loose = [row for row in beers.rows if not row.codes]
+        found = dict(zip((row.ean for row in loose), (line for line, _found in self.find([row.ean for row in loose], tell)), strict=True)) if loose else {}
+        lines, missing = [], []
+        for row in beers.rows:
+            line = found.get(row.ean) if not row.codes else Line(row.name)
+            if row.codes and (chosen := [variants[code] for code in row.codes if code in variants]):
+                line.fill(chosen)
+            if line is None or not line.ready:
+                missing.append(row.name)
+                continue
+            line.text = line.name = row.name
+            line.promo, line.club, line.limit, line.block = price_text(row.promo), price_text(row.club), row.limit, "cervejas"
+            lines.append(line)
+        return lines, missing
 
     def refresh(self, made: PromoList) -> int:
         """Custo e venda de agora. Devolve em quantos produtos algum dos dois mudou."""

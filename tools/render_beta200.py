@@ -32,7 +32,6 @@ def main() -> int:
 
     from srstudio.app import builder_view, cartazes_productivity, professional_posters
     from srstudio.app.turbo_posters import SRStudioTurboPosters
-    from srstudio.posters.price_form import pages
     from srstudio.products.match import Memory
     from srstudio.products.promo_data import PromoData
 
@@ -93,7 +92,6 @@ def main() -> int:
     window._toggle(next(iter(window.rows)))
     shot("super-200-resultados")
     window.destroy()
-    pages(view.made)[0].save(out / "super-200-folha.png")
     from srstudio.core.models import Product
     from srstudio.posters import verify
     from srstudio.products.ciss import Deal, Hit
