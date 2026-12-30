@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.200",
+  "version": "5.0.0-hybrid.g2beta.201",
   "product_version": "5.0.0",
-  "release_label": "Beta 2.0 - Montador de promoção e a loja toda pelo CISS",
-  "published_at": "2026-12-30T01:26:54.865140+00:00",
+  "release_label": "Beta 2.01 - A planilha da loja no Montador",
+  "published_at": "2026-12-30T11:52:11.843496+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-200/SR_STUDIO_G2_BETA_200_LAUNCHER_BUNDLE.zip",
-    "sha256": "af4d1abe218cee33951b9b67840d1622a716e6181ef283265ab83586699c9d65",
-    "size": 459468439,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-201/SR_STUDIO_G2_BETA_201_LAUNCHER_BUNDLE.zip",
+    "sha256": "3871c23b184a76dacba8bcb5906fd4a71ded85fc3f58b940629a5bfab97292c2",
+    "size": 459490110,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-200/SR_STUDIO_G2_BETA_200_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-200/SR_STUDIO_G2_BETA_200_LAUNCHER_BUNDLE.zip",
-  "sha256": "af4d1abe218cee33951b9b67840d1622a716e6181ef283265ab83586699c9d65",
-  "size": 459468439,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-201/SR_STUDIO_G2_BETA_201_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-201/SR_STUDIO_G2_BETA_201_LAUNCHER_BUNDLE.zip",
+  "sha256": "3871c23b184a76dacba8bcb5906fd4a71ded85fc3f58b940629a5bfab97292c2",
+  "size": 459490110,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.153",
+  "previous_version": "5.0.0-hybrid.g2beta.200",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "351812a0a5e4b1c1d360d7362f50a8128a15c76f",
+  "source_commit": "7ee92910580b733b2cdeb7fe713948140ef55657",
   "public_asset_verified": true,
-  "tag": "g2-beta-200",
-  "asset": "SR_STUDIO_G2_BETA_200_LAUNCHER_BUNDLE.zip",
-  "notes": "Montador de promoção: cole os nomes, bipe ou mande a foto do caderno; o SR Studio acha os produtos no CISS, com custo, venda e a última promoção do sistema e do Clube. Imprima a folha para pôr os preços e o que estiver errado aparece na hora. Em Promoções, Conferir no CISS compara cada cartaz com a oferta cadastrada e com o Clube. Em Verduras, Loja toda mostra o que mudou de preço em cada setor. Resultados diz o que vendeu mais e o que só deu desconto. No Estúdio, o vídeo do painel vai direto para as TVs do meio, com data para sair. A Central ganhou o resumo da manhã. Pelo celular, na Beta 14 do aplicativo, dá para bipar, fotografar, pôr preço e aprovar. O SR Studio não muda nada no CISS nem no Clube.",
+  "tag": "g2-beta-201",
+  "asset": "SR_STUDIO_G2_BETA_201_LAUNCHER_BUNDLE.zip",
+  "notes": "O Montador salva a planilha igual à da loja, com as cores, as colunas e o último preço do sistema e do Clube. Na Segunda da Limpeza, cada parte tem a sua caixa: Limpeza, Economia e Cervejas; o mesmo vale para Carnes e Verduras, Quinta Filé e Fim de Semana. Usar as da última traz as cervejas com promoção, Clube e limite já preenchidos, com custo e venda de agora. Salvar planilha grava direto no computador, com ou sem preço; saiu o botão de imprimir a lista. A lista que chega do celular aparece na Central 5.0 e no Montador vazio. A Central não trava mais com avisos compridos. No celular, a Beta 15 do aplicativo separa os produtos por parte e também repete as cervejas.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.153",
-    "target_version": "5.0.0-hybrid.g2beta.200",
+    "from_version": "5.0.0-hybrid.g2beta.200",
+    "target_version": "5.0.0-hybrid.g2beta.201",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.200",
       "5.0.0-hybrid.g2beta.153",
       "5.0.0-hybrid.g2beta.152",
       "5.0.0-hybrid.g2beta.151",
@@ -41,32 +42,31 @@
       "5.0.0-hybrid.g2beta.148",
       "5.0.0-hybrid.g2beta.147",
       "5.0.0-hybrid.g2beta.146",
-      "5.0.0-hybrid.g2beta.145",
-      "5.0.0-hybrid.g2beta.144"
+      "5.0.0-hybrid.g2beta.145"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-200/SR_STUDIO_G2_BETA_200_DELTA.zip",
-    "size": 40412757,
-    "sha256": "1d34be8741d8b9706a302581999eeec6fdeab6e4b8ce0757a8643e2d758dfe63",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-201/SR_STUDIO_G2_BETA_201_DELTA.zip",
+    "size": 33557434,
+    "sha256": "c1c18d683097bd204f8880761f2518c4ae6322d9b1f2c60efd828552d4619694",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18131545,
-        "sha256": "68f9e4c48819f43c15c9d96acf2cc9cbb73897a1563df9589344ac5535c104c2"
+        "size": 18131527,
+        "sha256": "3149deadb1be44defc27b5cffcdad7f9c267920675a2e17b070d573789d44713"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "e1f7b21b036f3d69ff79fead73962b7987a3942418628fdbec609de8ad7f705a"
+        "sha256": "4a8238410ff25681aa98597a3674ddcb28e66c849441ffc6e95570f57d44f78f"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "49403242cd65a62a3677cd6d40d21d0f34046e4f194e52867904f2a0510a8c56"
+        "sha256": "4ca3e000a6cc457524cec8b5f07b9263b0b1953ae13f20b289dfeb12440fb489"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "2476a8e40543bd1751d77e32074cf5ed0e9e3f3dbd2bbd0324bdc07c6524e1cd"
+        "sha256": "e9fab72cb0e10f6e42e715578892d525ccd0e738b5628b092baa97abed9ec54d"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpcore2-2.18.4.dist-info/INSTALLER",
@@ -106,7 +106,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
         "size": 4667,
-        "sha256": "7782d377ce02344dd2f98b7b2ca2c72a8eac61ea6ba69884901d74b0665f2754"
+        "sha256": "5c632c1c9e171cd58f10310093016b635b65c9ca3fbbde88d604de66299d3266"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/WHEEL",
@@ -126,12 +126,12 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "945d5d7b11d4df873f3442cde10ed613a8758ca2c87a3ef5e6446fc4778e6865"
+        "sha256": "7b983e7cbcc054421c5444a6709bb011dfa4cdb479ac1145d208c3360ab54863"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "ae58013b04072cd5271430a389d376b6ff2cbc0e762014f2551cc6115cb5f70e"
+        "sha256": "a59c44758fa93d315ebd4241b78412ea4ebf060601c8b8b4b1cae24b9038b684"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/pypdfium2/version.json",
@@ -169,241 +169,6 @@
         "sha256": "e274424df110983ea3b69c37fc152457751157067ba77783ef9ca8a90d51eaf3"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/NOTICE.md",
-        "size": 919,
-        "sha256": "96613a5d00f65b800ad45de0f8811c361ffc2757a88b58425dc4006a715da1e3"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/SRBloco-Regular.ttf",
-        "size": 38416,
-        "sha256": "c4356413420f26bfb887eb07146fc94ac7dad0258f89444fe20809ffdb759662"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/00bc9bd065c66366666b.webp",
-        "size": 10184,
-        "sha256": "00bc9bd065c66366666b23517b3a3357b76ee6e85e6e0406c58fb37257e2e6d5"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/015d155302da0e737b16.webp",
-        "size": 134544,
-        "sha256": "015d155302da0e737b16e11343f96257f37762a9a26b96361244b522d27db996"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/01dc2c2adb850f603c41.webp",
-        "size": 189518,
-        "sha256": "01dc2c2adb850f603c4198a3756a2d1cd5fe80b2caea64c727dbc1824316aa11"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/0c7d4befba981262a4cd.webp",
-        "size": 375992,
-        "sha256": "0c7d4befba981262a4cd2cfb40032d2bd12dbbc469f354a7d4f8f8d4073b2507"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/0ec5a5228294f1185c13.webp",
-        "size": 760,
-        "sha256": "0ec5a5228294f1185c13ce233bfecf0d3366d5fccaacd5062321021e886ec2fd"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/1343d2df652e231059fc.webp",
-        "size": 344,
-        "sha256": "1343d2df652e231059fcbc3c4e855ab63004a465f5a5a963ecc3ff1cd2738887"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/138e2d30c33bba517eb9.webp",
-        "size": 1170,
-        "sha256": "138e2d30c33bba517eb9b0c26790d09b759ca3ec66ab5874d4a60e20ba9ff6b0"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/1455fe468710b5f1702d.webp",
-        "size": 7596,
-        "sha256": "1455fe468710b5f1702d9d2264b0ebf3dc5e9d759201ef538b61119d69e1141a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/14f05fcc2d7758c2d968.webp",
-        "size": 204296,
-        "sha256": "14f05fcc2d7758c2d968e5e0b34a75249758d7950e373685f77f7d91868febcd"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/22c78d1a44bf8fc5eba0.webp",
-        "size": 234700,
-        "sha256": "22c78d1a44bf8fc5eba0e8d957bce49576ed6cf696337259985e6d3350da7355"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/3375e3d86c17a0e6db6d.webp",
-        "size": 303776,
-        "sha256": "3375e3d86c17a0e6db6d9231e84e0f60cbc8eea14591916247a5d6396190b102"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/339d05d435bc544d381a.webp",
-        "size": 322,
-        "sha256": "339d05d435bc544d381aa47ff362d8dcfbbb19ffaa1715d114d9720d8dc034a3"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/376dc8527019963ffc5b.webp",
-        "size": 302292,
-        "sha256": "376dc8527019963ffc5b3298cec1250a1f5abb94349827a01ca098124fd968cb"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/39543eb85a07be3d4d07.webp",
-        "size": 5334,
-        "sha256": "39543eb85a07be3d4d07644758fb3807d7c67a2b00745eb0315297325c65c737"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/4bb0f3e6885a85caa866.webp",
-        "size": 1124,
-        "sha256": "4bb0f3e6885a85caa866c9130971346745b33789b0387405c6d01a95540d7342"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/51bf2011fc2172b27617.webp",
-        "size": 232514,
-        "sha256": "51bf2011fc2172b276177c2b1479f0265cf26127d3ba92cdac9a6cb755f54848"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5c7a8b349ab797307bdf.webp",
-        "size": 13994,
-        "sha256": "5c7a8b349ab797307bdf17a7a75c59af9afb64e9187664162e1ca7f16194e4b6"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5f87d2cf7b0de45bb3c1.webp",
-        "size": 250,
-        "sha256": "5f87d2cf7b0de45bb3c14b909403df46b265393133936a8d3fe91e9e24c91f7b"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/64e8c3243b96bca0a316.webp",
-        "size": 136530,
-        "sha256": "64e8c3243b96bca0a3169adb4f72f37abcfe0b3003cbb48784fd0d251fd8d1e3"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/6721f7bfa2c240e5208b.webp",
-        "size": 516,
-        "sha256": "6721f7bfa2c240e5208b472784c0da4d432c592ef95969d42e86c68dab479bea"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/6961689b8f6c70e2ce9f.webp",
-        "size": 336,
-        "sha256": "6961689b8f6c70e2ce9f835a2350c9573cf9a54e74b4968580de1e4bca37ca26"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/7356136e02c380131a59.webp",
-        "size": 273436,
-        "sha256": "7356136e02c380131a5950129a4927fbf7fe81669396c7af68e87afccf49071e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/741543dc56dcc58641bb.webp",
-        "size": 2430,
-        "sha256": "741543dc56dcc58641bbe1746071767a3f900e8c326c1a8842768c853da91a0e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/792b397ce3d275f05c75.webp",
-        "size": 134454,
-        "sha256": "792b397ce3d275f05c75df89d0862e8a8467c6315061df9f52587e702df62a05"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/7cac911942e105e5a64b.webp",
-        "size": 2460,
-        "sha256": "7cac911942e105e5a64b3c77d8c42181e665d6544e40cd00eff5eda75ce31bd9"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/8501f0beab7b0816f335.webp",
-        "size": 228182,
-        "sha256": "8501f0beab7b0816f335c30e4641dedeeadb2bdd8d19a9486a4b8e8270854bb0"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/8925385168ea4f3ca93c.webp",
-        "size": 912,
-        "sha256": "8925385168ea4f3ca93c13382d29f1abe7e0c667adea8ff5ab433b9a0b085430"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/97c58d2848b1f6895547.webp",
-        "size": 135502,
-        "sha256": "97c58d2848b1f6895547c909965e783dd387b9ae94c90075a8da9b5faa1ef14e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/988571dea13201b2b90c.webp",
-        "size": 1164,
-        "sha256": "988571dea13201b2b90c7592e0d22c1228da724811e9e1dcde5d4a292e98a4a7"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9a4c4fb1b4196c5e09b5.webp",
-        "size": 234512,
-        "sha256": "9a4c4fb1b4196c5e09b58b0e0a130fdaab97269968aca6e131d48c77388a841f"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9d5384731a837a1b4a79.webp",
-        "size": 1434,
-        "sha256": "9d5384731a837a1b4a79c206999372393882c23784f8304936986c06f888817c"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9f4c1df36e081100d90a.webp",
-        "size": 277216,
-        "sha256": "9f4c1df36e081100d90a7805c3e9051c066346366bffabf3d824529f558f9dd9"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/a2a5cb29a1ab5b31659f.webp",
-        "size": 358322,
-        "sha256": "a2a5cb29a1ab5b31659ff51056f92087e05496512a2b861bb60ae271c9721308"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/a6ee1e4d5f09932453b7.webp",
-        "size": 810,
-        "sha256": "a6ee1e4d5f09932453b785fb641d7972fa2fb0dbe5befa211b049b34c06bac02"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c179e1b2b585c86f533f.webp",
-        "size": 2274,
-        "sha256": "c179e1b2b585c86f533f1e60edb720608586b0e9f539256c3d2a8d6381c5b85a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c7ebf490d7c9771f264b.webp",
-        "size": 960,
-        "sha256": "c7ebf490d7c9771f264b67a9dd38edcc82b09c59022074225d438ea341b25790"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c8bb0f2f0c1b11bba8a9.webp",
-        "size": 1080,
-        "sha256": "c8bb0f2f0c1b11bba8a943a2b227652656ab1928311faea21e226a26b6485d39"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/d0c5992509d37f472333.webp",
-        "size": 160588,
-        "sha256": "d0c5992509d37f472333d606e24a1b31744a5ae67bfa77784e77fdab7c5aa674"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/d1f86a355baf1a84ac8b.webp",
-        "size": 2440,
-        "sha256": "d1f86a355baf1a84ac8b95f178766eae5fadbd837a0a243ca08722b86f908fa5"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/d978f689cf5c11f11d30.webp",
-        "size": 184434,
-        "sha256": "d978f689cf5c11f11d3023de7a066fbcb0df9150bf814d6fdac3dea033ebb03b"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e2974d100694e78fe8ee.webp",
-        "size": 282,
-        "sha256": "e2974d100694e78fe8eef51ccfa4f542a1c23d7c6470bccd2aab5e4e226aa53a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e397270c403322cdd5a8.webp",
-        "size": 134990,
-        "sha256": "e397270c403322cdd5a8a03c74f36531d683fce4ec11c6ff067c171ff1a7dc88"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e5aaa17bbdcfcc368c05.webp",
-        "size": 1122,
-        "sha256": "e5aaa17bbdcfcc368c05b24491b5716a011ba6b8aee2f89a30a6fda7fb9502dd"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/f4f4b4a0fb728ea388b8.webp",
-        "size": 139920,
-        "sha256": "f4f4b4a0fb728ea388b87dc6885d19748634d1a907ba04be134288ec4aaaebd1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/fc3ea62ae5a07322cf80.webp",
-        "size": 500,
-        "sha256": "fc3ea62ae5a07322cf80c632dcf868ddd0893849c45e00967ba8440ae6d6f7b0"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
         "size": 33036,
         "sha256": "12ef2f6cc4fee7022d85d4e62db78e734645bfbefcb11692b59c06a8a97e4a6d"
@@ -412,176 +177,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
         "size": 17153,
         "sha256": "d167cc7d7752269c328af03380776055c0bdffd86c2c12643e1038c04359fffa"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/figures.json",
-        "size": 4602,
-        "sha256": "4a97df87dca8210c31d4084873071e2440b8b406a3b44953270385e9d7f2b962"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-1-one.webp",
-        "size": 4086,
-        "sha256": "568a5edc46e4d2b580314faf16fc1d557e1fa3b0ffc29cdfed5d4f5471bb8766"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-2-one.webp",
-        "size": 4086,
-        "sha256": "568a5edc46e4d2b580314faf16fc1d557e1fa3b0ffc29cdfed5d4f5471bb8766"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-3-one.webp",
-        "size": 3862,
-        "sha256": "fc92318717d534bcc8b0239b3f3f90eab4e8a5cb17ec057927c817307787914d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-4-one.webp",
-        "size": 3428,
-        "sha256": "1f4430ec812596f186073495ec73472086628c9be3fa1e81be3864f7258e71f6"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-5-one.webp",
-        "size": 3710,
-        "sha256": "927853a23076d7284c59c1eb70ba379a54c8cd08ae0422a976e724bfed75392d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-6-one.webp",
-        "size": 3862,
-        "sha256": "fc92318717d534bcc8b0239b3f3f90eab4e8a5cb17ec057927c817307787914d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-1-one.webp",
-        "size": 4554,
-        "sha256": "5ee84215659d45b278045492d4b74621848db2f426cc452f948f7ba5648fb2ca"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-2-one.webp",
-        "size": 5328,
-        "sha256": "c900fa0d36d17bc6d6df81f7044c196b5049636f8d0d1e003f97e5d34d9bae81"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-3-one.webp",
-        "size": 5242,
-        "sha256": "b18e39fd605661b9fcf1447878b8224b47d4aef8800e01c0de6ee58bcb144102"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-4-one.webp",
-        "size": 4560,
-        "sha256": "753bd48da697434e98efe0872bf052eddeb5105be4a5f57cb75c0d50142f4ab7"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-5-one.webp",
-        "size": 5242,
-        "sha256": "b18e39fd605661b9fcf1447878b8224b47d4aef8800e01c0de6ee58bcb144102"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-1-one.webp",
-        "size": 4570,
-        "sha256": "010812cb338f80d2317586d4ef3fa2ddd1e05e14aa354742bda1e34214f7664e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-2-one.webp",
-        "size": 4648,
-        "sha256": "b7be0c45edef0551e9f0a213de819bf3b8ca6c101a7eb80822d35eab0529a0d1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-3-one.webp",
-        "size": 4648,
-        "sha256": "b7be0c45edef0551e9f0a213de819bf3b8ca6c101a7eb80822d35eab0529a0d1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-4-one.webp",
-        "size": 4586,
-        "sha256": "7f6c3c7485418cd6923696ad619b753555aaf321b1fe454f3d4461d71405f985"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-5-one.webp",
-        "size": 4570,
-        "sha256": "010812cb338f80d2317586d4ef3fa2ddd1e05e14aa354742bda1e34214f7664e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-6-one.webp",
-        "size": 4570,
-        "sha256": "010812cb338f80d2317586d4ef3fa2ddd1e05e14aa354742bda1e34214f7664e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-1-one.webp",
-        "size": 4548,
-        "sha256": "bd7762a1058209dbc33da3e2d3d26088a9182a91c0a1470fcbd10349c03ff925"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-2-one.webp",
-        "size": 4548,
-        "sha256": "bd7762a1058209dbc33da3e2d3d26088a9182a91c0a1470fcbd10349c03ff925"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-3-one.webp",
-        "size": 4548,
-        "sha256": "bd7762a1058209dbc33da3e2d3d26088a9182a91c0a1470fcbd10349c03ff925"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-4-one.webp",
-        "size": 4548,
-        "sha256": "bd7762a1058209dbc33da3e2d3d26088a9182a91c0a1470fcbd10349c03ff925"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-1-one.webp",
-        "size": 3276,
-        "sha256": "ccde763de4ee928b2bfc5dc76c4c3cfbc78acfdab01f5aca0a3a94e4be1bec69"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-2-one.webp",
-        "size": 3376,
-        "sha256": "e94cbfd19d5ff8f7def27b20531405c3b4e9b2b198d43a4fa6512b19b9b61d98"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-3-one.webp",
-        "size": 3276,
-        "sha256": "ccde763de4ee928b2bfc5dc76c4c3cfbc78acfdab01f5aca0a3a94e4be1bec69"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-4-one.webp",
-        "size": 3276,
-        "sha256": "ccde763de4ee928b2bfc5dc76c4c3cfbc78acfdab01f5aca0a3a94e4be1bec69"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-dia-do-consumidor-background-one.webp",
-        "size": 7042,
-        "sha256": "1b4ab3ef7fb2d128e5fa5ed496515975de5ec73e5e899de0751cdfb194158aff"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-dia-do-consumidor-background-span.webp",
-        "size": 4532,
-        "sha256": "609c035f08d6f34e358dfb9a0afa1914dbe6ba91fa170a660544025f36438138"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-natal-de-ofertas-background-one.webp",
-        "size": 5638,
-        "sha256": "8027ffc00ce9ea3a95fef5ba8c65831c27b04c8ceb1c88adc12897d897a82665"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-natal-de-ofertas-background-span.webp",
-        "size": 3132,
-        "sha256": "0ecbb6ba8075b75574efd53493560c359415735395e9da2748f94c7a4b01397c"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-multi-one.webp",
-        "size": 5408,
-        "sha256": "e61ae27404b5332bef0b9fccf52aa241d973c4805cd966e3e766e1fed8f29c2e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-multi-span.webp",
-        "size": 3048,
-        "sha256": "520d3334384ee1a409603d9aa905a4043c8b66e97cfd8d696d8609e842ce3967"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-one.webp",
-        "size": 5632,
-        "sha256": "d595633d7cb0fbd12946638dab147759538f80e69c28fc5ae41c609ee325460e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-span.webp",
-        "size": 3166,
-        "sha256": "d112417394ed23404beb8f5b0a55b7e728b2a04e22642c5a96cc8b691edb0147"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-hortifruti-background-one.webp",
@@ -594,196 +189,6 @@
         "sha256": "d8b2a081d50525f7966681e6d4a251c3a405d3a28005ebf4203aa4041739c582"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-1-one.webp",
-        "size": 4712,
-        "sha256": "05e33e9e61cdda4a8362e148d413894c5cbb5d0aba5bdf9b2cc36f23d09df185"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-2-one.webp",
-        "size": 4724,
-        "sha256": "89c929146615c05acc3b262a8da94109cd51b410886b74dab42d6e0deb3f1fa3"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-3-one.webp",
-        "size": 4724,
-        "sha256": "bc5fad128ba0f06d33f2c903f95985868fdcc900a618f6a64f6b06d4b238648d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-4-one.webp",
-        "size": 4712,
-        "sha256": "05e33e9e61cdda4a8362e148d413894c5cbb5d0aba5bdf9b2cc36f23d09df185"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-5-one.webp",
-        "size": 4728,
-        "sha256": "3837b0074631b13a843b3d16fb71ea89ebdeb1084060476a6ea5698876405874"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-6-one.webp",
-        "size": 4708,
-        "sha256": "c0ce5697696d104aa7a032a28d57ddccae1391830f94e283be22f5e2fc50a6da"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
-        "size": 2128700,
-        "sha256": "b76ab66707a8e349e040849f7278ab41eb037726f6079f7b578ff547d7d3ff89"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-1.webp",
-        "size": 12122,
-        "sha256": "122bac705f8942db21268722716bac3d70d471ddd100ba631427d1012a96e8b0"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-2.webp",
-        "size": 12258,
-        "sha256": "1de280460233858c41c068201766bce2495f6659533bf59b53c5c9aeea174eb5"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-3.webp",
-        "size": 12078,
-        "sha256": "350bd7bb05d497e41ff19fc9492b771702cdb942beb004c86a8ce9ac93c5ea83"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-4.webp",
-        "size": 12440,
-        "sha256": "667fd4c1faa7800ba8f01cbaee4f8bc6d271875e0d270cd7e888a315e7d54f4e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-5.webp",
-        "size": 9990,
-        "sha256": "82a204fc510f2993a22df364977a39df030dc42cf44ad376ef37fa4d2f05b72e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-6.webp",
-        "size": 11022,
-        "sha256": "0c1aa2bde537155ec013f94732aab47d8ad7f7c7ab5022e35e0b3315359574e9"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-1.webp",
-        "size": 10434,
-        "sha256": "7aee3e26c5732e3adc75e5cc10443f774c25e383320aee923435340a41c47636"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-2.webp",
-        "size": 10818,
-        "sha256": "6b81800a283e54be7067e3351c3152897f4312d3627a7fc5add63fedfb73b714"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-3.webp",
-        "size": 10506,
-        "sha256": "b57a105425ae05560f27353c5ba95dbb884e768d64a9f9ac8f93940f2d112533"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-4.webp",
-        "size": 9602,
-        "sha256": "df8eac646d89836eca50b48525b11be3e386b53a601652fa9df7aa32029de35d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-5.webp",
-        "size": 9894,
-        "sha256": "fb092af7017a71fb442ac7b25cddd3e2a3e3641bfd4f4b7794c799d9ca20b30a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-1.webp",
-        "size": 13154,
-        "sha256": "f1f4016c192848d088c885dd538beabf08730b3944cdfa600d05f6384be0049d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-2.webp",
-        "size": 13296,
-        "sha256": "4f4e29a3ae30314448fe5c8bc7164135a94df5dd5802c60b0d23c83f22990e28"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-3.webp",
-        "size": 13942,
-        "sha256": "48e47dcde8fedc9f2242eb1f9e3adeb1a5498c9409c4e645958be42f60e7142b"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-4.webp",
-        "size": 11536,
-        "sha256": "5a003dc551434a65e074ca7731393ca451978b44cb0f770bf14fd0ae553f755c"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-5.webp",
-        "size": 12962,
-        "sha256": "52fb6dcead1ce1a9863284eca194315bffad820df602c7095b74bc1a1c978bf8"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-6.webp",
-        "size": 12082,
-        "sha256": "6fca934832f6d01b0238695de7f2cf00f04fcf3931ef37e2aecd3c8a125b0ca4"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-1.webp",
-        "size": 11740,
-        "sha256": "46a9b9e85b9428218fd1a67067fe71cdc2c1947c5e2e7112df83aebb3a19131a"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-2.webp",
-        "size": 9274,
-        "sha256": "21fc800c223c526f1ec770c05928d4de53b5fd38243358b2f8310cb352c884c9"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-3.webp",
-        "size": 7852,
-        "sha256": "408d45c90c466fa3b8947729aa9a13962a2829d87137b812fb6744aae718bd79"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-4.webp",
-        "size": 9640,
-        "sha256": "c0203c8f7fa7067557977bf3df4c6fd65f8836e2738cceef7084f7a4cf388360"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-1.webp",
-        "size": 9498,
-        "sha256": "831f54a92471412324b51d7b552ba8ba336f6bb5a4882447a14b97769f72d7a7"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-2.webp",
-        "size": 9252,
-        "sha256": "c86b7401511d805e3e3d55f46c0be343be98db0c8fb8cf01e28a66bfbd9b1baa"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-3.webp",
-        "size": 10314,
-        "sha256": "374195e2b249a7caf97e66cb52f64084e6aae1acaa0f09b796c2ed35cc834fac"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-4.webp",
-        "size": 10862,
-        "sha256": "d3c0db8ea47beefebe3bcb55cb2cafd36bc3ae61db17a78f47256939112081f6"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-1.webp",
-        "size": 11870,
-        "sha256": "6301dbebb5904f2b8de4360367708ff1b0b7056719ec5482c31eaab9d57581e2"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-2.webp",
-        "size": 8518,
-        "sha256": "d36a345898085557212844efb0f270f36f5a90948ff828efbc6f8a62f25ec531"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-3.webp",
-        "size": 11792,
-        "sha256": "44e6a0e8b8d1089c2f14dcaea5379006d711366e21b76e80cf6b3d0089df5847"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-4.webp",
-        "size": 11214,
-        "sha256": "e1efbaa781de70d2e905dd83ccb9e024d316220ad5c66e8b9449bbad5eafbc92"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-5.webp",
-        "size": 10088,
-        "sha256": "4df29b7b96778e51efc6cc51d928374520e1f0f00b09e37b85bae4aef3eda220"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-6.webp",
-        "size": 9696,
-        "sha256": "632233924ea74059070a2e8c63fe834ee892dcba4f30d34f061532c0f44ad19d"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
         "size": 509378,
         "sha256": "7f3d3754ef7a08cfc96629696a80651e2559361c569a6378ef2a9a2f5b8c327c"
@@ -794,94 +199,9 @@
         "sha256": "01585193a9ffd10adc1a68e6880a70658e22695d076d73052fc514d9859ba807"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2834.webp",
-        "size": 33892,
-        "sha256": "81fe8ac0046c29a20bd766cd16c7b1ed6ecc1c2eca14da275002755df8d5c150"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2835.webp",
-        "size": 28946,
-        "sha256": "3438fa4c6c29e286f039baf26ad2fdea14e6e88bb7fcc608316eea72ce774026"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2836.webp",
-        "size": 31470,
-        "sha256": "85dcf271b55aca1a7bea2675f2bc36fc395c46031296ac8f7a17dab65d70cede"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2837.webp",
-        "size": 31262,
-        "sha256": "d1ed1f7fe80fe53ffca585e51fcd5310e3c64fb24c2ce1237e8529470217857f"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2838.webp",
-        "size": 44096,
-        "sha256": "8c2ed7479edd21dc85c8f3fe866d0df0683aef7d0a7a0904c2a221ffe020bb46"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2839.webp",
-        "size": 29328,
-        "sha256": "835d77f5f00e716a8781af4c3893ae9794b5f90859cda7afeb9e019439e6c1bd"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2840.webp",
-        "size": 35542,
-        "sha256": "1e5ef139cf4dd9ae03032f06caa74feab23de04cfa664c48201528195482eae2"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2841.webp",
-        "size": 36116,
-        "sha256": "15600de4225a7323d7b786e6ba5a6bf9d414d55b9f9aeb3a9e7ba1f502c6fceb"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2842.webp",
-        "size": 37530,
-        "sha256": "5da05941fde559ee5edffaf3169b062ddc7677f87f5c90b4085cee634f206a6f"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/index.json",
-        "size": 197591,
-        "sha256": "ba94840eb1479de1f58d3f43f93a8eec819e75f9b1dd2a387ff01b39c9c1ea00"
-      },
-      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
         "size": 40939,
         "sha256": "53dce6365ee0d6472920639fc7e9e353572818a41f6bafde77da3e71e8d4eceb"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/dia-do-consumidor-background.webp",
-        "size": 187754,
-        "sha256": "ad868dae8ca96f4521bd8d34ef678d3f9636174268428b63be26f530dd6d6e7e"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/dia-do-consumidor-seal.webp",
-        "size": 97778,
-        "sha256": "37395dce806c8ab041f7f09aa37958ac74ed9fd817db84aecd4166a2133c59d5"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/natal-de-ofertas-background.webp",
-        "size": 167414,
-        "sha256": "5aa566a1df2989b570ee3c1f42ddd7fac69f40d3d77aba41141ff58cefaea131"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/natal-de-ofertas-seal.webp",
-        "size": 101506,
-        "sha256": "c3d65ed3ae52c6f892b88db44f38fd8ebcf59bd7d462e7ac4f870b6db4a45875"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-background-multi.webp",
-        "size": 183302,
-        "sha256": "e259287163e94d4f28891a2b7668c3be42a83ed7cdad424c90037a8a01f31b70"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-background.webp",
-        "size": 243762,
-        "sha256": "87325bf02cc9f95c60970250c4f0b1b640c88ab9ddd9f13368b2999749f96af5"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-seal.webp",
-        "size": 92298,
-        "sha256": "450f52e34228fde453c88b02d4ed949ae64cf57d0fe6d94d962cc8ae7374f01c"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-background.webp",
@@ -892,41 +212,6 @@
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-seal.webp",
         "size": 109304,
         "sha256": "d919fa1df27a502b31bf8044e6453d74d33eceb8da573bb4443195627ff2aab4"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-dia-do-consumidor-background.webp",
-        "size": 10718,
-        "sha256": "9493f5fda3b24e561b88bd951eec7bee7867acd3edf0ac94e63cbf38bbd10411"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-dia-do-consumidor-seal.webp",
-        "size": 17968,
-        "sha256": "bce73df458a94f41d269490d172e2c2a519ac0da7f498da333aee33c376da478"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-natal-de-ofertas-background.webp",
-        "size": 10108,
-        "sha256": "bc3edd2c86428e7a2c16a6453ffaa6e3705e2425116df3c318361c18ccf2151f"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-natal-de-ofertas-seal.webp",
-        "size": 19526,
-        "sha256": "d2603fbad0f01ffda6daf68cf90c32b58f3cfa3ce1dff512fbc404bb8226af68"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-background-multi.webp",
-        "size": 10774,
-        "sha256": "6b8cd282f97d6113a2577aa56e401e46fe1c1e463b5fa78293b665813bce8bb1"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-background.webp",
-        "size": 13990,
-        "sha256": "1f3342b8778df5b3ac6a15758bbde11650a376c9c92574ff6eb636e0421e1312"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-seal.webp",
-        "size": 18144,
-        "sha256": "678f1f4164a13dd87f0fa375548202e25b1ded4cb787d725764d541bb04aa9a6"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-background.webp",
@@ -941,7 +226,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
-        "sha256": "37496f6a770754c9ddd5192dc97e97447958faf1c584995e8c0ed2e913e8488e"
+        "sha256": "5da58765cd6364cc925ab7f34ecf5e8e8c5acdc2ca306f14ad5007c8506f65c4"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/AdvancedPanel.qml",
@@ -971,32 +256,32 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "af19351a055b9914db8d8c1ca9b61396c1a2158d259904cfeabdfdfc3fef1d43"
+        "sha256": "522f69608eadb12f6941fa5d92514666ff6e154ed20b82cc3e7f0b43eff029cf"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "ba1f21e9a7de1232f0f0edce1d93ad42f5a3b2c029fba89e5fbc926393b24b76"
+        "sha256": "76ff41c99b8828abf7bda9a751feb1b3be1692a73935b5b7de820e2e67536057"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
         "size": 1318166,
-        "sha256": "4550f30023891f2bab3527ac2f528487b4eb099fe93614b699dc64f7d0ff68df"
+        "sha256": "ec35a31000431fd8bef42849649f10c8d24b7e410ab5b74a9eb02b6d0f2c48b6"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 10964308,
-        "sha256": "4821695086b39cdcff093cc7c4820df79e7cb207862471ca6baea03314c0cf22"
+        "size": 10988457,
+        "sha256": "4fc5923ee049a9222469b15a35cf224406fc316a45c4d579cb8a4fc392affb6a"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "342d924462944fd218895702895de46042dc4e82a22a4eb29899347ee90e1153"
+        "sha256": "2714378898dd4a45e346db2d87c39587244bd2299f89585d6cb71ef237916f7e"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "945d5d7b11d4df873f3442cde10ed613a8758ca2c87a3ef5e6446fc4778e6865"
+        "sha256": "7b983e7cbcc054421c5444a6709bb011dfa4cdb479ac1145d208c3360ab54863"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/INSTALLER",
@@ -1011,7 +296,7 @@
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "99a9263ad3fffd51f622152ba70ae703bd312bda5ff75dbd15c88389bf99489b"
+        "sha256": "3bb339b85c9022ec56da77a5e8a69e02738f4b252111cbf2c3529f5bc1ad028a"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/WHEEL",
@@ -1274,16 +559,6 @@
         "sha256": "e274424df110983ea3b69c37fc152457751157067ba77783ef9ca8a90d51eaf3"
       },
       {
-        "path": "SRStudio5/_internal/srstudio/assets/fonts/NOTICE.md",
-        "size": 919,
-        "sha256": "96613a5d00f65b800ad45de0f8811c361ffc2757a88b58425dc4006a715da1e3"
-      },
-      {
-        "path": "SRStudio5/_internal/srstudio/assets/fonts/SRBloco-Regular.ttf",
-        "size": 38416,
-        "sha256": "c4356413420f26bfb887eb07146fc94ac7dad0258f89444fe20809ffdb759662"
-      },
-      {
         "path": "SRStudio5/_internal/srstudio/assets/poster_templates/half/MEIO_A_MEIO.pptx",
         "size": 509378,
         "sha256": "7f3d3754ef7a08cfc96629696a80651e2559361c569a6378ef2a9a2f5b8c327c"
@@ -1306,12 +581,12 @@
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "c8cf4901a67dee0dc0a833f38b8d06eaa03fff2b036cc1873aaa87b234f525bb"
+        "sha256": "b6c724cb6404fb51efd855cf3382ff21651acdd2d3f5bcc6b947bd6896cbbb33"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "d79f6cfa44476e67e6de07dee8da65df2357267e595019da6b82d7b488267573"
+        "sha256": "8b3a28bc06fda460f726d8f96b8ef15dec93341d51ec1c708295d57c540a346f"
       }
     ],
     "delete": [
@@ -1382,179 +657,6 @@
       "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/top_level.txt"
     ],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.144",
-        "to": "5.0.0-hybrid.g2beta.145",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/NOTICE.md",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/fonts/SRBloco-Regular.ttf",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/00bc9bd065c66366666b.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/015d155302da0e737b16.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/01dc2c2adb850f603c41.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/0c7d4befba981262a4cd.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/0ec5a5228294f1185c13.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/1343d2df652e231059fc.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/138e2d30c33bba517eb9.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/1455fe468710b5f1702d.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/14f05fcc2d7758c2d968.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/22c78d1a44bf8fc5eba0.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/3375e3d86c17a0e6db6d.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/339d05d435bc544d381a.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/376dc8527019963ffc5b.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/39543eb85a07be3d4d07.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/4bb0f3e6885a85caa866.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/51bf2011fc2172b27617.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5c7a8b349ab797307bdf.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/5f87d2cf7b0de45bb3c1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/64e8c3243b96bca0a316.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/6721f7bfa2c240e5208b.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/6961689b8f6c70e2ce9f.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/7356136e02c380131a59.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/741543dc56dcc58641bb.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/792b397ce3d275f05c75.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/7cac911942e105e5a64b.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/8501f0beab7b0816f335.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/8925385168ea4f3ca93c.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/97c58d2848b1f6895547.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/988571dea13201b2b90c.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9a4c4fb1b4196c5e09b5.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9d5384731a837a1b4a79.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/9f4c1df36e081100d90a.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/a2a5cb29a1ab5b31659f.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/a6ee1e4d5f09932453b7.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c179e1b2b585c86f533f.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c7ebf490d7c9771f264b.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/c8bb0f2f0c1b11bba8a9.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/d0c5992509d37f472333.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/d1f86a355baf1a84ac8b.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/d978f689cf5c11f11d30.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e2974d100694e78fe8ee.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e397270c403322cdd5a8.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/e5aaa17bbdcfcc368c05.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/f4f4b4a0fb728ea388b8.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/art/fc3ea62ae5a07322cf80.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/figures.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-4-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-5-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/acougue-tabua-6-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-4-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/bateu-a-fome-novo-5-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-4-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-5-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/black-friday-6-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/dia-dos-pais-4-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/oferta-especial-4-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-dia-do-consumidor-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-dia-do-consumidor-background-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-natal-de-ofertas-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-natal-de-ofertas-background-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-multi-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-multi-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/ref-ofertas-especiais-natal-background-span.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-1-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-2-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-3-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-4-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-5-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/labels/show-de-ofertas-6-one.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-4.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-5.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/acougue-tabua-6.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-4.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/bateu-a-fome-novo-5.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-4.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-5.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/black-friday-6.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/dia-dos-pais-4.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/oferta-especial-4.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-1.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-2.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-3.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-4.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-5.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/thumbs/show-de-ofertas-6.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2834.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2835.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2836.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2837.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2838.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2839.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2840.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2841.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/images/2842.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/product_bank/index.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/dia-do-consumidor-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/dia-do-consumidor-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/natal-de-ofertas-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/natal-de-ofertas-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-background-multi.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-especiais-natal-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-dia-do-consumidor-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-dia-do-consumidor-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-natal-de-ofertas-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-natal-de-ofertas-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-background-multi.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-background.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-especiais-natal-seal.webp",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/ProductEditor.qml",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.0.dist-info/RECORD",
-          "SRStudio5/_internal/srstudio/assets/fonts/NOTICE.md",
-          "SRStudio5/_internal/srstudio/assets/fonts/SRBloco-Regular.ttf",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.145",
         "to": "5.0.0-hybrid.g2beta.146",
@@ -1941,11 +1043,35 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.200",
+        "to": "5.0.0-hybrid.g2beta.201",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": []
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-200/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-201/SR_Studio_Beta.exe",
     "sha256": "e38f8111023996846f0c67a44bdce632b0281ecaff757ed1972894a107b64d97",
     "size": 211456,
     "version": "1.6.0.0"
