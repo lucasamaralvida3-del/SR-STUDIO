@@ -94,10 +94,10 @@ class PromoData:
 
     def refresh(self, made: PromoList) -> int:
         """Custo e venda de agora. Devolve em quantos produtos algum dos dois mudou."""
-        codes = [item.code for line in made.lines for item in line.variants]
+        codes = [item.code for line in made.lines if not line.scan for item in line.variants]
         items, changed = self.link.prices(codes) if codes else {}, 0
         for line in made.lines:
-            for variant in line.variants:
+            for variant in () if line.scan else line.variants:
                 if (item := items.get(variant.code)) and (variant.retail, variant.cost) != (now := (str(item.retail), str(item.cost))):
                     variant.retail, variant.cost = now
                     changed += 1
@@ -105,7 +105,7 @@ class PromoData:
 
     def lasts(self, lines: Iterable[Line], before: str = "", tell: Tell | None = None) -> Lasts:
         """A última promoção de cada linha, no sistema e no Clube, antes da data da lista. Um site fora do ar não impede o outro."""
-        lines, problem = [line for line in lines if line.ready], Lasts()
+        lines, problem = [line for line in lines if line.ready and not line.scan], Lasts()
         limit = date.fromisoformat(before) if before else date.today()
 
         def one(line: Line) -> None:

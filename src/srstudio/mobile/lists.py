@@ -23,7 +23,7 @@ from srstudio.core.money import reais
 from srstudio.core.promo_dates import find_period
 from srstudio.importers.photo_list import ReaderError, ReaderKey, read_photo
 from srstudio.posters import last_beers
-from srstudio.posters.promo_list import CAMPAIGNS, PART_NAMES, Line, ListShelf, PromoList, amount, block_of, check, part_tag, parts_of, problems, read_tag
+from srstudio.posters.promo_list import CAMPAIGNS, PART_NAMES, SCAN, Line, ListShelf, PromoList, amount, block_of, check, part_tag, parts_of, problems, read_tag
 from srstudio.products.ciss import CissError, NeedLogin, bare
 from srstudio.products.promo_data import PromoData
 
@@ -40,7 +40,7 @@ def _money(value: object) -> str:
 
 def _campaign(key: str) -> dict[str, Any]:
     """A promoção e as partes dela. ``tag`` é o que cabe no pedido da foto do caderno."""
-    parts = [{"id": part, "name": label, "tag": part_tag(key, part)} for part, label in parts_of(key)]
+    parts = [{"id": part, "name": label, "tag": part_tag(key, part)} for part, label in parts_of(key) if part != SCAN]  # as da Scanntech são escolhidas no PC
     return {"id": key, "name": CAMPAIGNS[key].label, "tag": part_tag(key, ""), **({"parts": parts} if parts else {})}
 
 

@@ -217,7 +217,7 @@ def _codes(book, made: PromoList) -> None:
     for line in made.lines:
         for item in line.variants:
             note = f"{line.name} (cartaz já sai na outra lista)" if line.covered else line.name
-            for column, value in enumerate((int(item.ean) if item.ean else None, int(item.code), item.name, amount(line.promo), amount(line.club), note), 1):
+            for column, value in enumerate((int(item.ean) if item.ean else None, None if line.scan else int(item.code), item.name, amount(line.promo), amount(line.club), note), 1):
                 cell = codes.cell(row, column, value)
                 cell.number_format = "0" if column < 3 else "#,##0.00" if column in (4, 5) else "General"
             row += 1

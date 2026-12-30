@@ -103,12 +103,13 @@ NAVIGATION = (
     ("Montador", "☰"),
     ("Cartaz manual", "✎"),
     ("Verduras", "♣"),
+    ("Scanntech", "▥"),
 )
 
 # Menu lateral: "CRIAR" (Promoções e Atacado) vem antes, montado pelo Professional, que põe o Cartaz manual e as Verduras junto.
 NAV_SECTIONS = (
     ("ESTÚDIO", ("Início", "Encartes Studio", "Biblioteca", "Central 5.0", "Configurações")),
-    ("CRIAR", ("Montador", "Cartaz manual", "Verduras")),
+    ("CRIAR", ("Montador", "Cartaz manual", "Verduras", "Scanntech")),
 )
 
 NAV_ICONS = dict(NAVIGATION)
@@ -125,6 +126,7 @@ PAGE_META = {
     "Montador": ("Montador de promoção", "Da foto do caderno à planilha pronta, com custo e última promoção do CISS"),
     "Cartaz manual": ("Cartaz manual", "Escolha o modelo, preencha e imprima, sem planilha"),
     "Verduras": ("Verduras e preços da loja", "O que mudou de preço no CISS, dois produtos por folha"),
+    "Scanntech": ("Promoções da Scanntech", "As que a loja aceitou, com preço, validade e limite, prontas para o cartaz"),
     "Início": ("Início", "Visão geral do projeto e atalhos rápidos"),
     "Central 5.0": ("Central 5.0", "O que resolver hoje, consulta de preço e últimos cartazes"),
     "Encartes Studio": ("Encartes Studio", "Editor visual de encartes e artes livres"),

@@ -26,6 +26,7 @@ from srstudio.app.manual_poster_view import ManualPosterView
 from srstudio.app.morning import Morning
 from srstudio.app.palette import CommandPalette
 from srstudio.app.profile_view import PersonChip, ProfileOption, ProfilePanel
+from srstudio.app.scanntech_view import ScanView
 from srstudio.app.scroll_page import ScrollPage
 from srstudio.app.sounds import Sounder
 from srstudio.app import tk_safe
@@ -49,6 +50,7 @@ from srstudio.products.tv_site import TvSite
 from srstudio.products.store_prices import LiveStore, StoreShelf
 from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
+from srstudio.products.scanntech import ScanLink
 from srstudio.products.shelf import ShelfBook
 from srstudio.products.database import ProductDatabase
 from srstudio.projects.package import ProjectPackage
@@ -112,6 +114,7 @@ class SRStudioWorkspace(tk.Tk):
         self.ciss = CissLink(self.data_dir / "ciss.json")
         self.club = ClubLink(self.data_dir / "clube.json")
         self.promo_data = PromoData(self.ciss, self.club, Memory(self.data_dir / "lista-aprendida.json"), self.costs.names, ResultBook(self.data_dir / "resultados.json"))
+        self.scanntech = ScanLink(self.data_dir / "scanntech.json")
         self.tv_site = TvSite(self.ciss, self.data_dir / "tvs.json")
         self.store_shelf = StoreShelf(self.costs)
         self.morning = Morning(self)
@@ -570,6 +573,7 @@ class SRStudioWorkspace(tk.Tk):
             "Cartaz manual": self._manual_poster_view,
             "Verduras": self._greens_view,
             "Montador": self._builder_view,
+            "Scanntech": self._scanntech_view,
             "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
             "Planilhas": self._imports_view,
@@ -719,7 +723,11 @@ class SRStudioWorkspace(tk.Tk):
     def _builder_view(self) -> None:
         self._builder_desk = getattr(self, "_builder_desk", {})
         self._builder_page = BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
-                    on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None))
+                    on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None), scan=self.scanntech)
+
+    def _scanntech_view(self) -> None:
+        self._scanntech_desk = getattr(self, "_scanntech_desk", {})
+        ScanView(self.content, self.data_dir, self.scanntech, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._scanntech_desk, on_edit=self.open_manual_poster)
 
     def open_phone_list(self) -> None:
         """O Montador já na lista que chegou do celular, vindo da Central."""

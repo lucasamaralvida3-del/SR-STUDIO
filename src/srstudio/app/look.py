@@ -23,6 +23,7 @@ AREAS = {
     "Montador": ("planilha", "#0891B2"),
     "Cartaz manual": ("precos", "#CA8A04"),
     "Verduras": ("verduras", "#4D7C0F"),
+    "Scanntech": ("scanntech", "#4338CA"),
     "Início": ("inicio", "#0284C7"),
     "Encartes Studio": ("encartes", "#EA6A0C"),
     "Central 5.0": ("central", "#0D9488"),

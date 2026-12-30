@@ -17,6 +17,7 @@ from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.manual_poster_view import open_file
 from srstudio.app.results_view import ResultsWindow
+from srstudio.app.scanntech_view import ScanChooser
 from srstudio.app.ui_kit import Tooltip
 from srstudio.core.money import reais
 from srstudio.core.promo_dates import find_period
@@ -25,10 +26,11 @@ from srstudio.diagnostics.error_log import explain
 from srstudio.importers.photo_list import PHOTOS, Reading, ReaderKey, read_photo
 from srstudio.importers.shelf import SheetShelf
 from srstudio.posters import last_beers, share_text
-from srstudio.posters.promo_list import CAMPAIGNS, Issue, Line, ListShelf, PromoList, amount, block_of, check, file_name, parts_of, problems, repeat, same_price, span, twins, write_sheet
+from srstudio.posters.promo_list import CAMPAIGNS, SCAN, Issue, Line, ListShelf, PromoList, amount, block_of, check, file_name, parts_of, problems, repeat, same_price, scan_line, scan_short, span, twins, write_sheet
 from srstudio.products.ciss import Hit
 from srstudio.products.match import Found
 from srstudio.products.promo_data import PromoData
+from srstudio.products.scanntech import Offer, ScanLink
 
 COLUMNS = (("state", "", 34, False), ("name", "Produto", 246, True), ("unit", "Un.", 44, False), ("cost", "Custo", 68, False), ("retail", "Venda", 68, False), ("last", "Últ. sistema", 108, False),
            ("last_club", "Últ. Clube", 108, False), ("promo", "Promoção", 92, False), ("club", "Clube", 76, False), ("limit", "Limite", 54, False), ("margin", "Sobra", 62, False))
@@ -215,11 +217,11 @@ class BuilderView(tk.Frame):
     """``desk`` fica com o programa: ir a outra aba e voltar não perde nada."""
 
     def __init__(self, master: tk.Widget, data_dir: Path, data: PromoData, *, sheets: SheetShelf | None = None, toast=None, desk: dict | None = None,
-                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None) -> None:
+                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None, scan: ScanLink | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.data_dir, self.data, self.sheets, self.toast, self.on_posters = Path(data_dir), data, sheets, toast, on_posters
-        self.on_studio = on_studio
+        self.on_studio, self.scan = on_studio, scan
         self.desk = desk if desk is not None else {}
         self.shelf = ListShelf(self.data_dir / "listas")
         self.key = ReaderKey(self.data_dir / "leitor.json")
@@ -309,19 +311,29 @@ class BuilderView(tk.Frame):
         Tooltip(reader, "A chave gratuita do Google, para ler letra de mão.")
         self.entry_note = tk.Label(panel, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"], "bold"), anchor="w", justify="left", wraplength=900)
         self.entry_note.pack(side="bottom", fill="x", padx=18)
+        self.scan_place = tk.Frame(panel, bg=COLORS.surface)
+        tk.Label(self.scan_place, text="SCANNTECH", bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["body"], "bold")).pack(side="left")
+        self.scan_button = ttk.Button(self.scan_place, text="Escolher as aceitas...", style="Secondary.TButton", command=self.choose_scan)
+        self.scan_button.pack(side="left", padx=10)
+        Tooltip(self.scan_button, "Mostra as promoções que a loja aceitou na Scanntech. As marcadas entram na parte SCAN da planilha, com código, preço e limite.")
+        self.scan_count = tk.Label(self.scan_place, bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w")
+        self.scan_count.pack(side="left", fill="x", expand=True)
         self.boxes_place = tk.Frame(panel, bg=COLORS.surface)
         self.boxes_place.pack(fill="both", expand=True, padx=18)
         self.boxes: dict[str, tk.Text] = {}
+        self._parts_shown: list[tuple[str, str]] = []
         self.box_buttons: list[ttk.Button] = []
         self.box_counts: dict[str, tk.Label] = {}
         self._build_boxes()
 
     def _build_boxes(self) -> None:
         """Uma caixa por parte da planilha: Limpeza, Economia e Cervejas. O que já estava escrito continua."""
-        parts = parts_of(self.made.campaign)
+        self._place_scan()
+        parts = [part for part in parts_of(self.made.campaign) if part[0] != SCAN]
         keys = [key for key, _label in parts] or [""]
-        if list(self.boxes) == keys:
+        if self._parts_shown == parts and self.boxes:
             return
+        self._parts_shown = parts  # com o nome: Quinta Filé e Fim de Semana têm as mesmas partes
         kept = self.texts() if self.boxes else dict(self.desk.get("texts") or {})
         for child in self.boxes_place.winfo_children():
             child.destroy()
@@ -350,6 +362,37 @@ class BuilderView(tk.Frame):
             self.photo_button.pack_forget()
         elif not self.photo_button.winfo_manager():
             self.photo_button.pack(side="left", before=self.reader_button)
+
+    def _place_scan(self) -> None:
+        """A faixa da Scanntech, só nas promoções que têm a parte SCAN na planilha."""
+        if self.scan is not None and SCAN in dict(parts_of(self.made.campaign)):
+            self.scan_place.pack(side="bottom", fill="x", padx=18, pady=(8, 0), before=self.boxes_place)
+        else:
+            self.scan_place.pack_forget()
+
+    def _issues(self, line: Line) -> list[Issue]:
+        short = scan_short(self.made, line)
+        return [*([short] if short is not None else []), *check(line)]
+
+    def choose_scan(self) -> None:
+        if not self.busy and self.scan is not None:
+            self._close_cell(keep=True)
+            last = self.made.days[1] if self.made.days else None
+            ScanChooser(self, self.scan, {line.scan for line in self.made.lines if line.scan}, last, self._use_scan)
+
+    def _use_scan(self, offers: list[Offer]) -> None:
+        """As marcadas ficam; a que já estava na lista mantém o preço que a pessoa mudou."""
+        wanted = {offer.id for offer in offers}
+        kept = {line.scan for line in self.made.lines if line.scan}
+        self.made.lines[:] = [line for line in self.made.lines if not line.scan or line.scan in wanted] + [scan_line(offer) for offer in offers if offer.id not in kept]
+        self._keep()
+        if self.table.winfo_manager() and self.made.lines:
+            self._show()
+        else:
+            self._show_entry()
+        text = f"{plural(len(offers), 'promoção', 'promoções')} da Scanntech na lista." if offers else "Nenhuma promoção da Scanntech na lista."
+        self.entry_note.configure(text=text)
+        self._say(text)
 
     def _box_head(self, place: tk.Frame, key: str, label: str) -> None:
         head = tk.Frame(place, bg=COLORS.surface)
@@ -416,7 +459,7 @@ class BuilderView(tk.Frame):
             made.lines += fresh
             self._keep()
             self._count()
-            wrong = [line.name for line in fresh if self._worst(check(line)) == "danger"]
+            wrong = [line.name for line in fresh if self._worst(self._issues(line)) == "danger"]
             notes = [f"{plural(len(fresh), 'cerveja entrou', 'cervejas entraram')}, com os preços de {beers.where}." if fresh else "Estas cervejas já estavam na lista."]
             if wrong:
                 notes.append(f"Confira o preço de: {', '.join(wrong[:4])}.")
@@ -434,6 +477,7 @@ class BuilderView(tk.Frame):
         for key, label in self.box_counts.items():
             many = parts.count(key)
             label.configure(text=f"{many} já na lista" if many else "")
+        self.scan_count.configure(text=f"{parts.count(SCAN)} já na lista" if parts.count(SCAN) else "")
         if self.made.lines:
             self.back_button.pack(side="right", padx=8)
         else:
@@ -566,7 +610,8 @@ class BuilderView(tk.Frame):
             self.vars["end"].set(day_text(self.made.end))
         self._title_field()
         self._keep()
-        if list(self.boxes) != ([key for key, _label in parts_of(self.made.campaign)] or [""]):
+        self._place_scan()
+        if self._parts_shown != [part for part in parts_of(self.made.campaign) if part[0] != SCAN]:
             self._build_boxes()
             self._count()
             self._show()
@@ -812,7 +857,7 @@ class BuilderView(tk.Frame):
         def done(changed: int) -> None:
             self._set_busy(False)
             for line in self.made.lines:
-                line.checked = False
+                line.checked = bool(line.scan)
             self._keep()
             self._show()
             self._say(f"{plural(changed, 'produto mudou', 'produtos mudaram')} de custo ou de venda." if changed else "Custo e venda estão iguais.")
@@ -822,7 +867,7 @@ class BuilderView(tk.Frame):
     def _club(self) -> None:
         def entered() -> None:
             for line in self.made.lines:
-                line.checked = False
+                line.checked = bool(line.scan)
             self._paint()
             self._lasts(self.made.lines)
         ClubLoginWindow(self, self.data.club, entered)
@@ -847,7 +892,7 @@ class BuilderView(tk.Frame):
         if not line.ready:
             return (MARKS["wait"], line.text, *("",) * (len(COLUMNS) - 2)), "wait"
         priced = bool(line.promo.strip() or line.club.strip())
-        tone = self._worst(check(line)) if priced else ""
+        tone = self._worst(self._issues(line)) if priced else ""
 
         def last(price: str, when: str) -> str:
             value = amount(price)
@@ -884,9 +929,9 @@ class BuilderView(tk.Frame):
 
     def _fill_move(self) -> None:
         self.move_menu.delete(0, "end")
-        if (line := self._line(self._selected())) is not None:
+        if (line := self._line(self._selected())) is not None and not line.scan:
             for key, label in parts_of(self.made.campaign):
-                if key != block_of(self.made, line):
+                if key not in (SCAN, block_of(self.made, line)):
                     self.move_menu.add_command(label=label, command=lambda key=key: self.move(key))
 
     def move(self, part: str) -> None:
@@ -933,7 +978,7 @@ class BuilderView(tk.Frame):
         else:
             self.move_button.pack_forget()
         self.share_button.state(["!disabled"] if priced and table and not self.busy else ["disabled"])
-        for button in (self.find_button, self.photo_button, self.refresh_button, self.add_button, self.open_button, *self.box_buttons):
+        for button in (self.find_button, self.photo_button, self.refresh_button, self.add_button, self.open_button, self.scan_button, *self.box_buttons):
             button.state(["disabled"] if self.busy else ["!disabled"])
         self._paint_row()
 
@@ -945,7 +990,7 @@ class BuilderView(tk.Frame):
             self.issue.configure(text="")
             return
         priced = bool(line.promo.strip() or line.club.strip())
-        issues = check(line) if priced or not line.ready else []
+        issues = self._issues(line) if priced or not line.ready else []
         tone = self._worst(issues)
         color = {"danger": COLORS.danger, "warning": COLORS.warning}.get(tone, COLORS.text_muted if issues or not priced else COLORS.success)
         past = self.data.results.found.get(line.variants[0].code) if line.ready else None
@@ -982,6 +1027,9 @@ class BuilderView(tk.Frame):
     def choose(self) -> None:
         line = self._line(self._selected())
         if line is None or self.busy:
+            return
+        if line.scan:
+            self.choose_scan()
             return
         found = self.options.get(line.id)
         options = [Hit(item.code, item.ean, item.name, True) for item in line.variants] or (found.options if found else [])
@@ -1102,7 +1150,7 @@ class BuilderView(tk.Frame):
 
     def _finished(self) -> None:
         self.tree.focus_set()
-        wrong = [line for line in self._ordered() if self._worst(check(line)) == "danger"]
+        wrong = [line for line in self._ordered() if self._worst(self._issues(line)) == "danger"]
         if wrong:
             self.tree.selection_set(wrong[0].id)
             self.tree.see(wrong[0].id)
@@ -1120,7 +1168,7 @@ class BuilderView(tk.Frame):
             return
         without = [line for line in self.made.lines if line.lowest is None and not line.covered]
         priced = len(without) < len(self.made.lines)
-        wrong = [(line, issue) for line in self.made.lines if not line.covered for issue in check(line) if issue.tone == "danger"] if priced else []
+        wrong = [(line, issue) for line in self.made.lines if not line.covered for issue in self._issues(line) if issue.tone == "danger"] if priced else []
         if wrong:
             lines = [f"{line.name}: {issue.text}" for line, issue in wrong]
             if not messagebox.askyesno("Confira antes de salvar", "\n".join(lines[:10]) + (f"\n... e mais {len(lines) - 10}" if len(lines) > 10 else "") + "\n\nSalvar assim mesmo?", parent=self, default="no"):

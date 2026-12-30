@@ -123,7 +123,7 @@ class ResultsWindow(tk.Toplevel):
     def ask(self) -> None:
         """Consulta os produtos das listas que já terminaram e que ainda não têm resultado."""
         today = date.today().isoformat()
-        ended = [(item.code, item.name, made.end) for made in self.lists if made.end and made.end < today for line in made.lines for item in line.variants[:1]]
+        ended = [(item.code, item.name, made.end) for made in self.lists if made.end and made.end < today for line in made.lines if not line.scan for item in line.variants[:1]]
         missing = set(self.data.results.missing((code, end) for code, _name, end in ended))
         todo = list({code: name for code, name, _end in ended if code in missing}.items())
         if not todo:

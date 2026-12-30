@@ -28,6 +28,9 @@ GREENS = ("BANANA", "ABACAXI", "ABACATE", "ALFACE", "ALHO ", "BATATA ", "BETERRA
           "TOMATE", "UVA ", "VAGEM", "BROCOLIS", "PEPINO", "PIMENTAO", "ABOBORA", "MANDIOCA", "QUIABO", "JILO")
 
 
+SCAN = "scan"  # as promoções aceitas na Scanntech: vêm prontas do site, com código, preço e limite (Beta 2.02)
+
+
 @dataclass(frozen=True, slots=True)
 class Campaign:
     id: str
@@ -37,16 +40,16 @@ class Campaign:
 
 
 CAMPAIGNS = {item.id: item for item in (
-    Campaign("segunda", "Segunda da Limpeza", (("limpeza", "OFERTAS DA LIMPEZA SANJU"), ("economia", "OFERTAS DA ECONOMIA SANJU"), ("cervejas", "OFERTAS DAS CERVEJAS SANJU")), "economia"),
+    Campaign("segunda", "Segunda da Limpeza", (("limpeza", "OFERTAS DA LIMPEZA SANJU"), ("economia", "OFERTAS DA ECONOMIA SANJU"), ("cervejas", "OFERTAS DAS CERVEJAS SANJU"), (SCAN, "OFERTAS SCAN SANJU")), "economia"),
     Campaign("terca", "Terça Verde", (("main", "OFERTA TERÇA VERDE SANJU"),)),
     Campaign("quarta", "Quarta Café com Pão", (("main", "CAFÉ COM PÃO SANJU"),)),
     Campaign("quinta", "Quinta Filé", (("main", "OFERTA QUINTA FILÉ SANJU"), ("cervejas", "OFERTA DAS CERVEJAS SANJU"))),
-    Campaign("fds", "Fim de Semana", (("main", "OFERTA FIM DE SEMANA SANJU"), ("cervejas", "OFERTA DAS CERVEJAS SANJU"))),
+    Campaign("fds", "Fim de Semana", (("main", "OFERTA FIM DE SEMANA SANJU"), ("cervejas", "OFERTA DAS CERVEJAS SANJU"), (SCAN, "OFERTA SCAN SANJU"))),
     Campaign("carnes", "Carnes e Verduras", (("verduras", "OFERTAS DAS VERDURAS SANJU"), ("carnes", "OFERTAS DAS CARNES SANJU")), "carnes"),
     Campaign("clube", "Ofertas do Clube", (("main", "OFERTAS EXCLUSIVAS CLUBE SANJU"),)),
     Campaign("outra", "Outra", (("main", "OFERTAS ESPECIAIS SANJU"),)),
 )}
-PART_NAMES = {"limpeza": "Limpeza", "economia": "Economia", "cervejas": "Cervejas", "verduras": "Verduras", "carnes": "Carnes"}
+PART_NAMES = {"limpeza": "Limpeza", "economia": "Economia", "cervejas": "Cervejas", "verduras": "Verduras", "carnes": "Carnes", SCAN: "Scanntech"}
 
 
 @dataclass(slots=True)
@@ -77,6 +80,8 @@ class Line:
     until: str = ""  # o mesmo cartaz vale até o fim da outra lista
     covered: str = ""  # o cartaz desta linha já saiu em outra lista
     block: str = ""  # a parte da planilha que a pessoa escolheu; vazio, o programa separa pelo nome
+    scan: str = ""  # número da promoção na Scanntech; esta linha não é consultada no CISS
+    scan_end: str = ""  # até quando a Scanntech paga
 
     @property
     def ready(self) -> bool:
@@ -223,7 +228,7 @@ def check(line: Line) -> list[Issue]:
         found.append(Issue("danger", f"Abaixo do custo: custa {_money(cost)}, perde {_money(cost - low)} em cada um."))
     elif cost > 0 and (low - cost) / cost < LOW_MARGIN:
         found.append(Issue("warning", f"Margem baixa: sobra {_money(low - cost)} ({(low - cost) / cost * 100:.0f}% sobre o custo)."))
-    elif cost <= 0:
+    elif cost <= 0 and not line.scan:
         found.append(Issue("info", "Sem custo no CISS: não dá para saber se sobra."))
     if retail > 0:
         first = promo or club
@@ -263,6 +268,23 @@ def problems(made: PromoList) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def scan_line(offer) -> Line:
+    """A linha de uma promoção da Scanntech. O código é o de barras que o site paga; custo e venda ficam em branco, como na planilha da loja."""
+    line = Line(offer.title, scan=offer.id, scan_end=offer.end, block=SCAN, checked=True)
+    line.variants = [Variant(code, code, offer.name) for code in offer.codes]
+    line.name, line.limit = offer.name, offer.limit_text
+    line.promo = reais(offer.price) if offer.price else ""
+    return line
+
+
+def scan_short(made: PromoList, line: Line) -> Issue | None:
+    """A Scanntech para de pagar antes de a promoção da loja terminar."""
+    end = _iso(line.scan_end) if line.scan else None
+    if end is None or made.days is None or end >= made.days[1]:
+        return None
+    return Issue("danger", f"Na Scanntech vale só até {end:%d/%m}, antes do fim desta promoção ({made.days[1]:%d/%m}).")
+
+
 def twins(made: PromoList, others: Iterable[PromoList]) -> list[tuple[Line, PromoList, Line]]:
     """Produtos que também estão em outra lista com datas coladas ou cruzadas."""
     if made.days is None:
@@ -274,7 +296,7 @@ def twins(made: PromoList, others: Iterable[PromoList]) -> list[tuple[Line, Prom
             continue
         for line in made.lines:
             for match in other.lines:
-                if line.codes and line.codes == match.codes:
+                if line.codes and line.codes == match.codes and not (line.scan or match.scan):  # cada promoção da Scanntech tem a data dela
                     found.append((line, other, match))
     return found
 
@@ -317,7 +339,9 @@ def read_tag(tag: str) -> tuple[str, str]:
 
 def block_of(made: PromoList, line: Line) -> str:
     name, blocks = f"{fold(line.name)} ", {key for key, _title in made.spec.titles}
-    if line.block in blocks:
+    if line.scan and SCAN in blocks:
+        return SCAN
+    if line.block in blocks and line.block != SCAN:
         return line.block
     if "cervejas" in blocks and "CERVEJA" in name:
         return "cervejas"
@@ -388,9 +412,9 @@ class ListShelf:
 
 
 def repeat(old: PromoList) -> PromoList:
-    """A promoção de novo: os mesmos produtos, sem preço e sem data."""
+    """A promoção de novo: os mesmos produtos, sem preço e sem data. As da Scanntech são escolhidas outra vez, porque mudam no site."""
     made = PromoList(old.campaign, title=old.title)
-    for line in old.lines:
+    for line in (line for line in old.lines if not line.scan):
         fresh = Line(line.text or line.name)
         fresh.fill(line.variants)
         fresh.name, fresh.unit, fresh.limit, fresh.block = line.name, line.unit, line.limit, line.block
@@ -398,5 +422,5 @@ def repeat(old: PromoList) -> PromoList:
     return made
 
 
-__all__ = ["CAMPAIGNS", "PART_NAMES", "Issue", "Line", "ListShelf", "PromoList", "Variant", "amount", "block_of", "check", "file_name", "part_tag", "parts_of", "problems", "read_tag", "repeat", "same_price", "sections", "shared_name", "span", "twins",
+__all__ = ["CAMPAIGNS", "PART_NAMES", "SCAN", "Issue", "Line", "ListShelf", "PromoList", "Variant", "amount", "block_of", "check", "file_name", "part_tag", "parts_of", "problems", "read_tag", "repeat", "same_price", "scan_line", "scan_short", "sections", "shared_name", "span", "twins",
            "write_sheet"]

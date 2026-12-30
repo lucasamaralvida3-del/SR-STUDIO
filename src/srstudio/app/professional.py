@@ -127,6 +127,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 StudioCommand("cartaz.manual", "Fazer cartaz manual", "Criar cartaz", "Alt+3", ("manual", "cartaz", "digitar", "avulso", "plaquinha"), lambda: self.navigate("Cartaz manual")),
                 StudioCommand("cartaz.verduras", "Fazer cartazes de verduras", "Criar cartaz", "Alt+4", ("verdura", "legume", "fruta", "hortifruti", "208", "meio a meio"), lambda: self.navigate("Verduras")),
                 StudioCommand("cartaz.montador", "Montar uma promoção", "Criar cartaz", "Alt+5", ("montador", "promocao", "lista", "caderno", "foto", "planilha", "ciss"), lambda: self.navigate("Montador")),
+                StudioCommand("cartaz.scanntech", "Ver as promoções da Scanntech", "Criar cartaz", "Alt+6", ("scanntech", "scan", "clube de promocoes", "aceitas", "ambev"), lambda: self.navigate("Scanntech")),
                 StudioCommand("canva.train", "Treinar biblioteca com Canva/PPTX", "Encartes", "", ("canva", "treinar", "zip", "imagens", "layouts"), self.train_canva_library),
                 StudioCommand("images.bank", "Abrir Banco de Imagens", "Encartes", "", ("imagens", "produtos", "fotos"), lambda: self.navigate("Banco de Imagens")),
             )
@@ -139,6 +140,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         self.bind_all("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
         self.bind_all("<Alt-Key-4>", lambda _e=None: self.navigate("Verduras"))
         self.bind_all("<Alt-Key-5>", lambda _e=None: self.navigate("Montador"))
+        self.bind_all("<Alt-Key-6>", lambda _e=None: self.navigate("Scanntech"))
 
     def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
         if tab == "Imagens":
@@ -193,7 +195,7 @@ class SRStudioProfessional(SRStudioWorkspace):
         about.pack(side="left", padx=(16, 0))
         for widget in (band, icon, heading, about):
             widget.bind("<Button-1>", lambda _e: self.navigate("Montador"))
-        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual   ·   Alt+4 Verduras   ·   Alt+5 Montador", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
+        tk.Label(launch, text="Atalhos:  Alt+1 Promoções   ·   Alt+2 Atacado   ·   Alt+3 Cartaz manual   ·   Alt+4 Verduras   ·   Alt+5 Montador   ·   Alt+6 Scanntech", bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], 8)).pack(anchor="w", pady=(7, 0))
         WeekAgenda(launch, self.data_dir, lambda: self.project.products, on_import=lambda: self.navigate("Promoções"),
                    on_open_studio=lambda: self.navigate("Encartes Studio")).pack(fill="x", pady=(14, 0))
         super()._home()

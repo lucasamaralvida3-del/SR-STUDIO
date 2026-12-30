@@ -85,6 +85,14 @@ class CissLoginWindow(tk.Toplevel):
             self.cancelled()
 
 
+class ScanLoginWindow(CissLoginWindow):
+    window_title = "SR Studio · Entrar na Scanntech"
+    heading = "Entrar no Clube de Promoções"
+    about = ("Use o usuário e a senha do site da Scanntech. A senha fica só na memória até o SR Studio fechar, e nunca é gravada. O programa só consulta: não aceita nem "
+             "rejeita nenhuma promoção.")
+    fields = (("user", "Usuário", ""), ("password", "Senha", "•"))
+
+
 class ClubLoginWindow(CissLoginWindow):
     window_title = "SR Studio · Entrar no Clube"
     heading = "Entrar no site do Clube"
@@ -93,13 +101,13 @@ class ClubLoginWindow(CissLoginWindow):
 
 
 def ask_ciss(widget: tk.Misc, link: CissLink, work: Callable[..., Any], done: Callable[[Any], None], failed: Callable[[Exception], None],
-             cancelled: Callable[[], None], *, progress: Callable[[Any], None] | None = None, name: str) -> None:
+             cancelled: Callable[[], None], *, progress: Callable[[Any], None] | None = None, name: str, window: type[CissLoginWindow] = CissLoginWindow) -> None:
     """Faz a consulta fora da janela. Sem acesso, ou se ele venceu no meio, pede o login e recomeça sozinho."""
     def start() -> None:
         run_background(widget, work, done, problem, progress=progress, name=name)
 
     def login() -> None:
-        CissLoginWindow(widget, link, start, cancelled)
+        window(widget, link, start, cancelled)
 
     def problem(error: Exception) -> None:
         login() if isinstance(error, NeedLogin) else failed(error)
@@ -107,4 +115,4 @@ def ask_ciss(widget: tk.Misc, link: CissLink, work: Callable[..., Any], done: Ca
     start() if link.ready() else login()
 
 
-__all__ = ["CissLoginWindow", "ClubLoginWindow", "ask_ciss"]
+__all__ = ["CissLoginWindow", "ClubLoginWindow", "ScanLoginWindow", "ask_ciss"]

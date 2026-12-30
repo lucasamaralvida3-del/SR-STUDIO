@@ -126,6 +126,9 @@ def build() -> dict[str, Image.Image]:
     page = made["verduras"] = sheet(shell.TONES["Verduras"])
     put(page, rows(380, 216, (("certo", "#4D7C0F", "Vagem", "R$ 14,78"), ("certo", "#4D7C0F", "Jiló", "R$ 8,99"), ("certo", "#4D7C0F", "Pimentão verde", "R$ 7,98"))), 310, 140)
     put(page, poster("half", "VAGEM", "14,78", unit="KG", below_name="JILÓ", below_price="8,99"), 630, 142, turn=-3)
+    page = made["scanntech"] = sheet(shell.TONES["Scanntech"])
+    put(page, rows(400, 216, (("certo", "#4338CA", "Cerveja 18x350ml", "R$ 2,99"), ("certo", "#4338CA", "Refrigerante 2L", "R$ 7,49"), ("aviso", "#EA580C", "Energético", "Confira"))), 310, 140)
+    put(page, poster("one", "REFRIGERANTE 2L", "7,49", limit="6"), 640, 142, turn=-3)
     page = made["inicio"] = sheet(shell.TONES["Início"])
     for index, (day, text, state) in enumerate((("Terça", "Terça Verde", "Pronto"), ("Quarta", "Quarta Café", "Pronto"), ("Quinta", "Quinta Filé", "Hoje"), ("Sexta", "Fim de Semana", "Fazer"))):
         box, draw = panel(178, 150)

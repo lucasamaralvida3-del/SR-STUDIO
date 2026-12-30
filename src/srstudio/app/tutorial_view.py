@@ -52,6 +52,8 @@ STEPS = (
          ("Escolha o modelo, na parte de cima", "Preencha nome, preço e validade", "Imprima em A4 ou A5, ou junte vários na lista"), "cartaz-manual"),
     _tab("Verduras", "Os preços de verduras, dois produtos em cada folha.",
          ("Clique em Atualizar do CISS", "O que mudou de preço já vem marcado", "Em Loja toda, veja o que mudou nos outros setores"), "verduras"),
+    _tab("Scanntech", "As promoções que a loja aceitou no Clube de Promoções.",
+         ("Clique em Atualizar da Scanntech e entre com o seu usuário", "Marque as que quer e imprima o cartaz, com data e limite", "No Montador, elas entram na parte SCAN da planilha"), "scanntech"),
     _tab("Início", "O resumo da semana e do projeto que está aberto.",
          ("Veja quais encartes da semana faltam fazer", "Clique em Importar campanha para trazer a planilha do encarte"), "inicio"),
     _tab("Encartes Studio", "Aqui você monta os encartes. Ele abre em outra janela.",

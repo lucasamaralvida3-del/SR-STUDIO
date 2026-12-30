@@ -50,7 +50,7 @@ def of_list(made: PromoList) -> Beers | None:
     if made.days is None:
         return None
     rows = tuple(Beer(line.name, tuple(item.code for item in line.variants), line.variants[0].ean, line.promo, line.club, line.limit)
-                 for line in made.lines if line.ready and line.lowest is not None and is_beer(line.name))
+                 for line in made.lines if line.ready and not line.scan and line.lowest is not None and is_beer(line.name))
     return Beers(f"{made.label}, {_when(*made.days)}", made.days[0], rows) if rows else None
 
 
