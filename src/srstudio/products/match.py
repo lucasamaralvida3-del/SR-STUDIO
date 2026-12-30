@@ -159,8 +159,9 @@ class Matcher:
         text = " ".join(str(text or "").split())
         found = Found(text)
         code = bare(text)
-        if code and len(code) >= 3:
-            found.options = [hit for hit in self.link.search(text) if code in (hit.code, hit.ean)]
+        if code and code != "0":
+            same = [hit for hit in self.link.search(text) if code in (hit.code, hit.ean)]
+            found.options = [hit for hit in same if hit.active] or same
             if len(found.options) == 1:
                 found.chosen, found.how = [found.options[0].code], "barras"
             return found

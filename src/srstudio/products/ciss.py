@@ -112,7 +112,7 @@ def pick(code: str, name: str, hits: Iterable[Hit]) -> str:
     from srstudio.products.greens import fold
 
     same = [hit for hit in hits if code in (hit.code, hit.ean)]
-    if len(code) >= BARCODE and len(same) == 1:
+    if len(same) == 1 and (len(code) >= BARCODE or not str(name or "").strip()):  # sem nome (bipado no celular) e um produto só: é ele
         return same[0].code
     words = {word for word in fold(name).split() if len(word) > 2}
     scores = sorted(((len(words & set(fold(hit.name).split())), hit.code) for hit in same), reverse=True)
@@ -209,8 +209,10 @@ class CissLink:
 
     # ---- Consultas ------------------------------------------------------------
     def search(self, text: str) -> list[Hit]:
-        """Até 20 produtos, por pedaço do nome, código interno ou código de barras."""
+        """Até 20 produtos, por pedaço do nome. Número é código: vem o produto exato, mesmo o de balança com um ou dois dígitos."""
         text = " ".join(str(text or "").split())
+        if (code := bare(text)) and code != "0" and (same := [hit for hit, _deal in self.exact(code)]):
+            return same
         if len(text) < 3:
             return []
         words = " ".join(re.findall(r"\w+", text))
@@ -245,22 +247,36 @@ class CissLink:
             raise CissError(f"A resposta das Ferramentas SR veio incompleta ({len(found)} de {len(asked)} produtos). {KEPT}")
         return found
 
-    def offer(self, code: str, name: str = "") -> tuple[Hit | None, Deal | None]:
-        """O produto deste código da planilha (interno ou de barras) e a oferta cadastrada que vale agora ou ainda vai começar."""
+    def exact(self, code: str) -> list[tuple[Hit, Deal | None]]:
+        """Os produtos deste código (de barras, de balança ou interno), com a oferta cadastrada que vale agora ou ainda vai começar."""
         code, found = bare(code), {}
-        rows = self._ask("lookup", query={"q": code}).get("produtos") or []
+        if not code or code == "0":
+            return []
+        try:
+            rows = self._ask("lookup", query={"q": code}).get("produtos") or []
+        except Refused:
+            return []
         try:
             for row in rows:
-                hit = Hit(bare(row.get("codigo")), bare(row.get("ean")), " ".join(str(row["descricao"]).split()), not row.get("inativo"))
+                number, ean = bare(row.get("codigo")), bare(row.get("ean"))
+                if code not in (number, ean):
+                    if len(code) < BARCODE or "barras" not in str(row.get("bateu") or ""):
+                        continue  # só um pedaço do código
+                    ean = code  # um dos outros códigos de barras do mesmo produto
                 deal = None
                 for shop in row.get("lojas") or []:
                     offer = shop.get("promo")
                     if "JULIANA" in str(shop.get("loja") or "").upper() and offer and offer.get("fim"):
                         deal = Deal(_day(offer.get("inicio") or offer["fim"]), _day(offer["fim"]), _cents(offer.get("valor")), name=str(offer.get("nome") or ""))
-                found[hit.code] = hit, deal
+                found[number] = Hit(number, ean, " ".join(str(row["descricao"]).split()), not row.get("inativo")), deal
         except (TypeError, KeyError, AttributeError, ValueError, ArithmeticError) as exc:
             raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
-        return found.get(pick(code, name, [hit for hit, _deal in found.values()]), (None, None))
+        return list(found.values())
+
+    def offer(self, code: str, name: str = "") -> tuple[Hit | None, Deal | None]:
+        """O produto deste código da planilha (interno ou de barras) e a oferta dele."""
+        found = {hit.code: (hit, deal) for hit, deal in self.exact(code)}
+        return found.get(pick(bare(code), name, [hit for hit, _deal in found.values()]), (None, None))
 
     def deals(self, code: str) -> list[Deal]:
         """As promoções dos últimos seis meses, da mais nova para a mais antiga."""

@@ -27,7 +27,7 @@ from srstudio.importers.photo_list import PHOTOS, Reading, ReaderKey, read_photo
 from srstudio.importers.shelf import SheetShelf
 from srstudio.posters import last_beers, share_text
 from srstudio.posters.promo_list import CAMPAIGNS, SCAN, Issue, Line, ListShelf, PromoList, amount, block_of, check, file_name, parts_of, problems, repeat, same_price, scan_line, scan_short, span, twins, write_sheet
-from srstudio.products.ciss import Hit
+from srstudio.products.ciss import Hit, bare
 from srstudio.products.match import Found
 from srstudio.products.promo_data import PromoData
 from srstudio.products.scanntech import Offer, ScanLink
@@ -142,7 +142,7 @@ class ChooseProducts(tk.Toplevel):
     def _ask(self) -> None:
         self._after = None
         text = self.search.get().strip()
-        if len(text) < 3:
+        if len(text) < 3 and not bare(text):
             return
         self.note.configure(text="Procurando no CISS...")
 

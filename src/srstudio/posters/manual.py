@@ -213,6 +213,57 @@ def from_product(product: Product, *, wholesale: bool) -> ManualPoster:
                         campaign=product.campaign, validity=product.validity, limit=product.cpf_limit, **base)
 
 
+def from_system(link, code: str) -> list[tuple]:
+    """Os produtos ativos deste código no CISS, cada um com o preço de venda e a promoção cadastrada."""
+    found = [(hit, deal) for hit, deal in link.exact(code) if hit.active]
+    items = link.prices(hit.code for hit, _deal in found) if found else {}
+    return [(hit, items[hit.code], deal) for hit, deal in found if hit.code in items]
+
+
+def system_price(item, deal, today: date | None = None) -> tuple[Decimal, bool]:
+    """O preço de hoje e se ele é da promoção."""
+    now = deal is not None and deal.price > 0 and deal.start <= (today or date.today()) <= deal.end
+    return (deal.price, True) if now else (item.retail, False)
+
+
+def shown_name(name: str, *, by_weight: bool) -> str:
+    """O nome do CISS sem a letra do setor ("A ASA FRANGO KG", "V BANANA PRATA") e sem o KG, que já sai na unidade."""
+    text = re.sub(r"^[AV]\s+(?=\S)" if by_weight else r"^V\s+(?=\S)", "", " ".join(str(name).upper().split()))
+    return re.sub(r"\s+KG$", "", text) if by_weight else text
+
+
+def with_system(poster: ManualPoster, hit, item, deal, typed: str, today: date | None = None) -> tuple[ManualPoster, tuple[str, str]]:
+    """O cartaz com o produto do sistema, e o recado do que veio. O que era do produto anterior sai."""
+    price, promo = system_price(item, deal, today)
+    poster.name = shown_name(hit.name, by_weight=item.by_weight)
+    poster.unit = "KG" if item.by_weight else "UN"
+    poster.code = typed if typed in (hit.code, hit.ean) else hit.ean or hit.code
+    poster.second = poster.quantity = poster.limit = ""
+    if poster.model == "club":  # o preço do sistema não é o do Clube
+        poster.price = ""
+        return poster, (f"No sistema está R$ {reais(price)}. Digite o preço Clube.", "warning")
+    if poster.model == "wholesale":
+        price, promo = item.retail, False
+    if price <= 0:
+        poster.price = ""
+        return poster, ("O sistema está sem preço para este produto. Digite o preço.", "warning")
+    poster.price = reais(price)
+    if promo:
+        if "validity" in poster.spec.fields:
+            poster.validity = f"{deal.end:%d/%m/%Y}"
+        return poster, (f"Preço da promoção, vale até {deal.end:%d/%m}. O de venda é R$ {reais(item.retail)}.", "success")
+    if deal is not None and deal.start > (today or date.today()) and poster.model != "wholesale":
+        return poster, (f"Preço de venda. A promoção de R$ {reais(deal.price)} começa em {deal.start:%d/%m}.", "warning")
+    return poster, ("Preço de venda, não há promoção hoje.", "muted")
+
+
+def same_product(before: str, now: str) -> bool:
+    """A pessoa só acertou a escrita do nome? Precisa sobrar alguma palavra do produto."""
+    def words(text: str) -> set[str]:
+        return {word for word in re.findall(r"\w+", text.upper()) if len(word) > 2 and not word[0].isdigit()}
+    return bool(words(before) & words(now))
+
+
 # --------------------------------------------------------------------------
 # Datas prontas
 # --------------------------------------------------------------------------

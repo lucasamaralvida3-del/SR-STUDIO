@@ -12,6 +12,7 @@ from PIL import Image, ImageTk
 
 from srstudio import access
 from srstudio.app.background import run_background
+from srstudio.app.ciss_login import ask_ciss
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.fitting import wrap
@@ -22,6 +23,7 @@ from srstudio.diagnostics.day_panel import plural, search_prices
 from srstudio.diagnostics.error_log import explain
 from srstudio.posters import halves, manual
 from srstudio.posters.manual import MODELS, ManualBook, ManualPoster
+from srstudio.products.ciss import bare
 from srstudio.products.greens import Green, GreensBook
 from srstudio.products.shelf import ShelfBook
 
@@ -66,6 +68,8 @@ class ManualPosterView(PosterOutput, tk.Frame):
         first = start or self.desk.get("now") or ManualPoster(campaign=getattr(settings, "manual_campaign", "") or "OFERTA ESPECIAL")
         self.vars = {key: tk.StringVar(self) for key in ("name", "campaign", "price", "second", "quantity", "unit", "validity", "limit", "copies",
                                                                "below_name", "below_price", "below_unit")}
+        self.code_text, self._code_note = tk.StringVar(self), ("", "muted")
+        self._code_rows: list = []
         self.near_expiry = tk.BooleanVar(self, value=False)
         self.repeat = tk.BooleanVar(self, value=False)
         self.model = first.model
@@ -149,8 +153,10 @@ class ManualPosterView(PosterOutput, tk.Frame):
             if not getattr(child, "_sr_corner", False):
                 child.destroy()
         spec = manual.BY_ID[self.model]
+        if self.ciss is not None:
+            self._build_code()
         grid = tk.Frame(self.form, bg=COLORS.surface)
-        grid.pack(fill="x", padx=16, pady=(12, 14))
+        grid.pack(fill="x", padx=16, pady=(4 if self.ciss is not None else 12, 14))
         for column in range(60):  # 60 divide certo por 3, 4 e 5 campos na mesma linha
             grid.columnconfigure(column, weight=1, uniform="campos")
         self.field_labels: dict[str, tk.Label] = {}
@@ -244,6 +250,71 @@ class ManualPosterView(PosterOutput, tk.Frame):
         else:
             self.hint.pack(fill="x", padx=21, pady=(0, 10))
 
+    def _build_code(self) -> None:
+        """Bipar ou digitar o código: o nome e o preço vêm do sistema."""
+        line = tk.Frame(self.form, bg=COLORS.surface)
+        line.pack(fill="x", padx=21, pady=(12, 0))
+        tk.Label(line, text="Código do produto", bg=COLORS.surface, fg=COLORS.text, font=(FONT["family"], FONT["small"], "bold")).pack(side="left", padx=(0, 8))
+        self.code_entry = ttk.Entry(line, textvariable=self.code_text, font=(FONT["family"], 12), width=14)
+        self.code_entry.pack(side="left")
+        self.code_entry.bind("<Return>", lambda _event: self.by_code() or "break")
+        self.code_entry.bind("<FocusIn>", lambda _event: self.code_entry.after_idle(self.code_entry.select_range, 0, "end"))
+        self.code_button = ttk.Button(line, text="Buscar", style="Secondary.TButton", command=self.by_code)
+        self.code_button.pack(side="left", padx=(8, 10))
+        self.code_note = tk.Label(line, bg=COLORS.surface, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=300)
+        self.code_note.pack(side="left", fill="x", expand=True)
+        wrap(self.code_note, least=120)
+        self.code_matches = tk.Listbox(self.form, height=3, relief="flat", bd=0, activestyle="none", bg=COLORS.surface_alt, fg=COLORS.text, selectbackground=COLORS.primary,
+                                       selectforeground=COLORS.text_on_primary, highlightthickness=1, highlightbackground=COLORS.border, font=(FONT["family"], FONT["body"]))
+        self.code_matches.bind("<<ListboxSelect>>", self._use_code_match)
+        self._say_code(*self._code_note)
+
+    def _say_code(self, text: str, tone: str = "muted") -> None:
+        self._code_note = (text, tone)
+        if self.ciss is not None:
+            self.code_note.configure(text=text or "Bipe ou digite e aperte Enter: o nome e o preço vêm do sistema.",
+                                     fg={"danger": COLORS.danger, "warning": COLORS.warning, "success": COLORS.success}.get(tone, COLORS.text_muted))
+
+    def by_code(self) -> None:
+        if self.ciss is None or self.busy:
+            return
+        code = bare(self.code_text.get())
+        self.code_matches.pack_forget()
+        if not code or code == "0":
+            self._say_code("Digite só os números do código.", "danger")
+            return
+        self._say_code("Procurando no sistema...")
+
+        def done(rows: list) -> None:
+            if bare(self.code_text.get()) != code:
+                return  # já bipou outro
+            self._code_rows = rows
+            if len(rows) == 1:
+                self.use_system(*rows[0])
+            elif rows:
+                self.code_matches.delete(0, "end")
+                for hit, item, deal in rows:
+                    self.code_matches.insert("end", f"  {hit.name}   ·   R$ {manual.reais(manual.system_price(item, deal)[0])}")
+                self.code_matches.pack(fill="x", padx=21, pady=(6, 0), after=self.code_entry.master)
+                self._say_code("Mais de um produto usa este código. Escolha embaixo.", "warning")
+            else:
+                self._say_code(f"Não achei o código {code} no sistema.", "danger")
+
+        ask_ciss(self, self.ciss, lambda: manual.from_system(self.ciss, code), done, lambda error: self._say_code(explain("Cartaz manual", error), "danger"),
+                 lambda: self._say_code(""), name="sr-manual-codigo")
+
+    def _use_code_match(self, _event=None) -> None:
+        if chosen := self.code_matches.curselection():
+            self.code_matches.pack_forget()
+            self.use_system(*self._code_rows[chosen[0]])
+
+    def use_system(self, hit, item, deal) -> None:
+        """Põe no cartaz o produto do sistema. O preço é o da promoção que vale hoje; sem promoção, o de venda."""
+        poster, note = manual.with_system(self.current(), hit, item, deal, bare(self.code_text.get()))
+        self._code_note = note
+        self._fill(poster)
+        self.code_entry.focus_set()
+
     def _paint_below(self) -> None:
         for widget in self.below:
             free = "readonly" if isinstance(widget, ttk.Combobox) else "normal"
@@ -275,6 +346,8 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def current(self) -> ManualPoster:
         values = {key: variable.get() for key, variable in self.vars.items()}
         (name, code), (below, below_code) = self._picked_code, self._picked_below
+        if manual.same_product(name, values["name"]):
+            name = values["name"].strip()  # só acertou a escrita: continua sendo o mesmo produto
         return ManualPoster.from_dict({**values, "model": self.model, "near_expiry": bool(self.near_expiry.get()), "repeat": bool(self.repeat.get()),
                                        "code": code if values["name"].strip() == name else "",
                                        "below_code": below_code if values["below_name"].strip() == below else ""})
@@ -291,6 +364,9 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.near_expiry.set(poster.near_expiry)
         self.repeat.set(poster.repeat)
         self._picked_code = (poster.name.strip(), poster.code)
+        if poster.code != bare(self.code_text.get()):
+            self._code_note = ("", "muted")
+        self.code_text.set(poster.code)
         self._picked_below = (poster.below_name.strip(), poster.below_code)
         self._loading = False
         self._paint_models()
@@ -371,6 +447,9 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _show_preview(self) -> None:
         self._preview_after = None
         poster = self.desk["now"] = self.current()
+        if not poster.code and self._picked_code[1] and bare(self.code_text.get()) == self._picked_code[1]:
+            self.code_text.set("")  # escreveu outro produto por cima: o código não é mais o dele
+            self._say_code("")
         self._paint_club()
         try:
             shown = self._shown(poster)

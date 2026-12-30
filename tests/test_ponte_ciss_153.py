@@ -39,6 +39,7 @@ class Site:
 
     def __init__(self) -> None:
         self.mode, self.asked, self.store = "", [], dict(STORE)
+        self.promo, self.others, self.off = {}, {}, set()  # promoção cadastrada, outros códigos de barras e inativos
         site = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -73,6 +74,12 @@ class Site:
                     return self._answer(200, {"erro": "CISS fora do ar"})
                 if url.path.endswith("/buscar") and (site.mode == "400" or site.mode == "odd" and re.search(r"[^\w ]", parse_qs(url.query)["q"][0])):
                     return self._answer(400, {"erro": "busca invalida"})
+                if url.path == "/api/buscar":  # a consulta por código, no formato visto em 30/12/2026
+                    asked = parse_qs(url.query)["q"][0].lstrip("0")
+                    rows = [{"codigo": int(code), "produto_pai": int(code), "descricao": name, "ean": ean, "embalagem": "KG", "inativo": code in site.off, "bloqueado_venda": False,
+                             "bateu": "código de barras", "lojas": [{"loja": "Santa Juliana", "preco": price, "promo": site.promo.get(code), "estoque": 1.5}]}
+                            for code, (ean, name, price, _cost) in site.store.items() if asked in (code, ean) or asked in site.others.get(code, ())]
+                    return self._answer(200, {"produtos": rows, "mais": False, "como": "numero"})
                 if url.path.endswith("/buscar"):
                     words = parse_qs(url.query)["q"][0].upper().split()
                     rows = [{"sub": int(code), "ean": ean, "descricao": name, "inativo": False} for code, (ean, name, *_rest) in site.store.items()
@@ -191,6 +198,24 @@ def test_an_access_that_ended_on_the_site_asks_again(link, site, tmp_path):
 def test_prices_come_in_cents(link):
     items = link.prices(["62311", "24002", "15035"])
     assert (items["62311"].retail, items["24002"].cost, items["15035"].cost) == (Decimal("3.00"), Decimal("1.82"), Decimal("0.00"))
+
+
+def test_a_scale_code_with_two_digits_is_found(link, site):
+    """30/12: o código 86, da asa de frango, está certo no CISS e o programa não achava: só procurava com três dígitos ou mais."""
+    site.store["901723"] = ("86", "A ASA FRANGO KG", 19.87, 11.2)
+    site.store["865"] = ("7890000000999", "SABAO 865", 3, 2)
+    assert [(hit.code, hit.ean) for hit in link.search("86")] == [("901723", "86")]
+    assert link.offer("86")[0].name == "A ASA FRANGO KG" and link.offer("86", "ASA DE FRANGO")[0].code == "901723"
+    assert link.search("8") == [] and link.search("0") == []
+    site.others["777"] = ("7891234567895",)  # um dos outros códigos do mesmo produto
+    assert [(hit.code, hit.ean) for hit in link.search("7891234567895")] == [("777", "7891234567895")]
+
+
+def test_short_code_of_two_products_asks_which(link, site):
+    site.store["86"] = ("7890000000048", "SABONETE 90G", 2.5, 1)
+    site.store["901723"] = ("86", "A ASA FRANGO KG", 19.87, 11.2)
+    assert {hit.code for hit in link.search("86")} == {"86", "901723"} and link.offer("86") == (None, None)
+    assert link.offer("86", "ASA DE FRANGO")[0].code == "901723"
 
 
 def test_a_text_the_search_refuses_is_only_not_found(link, site, tmp_path):

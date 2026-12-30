@@ -23,6 +23,7 @@ from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain
 from srstudio.posters import halves, live_preview, manual
 from srstudio.posters.manual import ManualPoster
+from srstudio.products.ciss import bare
 from srstudio.products.greens import Green, GreensBook, fold
 from srstudio.products.live import LiveShelf
 from srstudio.products.shelf import Shelf, ShelfBook
@@ -481,7 +482,7 @@ class GreensPicker(tk.Frame):
             self._find_after = None
         self._find_note = ""
         text = self.search.get()
-        if self.mode == "others" and self.live is not None and len(fold(text)) >= 3 and fold(text) not in self._found:
+        if self.mode == "others" and self.live is not None and (len(fold(text)) >= 3 or bare(text)) and fold(text) not in self._found:
             if self.live.link.ready():
                 self._find_note = "Procurando no CISS..."
                 self._find_after = self.after(400, lambda: self._find(text))
