@@ -57,7 +57,7 @@ def first_time(sender, **changes):
 # ---- As travas ---------------------------------------------------------------------
 def test_only_these_requests_exist():
     base = "/admin/discounts/without_points"
-    assert club_send._ALLOWED == {"list": ("GET", base), "show": ("GET", base + "/{id}"), "blank": ("GET", base + "/new"), "open": ("GET", base + "/{id}/edit"),
+    assert club_send._ALLOWED == {"list": ("GET", base), "blank": ("GET", base + "/new"), "open": ("GET", base + "/{id}/edit"),
                                   "create": ("POST", base), "update": ("POST", base + "/{id}")}
     assert all(path == base or method == "GET" or "{id}" in path for method, path in club_send._ALLOWED.values())
 
@@ -75,7 +75,8 @@ def test_the_first_time_creates_a_new_one_only_in_santa_juliana(sender, site):
         "2026-12-30T10:12", "2027-01-05T23:59", "6", "7", True, "1", "5", "3972", "1")
     assert Image.open(BytesIO(made["image"])).size == (400, 400)
     assert site.records[149075]["club"] == "8,00" and site.records[149075]["name"] == "IOGURTE ANTIGO"  # o antigo não foi tocado
-    assert "discount[other_codes]" not in site.sent and site.sent["discount[pdv]"] == ["0"] and site.sent["discount[store_prices][0][price]"] == [""]
+    assert site.sent["discount[discount_promo_codes_attributes][0][codes]"] == [""] and site.sent["discount[pdv_price]"] == ["0"] and site.sent["discount[auto_rescue]"] == ["0", "1"]
+    assert site.sent["discount[discount_price_schedules_attributes][0][price]"] == [""] and site.sent["commit"] == ["Salvar"] and "button" not in site.sent
 
 
 def test_the_second_time_updates_the_same_one_and_keeps_the_photo(sender, site):
@@ -89,6 +90,24 @@ def test_the_second_time_updates_the_same_one_and_keeps_the_photo(sender, site):
     assert site.records[300000]["club"] == "6,49" and site.records[300000]["image"] == before
     again.send(offer(), again.look(MILK, NOW), picture("green"), now=NOW)
     assert site.records[300000]["image"] != before
+
+
+def test_the_price_label_is_only_preco_until_the_page_script_runs(sender, site):
+    """Na 2.03 o envio parava em "Não achei o campo preco unitario": o rótulo só vira "Preço Unitário" depois que a tela abre."""
+    blank = site._form(None, None)
+    assert ">" + '<abbr title="required">*</abbr> Preço</label>' in blank and "Preço Unitário" not in blank
+    page = club_send._Page(blank.replace("</abbr> Preço<", "</abbr> Preço Unitário<", 1).encode())
+    assert page.get("normal").name == "discount[price]" == club_send._Page(blank.encode()).get("normal").name
+    assert first_time(sender).notes == ()
+
+
+def test_old_photo_comes_in_full_size_or_the_small_one(sender, site):
+    site.add(1, name="ANTIGO", codes=MILK, image=picture())
+    assert sender.look(MILK, NOW).photos
+    site.photo = "thumb"
+    assert sender.look(MILK, NOW).photos
+    site.photo = "nenhuma"
+    assert sender.look(MILK, NOW).photos == []
 
 
 def test_an_old_one_is_never_changed(sender, site):
@@ -137,6 +156,7 @@ def test_the_reason_of_the_site_is_shown(sender, site):
     with pytest.raises(CissError, match="não aceitou o cadastro: Nome já está em uso"):
         sender.send(offer(), found, picture(), now=NOW)
     assert sender.book.get(MILK) is None and not site.records
+    assert "Nome já está em uso" in (sender.book.path.parent / "logs" / club_send.ANSWER).read_text(encoding="utf-8")
 
 
 def test_lost_answer_does_not_create_a_second_one(sender, site):
@@ -246,7 +266,7 @@ def test_missing_photo_or_price_never_reaches_the_site(sender, site):
 def test_every_write_is_santa_juliana(sender, site):
     first_time(sender)
     sender.send(offer(), sender.look(MILK, NOW), None, now=NOW)
-    assert site.sent["discount[shop_store_ids][]"] == ["", "200594"]
+    assert site.sent["discount[shop_store_ids][]"] == ["200594"]
     assert not any(re.search("change", path) for _method, path in site.asked)
 
 

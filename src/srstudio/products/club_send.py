@@ -5,7 +5,7 @@
 - só a loja de Santa Juliana;
 - só atualiza cadastro que o próprio SR Studio criou, anotado em ``clube-enviados.json``. Dos antigos lê a foto e os códigos;
 - depois de gravar, abre o cadastro e confere. Se o preço ou a loja ficaram diferentes, tira do ar.
-Os campos são achados pelo rótulo que aparece na tela: se o site mudar e faltar um, nada é mandado.
+Cada campo é achado pelo nome interno e conferido pelo rótulo (``_FIELDS``, vistos no formulário de verdade em 30/12/2026): se o site mudar, nada é mandado.
 """
 from __future__ import annotations
 
@@ -36,12 +36,29 @@ from srstudio.products.club import STORE, ClubLink, _Stay
 _BASE = "/admin/discounts/without_points"
 _ALLOWED = {
     "list": ("GET", _BASE),
-    "show": ("GET", _BASE + "/{id}"),
     "blank": ("GET", _BASE + "/new"),
     "open": ("GET", _BASE + "/{id}/edit"),
     "create": ("POST", _BASE),
     "update": ("POST", _BASE + "/{id}"),
 }
+# O que cada campo é: o ``id`` no formulário e os rótulos aceitos. O site troca "Preço" por "Preço Unitário" só depois que a tela abre.
+_FIELDS = {
+    "normal": ("discount_price", ("preco", "preco unitario")),
+    "club": ("discount_final_price", ("preco promocional",)),
+    "unit": ("discount_unit_type", ("unidade",)),
+    "code_kind": ("discount_ean", ("tipo do codigo",)),
+    "codes": ("discount_family_codes", ("codigos dos produtos",)),
+    "name": ("discount_name", ("nome",)),
+    "about": ("discount_description", ("descricao",)),
+    "limit": ("discount_rescue_limit", ("limite por cliente",)),
+    "days": ("discount_rescue_days", ("dias para resgate apos ativacao",)),
+    "stores": ("discount_shop_store_ids", ("lojas",)),
+    "start": ("discount_activate_at", ("ativar em",)),
+    "end": ("discount_inactivate_at", ("inativar em",)),
+    "carousel": ("discount_carousel_id", ("carrossel",)),
+    "free": ("discount_auto_rescue", ("nao exigir ativacao no app",)),
+}
+_KIND, _PHOTO = "discount_promotion_type", "discount_discount_image_attributes_file"
 _MOST = 8 * 1024 * 1024
 _OLD = 6  # quantos cadastros antigos do mesmo código são abertos
 NAME_MAX, ABOUT_MAX = 60, 255
@@ -50,6 +67,7 @@ OPENS = time(5, 30)  # a hora em que a loja costuma ligar as ofertas no Clube
 RESCUE_DAYS = 7
 CAROUSELS = ("Promoções", "Pra Você", "Mercearia", "Padaria", "Sobremesa", "Bebidas", "Bebidas Alcoólicas", "Churrasco", "Açougue", "Ilha de Congelados", "Frios", "Hortifruti",
              "Pet Shop", "Ração", "Limpeza", "Higiene", "Baby / Infantil", "Utilidades", "Especial")
+ANSWER = "clube-resposta.html"
 CHANGED = "O formulário do site do Clube mudou. Nada foi mandado."
 
 
@@ -162,7 +180,7 @@ class _Page(HTMLParser):
             return
         if self._alert is not None:
             self._alert[1] += tag == self._alert[0]
-        elif re.search(r"invalid-feedback|alert-danger|\berror\b|field_with_errors", have.get("class", "")) and tag in ("div", "span", "p", "small", "li", "ul"):
+        elif re.search(r"invalid-feedback|alert-danger|flash-messages|\berror\b|field_with_errors", have.get("class", "")) and tag in ("div", "span", "p", "small", "li", "ul"):
             self._alert = [tag, 1, []]
         if tag == "form":
             self.forms.append(have)
@@ -240,21 +258,15 @@ class _Page(HTMLParser):
             words.append(data)
 
     # ---- O cadastro ------------------------------------------------------------
-    def by_label(self, *names: str) -> _Field | None:
-        """O primeiro campo com este rótulo, ligado por ``for`` ou logo depois dele."""
-        for at, target, text in sorted(self.labels):
-            if plain(text) not in names:
-                continue
-            shown = [item for item in self.fields if item.kind not in ("hidden", "submit", "button")]
-            if target and (found := next((item for item in shown if item.id == target), None)):
-                return found
-            if not target and (found := next((item for item in shown if item.at > at), None)):
-                return found
-        return None
+    def get(self, key: str) -> _Field | None:
+        """O campo, se ele existe e ainda quer dizer a mesma coisa na tela."""
+        ident, names = _FIELDS[key]
+        found = next((item for item in self.fields if item.id == ident and item.name), None)
+        return found if found is not None and any(target == ident and plain(text) in names for _at, target, text in self.labels) else None
 
     def main(self) -> _Field:
         """O campo do nome; o formulário dele é o do cadastro."""
-        found = self.by_label("nome")
+        found = self.get("name")
         if found is None:
             raise CissError(CHANGED)
         return found
@@ -262,7 +274,7 @@ class _Page(HTMLParser):
     def picture(self) -> str:
         """A foto do cadastro: a primeira imagem depois do título "Imagem"."""
         start = next((at for at, text in self.titles if plain(text).startswith("imagem")), None)
-        where = found.form if (found := self.by_label("nome")) else -1
+        where = found.form if (found := self.get("name")) else -1
         return "" if start is None else next((src for at, src, _alt, form in self.images if at > start and src and form == where), "")
 
     def store_price(self) -> Decimal | None:
@@ -402,9 +414,9 @@ class ClubSender:
             raise ValueError("Digite o código de barras do produto.")
         row, ids = self.book.get(code), self._ids(code)
         if row is not None and (mine := self._mine(row, ids)):
-            page = _Page(self._ask("show", id=mine))
+            page = _Page(self._ask("open", id=mine))
             photo = self._photo(page, "Já está no Clube")
-            return Found(mine, _codes(self._value(page, "codigos dos produtos")) or tuple(row["codes"]), [photo] if photo else [], self._running(ids, code, mine, now)[0], tuple(ids))
+            return Found(mine, _codes(self._value(page, "codes")) or tuple(row["codes"]), [photo] if photo else [], self._running(ids, code, mine, now)[0], tuple(ids))
         if row is not None:
             self.book.drop(row)  # apagaram no site: volta a ser a primeira vez
         running, codes, photos = self._running(ids, code, "", now)
@@ -414,17 +426,17 @@ class ClubSender:
         """O número do cadastro nosso que ainda existe. Se da outra vez a resposta se perdeu, procura o que nasceu ali."""
         if number := str(row.get("id") or ""):
             try:
-                self._ask("show", id=number)
+                self._ask("open", id=number)
                 return number
             except _Gone:
                 return ""
         for number in ids:
             if number not in row.get("before", []):
                 try:
-                    page = _Page(self._ask("show", id=number))
+                    page = _Page(self._ask("open", id=number))
                 except _Gone:
                     continue
-                if plain(self._value(page, "nome")) == plain(row.get("name", "")) and set(_codes(self._value(page, "codigos dos produtos"))) == set(row["codes"]):
+                if plain(self._value(page, "name")) == plain(row.get("name", "")) and set(_codes(self._value(page, "codes"))) == set(row["codes"]):
                     self.book.put(row, id=number)
                     return number
         return ""
@@ -433,15 +445,15 @@ class ClubSender:
         running, codes, photos, seen = [], [], [], set()
         for number in [item for item in ids if item != mine][:_OLD]:
             try:
-                page = _Page(self._ask("show", id=number))
+                page = _Page(self._ask("open", id=number))
             except _Gone:
                 continue
-            family = _codes(self._value(page, "codigos dos produtos"))
+            family = _codes(self._value(page, "codes"))
             if code not in family:
                 continue  # a busca do site aceita pedaço de código
-            start, end = _when(self._value(page, "ativar em")), _when(self._value(page, "inativar em"))
+            start, end = _when(self._value(page, "start")), _when(self._value(page, "end"))
             if start and end and start <= now <= end and self._on.get(number, True):
-                running.append(f"{self._value(page, 'nome')}, até {end:%d/%m}")
+                running.append(f"{self._value(page, 'name')}, até {end:%d/%m}")
             if mine:
                 continue
             codes += family
@@ -452,23 +464,25 @@ class ClubSender:
         return tuple(running), tuple(dict.fromkeys(codes)), photos
 
     @staticmethod
-    def _value(page: _Page, label: str) -> str:
-        found = page.by_label(label)
+    def _value(page: _Page, key: str) -> str:
+        found = page.get(key)
         return found.chosen()[0].strip() if found is not None and found.chosen() else ""
 
     def _photo(self, page: _Page, origin: str) -> Photo | None:
-        """A foto é um arquivo público; o acesso da pessoa só vai para o próprio site."""
-        src = page.picture()
-        address = urljoin(club.SITE + _BASE, unescape(src)) if src else ""
-        home = urlsplit(address).netloc == urlsplit(club.SITE).netloc
-        if not address or not (address.startswith("https://") or home):
-            return None
-        try:
-            opener = build_opener(*([_Stay()] if home else []))  # com o acesso no pedido, não segue para outro endereço
-            with opener.open(Request(address, headers={"User-Agent": "SR Studio", **(self._cookie() if home else {})}), timeout=20) as answer:
-                return Photo(square(answer.read(_MOST)), origin)
-        except (OSError, ValueError):
-            return None
+        """A foto do cadastro: a original, e se não houver a miniatura. O acesso da pessoa só vai para o próprio site."""
+        src = unescape(page.picture())
+        for one in dict.fromkeys((src.replace("/thumb/", "/original/"), src)) if src else ():
+            address = urljoin(club.SITE + _BASE, one)
+            home = urlsplit(address).netloc == urlsplit(club.SITE).netloc
+            if not (address.startswith("https://") or home):
+                continue
+            try:
+                opener = build_opener(*([_Stay()] if home else []))  # com o acesso no pedido, não segue para outro endereço
+                with opener.open(Request(address, headers={"User-Agent": "SR Studio", **(self._cookie() if home else {})}), timeout=20) as answer:
+                    return Photo(square(answer.read(_MOST)), origin)
+            except (OSError, ValueError):
+                continue
+        return None
 
     def _ids(self, code: str) -> list[str]:
         """Os cadastros que a busca do site traz para este código, com o sinal de ligado ou desligado de cada um."""
@@ -528,10 +542,10 @@ class ClubSender:
         main = page.main()
         inside = [item for item in page.fields if item.form == main.form]
 
-        def need(*labels: str) -> _Field:
-            found = page.by_label(*labels)
-            if found is None or found.form != main.form or not found.name:
-                raise CissError(f"{CHANGED} Não achei o campo \"{labels[0]}\".")
+        def need(key: str) -> _Field:
+            found = page.get(key)
+            if found is None or found.form != main.form:
+                raise CissError(f"{CHANGED} Não achei o campo \"{_FIELDS[key][1][0]}\".")
             return found
 
         def option(item: _Field, text: str) -> str:
@@ -540,37 +554,35 @@ class ClubSender:
                     return value
             raise CissError(f"{CHANGED} Não achei a opção \"{text}\".")
 
-        first_type = next((at for at, _src, alt, _form in page.images if plain(alt).startswith("promotion type")), None)
-        kind = next((item for item in reversed(inside) if item.kind == "hidden" and first_type and item.at < first_type), None)
-        if kind is None or not kind.name or kind.name in ("_method", "authenticity_token", "utf8"):
+        kind = next((item for item in inside if item.id == _KIND and item.name), None)
+        if kind is None:
             raise CissError(f"{CHANGED} Não achei o tipo da promoção.")
-        stores = need("lojas")
+        stores = need("stores")
         if not stores.many or STORE not in [value for value, _text, _on in stores.options]:
             raise CissError(f"{CHANGED} Não achei a loja de Santa Juliana.")
-        unit, code_kind, carousel = need("unidade"), need("tipo do codigo"), need("carrossel")
-        codes = need("codigos dos produtos")
-        if codes is not next((item for item in inside if item.at > code_kind.at and item.kind not in ("hidden", "submit", "button")), None):
-            raise CissError(f"{CHANGED} Não achei o campo dos códigos.")  # há outro com o mesmo nome, o do "leve com outro produto"
+        unit, code_kind, carousel = need("unit"), need("code_kind"), need("carousel")
         mine: dict[int, list[str]] = {
-            id(kind): [kind.value or "1"],  # "De / por" já vem escolhido
-            id(need("preco unitario")): [reais(offer.normal)],
-            id(need("preco promocional")): [reais(offer.club)],
+            id(kind): ["1"],  # De / por
+            id(need("normal")): [reais(offer.normal)],
+            id(need("club")): [reais(offer.club)],
             id(unit): [option(unit, "Quilograma" if offer.by_weight else "Unidade")],
             id(code_kind): [option(code_kind, "Barras")],  # a loja usa "Barras" até no código de balança
-            id(codes): [";".join(offer.codes)],
+            id(need("codes")): [";".join(offer.codes)],
             id(main): [offer.name],
-            id(need("descricao")): [offer.about or offer.name],
-            id(need("limite por cliente")): [str(offer.limit)],
-            id(need("dias para resgate apos ativacao")): [str(RESCUE_DAYS)],
+            id(need("about")): [offer.about or offer.name],
+            id(need("limit")): [str(offer.limit)],
+            id(need("days")): [str(RESCUE_DAYS)],
             id(stores): [STORE],
-            id(need("ativar em")): [f"{offer.start:%Y-%m-%dT%H:%M}"],
-            id(need("inativar em")): [f"{offer.end:%Y-%m-%dT%H:%M}"],
+            id(need("start")): [f"{offer.start:%Y-%m-%dT%H:%M}"],
+            id(need("end")): [f"{offer.end:%Y-%m-%dT%H:%M}"],
             id(carousel): [option(carousel, offer.carousel)],
         }
-        free = need("nao exigir ativacao no app")
+        free = need("free")
         form: list[tuple[str, str]] = []
         for item in inside:
             if not item.name or item.kind in ("submit", "button", "image", "reset", "file"):
+                if item.name == "commit":
+                    form.append((item.name, item.value))  # o botão apertado também vai
                 continue
             if id(item) in mine:
                 form += [(item.name, value) for value in mine[id(item)]]
@@ -591,7 +603,7 @@ class ClubSender:
         """Devolve o número do cadastro quando o site já diz qual é."""
         main = page.main()
         files = [item for item in page.fields if item.form == main.form and item.kind == "file" and item.name and not item.off]
-        if not files:
+        if not files or files[0].id != _PHOTO:
             raise CissError(f"{CHANGED} Não achei o lugar da foto.")
         mark = f"----SRStudio{uuid.uuid4().hex}"
         out = BytesIO()
@@ -616,12 +628,12 @@ class ClubSender:
             page = _Page(self._ask("open", id=number))
         except CissError as exc:
             raise Unsure("O produto foi para o Clube, mas não consegui abrir o cadastro para conferir. Olhe no site.") from exc
-        stores = page.by_label("lojas")
+        stores = page.get("stores")
         special = page.store_price()
         wrong = []
-        if to_decimal(self._value(page, "preco promocional")) != offer.club or (special is not None and special != offer.club):
+        if to_decimal(self._value(page, "club")) != offer.club or (special is not None and special != offer.club):
             wrong.append("o preço Clube")
-        if to_decimal(self._value(page, "preco unitario")) != offer.normal:
+        if to_decimal(self._value(page, "normal")) != offer.normal:
             wrong.append("o preço normal")
         if stores is None or set(stores.chosen()) != {STORE}:
             wrong.append("a loja")
@@ -632,11 +644,11 @@ class ClubSender:
                 raise Unsure(f"ATENÇÃO: o site gravou diferente {' e '.join(wrong)}, e não consegui tirar do ar. Desligue o cadastro nº {number} no site do Clube agora.") from exc
             return Result(number, new, (f"O site gravou diferente: {' e '.join(wrong)}. Por segurança, tirei o produto do ar.",), True)
         notes = []
-        if set(_codes(self._value(page, "codigos dos produtos"))) != set(offer.codes):
+        if set(_codes(self._value(page, "codes"))) != set(offer.codes):
             notes.append("Os códigos ficaram diferentes no site.")
-        if (_when(self._value(page, "ativar em")), _when(self._value(page, "inativar em"))) != (offer.start, offer.end):
+        if (_when(self._value(page, "start")), _when(self._value(page, "end"))) != (offer.start, offer.end):
             notes.append("A data ficou diferente no site.")
-        if plain(self._value(page, "nome")) != plain(offer.name):
+        if plain(self._value(page, "name")) != plain(offer.name):
             notes.append("O nome ficou diferente no site.")
         if not page.picture():
             notes.append("A foto não entrou. Coloque pelo site.")
@@ -653,7 +665,7 @@ class ClubSender:
         now = datetime.now().replace(second=0, microsecond=0)
         ended = replace(offer, start=min(offer.start, now) - timedelta(days=1), end=now - timedelta(minutes=1))
         self._post(page, self._fill(page, ended, number), None, number)
-        end = _when(self._value(_Page(self._ask("open", id=number)), "inativar em"))
+        end = _when(self._value(_Page(self._ask("open", id=number)), "end"))
         if end is None or end >= datetime.now():
             raise CissError("O fim da oferta não mudou.")
 
@@ -677,7 +689,7 @@ class ClubSender:
                 self.link._keep(answer.headers.get_all("Set-Cookie"))
         except HTTPError as exc:
             with exc:
-                raw = exc.read(_MOST) if exc.code == 422 else b""
+                raw = exc.read(_MOST) if writing or exc.code == 422 else b""
                 self.link._keep(exc.headers.get_all("Set-Cookie"))
                 where = str(exc.headers.get("Location") or "")
             if exc.code in (301, 302, 303, 307, 308):
@@ -695,19 +707,32 @@ class ClubSender:
             if exc.code == 403:
                 raise CissError("Seu usuário do Clube não tem permissão para cadastrar produto. Nada foi mandado.") from None
             if exc.code != 422:
+                if writing:
+                    self._keep_answer(raw)
                 raise (Unsure if writing else CissError)(f"O site do Clube não respondeu como esperado ({exc.code})." + (" Olhe no site se o produto entrou." if writing else "")) from None
         except (URLError, OSError) as exc:
             if writing:
                 raise Unsure("A internet falhou enquanto mandava. Mande de novo: o SR Studio procura antes, para não criar repetido.") from exc
             raise CissError("Não consegui falar com o site do Clube. Confira a internet. Nada foi mandado.") from exc
-        page = _Page(raw) if writing or what in ("show", "open", "blank") else None
-        if page is not None and any(item.kind == "password" for item in page.fields) and page.by_label("nome") is None:
+        page = _Page(raw) if writing or what in ("open", "blank") else None
+        if page is not None and any(item.kind == "password" for item in page.fields) and page.get("name") is None:
             self.link.leave()
             raise NeedLogin("O acesso ao site do Clube venceu. Entre de novo.")
         if writing:  # voltou para o formulário: o site recusou
+            self._keep_answer(raw)
             why = " ".join(dict.fromkeys(page.alerts))[:300] if page is not None else ""
-            raise CissError(f"O Clube não aceitou o cadastro{': ' + why if why else '. Confira os dados'}")
+            raise CissError(f"O Clube não aceitou o cadastro{': ' + why if why else '. O site não disse o motivo'}. A resposta dele ficou em logs, no arquivo {ANSWER}.")
         return raw
+
+    def _keep_answer(self, raw: bytes) -> None:
+        """A última recusa do site, só neste PC e sem as chaves da página, para descobrir o motivo."""
+        try:
+            folder = self.book.path.parent / "logs"
+            folder.mkdir(parents=True, exist_ok=True)
+            text = re.sub(r"[A-Za-z0-9+/]{60,}={0,2}", "...", raw.decode("utf-8", "replace"))
+            (folder / ANSWER).write_text(text, encoding="utf-8")
+        except OSError:
+            pass
 
 
 def codes_of(text: str | Iterable[str]) -> tuple[str, ...]:

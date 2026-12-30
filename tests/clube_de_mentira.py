@@ -1,4 +1,4 @@
-"""Um site do Clube de mentira: o formulário tem os mesmos rótulos, na mesma ordem, do painel de verdade (visto em 30/12/2026)."""
+"""Um site do Clube de mentira: o formulário tem os mesmos campos, nomes e rótulos do painel de verdade (visto em 30/12/2026)."""
 from __future__ import annotations
 
 import re
@@ -37,6 +37,7 @@ class FakeClub:
         self.asked: list[tuple[str, str]] = []
         self.mode = ""  # refuse, drop-label, wrong-price, both-stores, lost-answer, expired, to-show
         self.next = 300000
+        self.photo = "original"
         site = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -82,8 +83,8 @@ class FakeClub:
                 return answer(200, LOGIN, Set_Cookie="sessao=nova; Path=/")
             ok = parse_qs(body.decode()).get("admin[password]") == [PASSWORD]
             return answer(302, Location="/admin", Set_Cookie="sessao=entrou; Path=/") if ok else answer(200, LOGIN)
-        if match := re.fullmatch(r"/fotos/(\d+)\.jpg", url.path):
-            return answer(200, self.records[int(match[1])]["image"])
+        if match := re.fullmatch(r"/system/discount_images/files/(\d+)/(original|thumb)/foto\.png", url.path):
+            return answer(200, self.records[int(match[1])]["image"]) if match[2] == self.photo else answer(404)
         if "sessao=entrou" not in (web.headers.get("Cookie") or "") or self.mode == "expired":
             return answer(302, Location="/admin/login")
         base = "/admin/discounts/without_points"
@@ -93,10 +94,10 @@ class FakeClub:
             return answer(200, self._list(parse_qs(url.query)))
         if url.path == f"{base}/new":
             return answer(200, self._form(None, None))
-        match = re.fullmatch(rf"{base}/(\d+)(/edit)?", url.path)
+        match = re.fullmatch(rf"{base}/(\d+)/edit", url.path)
         if not match or int(match[1]) not in self.records:
             return answer(404)
-        return answer(200, self._form(int(match[1]), self.records[int(match[1])], show=not match[2]))
+        return answer(200, self._form(int(match[1]), self.records[int(match[1])]))
 
     def _write(self, web, path: str, body: bytes, answer) -> None:
         message = BytesParser(policy=HTTP).parsebytes(b"Content-Type: " + web.headers["Content-Type"].encode() + b"\r\n\r\n" + body)
@@ -109,15 +110,15 @@ class FakeClub:
         if sent["authenticity_token"] != ["t0k"]:
             return answer(422)
         if self.mode == "refuse":
-            return answer(200, self._form(None, None).replace("<form", '<div class="alert alert-danger">Nome já está em uso</div><form', 1))
+            return answer(200, self._form(None, None).replace("<form novalidate", '<div class="alert alert-danger">Nome já está em uso</div><form novalidate', 1))
         update = sent.get("_method") == ["patch"]
         number = int(path.rsplit("/", 1)[-1]) if update else self.next
         self.next += not update
         old = self.records.get(number, {})
-        one = {key: sent[f"discount[{field}]"][-1] for key, field in (("name", "name"), ("about", "description"), ("codes", "family_codes"), ("normal", "price"), ("club", "promo_price"),
-               ("start", "starts_at"), ("end", "expires_at"), ("unit", "unit_id"), ("kind", "code_kind"), ("carousel", "carousel_id"), ("limit", "limit"), ("days", "days"), ("type", "promotion_type"))}
-        self.records[number] = {**old, **one, "stores": [item for item in sent["discount[shop_store_ids][]"] if item], "free": sent["discount[free]"][-1] == "1", "on": old.get("on", True),
-                                "image": sent["discount[image]"][0] or old.get("image"), "special": old.get("special", "")}
+        one = {key: sent[f"discount[{field}]"][-1] for key, field in (("name", "name"), ("about", "description"), ("codes", "family_codes"), ("normal", "price"), ("club", "final_price"),
+               ("start", "activate_at"), ("end", "inactivate_at"), ("unit", "unit_type"), ("kind", "ean"), ("carousel", "carousel_id"), ("limit", "rescue_limit"), ("days", "rescue_days"), ("type", "promotion_type"))}
+        self.records[number] = {**old, **one, "stores": [item for item in sent["discount[shop_store_ids][]"] if item], "free": sent["discount[auto_rescue]"][-1] == "1", "on": old.get("on", True),
+                                "image": sent["discount[discount_image_attributes][file]"][0] or old.get("image"), "special": old.get("special", "")}
         if self.mode == "wrong-price" and one["club"] != "0,01":
             self.records[number]["club"] = "100,00"
         if self.mode == "both-stores":
@@ -138,48 +139,51 @@ class FakeClub:
                          f'<td><a href="/admin/discounts/without_points/{number}">Visualizar</a><a href="/admin/discounts/without_points/{number}/edit">Editar</a></td></tr>')
         return f"<table><tr><th>ID</th><th>NOME</th><th>CÓDIGO</th><th>PREÇO</th><th>PROMO</th><th>STATUS</th><th>AÇÕES</th></tr>{rows}</table>"
 
-    def _form(self, number: int | None, item: dict | None, *, show: bool = False) -> str:
+    def _form(self, number: int | None, item: dict | None) -> str:
         have = item or {"name": "", "about": "", "codes": "", "normal": "", "club": "", "start": "", "end": "", "unit": "5", "kind": "0", "carousel": "3882", "limit": "", "days": "",
                         "free": False, "type": "1", "stores": list(STORES), "image": None, "special": ""}
-        off = " disabled" if show else ""
 
         def need(text: str) -> str:
             return f'<abbr title="required">*</abbr> {text}'
 
         def text(label: str, key: str, value: str, kind: str = "text") -> str:
-            return f'<div><label class="form-label" for="discount_{key}">{need(label)}</label><input type="{kind}" name="discount[{key}]" id="discount_{key}" value="{escape(value)}"{off}></div>'
+            return f'<div><label class="form-label" for="discount_{key}">{need(label)}</label><input type="{kind}" name="discount[{key}]" id="discount_{key}" value="{escape(value)}"></div>'
 
         def select(label: str, key: str, options: dict, chosen) -> str:
             rows = "".join(f'<option value="{value}"{" selected" if value in chosen else ""}>{shown}</option>' for value, shown in options.items())
             many = key.endswith("[]")
             ident = "discount_" + key.replace("[]", "")
             name = f"discount[{key[:-2]}][]" if many else f"discount[{key}]"
-            return (f'<label for="{ident}">{label}</label>' + (f'<input type="hidden" name="{name}" value="">' if many else "")
-                    + f'<select name="{name}" id="{ident}"{" multiple" if many else ""}{off}>{rows}</select>')
+            return f'<label for="{ident}">{label}</label><select name="{name}" id="{ident}"{" multiple" if many else ""}>{rows}</select>'
 
-        price = "" if show else ('<label for="row_stores">Lojas</label><input type="hidden" name="discount[store_prices][0][store_ids][]" value=""><select id="row_stores" multiple '
-                                 'name="discount[store_prices][0][store_ids][]"><option value="200588">SR Clube Smart - Nova Ponte</option><option value="200594">SR Clube Smart - Santa Juliana</option></select>'
-                                 '<label for="row_price"><abbr>*</abbr> Preço</label><input type="text" id="row_price" name="discount[store_prices][0][price]" value="">')
-        special = f"<ul><li>SR Clube Smart - Santa Juliana: de R$ 9,99 por R$ {have['special']}</li></ul>" if have["special"] else ""
-        photo = f'<img src="{self.url}/fotos/{number}.jpg">' if have["image"] else ""
+        row = "discount[discount_price_schedules_attributes][0]"
+        price = ('<div class="discount_price_schedule"><label for="row_stores">Lojas</label><select id="row_stores" multiple name="' + row + '[store_ids][]"><option value="200588">SR Clube Smart - '
+                 'Nova Ponte</option><option value="200594">SR Clube Smart - Santa Juliana</option></select><label for="row_at"><abbr>*</abbr> Data</label><input type="datetime-local" id="row_at" name="'
+                 + row + '[run_at]"><label for="row_price"><abbr>*</abbr> Preço</label><input type="text" id="row_price" name="' + row + '[price]"></div>')
+        special = f"<ul><li>SR Clube Smart - Santa Juliana: de R$ 9,99 por R$ {have['special']} <a href='#'>x</a></li></ul>" if have["special"] else ""
+        photo = f'<img src="/system/discount_images/files/{number}/thumb/foto.png" alt="Foto">' if have["image"] else ""
+        kept = f'<input type="hidden" value="{number}" name="discount[discount_image_attributes][id]" id="discount_discount_image_attributes_id" />' if have["image"] else ""
         codes = "Códigos do produto" if self.mode == "drop-label" else "Códigos dos produtos"
         action = f"/admin/discounts/without_points{'' if number is None else f'/{number}'}"
-        return f"""<html><img src="/logo.png" alt="Loading"><form class="simple_form" enctype="multipart/form-data" action="{action}" accept-charset="UTF-8" method="post">
-{'' if number is None else '<input type="hidden" name="_method" value="patch">'}<input type="hidden" name="authenticity_token" value="t0k">
-<h4>Promoção</h4><input type="hidden" name="discount[promotion_type]" id="discount_promotion_type" value="{have['type']}">
-<div><img alt="Promotion type 1" src="/assets/1.png">De / por</div><div><img alt="Promotion type 2" src="/assets/2.png">Leve + Pague -</div>
-{text('Preço Unitário', 'price', have['normal'])}{text('Preço promocional', 'promo_price', have['club'])}{text('Pague', 'pay', '', 'number')}
-{select(need('Unidade'), 'unit_id', UNITS, [have['unit']])}{select(need('Tipo do código'), 'code_kind', {'': '', '0': 'Interno', '1': 'Barras'}, [have['kind']])}
-<h5>Produto a receber o desconto</h5><label for="discount_family_codes">{codes} <a href="/admin/open-category-codes?id=1"><i></i></a></label>
-<textarea name="discount[family_codes]" id="discount_family_codes"{off}>
-{have['codes']}</textarea>
-<label for="discount_other_codes">{need('Códigos dos produtos')}</label><textarea name="discount[other_codes]" id="discount_other_codes" disabled></textarea>
-<label>Considerar apenas preço do PDV<input type="hidden" name="discount[pdv]" value="0"><input type="checkbox" id="discount_pdv" name="discount[pdv]" value="1"><label for="discount_pdv"></label></label>
+        return f"""<html><img src="/logo.png" alt="Loading"><div class="flash-messages" id="flash-messages">
+</div><script>var x = "<form>";</script><form novalidate="novalidate" class="simple_form" enctype="multipart/form-data" action="{action}" accept-charset="UTF-8" method="post"><input name="utf8" type="hidden" value="&#x2713;" />
+{'' if number is None else '<input type="hidden" name="_method" value="patch" />'}<input type="hidden" name="authenticity_token" value="t0k" />
+<h4>Promoção</h4><input type="hidden" value="{have['type']}" name="discount[promotion_type]" id="discount_promotion_type" />
+<div><img alt="Promotion type 1" src="/assets/1.png"><p>De / por</p></div><div><img alt="Promotion type 2" src="/assets/2.png"><p>Leve + Pague -</p></div>
+{text('Preço', 'price', have['normal'])}{text('Preço promocional', 'final_price', have['club'])}{text('Pague', 'promo_buy_unit', '', 'number')}{text('Quantidade mínima', 'promo_quantity_wholesale', '')}
+{select(need('Unidade'), 'unit_type', UNITS, [have['unit']])}{select(need('Tipo do código'), 'ean', {'': '', '0': 'Interno', '1': 'Barras'}, [have['kind']])}
+<h4>Produto a receber o desconto</h4><label class="has-icon-category-codes" for="discount_family_codes">{codes}</label>
+<textarea name="discount[family_codes]" id="discount_family_codes">
+{have['codes']}</textarea><p class="help-block">Códigos separados por ponto-e-virgula.</p>
+<label class="custom-control"><input name="discount[pdv_price]" type="hidden" value="0" /><input type="checkbox" value="1" name="discount[pdv_price]" id="discount_pdv_price" /><label for="discount_pdv_price">Considerar apenas preço do PDV</label></label>
+<h4>Produto a ser comprado na quantidade mínima</h4><label for="other_codes">{need('Códigos dos produtos')}</label><textarea name="discount[discount_promo_codes_attributes][0][codes]" id="other_codes">
+</textarea><button name="button" type="submit">x</button>
 <h4>Detalhes</h4>{select('Indústria', 'industry_id', {'631': 'Padrão'}, ['631'])}{text('Nome', 'name', have['name'])}{text('Descrição', 'description', have['about'])}
-{text('Limite por cliente', 'limit', have['limit'], 'number')}{text('Dias para Resgate após ativação', 'days', have['days'], 'number')}
-{select(need('Lojas'), 'shop_store_ids[]', STORES, have['stores'])}
-{text('Ativar em', 'starts_at', have['start'], 'datetime-local')}{text('Inativar em', 'expires_at', have['end'], 'datetime-local')}
-<a href="#">Preços por loja</a>{special}{price}{select('Carrossel', 'carousel_id', CAROUSELS, [have['carousel']])}
-<label>Não exigir ativação no App<input type="hidden" name="discount[free]" value="0"><input type="checkbox" id="discount_free" name="discount[free]" value="1"{' checked' if have['free'] else ''}><label for="discount_free">Não exigir ativação no App</label></label>
-<h4>Imagem <small>(Formato 1:1. Recomendado 400x400 pixels)</small></h4>{'' if show else '<input type="file" name="discount[image]" id="discount_image">'}<input type="hidden" name="image_web" value="">{photo}
-<button type="submit" name="commit">Salvar</button></form><img src="/avatar.png" alt="ajuda"></html>"""
+{text('Limite por cliente', 'rescue_limit', have['limit'], 'number')}{text('Dias para Resgate após ativação', 'rescue_days', have['days'], 'number')}
+{select(need('Lojas'), 'shop_store_ids[]', STORES, have['stores'])}<button class="check-options"></button>
+{text('Ativar em', 'activate_at', have['start'], 'datetime-local')}{text('Inativar em', 'inactivate_at', have['end'], 'datetime-local')}
+<label>Preços por loja</label>{special}{price}{select('Carrossel', 'carousel_id', CAROUSELS, [have['carousel']])}
+<label class="custom-control"><input name="discount[auto_rescue]" type="hidden" value="0" /><input type="checkbox" value="1"{' checked="checked"' if have['free'] else ''} name="discount[auto_rescue]" id="discount_auto_rescue" /><label for="discount_auto_rescue">Não exigir ativação no App</label></label>
+<h4>Imagem <em>(Formato 1:1. Recomendado 400x400 pixels)</em></h4><input type="file" name="discount[discount_image_attributes][file]" id="discount_discount_image_attributes_file" />
+<input type="hidden" name="discount[temp_discount_image_file_path]" id="discount_temp_discount_image_file_path" />{kept}<input id="url_image_from_web" type="hidden" name="discount[url_image_from_web]" />{photo}
+<input type="submit" name="commit" value="{'Salvar' if number is None else 'Atualizar'}" /></form><img src="/avatar.png" alt="ajuda"></html>"""

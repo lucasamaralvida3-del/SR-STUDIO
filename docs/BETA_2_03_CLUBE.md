@@ -20,7 +20,9 @@ Pedido em 30/12/2026: mandar o produto direto do SR Studio para o aplicativo do 
 
 ## Como o formulário é preenchido
 
-Os campos são achados pelo rótulo da tela, e o resto vai como o navegador mandaria. Se faltar um rótulo, nada é mandado. Os nomes internos dos campos não foram vistos: o primeiro envio de verdade é o teste final.
+Desde a 2.04 cada campo é achado pelo `id` e conferido pelo rótulo (`_FIELDS`), a partir do código das páginas de cadastrar e de editar. Na 2.03 era só pelo
+rótulo da tela, e o envio parava: o site troca "Preço" por "Preço Unitário" só depois que a tela abre. Se faltar um campo, nada é mandado.
+Recusa do site: motivo na tela e a página em `logs/clube-resposta.html`, sem as chaves de acesso.
 "Preço por loja" não é usado: ele vale por cima do preço do cadastro. Se alguém criar um no site, o SR Studio para e avisa.
 
 ## Também nesta versão
