@@ -454,6 +454,7 @@ def main() -> int:
         peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     except ImportError:  # Windows
         peak = 0
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # no Windows, um passo com emoji derrubava o relatório
     report = {"seed": args.seed, "abrir": opened, "telas": times, "memoria_mb": peak, "saltos": breaker.jumps, "agora_mb": round(breaker.used()), "erros": errors,
               "travou": sorted(watch.stalls, key=lambda item: -item["segundos"])[:40], "avisos": dict(said.most_common(60)), "fora": dict(outside), "anotados": {key: [count, samples_of[key]] for key, count in noticed.items()}}
     if args.report:
