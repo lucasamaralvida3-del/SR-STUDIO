@@ -5,6 +5,7 @@ PowerPoint; sem PowerPoint, o SR Studio desenha as mesmas medidas.
 """
 from __future__ import annotations
 
+import io
 import json
 import math
 from collections.abc import Iterable
@@ -12,8 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from srstudio.core.office import PdfReader
+from srstudio.core.office import PdfReader, PdfWriter
 from srstudio.posters import live_preview
+from srstudio.posters.core import write_pdf
 from srstudio.posters.legacy_bridge import LegacyPosterBridge
 
 _ROOT = Path(__file__).resolve().parents[1] / "assets" / "poster_templates" / "half"
@@ -84,8 +86,14 @@ def _with_powerpoint(sheets: list[Sheet], target: Path) -> None:
 
 def _drawn(sheets: list[Sheet], target: Path) -> None:
     width = round(live_preview.read_slide(model()).width / 914400 * 300)
-    first, *rest = (preview(sheet, width) for sheet in sheets)
-    first.save(target, "PDF", save_all=True, append_images=rest, resolution=300)
+    writer, made = PdfWriter(), {}
+    for sheet in sheets:  # uma folha por vez: cada uma ocupa 26 MB aberta, e duzentas juntas acabavam com a memória do computador
+        if sheet not in made:
+            page = io.BytesIO()
+            preview(sheet, width).save(page, "PDF", resolution=300)
+            made[sheet] = PdfReader(page).pages[0]
+        writer.add_page(made[sheet])
+    write_pdf(writer, target)
 
 
 def make_pdf(sheets: Iterable[Sheet], target: str | Path) -> str:

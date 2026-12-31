@@ -66,10 +66,22 @@ class Watch(threading.Thread):
         super().__init__(daemon=True)
         self.limit, self.beat, self.main, self.stalls, self.done = limit, time.perf_counter(), threading.main_thread().ident, [], False
         self.step = ""
+        self.step_mb, self.heavy = 600, []
+
+    def memory(self) -> None:
+        """Passou de um degrau de memória: guarda o que cada linha estava fazendo naquele instante."""
+        used = Breaker.used()
+        if used > self.step_mb:
+            self.step_mb = used + 250
+            names = {thread.ident: thread.name for thread in threading.enumerate()}
+            self.heavy.append((round(used), self.step, {names.get(ident, "?"): " < ".join(f"{Path(f.filename).name}:{f.lineno}:{f.name}" for f in reversed(traceback.extract_stack(frame)[-14:]))
+                                                       for ident, frame in sys._current_frames().items() if names.get(ident) not in ("MainThread", self.name)}))
+            print("MEMORIA", self.heavy[-1], flush=True)
 
     def run(self) -> None:
         while not self.done:
             time.sleep(.04)
+            self.memory()
             began, stacks = self.beat, collections.Counter()
             while time.perf_counter() - began > self.limit and self.beat == began and not self.done:
                 frame = sys._current_frames().get(self.main)
@@ -84,6 +96,7 @@ class Breaker:
         self.app, self.rng, self.files, self.left, self.watch, self.pages, self.sites = app, rng, files, steps, watch, pages, sites
         self.trail: collections.deque[str] = collections.deque(maxlen=14)
         self.count: collections.Counter[str] = collections.Counter()
+        self.most, self.jumps = self.used(), []
 
     # ---- O laço roda por ``after``: continua valendo dentro das janelas que esperam resposta
     def start(self) -> None:
@@ -110,7 +123,19 @@ class Breaker:
 
     def note(self, text: str) -> None:
         self.trail.append(text)
+        used = self.used()
+        if used > self.most + 40:  # um passo que gastou muita memória de uma vez: antes dele, o que estava sendo feito
+            self.jumps.append((round(self.most), round(used), list(self.trail)[-5:]))
+        self.most = max(self.most, used)
         self.watch.step = text
+
+    @staticmethod
+    def used() -> float:
+        """Memória de agora em MB (só no Linux, onde este teste roda)."""
+        try:
+            return int(Path("/proc/self/statm").read_text().split()[1]) * 4096 / 1048576
+        except OSError:
+            return 0.0
 
     def widgets(self) -> list:
         """O que a pessoa alcança: se há janela aberta por cima, só ela (quase sempre)."""
@@ -410,8 +435,12 @@ def main() -> int:
     breaker.start()
     app.mainloop()
     watch.done = True
-    import resource
-    report = {"seed": args.seed, "abrir": opened, "telas": times, "memoria_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024, "erros": errors,
+    try:
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    except ImportError:  # Windows
+        peak = 0
+    report = {"seed": args.seed, "abrir": opened, "telas": times, "memoria_mb": peak, "saltos": breaker.jumps, "agora_mb": round(breaker.used()), "erros": errors,
               "travou": sorted(watch.stalls, key=lambda item: -item["segundos"])[:40], "avisos": dict(said.most_common(60)), "fora": dict(outside), "anotados": {key: [count, samples_of[key]] for key, count in noticed.items()}}
     if args.report:
         args.report.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

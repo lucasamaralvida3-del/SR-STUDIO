@@ -343,7 +343,7 @@ def steady(monkeypatch):
     synced, real = [], os.replace
     monkeypatch.setattr(os, "fsync", lambda number: synced.append(number))
     monkeypatch.setattr(steady_files, "WAIT", 0)
-    monkeypatch.setattr(os, "replace", getattr(real, "_plain", real))
+    monkeypatch.setattr(os, "replace", getattr(real, "_sr_real", real))
     return steady_files, synced, monkeypatch
 
 
@@ -472,3 +472,27 @@ def test_catalogo_de_cartazes_abre_mesmo_sem_poder_gravar(tmp_path, monkeypatch)
     made = book(tmp_path / "modelos")
     made.reindex()
     assert made.list()
+
+
+def test_muitas_plaquinhas_desenhadas_uma_folha_por_vez(tmp_path, monkeypatch):
+    """Sem o PowerPoint, todas as folhas ficavam abertas juntas: 200 folhas passavam de 5 GB."""
+    import gc
+    import weakref
+
+    from srstudio.core.office import PdfReader
+    from srstudio.posters import halves
+
+    alive, most, real = [], [], halves.preview
+
+    def counted(sheet, width):
+        image = real(sheet, 300)
+        gc.collect()
+        most.append(sum(item() is not None for item in alive))
+        alive.append(weakref.ref(image))
+        return image
+    monkeypatch.setattr(halves, "preview", counted)
+    items = [halves.Half(f"PRODUTO {number}", "9,99", "KG") for number in range(12)]
+    halves._drawn([*halves.pairs(items), *halves.pairs(items[:2])], tmp_path / "folhas.pdf")
+    assert len(PdfReader(str(tmp_path / "folhas.pdf")).pages) == 7
+    assert len(most) == 6  # a folha repetida é desenhada uma vez
+    assert max(most) <= 1

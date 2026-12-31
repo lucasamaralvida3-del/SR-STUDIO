@@ -42,7 +42,7 @@ def install() -> bool:
                     raise
                 time.sleep(WAIT)
 
-    replace._sr_steady = True
+    replace._sr_steady, replace._sr_real = True, real
     os.replace = replace
     return True
 
