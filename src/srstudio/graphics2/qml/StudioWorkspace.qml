@@ -395,7 +395,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
         // Exportou: o aviso fica mais tempo e leva direto à pasta.
-        readonly property bool exported: /(exportad[oa]s? (em|·)|^P(DF|NG) exportado|^JPG exportado|^(Vídeo|Painel animado) pronto|prontas? para (a TV|o painel))/.test(message) && !!sceneBridge.lastExportFolder
+        readonly property bool exported: /(exportad[oa]s? (em|·)|^P(DF|NG|SD) exportado|^JPG exportado|^(Vídeo|Painel animado) pronto|prontas? para (a TV|o painel))/.test(message) && !!sceneBridge.lastExportFolder
         readonly property bool undoable: /^(Página \d+ excluída|\d+ páginas excluídas|Página excluída)/.test(message) && !!scene.editor && scene.editor.can_undo
         readonly property real extra: exported ? openFolder.width + 10 : undoable ? noticeUndo.width + 10 : 0
         width: Math.min(noticeLabel.implicitWidth + 28 + extra, parent.width - 40)
