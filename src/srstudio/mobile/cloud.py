@@ -119,7 +119,7 @@ class CloudSync:
         self.state = "Sincronização pausada."
         try:
             self.settings = self._load()
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             self.settings = {}
             self.state = "Configuração da fila indisponível. Configure novamente o PC."
         self._confirmed = ""

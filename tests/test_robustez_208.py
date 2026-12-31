@@ -2,8 +2,22 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 
 import pytest
+
+needs_screen = pytest.mark.skipif(sys.platform != "win32" and not os.environ.get("DISPLAY"), reason="precisa de tela")
+
+
+@pytest.fixture
+def tk_root():
+    import tkinter as tk
+
+    made = tk.Tk()
+    made.geometry("1000x700")
+    yield made
+    made.destroy()
 
 
 def _outcome(**changed):
@@ -211,7 +225,6 @@ def test_data_da_copia_estragada_nao_derruba_as_configuracoes(tmp_path):
 
 def _opened(tmp_path, monkeypatch):
     """Um projeto com encarte salvo, mais uma gravação automática mais nova com uma peça a mais."""
-    import os
     import time
 
     from srstudio.core.models import Product, StudioProject
@@ -278,3 +291,184 @@ def test_encarte_preso_por_outro_programa_nao_e_trocado(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         studio_bridge.prepare_studio_project(project, tmp_path / "dados")
     assert package.read_bytes() == before
+
+
+def test_celular_com_sinal_ruim_nao_segura_os_outros(tmp_path):
+    import socket
+    import threading
+    import time
+    from urllib.request import Request, urlopen
+
+    from srstudio.mobile.catalog import PosterCatalog
+    from srstudio.mobile.receiver import CAPABILITIES_PATH, RequestServer
+    from srstudio.mobile.requests import RequestStore
+
+    server = RequestServer(("127.0.0.1", 0), RequestStore(tmp_path / "requests.sqlite3"), "codigo", PosterCatalog())
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .05}, daemon=True).start()
+    slow = [socket.create_connection(server.server_address) for _ in range(5)]
+    try:
+        began = time.monotonic()
+        with urlopen(Request(f"http://127.0.0.1:{server.server_address[1]}{CAPABILITIES_PATH}", headers={"Authorization": "Bearer codigo"}), timeout=8) as answer:
+            assert answer.status == 200
+        assert time.monotonic() - began < 1.5
+    finally:
+        for client in slow:
+            client.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_conexao_do_celular_estragada_nao_impede_de_abrir(tmp_path):
+    from srstudio.mobile.cloud import CloudSync
+
+    path = tmp_path / "cloud.json"
+    path.write_text('{"connection": 5}', encoding="utf-8")
+    assert CloudSync(path, None, None).settings == {}
+
+
+def test_texto_colado_com_quebra_de_linha_no_cartaz_manual():
+    from srstudio.posters import manual
+
+    poster = manual.ManualPoster.from_dict({"model": "one", "name": "ASA DE\nFRANGO\r\n", "price": "9,99\n", "campaign": "OFERTA\tESPECIAL", "validity": "31/12\n"})
+    assert not any(ord(letter) < 32 for letter in poster.name + poster.price + poster.campaign + poster.validity)
+    assert poster.name.split() == ["ASA", "DE", "FRANGO"]
+    assert manual.preview(poster, 180).width == 180
+    assert manual.preview(manual.ManualPoster("one", name="A\nB", campaign="X\nY"), 180).width == 180
+
+
+@pytest.fixture
+def steady(monkeypatch):
+    from srstudio.core import steady_files
+
+    synced, real = [], os.replace
+    monkeypatch.setattr(os, "fsync", lambda number: synced.append(number))
+    monkeypatch.setattr(steady_files, "WAIT", 0)
+    monkeypatch.setattr(os, "replace", getattr(real, "_plain", real))
+    return steady_files, synced, monkeypatch
+
+
+def test_salvar_vai_para_o_disco_e_insiste_quando_o_arquivo_esta_preso(tmp_path, steady):
+    steady_files, synced, monkeypatch = steady
+    real, refused = os.replace, []
+
+    def busy(src, dst):
+        if len(refused) < 3:
+            refused.append(dst)
+            raise PermissionError(13, "em uso")
+        return real(src, dst)
+    monkeypatch.setattr(os, "replace", busy)
+    assert steady_files.install() and steady_files.install()
+    source, target = tmp_path / "a.tmp", tmp_path / "lista.json"
+    source.write_text("{}", encoding="utf-8")
+    source.replace(target)
+    assert target.read_text(encoding="utf-8") == "{}" and len(refused) == 3 and len(synced) == 1
+
+
+def test_sininho_nao_espera_o_disco(tmp_path, steady):
+    steady_files, synced, _monkeypatch = steady
+    steady_files.install()
+    folder = tmp_path / "notificacoes"
+    folder.mkdir()
+    (folder / "a.tmp").write_text("{}", encoding="utf-8")
+    (folder / "a.tmp").replace(folder / "avisos.json")
+    assert not synced
+
+
+def test_arquivo_preso_de_vez_avisa(tmp_path, steady):
+    steady_files, _synced, monkeypatch = steady
+
+    def busy(_src, _dst):
+        raise PermissionError(13, "em uso")
+    monkeypatch.setattr(os, "replace", busy)
+    steady_files.install()
+    (tmp_path / "a.tmp").write_text("{}", encoding="utf-8")
+    with pytest.raises(PermissionError):
+        (tmp_path / "a.tmp").replace(tmp_path / "lista.json")
+
+
+@needs_screen
+def test_tela_fechada_sai_da_memoria_mesmo_com_campo_vigiado(tk_root):
+    import gc
+    import tkinter as tk
+    import weakref
+
+    from srstudio.app import tk_safe
+
+    tk_safe.install()
+
+    class View(tk.Frame):
+        def __init__(self, master) -> None:
+            super().__init__(master)
+            self.first, self.second, self.told = tk.StringVar(master=self), tk.StringVar(master=self), []
+            self.first.trace_add("write", self._changed)
+            self.second.trace_add("write", lambda *_: self.told.append("segundo"))
+
+        def _changed(self, *_args) -> None:
+            self.told.append("primeiro")
+    view = View(tk_root)
+    view.first.set("a")
+    view.second.set("b")
+    assert view.told == ["primeiro", "segundo"]
+    gone = weakref.ref(view)
+    view.destroy()
+    del view
+    gc.collect()
+    assert gone() is None
+
+
+# ---- Telas -------------------------------------------------------------------------------
+def test_largura_da_coluna_mede_poucos_textos():
+    from srstudio.app.cartazes_pro import _widest
+
+    class Font:
+        asked = 0
+
+        def measure(self, text: str) -> int:
+            Font.asked += 1
+            return len(text) * 7
+    assert _widest(Font(), [f"PRODUTO {number}" for number in range(1500)] + ["O MAIOR NOME DE TODOS NA LISTA"]) == 30 * 7
+    assert Font.asked == 5
+    assert _widest(Font(), []) == 0
+
+
+@needs_screen
+def test_o_mesmo_ajuste_pedido_varias_vezes_roda_uma(tk_root):
+    from srstudio.app.tk_safe import idle_once
+
+    done = []
+
+    def fit() -> None:
+        done.append(1)
+    for _ in range(50):
+        idle_once(tk_root, fit)
+    tk_root.update()
+    assert done == [1]
+    idle_once(tk_root, fit)
+    tk_root.update()
+    assert done == [1, 1]
+
+
+@pytest.mark.parametrize("wrong", ["1e300", "9" * 40, "1e999", "nan", "inf"])
+def test_preco_absurdo_nao_vira_preco(wrong):
+    from decimal import Decimal
+
+    from srstudio.core.models import to_decimal
+
+    assert to_decimal(wrong) is None
+    assert to_decimal(Decimal("1e300")) is None
+    assert to_decimal("7891000100103") == 7891000100103  # código de barras continua sendo lido
+    assert str(to_decimal("9,99")) == "9.99"
+
+
+def test_catalogo_de_cartazes_abre_mesmo_sem_poder_gravar(tmp_path, monkeypatch):
+    from srstudio.posters import catalog as module
+
+    names = [name for name in dir(module) if name.endswith("Catalog") and hasattr(getattr(module, name), "reindex")]
+    book = getattr(module, names[0])
+
+    def full(*_args, **_kwargs):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(book, "_write_catalog", full)
+    made = book(tmp_path / "modelos")
+    made.reindex()
+    assert made.list()

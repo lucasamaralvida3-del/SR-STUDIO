@@ -3,11 +3,15 @@
 O tkinter dá a cada função um nome feito do endereço dela na memória. Quando uma tela some com um ``after`` ainda marcado, o
 endereço é reaproveitado, e o temporizador velho chamava a função nova que ficou com o mesmo nome: um clique que ninguém deu.
 Aqui cada nome é único, e a tela que some leva junto os temporizadores dela.
+
+O mesmo vale para o aviso de um campo que mudou (``trace_add``): ele segurava a tela inteira na memória depois de fechada. Cada
+troca de aba deixava uma cópia para trás, e depois de horas o programa ficava pesado.
 """
 from __future__ import annotations
 
 import itertools
 import tkinter as tk
+import weakref
 
 _numbers = itertools.count(1)
 
@@ -52,8 +56,29 @@ def install() -> bool:
                 self.tk.call("after", "cancel", waiting)
             except tk.TclError:
                 pass
+        for variable, mode, name in self.__dict__.pop("_sr_traces", ()):
+            try:
+                variable.trace_remove(mode, name)
+            except tk.TclError:
+                pass
         destroy(self)
 
+    created, trace_add = tk.Variable.__init__, tk.Variable.trace_add
+
+    def variable_created(self, master=None, value=None, name=None) -> None:
+        created(self, master, value, name)
+        self._sr_owner = weakref.ref(master) if master is not None else None
+
+    def safe_trace(self, mode, callback):
+        name = trace_add(self, mode, callback)
+        owner = getattr(callback, "__self__", None)
+        if not isinstance(owner, tk.Misc):
+            owner = self._sr_owner() if getattr(self, "_sr_owner", None) else None
+        if owner is not None:
+            owner.__dict__.setdefault("_sr_traces", []).append((self, mode, name))
+        return name
+
+    tk.Variable.__init__, tk.Variable.trace_add = variable_created, safe_trace
     misc._register = misc.register = register
     misc.after = safe_after
     misc.destroy = safe_destroy

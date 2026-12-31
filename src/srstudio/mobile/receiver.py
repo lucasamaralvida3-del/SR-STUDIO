@@ -7,7 +7,7 @@ import socket
 import sqlite3
 import threading
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from srstudio.mobile.catalog import PosterCatalog
 from srstudio.mobile.requests import CatalogSelection, InvalidRequest, PosterRequest, RequestStore
@@ -42,7 +42,9 @@ def is_private_address(address: str) -> bool:
     return any(ip in network for network in PRIVATE_NETWORKS)
 
 
-class RequestServer(HTTPServer):
+class RequestServer(ThreadingHTTPServer):
+    """Uma linha por celular: um aparelho com sinal ruim não deixa os outros esperando."""
+
     def __init__(self, address: tuple[str, int], store: RequestStore, code: str, catalog: PosterCatalog | None = None) -> None:
         self.store = store
         self.code = code

@@ -197,7 +197,7 @@ class _AdvancedPosterViewMixin:
             fg=COLORS.text_muted,
             font=(FONT["family"], 8, "bold"),
         ).pack(side="left", padx=(9, 5), pady=7)
-        self.search_var = tk.StringVar()
+        self.search_var = tk.StringVar(master=self)
         search = ttk.Entry(filters, textvariable=self.search_var, width=28)
         search.pack(side="left", padx=(0, 10), pady=5)
         self.search_var.trace_add("write", lambda *_: self._schedule_filter_refresh())

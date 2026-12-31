@@ -104,7 +104,7 @@ class ManualPoster:
     @classmethod
     def from_dict(cls, data: dict) -> ManualPoster:
         known = {key: data[key] for key in cls.__dataclass_fields__ if key in data}
-        poster = cls(**{key: value if key == "copies" else value is True if key in ("near_expiry", "repeat") else str(value or "") for key, value in known.items()})
+        poster = cls(**{key: value if key == "copies" else value is True if key in ("near_expiry", "repeat") else re.sub(r"[\x00-\x1f\x7f]+", " ", str(value or "")) for key, value in known.items()})  # colado do Excel, o texto vem com quebra de linha
         poster.copies = _copies(poster.copies)
         poster.unit = poster.unit if poster.unit in UNITS else "UN"
         poster.below_unit = poster.below_unit if poster.below_unit in UNITS else "KG"

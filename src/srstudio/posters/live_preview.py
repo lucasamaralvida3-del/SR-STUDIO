@@ -339,6 +339,9 @@ def _written(canvas: Image.Image, piece: Piece, lines: tuple[str, ...], box: tup
         draw.text((left, top + index * (ascent + descent)), row, font=face, fill=piece.color)
 
 
+_BREAKS = re.compile(r"[\x00-\x1f\x7f]+")  # uma quebra de linha no meio do texto derrubava o desenho
+
+
 def _draw(canvas: Image.Image, piece: Piece, lines: tuple[str, ...], scale: float) -> None:
     x, y, w, h = (round(value * scale) for value in piece.box)
     if piece.kind == "picture":
@@ -352,6 +355,7 @@ def _draw(canvas: Image.Image, piece: Piece, lines: tuple[str, ...], scale: floa
         return
     if piece.fill:
         draw.rectangle((x, y, x + w, y + h), fill=piece.fill)
+    lines = tuple(_BREAKS.sub(" ", line) for line in lines)
     if any(line.strip() for line in lines):
         if piece.stretch:
             _stretched(canvas, piece, lines, (x, y, w, h))

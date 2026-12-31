@@ -9,7 +9,7 @@ import uuid
 from .money import price_text
 
 
-_TOO_MUCH = Decimal(10) ** 12  # nenhum preço nem quantidade chega perto; "1e300" de uma célula estragada derrubava a conta dos centavos
+_TOO_MUCH = Decimal(10) ** 15  # nenhum preço nem quantidade chega perto; "1e300" de uma célula estragada derrubava a conta dos centavos
 
 
 def _usable(amount: Decimal) -> Decimal | None:

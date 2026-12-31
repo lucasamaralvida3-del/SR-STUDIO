@@ -13,6 +13,7 @@ import time
 
 TRIES, WAIT = 8, .05
 OURS = (".json", ".srproject", ".srscene", ".srpack")
+LIGHT = ("notificacoes", "cache")  # refaz-se sozinho e é gravado toda hora: esperar o disco aqui só deixava a tela pesada
 
 
 def _to_disk(path) -> None:
@@ -30,7 +31,8 @@ def install() -> bool:
     real = os.replace
 
     def replace(src, dst, **more):
-        if str(dst).lower().endswith(OURS):
+        name = os.fspath(dst)
+        if isinstance(name, str) and name.lower().endswith(OURS) and not any(part in LIGHT for part in name.replace("\\", "/").split("/")):
             _to_disk(src)
         for left in range(TRIES - 1, -1, -1):
             try:

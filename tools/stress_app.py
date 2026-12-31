@@ -143,9 +143,10 @@ class Breaker:
             self.app.geometry(size)
             return
         if dice < .07:
-            mode = rng.choice(("", "", "", "500", "html", "login", "queda"))
+            mode = rng.choice(("", "", "", "500", "html", "login", "queda", "lento", "lento"))
             self.note(f"CISS {mode or 'normal'}")
-            self.sites["ciss"].mode = mode
+            self.sites["ciss"].mode = "" if mode == "lento" else mode
+            self.sites["demora"][0] = 4.0 if mode == "lento" else 0.0
             return
         found = self.widgets()
         if self.top is not None and dice < .12:
@@ -332,7 +333,14 @@ def main() -> int:
     from srstudio.core.models import Product
     from srstudio.products import ciss, club
 
-    site, fake_club = Site(), clube_de_mentira.FakeClub()
+    site, fake_club, delay = Site(), clube_de_mentira.FakeClub(), [0.0]
+    from urllib.request import OpenerDirector
+    plain_open = OpenerDirector.open
+
+    def slow_open(self, *rest, **more):  # internet ruim: a resposta demora; se for na linha da janela, ela trava e o vigia vê
+        time.sleep(delay[0])
+        return plain_open(self, *rest, **more)
+    OpenerDirector.open = slow_open
     ciss._ALLOWED = {key: (method, site.port, path) for key, (method, _port, path) in ciss._ALLOWED.items()}
     club.SITE = fake_club.url
     turbo_posters.advanced.base.PromotionPosterModule = cartazes_productivity.CartazesProductivityPromotionPosterModule
@@ -374,7 +382,7 @@ def main() -> int:
     app.project.products.extend(made)
     app.project.settings["poster_queues"] = {"promotion": [item.id for item in made], "wholesale": [item.id for item in made[:args.products // 2]]}
     pages = [name for name in (args.pages.split(",") if args.pages else [name for name, _icon in NAVIGATION]) if name]
-    breaker = Breaker(app, rng, files, 0 if args.tour else args.steps, watch, pages, {"ciss": site})
+    breaker = Breaker(app, rng, files, 0 if args.tour else args.steps, watch, pages, {"ciss": site, "demora": delay})
     breaker_box.append(breaker)
     times: dict[str, float] = {}
 
