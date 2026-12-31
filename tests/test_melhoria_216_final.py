@@ -56,3 +56,25 @@ def test_trocar_a_loja_da_scanntech_sem_entrar_nao_diz_que_nao_ha_promocao(tmp_p
     link = ScanLink(tmp_path / "scanntech.json")
     link.at = "2026-12-31T10:00:00"
     assert not link.choose_store(3221) and link.at == "" and link.current() == []
+
+
+def test_aviso_novo_com_o_painel_ja_fechado_nao_da_erro(tmp_path):
+    import tkinter as tk
+
+    from srstudio.app.notices import Bell, NoticeBook
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("sem tela")
+    try:
+        book = NoticeBook(tmp_path / "avisos.json")
+        bell = Bell(tk.Frame(root), book, lambda: "light")
+        bell.canvas.pack()
+        bell.toggle()
+        bell.panel.window.destroy()  # fechada pelo Windows, sem passar pelo programa
+        book.add("info", "Chegou um pedido", title="Celular")
+        assert book.unseen == 1  # ninguém viu: continua contando no sino
+        bell.toggle()
+        assert bell._open()  # e o primeiro clique já abre
+    finally:
+        root.destroy()

@@ -787,16 +787,23 @@ class Bell:
         root.bind("<Unmap>", lambda e: e.widget is root and self.close(), add="+")
         self.refresh()
 
+    def _open(self) -> bool:
+        """O painel está na tela. A janela dele também some sem passar pelo ``close``."""
+        try:
+            return self.panel is not None and self.panel.alive and bool(self.panel.window.winfo_exists())
+        except tk.TclError:
+            return False
+
     def _clicked_somewhere(self, event) -> None:
         if event.widget is not self.canvas:
             self.close()
 
     def close(self) -> None:
-        if self.panel is not None and self.panel.alive:
+        if self._open():
             self.panel.close()
 
     def toggle(self) -> None:
-        if self.panel is not None and self.panel.alive:
+        if self._open():
             self.panel.close()
             return
         self.panel = NoticePanel(self.parent.winfo_toplevel(), self.book, self.canvas, self._closed)
@@ -812,14 +819,14 @@ class Bell:
                 return
         except tk.TclError:
             return
-        if self.panel is not None and self.panel.alive and self.book.unseen:
+        if self._open() and self.book.unseen:
             self.panel.news()
         count = self.book.unseen
         if count > self._count:
             self._shake()
         self._count = count
         image = bell_drawing(self.SIZE, light=self.theme() != "dark", count=count, angle=angle,
-                             open_=self.panel is not None and self.panel.alive)
+                             open_=self._open())
         self.photo = ImageTk.PhotoImage(image, master=self.canvas)
         if self.item is None:
             self.item = self.canvas.create_image(0, 0, image=self.photo, anchor="nw")
