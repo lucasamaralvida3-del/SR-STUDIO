@@ -108,3 +108,54 @@ def test_the_half_and_half_poster_follows_the_price_of_the_list(costs, tmp_path)
         assert open_view().items[0].price == "9,99"  # mesmo com outro modelo escolhido na tela
     finally:
         root.destroy()
+
+
+@needs_screen
+@pytest.mark.parametrize("model", ["one", "half"])
+def test_the_powerpoint_answer_stays_until_something_changes(tmp_path, monkeypatch, model):
+    """O recado mudava a altura da folha, e a tela desenhava a prévia comum por cima da arte (ou do erro) do PowerPoint."""
+    import time
+    import tkinter as tk
+
+    from PIL import Image
+
+    from srstudio.app.manual_poster_view import ManualPosterView
+    from srstudio.posters import halves, staging
+    path = tmp_path / "arte.png"
+    Image.new("RGB", (900, 1270), "red").save(path)
+    art = type("Art", (), {"valid": True, "error": "", "path": path})
+    monkeypatch.setattr(staging, "PosterStagingService", lambda: type("Office", (), {"stage_many": lambda *_args: type("Ready", (), {"artifacts": [art]})})())
+    monkeypatch.setattr(halves, "picture", lambda _sheet: Image.open(path).convert("RGB"))
+    root = tk.Tk()
+
+    def rest() -> None:
+        end = time.monotonic() + .4
+        while time.monotonic() < end:
+            root.update()
+            time.sleep(.01)
+
+    def shown() -> str:
+        view._real_preview()
+        _until(root, lambda: not view.busy)
+        rest()
+        return view.preview_note.cget("text")
+    try:
+        root.geometry("1200x760")
+        view = ManualPosterView(root, StudioProject(), tmp_path)
+        view._fill(ManualPoster(model, "CAFÉ 500G", "OFERTA", "14,99", validity="24/12/2099", below_name="JILÓ", below_price="8,99"))
+        rest()
+        assert "arte do PowerPoint" in shown()
+        root.geometry("1100x740")  # mudar o tamanho da janela também não apaga
+        rest()
+        assert "arte do PowerPoint" in view.preview_note.cget("text")
+        view.vars["price"].set("13,99")
+        rest()
+        assert "arte do PowerPoint" not in view.preview_note.cget("text")
+
+        def broken(*_args):
+            raise RuntimeError("O Office está com uma janela aberta esperando resposta. Feche e tente de novo.")
+        monkeypatch.setattr(halves, "picture", broken)
+        monkeypatch.setattr(staging, "PosterStagingService", broken)
+        assert "O Office está com uma janela aberta" in shown()
+    finally:
+        root.destroy()

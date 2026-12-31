@@ -63,6 +63,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self._loading = True
         self._strict = False  # depois de tentar gerar, os campos que faltam ficam marcados até serem preenchidos
         self._preview_after = None
+        self._answer: tuple[Image.Image | None, str] | None = None  # a arte (ou o erro) do PowerPoint, até alguma coisa mudar
         self._photos: dict[str, ImageTk.PhotoImage] = {}
         self._matches: list = []
         self._picked_code = self._picked_below = ("", "")  # o código só vale enquanto o nome for o do produto escolhido
@@ -341,6 +342,10 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _changed(self, *_args) -> None:
         if self._loading:
             return
+        self._answer = None
+        self._draw_soon()
+
+    def _draw_soon(self) -> None:
         if self._preview_after is not None:
             self.after_cancel(self._preview_after)
         self._preview_after = self.after(45, self._show_preview)
@@ -357,6 +362,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _fill(self, poster: ManualPoster) -> None:
         self._loading = True
         self._strict = False
+        self._answer = None
         self.model = poster.model
         for key, variable in self.vars.items():
             value = str(getattr(poster, key))
@@ -444,7 +450,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.paper = tk.Label(panel, bg=COLORS.surface_alt, bd=0)
         self.paper._sr_theme_keep = True
         self.paper.pack(fill="both", expand=True, padx=16)
-        self.paper.bind("<Configure>", lambda _event: self._changed())
+        self.paper.bind("<Configure>", lambda _event: self._loading or self._draw_soon())
 
     def _show_preview(self) -> None:
         self._preview_after = None
@@ -460,9 +466,18 @@ class ManualPosterView(PosterOutput, tk.Frame):
                                         else "A primeira folha das verduras marcadas na lista.")
             if shown.spec.id == "half" and halves.font_missing():
                 self.preview_note.configure(text=FONT_NOTE)
+            if self._answer is not None:  # só o tamanho da janela mudou: a resposta do PowerPoint continua à vista
+                self._show_answer(shown, *self._answer)
         except (OSError, ValueError, KeyError) as error:
             self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Cartaz manual', error)}")
         self._show_hint(poster)
+
+    def _show_answer(self, poster: ManualPoster, image: Image.Image | None, text: str) -> None:
+        self._answer = image, text
+        if image is not None:
+            width = self._paper_width(manual.model_path(poster))
+            self._put(image.resize((width, round(image.height * width / image.width)), Image.Resampling.LANCZOS))
+        self.preview_note.configure(text=text)
 
     @staticmethod
     def _started(poster: ManualPoster) -> bool:
@@ -534,13 +549,11 @@ class ManualPosterView(PosterOutput, tk.Frame):
 
         def done(image) -> None:
             self._set_busy(False)
-            width = self._paper_width(manual.model_path(poster))
-            self._put(image.resize((width, round(image.height * width / image.width)), Image.Resampling.LANCZOS))
-            self.preview_note.configure(text="Esta é a arte do PowerPoint, igual à do papel.")
+            self._show_answer(poster, image, "Esta é a arte do PowerPoint, igual à do papel.")
 
         def failed(error: Exception) -> None:
             self._set_busy(False)
-            self.preview_note.configure(text=f"O PowerPoint não abriu o modelo: {str(error).strip().splitlines()[0][:180] if str(error).strip() else 'sem detalhe'}")
+            self._show_answer(poster, None, f"O PowerPoint não abriu o modelo: {str(error).strip().splitlines()[0][:180] if str(error).strip() else 'sem detalhe'}")
 
         run_background(self, work, done, failed, name="sr-cartaz-manual-previa")
 
