@@ -9,7 +9,10 @@ alguma tela, o preço e o nome continuam legíveis.
 from __future__ import annotations
 
 from functools import lru_cache
+from queue import Empty, SimpleQueue
+from threading import Lock, Thread
 from typing import Any, Iterable
+import time
 
 from .model import BindingRole, GraphicsPage, Rect, SmartSlot
 
@@ -54,10 +57,55 @@ def photo_silhouette(document, node):
     try:
         path = source_path(fitted_product_source(document, node))
         crop = node.style.get("crop") if isinstance(node.style.get("crop"), dict) else {}
-        return _silhouette(str(path), path.stat().st_mtime_ns,
-                           tuple(min(.95, max(0.0, float(crop.get(side) or 0))) for side in "ltrb"))
+        return _measured(path, crop)
     except (OSError, ValueError, TypeError, AttributeError):
         return None
+
+
+def _measured(path, crop: dict[str, Any]):
+    return _silhouette(str(path), path.stat().st_mtime_ns,
+                       tuple(min(.95, max(0.0, float(crop.get(side) or 0))) for side in "ltrb"))
+
+
+class PhotosAhead:
+    """Mede as fotos da lista em segundo plano. Montar o encarte abria e media foto por foto com a tela parada.
+
+    São as mesmas contas, guardadas no mesmo lugar: o que ainda não foi medido na hora de montar é medido ali, como sempre.
+    """
+
+    MOST = 400  # menos do que _silhouette guarda
+
+    def __init__(self) -> None:
+        self._asked: set[str] = set()
+        self._queue: SimpleQueue[str] = SimpleQueue()
+        self._lock, self._running = Lock(), False
+
+    def ask(self, sources: Iterable[str]) -> None:
+        fresh = [source for source in dict.fromkeys(sources) if source and source not in self._asked][:max(0, self.MOST - len(self._asked))]
+        if not fresh:
+            return
+        self._asked.update(fresh)
+        for source in fresh:
+            self._queue.put(source)
+        with self._lock:
+            if not self._running:
+                self._running = True
+                Thread(target=self._work, name="sr-medir-fotos", daemon=True).start()
+
+    def _work(self) -> None:
+        from .image_autofit import product_content_crop, source_path
+        while True:
+            with self._lock:
+                try:
+                    source = self._queue.get_nowait()
+                except Empty:
+                    self._running = False
+                    return
+            try:
+                _measured(source_path(source), product_content_crop(source))
+            except Exception:  # noqa: BLE001 - foto que não abre: quem monta decide, como sempre
+                pass
+            time.sleep(.01)  # a tela vem primeiro
 
 
 def _covered(table, photo: Rect, obstacle: Rect) -> float:

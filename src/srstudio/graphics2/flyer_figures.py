@@ -97,11 +97,19 @@ def free_areas(area: Rect, figure: Iterable[Rect]) -> list[Rect]:
         return [area]
     across = sorted({area.x, area.right, *(v for z in zones for v in (z.x, z.right) if area.x < v < area.right)})
     down = sorted({area.y, area.bottom, *(v for z in zones for v in (z.y, z.bottom) if area.y < v < area.bottom)})
-    found = [Rect(x0, y0, x1 - x0, y1 - y0) for i, x0 in enumerate(across) for x1 in across[i + 1:]
-             for j, y0 in enumerate(down) for y1 in down[j + 1:]
-             if not any(z.x < x1 and z.right > x0 and z.y < y1 and z.bottom > y0 for z in zones)]
-    largest = [a for a in found if not any(
-        b is not a and b.x <= a.x and b.y <= a.y and b.right >= a.right and b.bottom >= a.bottom for b in found)]
+    found = []
+    for i, x0 in enumerate(across):
+        for x1 in across[i + 1:]:
+            near = [z for z in zones if z.x < x1 and z.right > x0]  # só o que está nestas colunas é conferido nas linhas
+            found += [Rect(x0, y0, x1 - x0, y1 - y0) for j, y0 in enumerate(down) for y1 in down[j + 1:]
+                      if not any(z.y < y1 and z.bottom > y0 for z in near)]
+    # Do maior para o menor: quem contém um pedaço aparece logo, sem comparar todos com todos.
+    known = sorted(((r.x, r.y, r.right, r.bottom, r) for r in found), key=lambda k: -k[4].width * k[4].height)
+    largest = []
+    for a in found:
+        x, y, right, bottom = a.x, a.y, a.right, a.bottom
+        if not any(k[0] <= x and k[1] <= y and k[2] >= right and k[3] >= bottom and k[4] is not a for k in known):
+            largest.append(a)
     return sorted(largest, key=lambda r: -r.width * r.height)
 
 

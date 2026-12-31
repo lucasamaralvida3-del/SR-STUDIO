@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import RLock
@@ -82,6 +82,47 @@ def default_autosave_root() -> Path:
     return Path(configured).expanduser() if configured else Path.home() / ".srstudio5" / "autosave-g2"
 
 
+_READ: dict[str, tuple[tuple[int, int, int], tuple[str, str] | None]] = {}  # ponto salvo já conferido: vale enquanto o arquivo não mudar
+
+
+def _stamp(stat: os.stat_result) -> tuple[int, int, int]:
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
+def _point(path: Path) -> RecoveryPoint | None:
+    """Abre e confere o ponto salvo uma vez só. Cada gravação relia as oito gerações duas vezes, e a tela engasgava enquanto isso."""
+    try:
+        stat = path.stat()
+        stamp, known = _stamp(stat), _READ.get(str(path))
+        if known is None or known[0] != stamp:
+            try:
+                document = load_package(path)
+                known = (stamp, (document.id, document.name))
+            except (ValueError, KeyError):
+                # Preserve o arquivo para diagnóstico, mas não conte uma geração
+                # corrompida como recovery válido.
+                known = (stamp, None)
+            if len(_READ) > 500:
+                _READ.clear()
+            _READ[str(path)] = known
+    except OSError:  # preso por outro programa: tenta de novo na próxima
+        return None
+    if known[1] is None:
+        return None
+    return RecoveryPoint(path, *known[1], datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc), stat.st_size)
+
+
+def _newest(folders: Iterable[Path]) -> RecoveryPoint | None:
+    """O ponto mais novo que abre, sem abrir os mais velhos que ele."""
+    dated = []
+    for path in (path for folder in folders for path in folder.glob("*.srscene")):
+        try:
+            dated.append((datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc), path.name, path))
+        except OSError:
+            continue
+    return next((point for *_when, path in sorted(dated, reverse=True) if (point := _point(path)) is not None), None)
+
+
 class AutosaveManager:
     """Autosave explícito, validado e recuperável; não cria threads ocultas.
 
@@ -144,6 +185,7 @@ class AutosaveManager:
             if verified.id != document.id:
                 path.unlink(missing_ok=True)
                 raise ValueError("Autosave validado pertence a outro documento")
+            _READ[str(path)] = (_stamp(path.stat()), (verified.id, verified.name))  # acabou de ser conferido
 
             _atomic_json(
                 folder / "autosave.json",
@@ -159,12 +201,10 @@ class AutosaveManager:
             return path
 
     def latest(self, document_id: str) -> RecoveryPoint | None:
-        points = self._points(self.root / _safe_id(document_id))
-        return points[0] if points else None
+        return _newest([self.root / _safe_id(document_id)])
 
     def latest_any(self) -> RecoveryPoint | None:
-        points = self.list_recovery_points()
-        return points[0] if points else None
+        return _newest([folder for folder in self.root.iterdir() if folder.is_dir()] if self.root.exists() else [])
 
     def recover(self, point: RecoveryPoint, *, extract_assets_to: str | Path | None = None) -> GraphicsDocument:
         with self._lock:
@@ -187,17 +227,7 @@ class AutosaveManager:
     def _points(self, folder: Path) -> list[RecoveryPoint]:
         if not folder.is_dir():
             return []
-        points: list[RecoveryPoint] = []
-        for path in folder.glob("*.srscene"):
-            try:
-                document = load_package(path)
-                stat = path.stat()
-                saved = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc)
-                points.append(RecoveryPoint(path, document.id, document.name, saved, stat.st_size))
-            except (OSError, ValueError, KeyError):
-                # Preserve o arquivo para diagnóstico, mas não conte uma geração
-                # corrompida como recovery válido.
-                continue
+        points = [point for path in folder.glob("*.srscene") if (point := _point(path)) is not None]
         # Windows can give successive atomic saves the same modification time.
         # UTC generation filenames break that tie in actual save order, so
         # pruning and recovery cannot prefer an older revision arbitrarily.
