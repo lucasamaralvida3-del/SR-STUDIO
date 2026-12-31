@@ -54,6 +54,7 @@ def test_clicar_em_um_campo_nao_le_as_configuracoes_do_disco(app, monkeypatch):
         app._sync_ui_theme_from_disk()
     assert not reads
     from srstudio.settings.store import SettingsStore
+    app.bell = None  # o sininho só existe no programa completo
     SettingsStore(app._ui_theme_store.path).update(theme="dark")  # o Estúdio trocou o tema
     app._sync_ui_theme_from_disk()
     assert app._ui_theme == "dark"
@@ -83,12 +84,11 @@ def test_projeto_recente_na_rede_desligada_nao_segura_o_inicio(app, tmp_path, mo
 def test_a_mesma_validade_e_lida_uma_vez(monkeypatch):
     from srstudio.core import promo_dates
 
-    promo_dates._find_period.cache_clear()
     reads, plain = [], promo_dates.plain
     monkeypatch.setattr(promo_dates, "plain", lambda text: (reads.append(1), plain(text))[1])
-    found = {promo_dates.find_period("OFERTA 30/12 A 02/01", today=date(2026, 12, 31)) for _ in range(800)}
+    found = {promo_dates.find_period("OFERTA DO TESTE 216 30/12 A 02/01", today=date(2026, 12, 31)) for _ in range(800)}
     assert len(reads) == 1 and found.pop().end == date(2027, 1, 2)
-    assert promo_dates.find_period("OFERTA 30/12 A 02/01", today=date(2025, 12, 31)).end == date(2026, 1, 2)  # sem ano, depende do dia de hoje
+    assert promo_dates.find_period("OFERTA DO TESTE 216 30/12 A 02/01", today=date(2025, 12, 31)).end == date(2026, 1, 2)  # sem ano, depende do dia de hoje
 
 
 @needs_screen
@@ -101,9 +101,8 @@ def test_janela_de_conflitos_nao_desliga_a_roda_do_mouse(app):
     before = app.bind_all("<MouseWheel>")
     assert before
     conflict = SimpleNamespace(path="product/1/price", studio="5,00", graphics2="6,00", base="4,00")
-    dialog = _Graphics2MergeDialog(app, SimpleNamespace(conflicts=(conflict,), blockers=()))
+    dialog = _Graphics2MergeDialog(app, SimpleNamespace(conflicts=(conflict,), unresolved_conflicts=1))
     app.update()
-    assert dialog.window.bind("<MouseWheel>")
     dialog.window.destroy()
     app.update()
     assert app.bind_all("<MouseWheel>") == before

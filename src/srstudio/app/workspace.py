@@ -315,7 +315,7 @@ class SRStudioWorkspace(tk.Tk):
             mark = (info.st_mtime_ns, info.st_size, info.st_ino)
         except OSError:
             mark = None
-        if mark is not None and mark == self._ui_theme_mark:
+        if mark == self._ui_theme_mark:
             return
         self._ui_theme_mark = mark
         settings = self._ui_theme_store.load()
