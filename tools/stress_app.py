@@ -364,6 +364,10 @@ def main() -> int:
     from srstudio.core.models import Product
     from srstudio.products import ciss, club
 
+    from srstudio.posters import printing
+    printing.choose_printer = lambda _owner=0, current=None: outside.update(["escolher impressora"]) or rng.choice((None, current))  # a janela é do Windows e espera uma pessoa
+    printing.printer_preferences = lambda _owner, _choice: None
+    printing.print_pdf = lambda pdf, *_rest, **_more: outside.update([f"imprimir {Path(pdf).suffix}"]) or time.sleep(.3)
     site, fake_club, delay = Site(), clube_de_mentira.FakeClub(), [0.0]
     from urllib.request import OpenerDirector
     plain_open = OpenerDirector.open
