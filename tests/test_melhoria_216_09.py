@@ -110,3 +110,24 @@ def test_tvs_paradas_sao_avisadas_mesmo_com_video_preso():
         raise CissError("Não consegui tirar.")
     tv = SimpleNamespace(tidy=tidy, expired=lambda: [object()], stopped=lambda: "O computador das TVs parou de buscar novidades.")
     assert [item.key for item in Morning(SimpleNamespace(tv_site=tv))._tvs()] == ["tv_late", "tv_stopped"]
+
+
+def test_video_que_chegou_sem_resposta_tambem_tem_data_para_sair(tvs, site, video, monkeypatch):  # noqa: F811
+    perguntar = TvSite._ask
+
+    def _ask(self, what, **options):
+        answer = perguntar(self, what, **options)
+        if what == "send":  # o vídeo chegou, mas a rede caiu antes da resposta
+            raise CissError("Não consegui falar com o site das TVs.")
+        return answer
+    monkeypatch.setattr(TvSite, "_ask", _ask)
+    item = tvs.send(video, "X", TODAY, today=TODAY)
+    assert TvSite(tvs.link, tvs.path).sent == [item]
+    assert tvs.tidy(date(2027, 1, 1)) == [item] and [row["id"] for row in site.rows] == ["acougue.png"]
+
+
+def test_video_que_nao_chegou_continua_avisando(tvs, site, video, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(tv_site, "PORT", 1)
+    with pytest.raises(CissError, match="Não consegui falar"):
+        tvs.send(video, "X", TODAY, today=TODAY)
+    assert tvs.sent == []
