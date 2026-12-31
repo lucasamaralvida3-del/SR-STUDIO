@@ -81,6 +81,7 @@ class PhoneLists:
         self.key = ReaderKey(self.data_dir / "leitor.json")
         self.sheets = sheets  # as planilhas guardadas, de onde também podem vir as cervejas da última promoção
         self.ended: tuple[str, ...] = ()  # cartazes para tirar da loja; a janela atualiza
+        self._waiting = ""  # o pedido que não deu para gravar, já anotado no registro
         self._mark: Any = None
         self._board: dict[str, Any] = {}
 
@@ -235,7 +236,12 @@ class PhoneLists:
         for path in files:
             try:
                 told.append(self._apply(json.loads(path.read_text(encoding="utf-8")), current, pick))
-            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            except OSError:  # disco cheio ou arquivo preso: o celular já ouviu que chegou, então espera a próxima volta, na mesma ordem
+                if self._waiting != path.name:
+                    self._waiting = path.name
+                    logging.getLogger(__name__).exception("Lista do celular esperando para gravar")
+                break
+            except (ValueError, TypeError, KeyError, AttributeError):
                 logging.getLogger(__name__).exception("Lista do celular")
             path.unlink(missing_ok=True)
         return [item for item in told if item[0]]
@@ -252,7 +258,7 @@ class PhoneLists:
             if not data.get("add"):
                 return "", None
             made = PromoList(data.get("campaign") or "fds", id=wanted)
-        text = ""
+        text, added = "", []
         if data.get("add"):
             made.start, made.end = made.start or str(data.get("start") or ""), made.end or str(data.get("end") or "")
             known, texts = {code for line in made.lines for code in line.codes}, {line.text for line in made.lines if not line.ready}
@@ -270,7 +276,11 @@ class PhoneLists:
             made.approved, made.approved_mark = f"{who}, {datetime.now():%d/%m às %H:%M}", made.mark
             text = f"{who} aprovou {made.label}."
         made.phone = f"{text[:-1]}, {datetime.now():%d/%m às %H:%M}." if text else made.phone
-        self.shelf.save(made)
+        try:
+            self.shelf.save(made)
+        except OSError:  # a lista aberta volta a ficar como estava, para a próxima tentativa contar certo
+            del made.lines[len(made.lines) - len(added):]
+            raise
         return text, made
 
     # ---- O que o celular vê ----------------------------------------------------------------

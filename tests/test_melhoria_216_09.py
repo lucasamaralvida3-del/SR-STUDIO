@@ -1,0 +1,44 @@
+"""Beta 2.16, lado do celular, das TVs e das tarefas de fundo: nada some calado e nada fica preso depois de um erro."""
+from __future__ import annotations
+
+import json
+import os
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+from test_celular_listas_200 import EAN, desk, job, sheet  # noqa: F401 - desk é a mesa de teste
+from test_tvs_200 import TODAY, site, tvs, video  # noqa: F401 - o site das TVs de mentira
+
+from srstudio.app.morning import Morning
+from srstudio.products import tv_site
+from srstudio.products.ciss import CissError
+from srstudio.products.tv_site import TvSite
+
+needs_screen = pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
+
+
+# ---- Lista do celular com o disco cheio ou o arquivo preso ------------------------------
+def test_lista_do_celular_espera_quando_nao_da_para_gravar(desk, tmp_path, monkeypatch):  # noqa: F811
+    assert desk.run(job(), sheet(tmp_path, [EAN["CAMPARI 998ML"]]))["ok"]
+    from srstudio.posters.promo_list import ListShelf, PromoList
+    aberta = PromoList("fds", id="a1b2c3d4e5f6")  # a mesma lista aberta no Montador
+    gravar = ListShelf.save
+
+    def preso(*_args):
+        raise PermissionError("arquivo em uso")
+    monkeypatch.setattr(ListShelf, "save", preso)
+    assert desk.take(aberta) == [] and aberta.lines == []
+    assert len(list(desk.inbox.glob("*.json"))) == 1  # o celular já ouviu "1 produto no Montador": não pode sumir
+    monkeypatch.setattr(ListShelf, "save", gravar)
+    [(texto, lista)] = desk.take(aberta)
+    assert "mandou 1 produto" in texto and lista is aberta and len(lista.lines) == 1
+    assert not list(desk.inbox.glob("*.json"))
+
+
+def test_pedido_estragado_nao_prende_os_outros(desk, tmp_path):  # noqa: F811
+    desk.inbox.mkdir(parents=True)
+    (desk.inbox / "0.json").write_text("{", encoding="utf-8")
+    os.utime(desk.inbox / "0.json", (1, 1))
+    assert desk.run(job(), sheet(tmp_path, [EAN["CAMPARI 998ML"]]))["ok"]
+    assert len(desk.take()) == 1 and not list(desk.inbox.glob("*.json"))
