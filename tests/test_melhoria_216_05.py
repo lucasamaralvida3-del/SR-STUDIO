@@ -43,3 +43,14 @@ def test_a_short_code_of_another_product_is_not_taken(shop):  # noqa: F811
     made.items = [Item("BANANA PRATA", query="1368", typed="BANANA PRATA", club="4,99")]
     made.resolve()
     assert made.items[0].code == "300"
+
+
+def test_without_the_price_of_ciss_the_kilo_is_not_forgotten(shop, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(shop.link, "prices", lambda _codes: {})
+    shop.store["300"] = ("1368", "PICANHA BOVINA", 59.9, 30)
+    made = listed(shop, "PICANHA BOVINA 49,90")
+    made.items[0].normal = "59,90"
+    assert any("por KG ou UN" in text for text in made.warnings(made.items[0]))
+    made.items = [Item("PICANHA BOVINA KG", query="1368", typed="PICANHA BOVINA KG", club="49,90")]
+    made.resolve()
+    assert made.items[0].by_weight and made.items[0].name == "PICANHA BOVINA KG"  # virava "PICANHA BOVINA UN"

@@ -22,7 +22,7 @@ from srstudio.posters.promo_list import shared_name
 from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare, pick
 from srstudio.products.club_photos import PhotoBank
 from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
-from srstudio.products.club_shelf import GENERAL, LOOSE, shelf_of, with_unit
+from srstudio.products.club_shelf import GENERAL, LOOSE, said_units, shelf_of, with_unit
 from srstudio.products.greens_list import _NOISE, _STAMP
 from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
@@ -352,7 +352,7 @@ class ClubList:
         for item, hit in chosen:
             link, price = linked.get(hit.code), prices.get(hit.code)
             item.code, item.found, item.lead, item.extras, item.photos, item.photo, item.error = hit.code, None, "", [], [], None, ""
-            item.by_weight = bool(price and price.by_weight)
+            item.by_weight = price.by_weight if price is not None else said_units(item.typed) == {"KG"}
             mine = hit.ean or hit.code
             chain = link.chain if link else None
             if chain is not None:
@@ -364,6 +364,8 @@ class ClubList:
                 item.chain = item.chain_id = ""
                 if link is None:
                     item.note = "Não consegui ver a cadeia de preço deste produto. Confira os códigos"
+            if price is None:  # sem ele não dá para saber se a carne é por quilo
+                item.note = ". ".join(filter(None, (item.note, "O CISS não deu o preço deste produto. Confira o preço normal e se é por KG ou UN")))
             if not item.named:
                 item.name = (item.typed or (shared_name([row.name for row in item.codes]) if chain is not None else hit.name)).upper().strip()[:NAME_MAX].strip()
             if not item.shelved:
