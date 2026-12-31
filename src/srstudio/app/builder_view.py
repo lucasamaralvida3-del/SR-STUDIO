@@ -1172,11 +1172,22 @@ class BuilderView(tk.Frame):
     # ---- Salvar ---------------------------------------------------------------------------------------------
     def save(self) -> None:
         """Grava direto no computador, com ou sem preço. Quem quiser no papel imprime pela própria planilha."""
+        if (target := self._write()) is None:
+            return
+        where = f"{target.name}\n\nFicou em {_place(target.parent)}."
+        if str(target) != self.made.saved:
+            if messagebox.askyesno("Planilha salva", f"{where}\n\nAinda está sem preço. Quer abrir a planilha agora?", parent=self):
+                open_file(target)
+        elif self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{where}\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
+            self.on_posters(target)
+
+    def _write(self) -> Path | None:
+        """Confere e grava. ``None``: a pessoa voltou para arrumar, ou não deu para gravar."""
         self._close_cell(keep=True)
         self._head_changed()
         if stop := problems(self.made):
             messagebox.showinfo("Falta pouco", "\n\n".join(stop[:4]), parent=self)
-            return
+            return None
         without = [line for line in self.made.lines if line.lowest is None and not line.covered]
         priced = len(without) < len(self.made.lines)
         wrong = [(line, issue) for line in self.made.lines if not line.covered for issue in self._issues(line) if issue.tone == "danger"] if priced else []
@@ -1185,31 +1196,28 @@ class BuilderView(tk.Frame):
             if not messagebox.askyesno("Confira antes de salvar", "\n".join(lines[:10]) + (f"\n... e mais {len(lines) - 10}" if len(lines) > 10 else "") + "\n\nSalvar assim mesmo?", parent=self, default="no"):
                 self.tree.selection_set(wrong[0][0].id)
                 self.tree.see(wrong[0][0].id)
-                return
+                return None
         if priced:
             self._join_posters()
         target = self._target()
         if target is None:
-            return
+            return None
         try:
             write_sheet(self.made, target)
             self.made.stamp = _stamp(target)
         except (OSError, ValueError) as error:
             messagebox.showerror("Salvar planilha", explain("Montador", error), parent=self)
-            return
+            return None
         if priced:
-            self.made.saved = str(target)
+            self.made.saved, self.made.saved_mark = str(target), self.made.sheet_mark
         else:
             self.made.draft = str(target)
+            if self.made.saved == self.made.draft:
+                self.made.saved = self.made.saved_mark = ""  # os preços foram apagados: esta planilha não é mais a dos cartazes
         self._keep()
         self._show()
         self._say(f"Planilha salva: {target}")
-        where = f"{target.name}\n\nFicou em {_place(target.parent)}."
-        if not priced:
-            if messagebox.askyesno("Planilha salva", f"{where}\n\nAinda está sem preço. Quer abrir a planilha agora?", parent=self):
-                open_file(target)
-        elif self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{where}\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
-            self.on_posters(target)
+        return target
 
     def _target(self) -> Path | None:
         """Onde gravar. Um arquivo que mudou fora daqui, ou que é de outra lista, só é trocado se a pessoa quiser."""
@@ -1240,6 +1248,12 @@ class BuilderView(tk.Frame):
 
     def _send(self, where: Callable[[Path], None] | None) -> None:
         """Leva a planilha já salva; sem salvar, ela não existe ainda."""
+        self._close_cell(keep=True)
+        self._head_changed()
+        if self.made.saved and self.made.saved_mark not in ("", self.made.sheet_mark):  # as listas de antes não têm a marca
+            answer = messagebox.askyesnocancel("A lista mudou", "Você mudou a lista depois de salvar a planilha.\n\nSim: salva de novo e usa a lista desta tela.\nNão: usa a planilha como foi salva.", parent=self)
+            if answer is None or answer and self._write() is None:
+                return
         saved = Path(self.made.saved) if self.made.saved else None
         if saved is None or not saved.is_file():
             messagebox.showinfo("Falta pouco", "Clique primeiro em Salvar planilha.", parent=self)

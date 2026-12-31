@@ -140,6 +140,7 @@ class PromoList:
     saved: str = ""  # onde a planilha com preço foi salva
     draft: str = ""  # onde a planilha ainda sem preço foi salva
     stamp: str = ""  # como o arquivo ficou ao salvar: se alguém mexer nele fora daqui, o programa pergunta antes de trocar
+    saved_mark: str = ""  # o ``sheet_mark`` do que está na planilha salva
     phone: str = ""  # o que chegou do celular e ninguém abriu ainda
     approved: str = ""  # quem aprovou pelo celular, e quando
     approved_mark: str = ""  # o ``mark`` do que foi aprovado
@@ -164,6 +165,13 @@ class PromoList:
     def mark(self) -> str:
         """Muda com qualquer produto, preço ou data: quem aprova, aprova o que viu."""
         text = json.dumps([self.campaign, self.start, self.end, [[line.id, sorted(line.codes), line.promo, line.club, line.limit, line.unit] for line in self.lines]], ensure_ascii=False)
+        return sha256(text.encode()).hexdigest()[:16]
+
+    @property
+    def sheet_mark(self) -> str:
+        """Muda com tudo o que o cliente vê na planilha: nome, códigos, preços, limite, parte e datas."""
+        text = json.dumps([self.campaign, self.title, self.start, self.end, [[line.id, line.name, sorted(line.codes), line.unit, line.promo, line.club, line.limit, line.block, line.until, line.covered,
+                                                                              str(line.retail)] for line in self.lines]], ensure_ascii=False)
         return sha256(text.encode()).hexdigest()[:16]
 
     @property

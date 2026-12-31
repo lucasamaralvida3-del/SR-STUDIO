@@ -88,6 +88,24 @@ def test_a_key_does_not_read_the_file_once_for_each_product(root, shop, monkeypa
 
 
 # ---- Montador para os outros ------------------------------------------------------------------
+@needs_screen
+def test_a_price_changed_after_saving_does_not_go_out_old(screen, tmp_path):  # noqa: F811
+    made, sent = PromoList("fds", FIRST.isoformat(), LAST.isoformat(), lines=[line(promo="25,90", club="24,90")]), []
+    screen.answers["A lista mudou"] = True
+    page = screen({"list": made}, on_studio=sent.append)
+    page.save()
+    page._send(page.on_studio)
+    assert len(sent) == 1 and "A lista mudou" not in screen.asked
+    made.lines[0].club = "23,90"
+    page._send(page.on_studio)
+    assert "A lista mudou" in screen.asked and len(sent) == 2 and from_sheet(sent[-1])[0][0].club == "23,90"
+    page._send(page.on_studio)
+    assert screen.asked.count("A lista mudou") == 1 and len(sent) == 3
+    made.lines[0].club, screen.answers["A lista mudou"] = "22,90", None
+    page._send(page.on_studio)
+    assert len(sent) == 3  # cancelou
+
+
 def test_a_sheet_used_in_the_flyer_still_gives_the_beers(tmp_path):
     sheets, path = SheetShelf(tmp_path / "planilhas"), saved(tmp_path, line("CERVEJA SKOL 350ML", "3,49", "2,99", "2.00", "4.29"), first=TODAY, last=TODAY)
     for kind in ("promotion", "flyer"):  # Promoções e depois o Estúdio
