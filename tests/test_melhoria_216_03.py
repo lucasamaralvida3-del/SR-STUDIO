@@ -56,3 +56,8 @@ def test_a_key_does_not_read_the_file_once_for_each_product(root, shop, monkeypa
 
 
 # ---- Montador para os outros ------------------------------------------------------------------
+def test_a_sheet_used_in_the_flyer_still_gives_the_beers(tmp_path):
+    sheets, path = SheetShelf(tmp_path / "planilhas"), saved(tmp_path, line("CERVEJA SKOL 350ML", "3,49", "2,99", "2.00", "4.29"), first=TODAY, last=TODAY)
+    for kind in ("promotion", "flyer"):  # Promoções e depois o Estúdio
+        sheets.keep(path, kind=kind, titles=["OFERTA"], validity=day(TODAY), products=1)
+    assert last_beers.newest([], sheets) is not None

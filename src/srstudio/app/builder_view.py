@@ -662,7 +662,7 @@ class BuilderView(tk.Frame):
                 menu.add_command(label=self._title_of(made), command=lambda made=made, action=action: action(made))
             self.open_menu.add_cascade(label=title, menu=menu, state="normal" if lists else "disabled")
         menu = tk.Menu(self.open_menu, tearoff=False)
-        rows = self.sheets.list("", "promotion")[:18] if self.sheets is not None else []
+        rows = [sheet for sheet in self.sheets.list() if sheet.kind != "wholesale"][:18] if self.sheets is not None else []  # a que foi para o Estúdio também é de promoção
         for sheet in rows:
             menu.add_command(label=f"{sheet.title[:60]} · {sheet.day:%d/%m}", command=lambda sheet=sheet: self.from_sheet(self.sheets.path(sheet)))
         self.open_menu.add_cascade(label="Repetir uma planilha guardada", menu=menu, state="normal" if rows else "disabled")
@@ -676,7 +676,9 @@ class BuilderView(tk.Frame):
         """Os produtos de uma planilha que já passou por Promoções."""
         from srstudio.posters.importers import PromotionWorkbookImporter
         try:
-            products = PromotionWorkbookImporter().import_file(path).products
+            read = PromotionWorkbookImporter().import_file(path)
+            if not (products := read.products):
+                raise ValueError(" ".join(read.errors[:1]) or "Não achei produtos nesta planilha.")
         except Exception as error:  # noqa: BLE001 - planilha estragada não derruba a tela
             messagebox.showwarning("Montador", explain("Montador", error), parent=self)
             return
