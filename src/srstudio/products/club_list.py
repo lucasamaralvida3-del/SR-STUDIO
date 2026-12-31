@@ -19,7 +19,7 @@ from srstudio.core.models import to_decimal
 from srstudio.core.money import reais
 from srstudio.posters.manual import money
 from srstudio.posters.promo_list import shared_name
-from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare
+from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare, pick
 from srstudio.products.club_photos import PhotoBank
 from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
 from srstudio.products.club_shelf import GENERAL, LOOSE, shelf_of, with_unit
@@ -325,6 +325,9 @@ class ClubList:
         for item, (_line, found) in zip(todo, self.data.find([item.query or item.text for item in todo], tell), strict=True) if todo else ():
             item.options = found.options
             groups[item.id] = found.chosen[:1] or found.several  # vários sabores: vale se todos forem da mesma cadeia
+            code = bare(item.query)
+            if groups[item.id] and code and len(code) < BARCODE and item.typed and not pick(code, item.typed, found.options):  # o código de balança de um é o interno de outro
+                item.error, groups[item.id] = f"No CISS, o código {code} é {found.options[0].name}. Escolha o produto certo", []
         tell("Buscando a cadeia de preço no CISS...")
         hits = {hit.code: hit for item in todo for hit in item.options if hit.code in groups[item.id]}
         linked = self.link.chains(hits.values()) if hits else {}

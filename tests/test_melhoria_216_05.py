@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import os
+from datetime import date, timedelta
 
 import pytest
 from test_mandar_clube_212 import COKE, Bank, listed, shop  # noqa: F401 - ``shop`` é a loja de mentira
 
-from srstudio.products.club_list import parse
+from srstudio.products.club_list import ClubList, Item, parse
 
 needs_screen = pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
 
@@ -23,3 +24,22 @@ def test_a_price_of_a_thousand_is_not_cut(line, query, normal, price):
 
 def test_a_price_that_is_not_clear_is_left_for_the_person():
     assert parse("Leite R$ 3,999")[0][0].club == ""
+
+
+# ---- O produto do CISS -----------------------------------------------------------------------
+def test_a_short_code_of_another_product_is_not_taken(shop):  # noqa: F811
+    shop.store["1368"] = ("7890000000017", "VASSOURA PIACAVA", 19.9, 12)  # o código interno dela é o de balança da banana
+    banana = shop.store.pop("300")
+    made = ClubList(shop.data, shop.sender, Bank())
+    made.end_day = f"{date.today() + timedelta(days=5):%d/%m/%Y}"
+    made.items = [Item("BANANA PRATA", query="1368", typed="BANANA PRATA", club="4,99")]  # como vem da planilha
+    made.resolve()
+    (item,) = made.items
+    assert item.code == "" and "o código 1368 é VASSOURA PIACAVA" in item.error and made.waiting() == []
+    made.choose(item, item.options[0])  # a pessoa ainda pode dizer que é ele
+    assert item.code == "1368" and item.error == ""
+    del shop.store["1368"]
+    shop.store["300"] = banana
+    made.items = [Item("BANANA PRATA", query="1368", typed="BANANA PRATA", club="4,99")]
+    made.resolve()
+    assert made.items[0].code == "300"
