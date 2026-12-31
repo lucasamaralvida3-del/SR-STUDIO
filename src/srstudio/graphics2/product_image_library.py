@@ -216,7 +216,8 @@ def read_product_links(*, root: Path | None = None) -> dict[str, dict]:
 
 def apply_stored_product_links(document, *, root: Path | None = None) -> int:
     """Hydrate product thumbnails after relaunch/import; retain each item's own name."""
-    records = read_product_links(root=root)
+    from .legacy_image_bank_bridge import ProductLinks, _link_by_name
+    records = ProductLinks(read_product_links(root=root))
     from .image_suggestions import approved_link_compatible
     products = document.metadata.get("products") or []
     changed = 0
@@ -224,7 +225,8 @@ def apply_stored_product_links(document, *, root: Path | None = None) -> int:
         if not isinstance(product, dict):
             continue
         key = str(product.get("id") or product.get("product_id") or "").strip()
-        entry = records.get(key)
+        # O projeto do SR Studio dá um número novo ao produto: a foto trocada na Biblioteca é achada pelo nome.
+        entry = records.get(key) or _link_by_name(product, records)
         if (entry is not None and approved_link_compatible(product, entry)
                 and product.get("image_path") != entry["image_path"]):
             product["image_path"] = entry["image_path"]
