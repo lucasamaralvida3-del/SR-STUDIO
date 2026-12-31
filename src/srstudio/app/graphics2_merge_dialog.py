@@ -167,8 +167,10 @@ class _Graphics2MergeDialog:
             )
             combo.grid(row=0, column=4, sticky="ew", padx=5, pady=8)
 
-        canvas.bind_all("<MouseWheel>", lambda event: canvas.yview_scroll(int(-1 * (event.delta / 120)), "units"))
-        self.window.bind("<Destroy>", lambda _event: canvas.unbind_all("<MouseWheel>"), add=True)
+        def turn(event) -> str:
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+            return "break"
+        self.window.bind("<MouseWheel>", turn)  # só desta janela: ``bind_all`` desligava a roda do mouse no programa inteiro
 
     def _build_footer(self) -> None:
         footer = tk.Frame(self.window, bg=COLORS.bg)

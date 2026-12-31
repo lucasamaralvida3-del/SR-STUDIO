@@ -10,6 +10,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import date
+from functools import lru_cache
 
 _MONTHS = ("JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO")
 _NAMED = re.compile(r"(?<!\d)(\d{1,2})(\s*(?:O|º|°)?\s*(?:DE\s+)?)(" + "|".join(f"{name}|{name[:3]}" for name in _MONTHS)
@@ -61,12 +62,16 @@ def _slashed(value: str) -> str:
 
 def find_period(text: object, *, today: date | None = None) -> Period | None:
     """O período escrito no texto, ou ``None`` se não houver um que exista de verdade."""
-    raw = str(text or "")
+    return _find_period(str(text or ""), today or date.today())
+
+
+@lru_cache(maxsize=2048)
+def _find_period(raw: str, today: date) -> Period | None:
+    """A mesma validade se repete em todos os produtos da planilha: lê uma vez só."""
     value, named = _NAMED.subn(_spaced, plain(raw).replace("_", " "))
     # Entre dois dias ("25/12 SÁBADO 26/12") ele vale como vírgula.
     value, weekdays = _WEEKDAY.subn(lambda match: ("," if match.string[:match.start()].rstrip()[-1:].isdigit() else " ").ljust(len(match[0])), value)
     value = _slashed(value)
-    today = today or date.today()
     best: Period | None = None
     best_rank: tuple = ()
     for match in _SPAN.finditer(value):
