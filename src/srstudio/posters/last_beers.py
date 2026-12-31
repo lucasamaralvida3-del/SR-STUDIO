@@ -94,7 +94,8 @@ def newest(lists: Iterable[PromoList], sheets=None, skip: str = "") -> Beers | N
     """A promoção mais nova com cerveja. ``skip`` é a lista que está sendo feita."""
     found = [beers for made in lists if made.id != skip and (beers := of_list(made)) is not None]
     best = max(found, key=lambda item: item.day, default=None)
-    for sheet in sheets.list("", "promotion")[:LOOK] if sheets is not None else ():
+    # A planilha que também foi para o Estúdio passa a ser "Encarte" na estante: só as do Atacado ficam de fora.
+    for sheet in [item for item in sheets.list() if item.kind != "wholesale"][:LOOK] if sheets is not None else ():
         if best is not None and sheet.day <= best.day:
             break  # vêm da mais nova para a mais antiga
         path = sheets.path(sheet)

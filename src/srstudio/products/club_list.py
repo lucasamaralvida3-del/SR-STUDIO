@@ -21,7 +21,7 @@ from srstudio.posters.manual import money
 from srstudio.posters.promo_list import shared_name
 from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare, pick
 from srstudio.products.club_photos import PhotoBank
-from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
+from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, OPENS, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
 from srstudio.products.club_shelf import GENERAL, LOOSE, said_units, shelf_of, with_unit
 from srstudio.products.greens_list import _NOISE, _STAMP
 from srstudio.products.match import Memory
@@ -71,6 +71,7 @@ class Item:
     carousel: str = CAROUSELS[0]
     start: str = ""  # só deste produto; vazio, o da lista
     end: str = ""
+    flavours: list[Code] = field(default_factory=list)  # os outros sabores do mesmo cartaz, que a pessoa juntou no Montador
     extras: list[Code] = field(default_factory=list)  # estão num cadastro antigo do Clube e não estão na cadeia do CISS
     found: Found | None = None
     lead: str = ""  # o código usado para procurar no Clube
@@ -144,21 +145,35 @@ def pack_of(*names: str) -> int:
     return 0
 
 
-def _loose_limits(path: str | Path) -> Callable[[str, int], str]:
-    """Na Segunda, o "6CX" da cerveja fica solto em outra coluna da linha."""
+def _open_book(path: str | Path):
     from openpyxl import load_workbook
 
     try:
-        book = load_workbook(path, data_only=True)
-    except Exception:  # noqa: BLE001 - a planilha já foi lida uma vez; sem isto, só fica sem o limite solto
-        return lambda _sheet, _row: ""
+        return load_workbook(path, data_only=True)
+    except Exception:  # noqa: BLE001 - a planilha já foi lida uma vez; sem isto, só fica sem o limite solto e sem os sabores
+        return None
 
+
+def _loose_limits(book) -> Callable[[str, int], str]:
+    """Na Segunda, o "6CX" da cerveja fica solto em outra coluna da linha."""
     def find(sheet: str, row: int) -> str:
         try:
             return next((cell.strip() for cell in next(book[sheet].iter_rows(min_row=row, max_row=row, values_only=True)) if isinstance(cell, str) and re.fullmatch(rf"\s*\d{{1,3}}\s*{_BOX}\s*", cell, re.IGNORECASE)), "")
         except (KeyError, StopIteration, TypeError, ValueError):
             return ""
     return find
+
+
+def _poster_codes(book) -> dict[str, list[Code]]:
+    """A aba CÓDIGOS do Montador: para cada código, todos os do mesmo cartaz. Na aba da promoção só cabe o primeiro."""
+    if book is None or "CÓDIGOS" not in book.sheetnames:
+        return {}
+    posters: dict[tuple, list[Code]] = {}
+    for row in book["CÓDIGOS"].iter_rows(min_row=2, max_col=6, values_only=True):
+        ean, code, name, promo, club, poster = (*row, *[None] * 6)[:6]
+        if poster and (mine := bare(ean or code)):
+            posters.setdefault((poster, promo, club), []).append(Code(mine, str(name or ""), bare(code)))
+    return {row.code: rows for rows in posters.values() for row in rows}
 
 
 def from_sheet(path: str | Path) -> tuple[list[Item], tuple[date, date] | None, list[str]]:
@@ -169,7 +184,8 @@ def from_sheet(path: str | Path) -> tuple[list[Item], tuple[date, date] | None, 
     read = PromotionWorkbookImporter().import_file(path)
     if not read.products:
         raise ValueError(" ".join(read.errors[:1]) or "Não achei produtos nesta planilha.")
-    items, without, days, loose = [], [], None, _loose_limits(path)
+    book = _open_book(path)
+    items, without, days, loose, posters = [], [], None, _loose_limits(book), _poster_codes(book)
     for product in read.products:
         promo = product.price if product.metadata.get("promotion_type") != 3 else None
         club = product.app_price or (product.price if promo is None else to_decimal(product.metadata.get("club_price_original") or ""))
@@ -179,14 +195,22 @@ def from_sheet(path: str | Path) -> tuple[list[Item], tuple[date, date] | None, 
         name = " ".join(product.original_name.upper().split())
         items.append(Item(name, query=bare(product.code) or name, typed=name, club=reais(club), normal=reais(promo) if promo and promo > club else ""))
         set_limit(items[-1], product.cpf_limit or loose(str(product.metadata.get("sheet") or ""), int(product.metadata.get("source_row") or 0)))
-        if days is None:
-            try:
-                days = validity_bounds(product.validity or "")
-            except (ValueError, TypeError, AttributeError):
-                days = None
+        items[-1].flavours = [row for row in posters.get(items[-1].query, ()) if row.code != items[-1].query]
+        try:
+            mine = validity_bounds(product.validity or "")
+        except (ValueError, TypeError, AttributeError):
+            mine = None
+        days = days or mine
+        if mine and mine != days:  # o cartaz que vale também na promoção seguinte
+            own_period(items[-1], mine)
     if not items:
         raise ValueError("Nenhum produto desta planilha tem preço na coluna CLUBE.")
     return items, days, without
+
+
+def own_period(item: Item, days: tuple[date, date]) -> None:
+    """A data só deste produto, na hora em que a loja liga as ofertas."""
+    item.start, item.end = f"{days[0]:%d/%m/%Y} {OPENS:%H:%M}", f"{days[1]:%d/%m/%Y}"
 
 
 def moment(day: str, hour: str, *, today: date | None = None) -> datetime:
@@ -342,6 +366,8 @@ class ClubList:
 
     def choose(self, item: Item, hit: Hit) -> None:
         """A pessoa escolheu o produto desta linha. Roda fora da janela."""
+        if item.code and item.code != hit.code:
+            item.flavours = []  # eram do produto anterior
         self._fill([(item, hit)], self.link.chains([hit]))
         if not bare(item.query):
             self.data.memory.learn(item.query or item.text, [hit.code])
@@ -366,6 +392,7 @@ class ClubList:
                     item.note = "Não consegui ver a cadeia de preço deste produto. Confira os códigos"
             if price is None:  # sem ele não dá para saber se a carne é por quilo
                 item.note = ". ".join(filter(None, (item.note, "O CISS não deu o preço deste produto. Confira o preço normal e se é por KG ou UN")))
+            item.codes += [row for row in item.flavours if row.code not in {have.code for have in item.codes}]
             if not item.named:
                 item.name = (item.typed or (shared_name([row.name for row in item.codes]) if chain is not None else hit.name)).upper().strip()[:NAME_MAX].strip()
             if not item.shelved:
@@ -379,7 +406,7 @@ class ClubList:
         kept: list[Item] = []
         for item in self.items:
             twin = next((other for other in kept if item.code and other.result is None and item.result is None and {row.code for row in other.codes} & {row.code for row in item.codes}
-                         and (not item.club or not other.club or money(item.club) == money(other.club))), None)
+                         and (item.start, item.end) == (other.start, other.end) and (not item.club or not other.club or money(item.club) == money(other.club))), None)
             if twin is None:
                 kept.append(item)
                 continue
@@ -544,4 +571,4 @@ def _many(count: int, one: str, more: str) -> str:
     return f"{count} {one if count == 1 else more}"
 
 
-__all__ = ["ClubList", "Code", "Item", "from_sheet", "moment", "pack_of", "parse", "set_limit", "split_moment"]
+__all__ = ["ClubList", "Code", "Item", "from_sheet", "moment", "own_period", "pack_of", "parse", "set_limit", "split_moment"]

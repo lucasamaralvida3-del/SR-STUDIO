@@ -221,11 +221,12 @@ class BuilderView(tk.Frame):
     """``desk`` fica com o programa: ir a outra aba e voltar não perde nada."""
 
     def __init__(self, master: tk.Widget, data_dir: Path, data: PromoData, *, sheets: SheetShelf | None = None, toast=None, desk: dict | None = None,
-                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None, scan: ScanLink | None = None) -> None:
+                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None, scan: ScanLink | None = None,
+                 on_club: Callable[[Path], None] | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.data_dir, self.data, self.sheets, self.toast, self.on_posters = Path(data_dir), data, sheets, toast, on_posters
-        self.on_studio, self.scan = on_studio, scan
+        self.on_studio, self.scan, self.on_club = on_studio, scan, on_club
         self.desk = desk if desk is not None else {}
         self.shelf = ListShelf(self.data_dir / "listas")
         self.key = ReaderKey(self.data_dir / "leitor.json")
@@ -576,8 +577,10 @@ class BuilderView(tk.Frame):
         menu.add_command(label="Copiar texto para o WhatsApp", command=self.copy_text)
         menu.add_command(label="Cartazes em Promoções", command=lambda: self._send(self.on_posters))
         menu.add_command(label="Encarte e vídeo das TVs no Estúdio", command=lambda: self._send(self.on_studio))
+        if self.on_club is not None:
+            menu.add_command(label="Mandar para o Clube", command=lambda: self._send(self.on_club))
         self.share_button.configure(menu=menu)
-        Tooltip(self.share_button, "Cartazes, encarte, vídeo e texto, tudo da mesma lista.")
+        Tooltip(self.share_button, "Cartazes, encarte, vídeo, Clube e texto, tudo da mesma lista.")
         self.status = tk.Label(bar, bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=520)
         self.status.pack(side="left", fill="x", expand=True)
 
@@ -662,7 +665,7 @@ class BuilderView(tk.Frame):
                 menu.add_command(label=self._title_of(made), command=lambda made=made, action=action: action(made))
             self.open_menu.add_cascade(label=title, menu=menu, state="normal" if lists else "disabled")
         menu = tk.Menu(self.open_menu, tearoff=False)
-        rows = self.sheets.list("", "promotion")[:18] if self.sheets is not None else []
+        rows = [sheet for sheet in self.sheets.list() if sheet.kind != "wholesale"][:18] if self.sheets is not None else []  # a que foi para o Estúdio também é de promoção
         for sheet in rows:
             menu.add_command(label=f"{sheet.title[:60]} · {sheet.day:%d/%m}", command=lambda sheet=sheet: self.from_sheet(self.sheets.path(sheet)))
         self.open_menu.add_cascade(label="Repetir uma planilha guardada", menu=menu, state="normal" if rows else "disabled")
@@ -676,7 +679,9 @@ class BuilderView(tk.Frame):
         """Os produtos de uma planilha que já passou por Promoções."""
         from srstudio.posters.importers import PromotionWorkbookImporter
         try:
-            products = PromotionWorkbookImporter().import_file(path).products
+            read = PromotionWorkbookImporter().import_file(path)
+            if not (products := read.products):
+                raise ValueError(" ".join(read.errors[:1]) or "Não achei produtos nesta planilha.")
         except Exception as error:  # noqa: BLE001 - planilha estragada não derruba a tela
             messagebox.showwarning("Montador", explain("Montador", error), parent=self)
             return
@@ -1170,11 +1175,22 @@ class BuilderView(tk.Frame):
     # ---- Salvar ---------------------------------------------------------------------------------------------
     def save(self) -> None:
         """Grava direto no computador, com ou sem preço. Quem quiser no papel imprime pela própria planilha."""
+        if (target := self._write()) is None:
+            return
+        where = f"{target.name}\n\nFicou em {_place(target.parent)}."
+        if str(target) != self.made.saved:
+            if messagebox.askyesno("Planilha salva", f"{where}\n\nAinda está sem preço. Quer abrir a planilha agora?", parent=self):
+                open_file(target)
+        elif self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{where}\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
+            self.on_posters(target)
+
+    def _write(self) -> Path | None:
+        """Confere e grava. ``None``: a pessoa voltou para arrumar, ou não deu para gravar."""
         self._close_cell(keep=True)
         self._head_changed()
         if stop := problems(self.made):
             messagebox.showinfo("Falta pouco", "\n\n".join(stop[:4]), parent=self)
-            return
+            return None
         without = [line for line in self.made.lines if line.lowest is None and not line.covered]
         priced = len(without) < len(self.made.lines)
         wrong = [(line, issue) for line in self.made.lines if not line.covered for issue in self._issues(line) if issue.tone == "danger"] if priced else []
@@ -1183,31 +1199,28 @@ class BuilderView(tk.Frame):
             if not messagebox.askyesno("Confira antes de salvar", "\n".join(lines[:10]) + (f"\n... e mais {len(lines) - 10}" if len(lines) > 10 else "") + "\n\nSalvar assim mesmo?", parent=self, default="no"):
                 self.tree.selection_set(wrong[0][0].id)
                 self.tree.see(wrong[0][0].id)
-                return
+                return None
         if priced:
             self._join_posters()
         target = self._target()
         if target is None:
-            return
+            return None
         try:
             write_sheet(self.made, target)
             self.made.stamp = _stamp(target)
         except (OSError, ValueError) as error:
             messagebox.showerror("Salvar planilha", explain("Montador", error), parent=self)
-            return
+            return None
         if priced:
-            self.made.saved = str(target)
+            self.made.saved, self.made.saved_mark = str(target), self.made.sheet_mark
         else:
             self.made.draft = str(target)
+            if self.made.saved == self.made.draft:
+                self.made.saved = self.made.saved_mark = ""  # os preços foram apagados: esta planilha não é mais a dos cartazes
         self._keep()
         self._show()
         self._say(f"Planilha salva: {target}")
-        where = f"{target.name}\n\nFicou em {_place(target.parent)}."
-        if not priced:
-            if messagebox.askyesno("Planilha salva", f"{where}\n\nAinda está sem preço. Quer abrir a planilha agora?", parent=self):
-                open_file(target)
-        elif self.on_posters is not None and messagebox.askyesno("Planilha salva", f"{where}\n\nQuer ir para a tela de imprimir os cartazes?", parent=self):
-            self.on_posters(target)
+        return target
 
     def _target(self) -> Path | None:
         """Onde gravar. Um arquivo que mudou fora daqui, ou que é de outra lista, só é trocado se a pessoa quiser."""
@@ -1238,6 +1251,12 @@ class BuilderView(tk.Frame):
 
     def _send(self, where: Callable[[Path], None] | None) -> None:
         """Leva a planilha já salva; sem salvar, ela não existe ainda."""
+        self._close_cell(keep=True)
+        self._head_changed()
+        if self.made.saved and self.made.saved_mark not in ("", self.made.sheet_mark):  # as listas de antes não têm a marca
+            answer = messagebox.askyesnocancel("A lista mudou", "Você mudou a lista depois de salvar a planilha.\n\nSim: salva de novo e usa a lista desta tela.\nNão: usa a planilha como foi salva.", parent=self)
+            if answer is None or answer and self._write() is None:
+                return
         saved = Path(self.made.saved) if self.made.saved else None
         if saved is None or not saved.is_file():
             messagebox.showinfo("Falta pouco", "Clique primeiro em Salvar planilha.", parent=self)
