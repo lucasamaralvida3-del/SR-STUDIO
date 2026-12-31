@@ -264,6 +264,16 @@ class ProductPhotoSync:
                          for product in document.metadata.get("products") or [] if isinstance(product, dict))
         return products, stamp(_index_path(library_root())), stamp(image_bank_root() / "index.json")
 
+    def new_choices(self) -> tuple[int, ...] | None:
+        """O registro das fotos escolhidas mudou desde a última conferência? Só pergunta a data do arquivo."""
+        from .product_image_library import _index_path, library_root
+        try:
+            stat = _index_path(library_root()).stat()
+        except OSError:
+            return None
+        stamp = stat.st_mtime_ns, stat.st_size, stat.st_ino
+        return stamp if self._seen is not None and self._seen[1] != stamp else None
+
     def run(self, document) -> int:
         from .product_image_library import apply_stored_product_links
         now = time.monotonic()

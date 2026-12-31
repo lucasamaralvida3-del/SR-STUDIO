@@ -115,6 +115,9 @@ def edit_slots(Base, host):
                 self._cut_imported(str((result_data.get("payload") or {}).get("node_id") or ""))
             elif ok and changed and name == "apply_sheet_update":
                 self._cut_catalog()
+            if ok and changed and name in {"apply_sheet_update", "apply_price_update"} and (source := str((result_data.get("payload") or {}).get("source") or "")):
+                from .host_files import _keep_sheet  # a planilha corrigida também vai para a estante e o histórico, como a primeira
+                _keep_sheet(Path(source), session.document.metadata.get("products") or [])
             return result_raw
 
         @Slot(result=str)

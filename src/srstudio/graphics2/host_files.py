@@ -9,26 +9,43 @@ from pathlib import Path
 import json
 import threading
 
-from srstudio.diagnostics.error_log import explain
+from srstudio.diagnostics.error_log import explain, note_error
 from .host_common import _autosave_root, _snapshot_document, _document_digest, import_into_open_editor, _qml_file_path
 from .model import GraphicsDocument
 from .project_session import keep_link, replaced_flyer
 
 
+def _remember_prices(rows: list[dict]) -> None:
+    """O mesmo que a importação no SR Studio faz: sem isto, a oferta aberta só aqui não aparecia em "Ofertas anteriores"."""
+    import sqlite3
+
+    from srstudio.access import home
+    from srstudio.core.models import Product, StudioProject
+    from srstudio.products.database import ProductDatabase
+    from srstudio.products.sync import ProductKnowledgeSync
+    try:
+        products = [Product.from_dict({key: value for key, value in row.items() if key in Product.__dataclass_fields__ and value is not None}) for row in rows]
+        ProductKnowledgeSync(ProductDatabase(home() / "products.sqlite3")).sync_project(StudioProject(products=products))
+    except (OSError, sqlite3.Error, ValueError, TypeError):
+        note_error("Histórico de preços")
+
+
 def _keep_sheet(path: Path, products: list) -> None:
-    """A planilha aberta no Estúdio também vai para a estante do SR Studio. Falhar aqui não atrapalha a importação."""
+    """A planilha aberta no Estúdio também vai para a estante e para o histórico de preço do SR Studio. Falhar aqui não atrapalha a importação."""
     from types import SimpleNamespace
 
     from srstudio.importers.shelf import SheetShelf, describe
     rows = [SimpleNamespace(campaign=str((row.get("metadata") or {}).get("section") or row.get("campaign") or ""), validity=str(row.get("validity") or ""))
             for row in products if isinstance(row, dict)]
     titles, validity = describe(rows)
+    copies = [dict(row) for row in products if isinstance(row, dict)]
 
     def work() -> None:
         try:
             SheetShelf().keep(path, kind="flyer", titles=titles, validity=validity, products=len(rows))
         except (OSError, ValueError):
             pass
+        _remember_prices(copies)
     threading.Thread(target=work, name="sr-guardar-planilha", daemon=True).start()
 
 
