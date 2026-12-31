@@ -246,6 +246,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         needed = PAGE_PERMISSIONS.get(name)
         return needed is None or access.can(needed)
 
+    def _shortcuts_free(self, handler) -> bool:
+        """Na tela de login os atalhos abriam projeto e busca antes do PIN."""
+        return (access.current() is not None or _login_skipped()) and super()._shortcuts_free(handler)
+
     def _switch_person(self) -> None:
         if any(is_host_running(pid) for pid, _mark in self._g2_open.values()):
             messagebox.showinfo("Trocar de usuário", "Feche o estúdio de encartes antes: ele continua aberto com a conta de agora.", parent=self)

@@ -554,7 +554,30 @@ class SRStudioWorkspace(tk.Tk):
             "<Control-Key-4>": lambda _e=None: self.navigate("Central 5.0"),
         }
         for sequence, handler in bindings.items():
-            self.bind_all(sequence, handler)
+            self._shortcut(sequence, handler)
+        # O Tk usa estas teclas para apagar o fim da linha e pôr tabulação ou linha nova no campo em que se está escrevendo.
+        for kind, letters in (("Entry", "k"), ("TEntry", "k"), ("TCombobox", "k"), ("TSpinbox", "k"), ("Spinbox", "k"), ("Text", "kio")):
+            for letter in letters:
+                self.unbind_class(kind, f"<Control-{letter}>")
+
+    def _shortcut(self, sequence: str, handler: Callable) -> None:
+        """Um atalho do programa inteiro. Com o Caps Lock ligado a letra chega maiúscula, e para o Tk é outra tecla."""
+        def pressed(event=None):
+            return handler(event) if self._shortcuts_free(handler) else "break"
+
+        self.bind_all(sequence, pressed)
+        if len(sequence.rstrip(">").rsplit("-", 1)[-1]) == 1 and sequence[-2].isalpha():
+            self.bind_all(f"{sequence[:-2]}{sequence[-2].upper()}>", pressed)
+
+    def _shortcuts_free(self, handler: Callable) -> bool:
+        """Com uma janela pedindo resposta, o atalho trocava a tela ou o projeto por baixo dela. Salvar só espera a importação."""
+        if getattr(self, "_importing_source", False):
+            return False
+        try:
+            front = self.grab_current()
+        except KeyError:  # a lista aberta de uma caixa de escolha não é uma pergunta
+            front = None
+        return front is None or handler == self.save_project
 
     def navigate(self, name: str) -> None:
         library_routes = {
