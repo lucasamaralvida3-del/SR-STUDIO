@@ -168,11 +168,12 @@ class ListReader:
         self.known: dict[str, Green] = {}
 
     def refresh(self) -> None:
-        """Os preços de agora de todas as verduras, inclusive as que só estavam no relatório."""
-        self.live.refresh(self.book, [item.code for item in self.book.rows(self.shelves)])
+        """Os preços de agora de todas as verduras, inclusive as que só estavam no relatório e o que foi achado na loja toda."""
+        self.live.refresh(self.book, [*(item.code for item in self.book.rows(self.shelves)), *self.known])
 
     def load(self) -> None:
         self.known.update({item.code: item for item in self.book.rows(self.shelves) if item.price > 0})
+        self.known.update({item.code: item for item in self.book.outside((shelf for shelf in self.shelves.rows() if shelf.code in self.known), ()) if item.price > 0})
 
     def read(self, asked: Iterable[Asked], before: Iterable[Asked] = (), *, online: bool = True, tell: Callable[[str], None] | None = None) -> list[Asked]:
         """Liga cada linha a um produto. As escolhas e quantidades da leitura anterior continuam."""

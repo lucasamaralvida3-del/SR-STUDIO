@@ -40,3 +40,26 @@ def test_the_kilo_list_never_undoes_what_another_screen_saved(costs, book):  # n
     other.mark_printed([("101", Decimal("26.90"))])  # imprimiu enquanto a primeira tela esperava o CISS
     book.weigh([Item("301", "QUEIJO MUSSARELA", Decimal(42), Decimal(1), True, True)])
     assert StoreBook(book.path).printed["101"] == "26.90"
+
+
+def test_a_product_out_of_the_produce_list_also_gets_the_price_of_now(costs, tmp_path):  # noqa: F811
+    link = Link()
+    link.search = lambda _text: [type("Hit", (), {"code": "301", "active": True})()]
+    greens = GreensBook(tmp_path / "verduras.json")
+    reader = ListReader(greens, ShelfBook(costs), LiveShelf(link, costs), Memory(tmp_path / "lista.json"))
+    reader.refresh()
+    [row] = reader.read(parse("queijo mussarela")[0])
+    assert row.options == ["301"] and reader.known["301"].price == Decimal("39.90")
+    for price in ("45.00", "46.00"):
+        link.now["301"] = Decimal(price)
+        reader.refresh()  # "Atualizar preços"
+        reader.read(parse("queijo mussarela")[0], [row])
+        assert reader.known["301"].price == Decimal(price)
+        greens.pick("301", False)  # "Não é verdura" tira da outra lista, não desta
+
+
+def test_a_vegetable_taken_out_is_not_asked_again(costs, tmp_path):  # noqa: F811
+    link, greens = Link(), GreensBook(tmp_path / "verduras.json")
+    greens.pick("15035", False)
+    LiveShelf(link, costs).refresh(greens)
+    assert "15035" not in link.asked[0]
