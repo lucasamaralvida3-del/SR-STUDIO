@@ -1,7 +1,7 @@
 name: Tentar quebrar no Windows
 on:
   push:
-    branches: [dev/g2beta209-windows]
+    branches: ["dev/quebrar-**"]
 permissions:
   contents: read
 jobs:

@@ -142,6 +142,8 @@ class ImageLibrary:
         source = Path(source)
         if source.suffix.lower() not in SUPPORTED:
             raise ValueError(f"Formato de imagem não suportado: {source.suffix}")
+        with Image.open(source) as image:  # antes de copiar: um arquivo estragado não pode ficar guardado no banco
+            image.verify()
         digest = self._hash(source)
         target = self.assets_dir / f"{digest}{source.suffix.lower()}"
         if not target.exists():

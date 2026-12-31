@@ -102,3 +102,33 @@ def test_sem_a_protecao_a_janela_trava_de_vez():
     """Prova que o teste de cima vê o defeito: se um dia o Python resolver isto, a proteção pode sair."""
     with pytest.raises(subprocess.TimeoutExpired):
         subprocess.run([sys.executable, "-c", LOCKED.format(src=str(ROOT / "src"), safe=False)], capture_output=True, text=True, timeout=8)
+
+
+def test_foto_estragada_nao_fica_guardada_no_banco(tmp_path):
+    from PIL import Image, UnidentifiedImageError
+
+    from srstudio.images.library import ImageLibrary
+
+    library = ImageLibrary(tmp_path / "banco")
+    bad = tmp_path / "ruim.png"
+    bad.write_bytes(b"\x89PNG lixo")
+    with pytest.raises(UnidentifiedImageError):
+        library.import_image(bad, product_key="x")
+    assert not list(library.assets_dir.iterdir())
+    Image.new("RGB", (20, 10), "red").save(tmp_path / "boa.png")
+    assert library.import_image(tmp_path / "boa.png", product_key="x").width == 20
+
+
+def test_planilha_no_lugar_da_foto_da_recado(monkeypatch):
+    from types import SimpleNamespace
+
+    from srstudio.app import image_bank_view as module
+
+    def refuse(*_args, **_kwargs):
+        raise ValueError("Formato de imagem não suportado: .xlsx")
+    told = []
+    monkeypatch.setattr(module.messagebox, "showwarning", lambda _title, text, **_more: told.append(text))
+    monkeypatch.setattr(module.photo_cutout, "wanted", lambda _path: False)
+    view = SimpleNamespace(library=SimpleNamespace(import_image=refuse, normalize_product_key=str), _notify_changed=lambda: told.append("mudou"), _refresh=lambda: told.append("mudou"))
+    module.ImageBankView._import(view, "lista.xlsx", "ARROZ")
+    assert len(told) == 1 and "não é uma foto" in told[0]
