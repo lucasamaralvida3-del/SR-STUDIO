@@ -246,7 +246,11 @@ class _CartazesTableVisualMixin:
     def refresh_products(self) -> None:
         if getattr(self, "_poster_copies_editor", None) is not None:
             self._close_poster_copies_editor(commit=True)
-        super().refresh_products()
+        self._filling_table = True  # as cores vêm logo abaixo, de uma vez
+        try:
+            super().refresh_products()
+        finally:
+            self._filling_table = False
         self._normalize_initial_promotion_selection()
         self._apply_cartazes_row_visuals()
         self._refresh_promotion_copy_summary()
@@ -291,7 +295,11 @@ class _CartazesTableVisualMixin:
 
     def _update_product_row(self, product, refresh_validation: bool = True) -> None:
         super()._update_product_row(product, refresh_validation=refresh_validation)
-        if self.is_wholesale or not self.tree.exists(product.id):
+        if not self.tree.exists(product.id):
+            return
+        if not getattr(self, "_filling_table", False):  # uma linha só mudou: sem isto ela perdia o vermelho e o sinal de problema
+            self._paint_row(product, self.tree.index(product.id))
+        if self.is_wholesale:
             return
         first = product.price if product.price is not None else product.retail_price
         second = product.app_price
@@ -307,28 +315,11 @@ class _CartazesTableVisualMixin:
         if not getattr(self, "tree", None) or not self.tree.winfo_exists():
             return
         products = {product.id: product for product in self._queue_products()}
-        statuses = getattr(self, "_commercial_statuses", {})
         for index, iid in enumerate(self.tree.get_children("")):
             product = products.get(iid)
             if product is None:
                 continue
-            status = statuses.get(iid)
-            overall = getattr(status, "overall", "") if status is not None else ""
-            render_state = str(product.metadata.get("render_state") or "")
-            tag = cartazes_row_tag(
-                overall,
-                render_state,
-                bool(product.metadata.get("edited")),
-                index,
-            )
-            is_error = tag == ROW_ERROR
-            is_warning = tag == ROW_WARNING
-            product_label = product.name
-            if is_error:
-                product_label = f"⛔ {product_label}"
-            elif is_warning:
-                product_label = f"⚠ {product_label}"
-            self.tree.set(iid, "name", product_label)
+            overall, render_state = self._paint_row(product, index)
             if "check" in self.tree["columns"]:
                 self.tree.set(
                     iid,
@@ -341,7 +332,16 @@ class _CartazesTableVisualMixin:
                 )
             if not self.is_wholesale and PROMOTION_COPY_COLUMN in self.tree["columns"]:
                 self.tree.set(iid, PROMOTION_COPY_COLUMN, str(poster_copy_count(product)))
-            self.tree.item(iid, tags=(tag,))
+
+    def _paint_row(self, product, index: int) -> tuple[str, str]:
+        """Cor da linha e sinal na frente do nome."""
+        overall = getattr(getattr(self, "_commercial_statuses", {}).get(product.id), "overall", "")
+        render_state = str(product.metadata.get("render_state") or "")
+        tag = cartazes_row_tag(overall, render_state, bool(product.metadata.get("edited")), index)
+        sign = {ROW_ERROR: "⛔ ", ROW_WARNING: "⚠ "}.get(tag, "")
+        self.tree.set(product.id, "name", sign + product.name)
+        self.tree.item(product.id, tags=(tag,))
+        return overall, render_state
 
     def _selection_changed(self, event=None) -> None:
         super()._selection_changed(event)

@@ -953,6 +953,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         if not total:
             return
         self._staging_active = True
+        self._staging_working[generation] = {product.id for product in products}
         for product in products:
             product.metadata["render_state"] = "AGUARDANDO"
             product.metadata.pop("render_error", None)

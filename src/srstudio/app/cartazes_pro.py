@@ -538,7 +538,7 @@ class _CartazesProViewMixin:
 
         template = self._current_template()
         rows = [
-            [product.id, product.name, str(product.price), str(product.app_price), str(product.retail_price),
+            [product.id, product.code, product.quantity, product.campaign, product.name, str(product.price), str(product.app_price), str(product.retail_price),
              str(product.wholesale_price), product.unit, product.cpf_limit, product.validity,
              str(product.metadata.get("promotion_type")), copies(product) if self.is_wholesale else 1]
             for product in products

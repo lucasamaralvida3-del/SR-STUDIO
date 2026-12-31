@@ -338,9 +338,15 @@ class _PosterQueueMixin:
             self.tree.heading("quantity", text="Modelo auto")
             self.tree.column("quantity", width=145, minwidth=115, stretch=False)
 
+    def _chosen_rows(self) -> set[str]:
+        """As linhas escolhidas, com as que a busca escondeu. Quem escolheu outra coisa durante a busca fica com a escolha nova."""
+        now = set(self.tree.selection())
+        hidden, seen = getattr(self, "_rows_hidden", (set(), set()))
+        return now | hidden if now == seen else now
+
     def refresh_products(self) -> None:
         self._ensure_auto_services()
-        previous_ids = set(self.tree.selection()) if hasattr(self, "tree") else set()
+        previous_ids = self._chosen_rows() if hasattr(self, "tree") else set()
         for item in self.tree.get_children():
             self.tree.delete(item)
         self._ensure_extra_columns()
@@ -496,6 +502,13 @@ class _PosterQueueMixin:
         ids = set(self.tree.selection())
         return [p for p in self._queue_products() if p.id in ids]
 
+    def _picked_rows(self):
+        """As linhas escolhidas na tabela. Sem nenhuma, diz o que falta: o ☑ de imprimir não escolhe a linha."""
+        rows = self._wholesale_rows()
+        if not rows:
+            self._notify("Clique antes na linha do produto na tabela. O ☑ de imprimir não escolhe a linha.", "warning")
+        return rows
+
     def _wholesale_changed(self):
         if self.on_changed:
             self.on_changed()
@@ -530,9 +543,9 @@ class _PosterQueueMixin:
         messagebox.showinfo("Resumo Atacado", "\n".join(lines), parent=self)
 
     def _wholesale_details(self):
-        p = self._current_product()
-        if not p:
+        if not self._picked_rows():
             return
+        p = self._current_product()
         members = p.metadata.get("atacado_group_members") or [p.to_dict()]
         lines = []
         for member in members:
@@ -586,8 +599,11 @@ class _PosterQueueMixin:
         self._replace_wholesale_rows(products, [group])
 
     def _manual_ungroup(self):
+        if not self._picked_rows():
+            return
         group = self._current_product()
-        if not group or not group.metadata.get("atacado_group_members"):
+        if not group.metadata.get("atacado_group_members"):
+            self._notify(f"{group.name} não é um grupo: não há o que desagrupar.", "warning")
             return
         members = [Product.from_dict(m) for m in group.metadata["atacado_group_members"]]
         data = wm.state(self.project)
@@ -599,13 +615,14 @@ class _PosterQueueMixin:
         self._replace_wholesale_rows([group], members)
 
     def _remember_wholesale_name(self):
-        p = self._current_product()
-        if p:
+        if self._picked_rows():
+            p = self._current_product()
             wm.remember_name(self.project, p)
             self._wholesale_changed()
+            self._notify(f"Nome memorizado: {p.name}.", "success")
 
     def _set_wholesale_copies(self):
-        products = self._wholesale_rows()
+        products = self._picked_rows()
         if not products:
             return
         value = simpledialog.askinteger("Cópias", "Quantidade de cópias por cartaz:", minvalue=1, maxvalue=100, parent=self)
@@ -617,12 +634,16 @@ class _PosterQueueMixin:
 
     def _ask_wholesale_sector(self):
         value = simpledialog.askstring("Setor", "Informe um setor:\n" + "\n".join(wm.SECTORS), parent=self)
-        return next((s for s in wm.SECTORS if value and s.casefold() == value.strip().casefold()), None)
+        sector = next((s for s in wm.SECTORS if value and s.casefold() == value.strip().casefold()), None)
+        if value and not sector:
+            self._notify(f"Não há o setor {value.strip()}. Escreva um destes: {', '.join(wm.SECTORS)}.", "warning")
+        return sector
 
     def _set_wholesale_sector(self):
-        sector = self._ask_wholesale_sector()
+        products = self._picked_rows()
+        sector = self._ask_wholesale_sector() if products else None
         if sector:
-            for p in self._wholesale_rows():
+            for p in products:
                 p.metadata["atacado_sector"] = sector
                 wm.remember(self.project, p)
             self._wholesale_changed()
