@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.213",
+  "version": "5.0.0-hybrid.g2beta.214",
   "product_version": "5.0.0",
-  "release_label": "Beta 2.13 - Clube com categoria, foto e limite certos",
-  "published_at": "2026-12-31T17:58:37.339122+00:00",
+  "release_label": "Beta 2.14 - Ofertas do Hortifruti dourado",
+  "published_at": "2026-12-31T18:22:03.045993+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-213/SR_STUDIO_G2_BETA_213_LAUNCHER_BUNDLE.zip",
-    "sha256": "96b0221dd87da87a361a34dc09318653cb030ec092a28de471cbcad40b910036",
-    "size": 461923893,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-214/SR_STUDIO_G2_BETA_214_LAUNCHER_BUNDLE.zip",
+    "sha256": "91ec5b0726b2e90603d55f1dd5b90578cb912bc6cdf819a85644d98a0546ce07",
+    "size": 462253514,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-213/SR_STUDIO_G2_BETA_213_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-213/SR_STUDIO_G2_BETA_213_LAUNCHER_BUNDLE.zip",
-  "sha256": "96b0221dd87da87a361a34dc09318653cb030ec092a28de471cbcad40b910036",
-  "size": 461923893,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-214/SR_STUDIO_G2_BETA_214_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-214/SR_STUDIO_G2_BETA_214_LAUNCHER_BUNDLE.zip",
+  "sha256": "91ec5b0726b2e90603d55f1dd5b90578cb912bc6cdf819a85644d98a0546ce07",
+  "size": 462253514,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.212",
+  "previous_version": "5.0.0-hybrid.g2beta.213",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "889a44abcef78fd5b33e4391ad98573b442d4599",
+  "source_commit": "a1b4688e3f085bb2beafb83dfe9e64a4de0205fd",
   "public_asset_verified": true,
-  "tag": "g2-beta-213",
-  "asset": "SR_STUDIO_G2_BETA_213_LAUNCHER_BUNDLE.zip",
-  "notes": "Na aba Mandar para o Clube: a categoria do aplicativo é escolhida sozinha pelo produto, e se você trocar o programa lembra. Quando o Clube não tem a foto, ele busca no banco de imagens; se só achar parecida, mostra para você escolher. O botão Escolher foto abre o banco de fotos, com busca, foto do computador e foto copiada do Google. O limite em caixas da planilha vira unidades: 6 CX de 12 são 72. Quando o nome não diz o tamanho da caixa, vale o limite que o Clube já usava, com um aviso. O mesmo vale para o Clube no Cartaz manual.",
+  "tag": "g2-beta-214",
+  "asset": "SR_STUDIO_G2_BETA_214_LAUNCHER_BUNDLE.zip",
+  "notes": "Encarte novo no Estúdio: Ofertas do Hortifruti com a logo dourada de fim de ano. Tem os mesmos estilos do normal, para qualquer quantidade de produtos, com o de um produto só. Fica em Terça Verde, com a etiqueta Ano Novo, e é escolhido sozinho quando a planilha se chama Ofertas do Hortifruti Ano Novo ou Réveillon.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.212",
-    "target_version": "5.0.0-hybrid.g2beta.213",
+    "from_version": "5.0.0-hybrid.g2beta.213",
+    "target_version": "5.0.0-hybrid.g2beta.214",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.213",
       "5.0.0-hybrid.g2beta.212",
       "5.0.0-hybrid.g2beta.211",
       "5.0.0-hybrid.g2beta.210",
@@ -41,47 +42,46 @@
       "5.0.0-hybrid.g2beta.207",
       "5.0.0-hybrid.g2beta.206",
       "5.0.0-hybrid.g2beta.205",
-      "5.0.0-hybrid.g2beta.204",
-      "5.0.0-hybrid.g2beta.203"
+      "5.0.0-hybrid.g2beta.204"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-213/SR_STUDIO_G2_BETA_213_DELTA.zip",
-    "size": 33165154,
-    "sha256": "e19a83950d036d802f0ced5290ecfb5fd7115f7255babbb4defc73dfcc788b81",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-214/SR_STUDIO_G2_BETA_214_DELTA.zip",
+    "size": 33502893,
+    "sha256": "4175acc54c656165ebf8719b93c113c3a301c7a5c2b0eb1dcb57040e2051f892",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18173937,
-        "sha256": "03343dbf7e700739e9f766938e7374a745d7f21de1813ef25ec4b23dc5207f2c"
+        "size": 18173991,
+        "sha256": "1c40c3de057ee3016e20e7d554dfe45d48b8660ba0aeb44caa23ce83510ee801"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
         "size": 23212,
-        "sha256": "f9ab88a63c10cb4ec9fd45c39a0f5ec441d828a2d83b77fa0d81568ddf5fcfb5"
+        "sha256": "6e9306c5fdaa7394bf8f16ffd8dd8a001434c87479a5958d7caa194a6dedb325"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
         "size": 7268,
-        "sha256": "49b0ca4da146908130aef875d624872abe8ba0df01fe11c8e68a0338605e8cc0"
+        "sha256": "e14d33556570475727b2ac327a56672e3262f7b02d2278aa8622006838c0388f"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "b50ec49e3149bb0b5b3493334e36649a3deb3f192a0ce7b72493add2d880dc24"
+        "sha256": "47d54adf6cdc13ad6f3d0231d38ff5bf88c0839a0ceaff2bc2745bee9a560fa5"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
         "size": 4667,
-        "sha256": "bc0fb95ea346944de51cd9002bb1cf59b9287550e2a77494888f9822971c6719"
+        "sha256": "3d0df530da64f6fdda4525880ad2a6a57b8c9f49e2e8f59e4ef0482ae2638bab"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "63be456149e0a079c3e47af8f427144787da73a72b76133cf08577a49291a3a1"
+        "sha256": "ca774e1e0e5f799ef51e8a800fee769a19b4767b063addda6340e68adf9b5987"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "45dd465a8ef19ef50c7a825ed5d79444f63fab2a90b4291f3ffb5ac59df641f7"
+        "sha256": "b72fe887e55f839399f778ab41c881e322a9f3d7809638a3accd1dc40ab0ea06"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/clube.webp",
@@ -110,13 +110,13 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-        "size": 34498,
-        "sha256": "4f5e0619e463af1e6a88f00eb78665fb7454bb10e2fdd384822f2aa145462950"
+        "size": 34806,
+        "sha256": "57539b17b374aec5198e93caca519ab33fb575ea65220e0b0d21ffa39c3ea04a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-        "size": 17570,
-        "sha256": "56a5ff2708885f1175e377525ea7f4204bfbf3018a28cab9ad92eeae4e362e78"
+        "size": 17666,
+        "sha256": "c3d427be94179afcb42f36300735680920f926142338d868d689bd04b062d9f7"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
@@ -184,6 +184,21 @@
         "sha256": "34cc55ab3819afe22e54a3a5f91f20414fb9dca3ebd67ae49a1a1ebefebf94ed"
       },
       {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
+        "size": 41853,
+        "sha256": "259a0ab739d268c9b31968fa8905412de5227e046990186077cc97f20e891700"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-ano-novo-background.webp",
+        "size": 316540,
+        "sha256": "ab3162fcffd70eb629a6586aeac60de4465d940ec22fc1d63bac6be61d2e44db"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-ano-novo-background.webp",
+        "size": 11758,
+        "sha256": "7e1a244a93a118aec59ccf578e1de6785cc07dffedca11bc378af69c4a8d837d"
+      },
+      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
         "size": 890368,
         "sha256": "562363f4c3b6a42519ca9073e6e6986fa60b456d8788e260830d43ad67096d97"
@@ -191,37 +206,37 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "b17bfe54625463f6824120685a41c84a0306fe7b5054c4fd465aecee77b3b348"
+        "sha256": "20e7680b19f5e419f407fc3ceb1dae6ca06f5af0e69581d123cf44b3ff80840d"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "255855eacc4e84bb557226867c432a88fd2f0f52a67702ef402889a5b81f8c69"
+        "sha256": "a5a1c3ca415620b0ea5098c59a9a4a93055462083a354bdedb7600c109fcc341"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1321754,
-        "sha256": "064503e9419ee620f5bd447ebdfc42495b99dcda644f8b078e2395a9da8ccab9"
+        "size": 1322219,
+        "sha256": "0a7249f361f05cd6f993b1678c795c553256f3aea77ca6210106d684763434a5"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 11228900,
-        "sha256": "258312860ea3c985017f51180b9b2812fe81fd4e3e4198a98533b31385b9a2c1"
+        "size": 11228954,
+        "sha256": "0c0304ad6db9089c6488844eb7fa463cdd3e27e5f75f8585961c31c7eb99b830"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "1aa2124aa3cfce8159717925cee43ba4889328bef2dababd21a4d36c6b77a357"
+        "sha256": "c464c7b84f96098144da9577285de912406d0e759830d1e1747aaa7da7c92df2"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "63be456149e0a079c3e47af8f427144787da73a72b76133cf08577a49291a3a1"
+        "sha256": "ca774e1e0e5f799ef51e8a800fee769a19b4767b063addda6340e68adf9b5987"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "3014867272b71f596918b68d0bca2bac5ce6d7b9e354b6e5e4ace3fa460d07d9"
+        "sha256": "6f541571d1313d1332ba508f3b259a6bb4e940f8263ffa01485788eb2053a64c"
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/clube.webp",
@@ -241,40 +256,16 @@
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "def9511323f4ad6d4911d74ab9b43a74ec3f344e9d1460b981d08f86a3ec119e"
+        "sha256": "716d7032d803d291e5171cb2c44eb0f52512fa2534d85d0a3781c36588299bc4"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "f94f0776ded32f966bfbb620d591296825d63580f8bd75a3a29a62f24ea75efe"
+        "sha256": "e0ecd25b8cf97aa277b2df53b75f8174fca81d829fcac10338bed25eb02b1c13"
       }
     ],
     "delete": [],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.203",
-        "to": "5.0.0-hybrid.g2beta.204",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.204",
         "to": "5.0.0-hybrid.g2beta.205",
@@ -507,11 +498,39 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.213",
+        "to": "5.0.0-hybrid.g2beta.214",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-ano-novo-background.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-ano-novo-background.webp",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": []
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-213/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-214/SR_Studio_Beta.exe",
     "sha256": "e38f8111023996846f0c67a44bdce632b0281ecaff757ed1972894a107b64d97",
     "size": 211456,
     "version": "1.6.0.0"
