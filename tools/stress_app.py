@@ -455,6 +455,8 @@ def main() -> int:
     if args.report:
         args.report.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("seed", "abrir", "telas", "memoria_mb")}, ensure_ascii=False))
+    for key, item in errors.items():
+        print("DETALHE", key, item["passos"], item["texto"], sep="\n")
     print("ERROS", {key: value["vezes"] for key, value in errors.items()})
     print("ANOTADOS", dict(noticed))
     print("TRAVOU", len(watch.stalls), [(item["segundos"], item["passo"], item["onde"].split("|")[-1]) for item in report["travou"][:12]])

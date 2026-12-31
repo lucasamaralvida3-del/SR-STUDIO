@@ -245,12 +245,18 @@ def main() -> int:
     began = time.perf_counter()
     qt_host.launch_qt_quick_editor(session.document)
     watch.done = True
-    import resource
-    report = {"seed": args.seed, "encarte": campaign, "segundos": round(time.perf_counter() - began, 1), "memoria_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024, "erros": errors,
+    try:
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    except ImportError:  # Windows
+        peak = 0
+    report = {"seed": args.seed, "encarte": campaign, "segundos": round(time.perf_counter() - began, 1), "memoria_mb": peak, "erros": errors,
               "travou": sorted(watch.stalls, key=lambda item: -item["segundos"])[:40], "anotados": dict(noticed)}
     if args.report:
         args.report.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("seed", "encarte", "segundos", "memoria_mb")}, ensure_ascii=False), "faltaram", state["left"])
+    for key, item in errors.items():
+        print("DETALHE", key, item["passos"], item["texto"], sep="\n")
     print("ERROS", {key: item["vezes"] for key, item in errors.items()})
     print("ANOTADOS", dict(noticed))
     print("TRAVOU", len(watch.stalls), [(item["segundos"], item["passo"][:60], item["onde"].split("|")[-1]) for item in report["travou"][:12]])
