@@ -115,3 +115,7 @@ def test_ajustar_espacos_nao_trava_a_pagina_que_nao_tem_espaco(studio) -> None:
     assert not studio["ajuste"] and not studio["marcado"] and "não tem espaços avulsos" in studio["aviso"]
     assert studio["clique_escolhe"] >= 1
     assert studio["com_espaco"] and not studio["sem_o_ultimo"]
+
+
+def test_psd_salvo_tambem_mostra_abrir_pasta(studio) -> None:
+    assert studio["PSD exportad"] and studio["PDF exportad"] and not studio["PSD aberto e"]
