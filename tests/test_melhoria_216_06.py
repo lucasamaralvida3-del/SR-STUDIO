@@ -119,3 +119,7 @@ def test_ajustar_espacos_nao_trava_a_pagina_que_nao_tem_espaco(studio) -> None:
 
 def test_psd_salvo_tambem_mostra_abrir_pasta(studio) -> None:
     assert studio["PSD exportad"] and studio["PDF exportad"] and not studio["PSD aberto e"]
+
+
+def test_camadas_desbloqueia_e_mostra_como_os_avisos_prometem(studio) -> None:
+    assert studio["camadas"] == [True, True, False, True, False, False, False, True, True, True]

@@ -139,6 +139,20 @@ Rectangle {
                     Item { Layout.fillWidth: true }
                     Label { text: nodes().length; color: window.uiColor("#64748B", "auto") }
                 }
+                RowLayout {
+                    // O aviso de foto bloqueada e o do PSD mandam vir aqui desbloquear e mostrar.
+                    Layout.fillWidth: true
+                    Push {
+                        objectName: "layerLock"; Layout.fillWidth: true; enabled: !!anchorNode
+                        text: anchorNode && anchorNode.locked ? "Desbloquear" : "Bloquear"
+                        onClicked: window.run({"name": "lock", "value": !anchorNode.locked})
+                    }
+                    Push {
+                        objectName: "layerHide"; Layout.fillWidth: true; enabled: !!anchorNode
+                        text: anchorNode && anchorNode.visible === false ? "Mostrar" : "Esconder"
+                        onClicked: window.run({"name": "hide", "value": anchorNode.visible !== false})
+                    }
+                }
                 ListView {
                     id: layerList
                     Layout.fillWidth: true
