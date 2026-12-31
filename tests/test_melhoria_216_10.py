@@ -57,3 +57,24 @@ def test_clicar_em_um_campo_nao_le_as_configuracoes_do_disco(app, monkeypatch):
     SettingsStore(app._ui_theme_store.path).update(theme="dark")  # o Estúdio trocou o tema
     app._sync_ui_theme_from_disk()
     assert app._ui_theme == "dark"
+
+
+@needs_screen
+def test_projeto_recente_na_rede_desligada_nao_segura_o_inicio(app, tmp_path, monkeypatch):
+    from srstudio.projects import recent
+
+    here = tmp_path / "semana.srproject"
+    here.write_text("{}", encoding="utf-8")
+    app.recent.touch(here, "OFERTA DA SEMANA")
+    app.recent.touch(tmp_path / "rede" / "outro.srproject", "NA REDE")
+    asked, exists = [], recent._exists
+    monkeypatch.setattr(recent, "_exists", lambda path: (asked.append(threading.current_thread() is threading.main_thread()), exists(path))[1])
+    app.navigate("Início")
+    _run(app, .6)
+    assert asked and not any(asked)
+
+    def texts(widget) -> list[str]:
+        own = [str(widget.cget("text"))] if widget.winfo_class() == "Label" else []
+        return own + [text for child in widget.winfo_children() for text in texts(child)]
+    shown = texts(app.content)
+    assert "OFERTA DA SEMANA" in shown and "NA REDE" not in shown

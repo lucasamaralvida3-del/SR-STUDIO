@@ -1366,10 +1366,18 @@ class SRStudioWorkspace(tk.Tk):
         tk.Frame(panel, bg=COLORS.surface, height=8).pack()
 
     def _recent_projects(self, parent: tk.Widget) -> None:
-        items = self.recent.remove_missing()[:4]
+        """Procurar os arquivos é fora da janela: com o pendrive ou a rede desligada, o Windows demora a responder."""
         panel = card(parent)
         panel.pack(fill="both", expand=True)
         self._panel_title(panel, "Projetos recentes", "Continue de onde parou.")
+
+        def show(items) -> None:
+            self._show_recent(panel, items[:4])
+            self._queue_ui_theme_refresh()
+
+        run_background(panel, self.recent.remove_missing, show, name="sr-recentes")
+
+    def _show_recent(self, panel: tk.Widget, items: list) -> None:
         if not items:
             self._empty_table(panel, "Nenhum projeto recente", "Salve um projeto para ele aparecer aqui.")
             return
@@ -1418,7 +1426,6 @@ class SRStudioWorkspace(tk.Tk):
     def _show_unsaved_work(self, place: tk.Widget) -> None:
         """Fechou sem salvar? O último trabalho fica a um clique. A procura é fora da janela."""
         copies, packages, current = self.store.recovery_candidates(), self.data_dir / "graphics2-bridge", self.project.id
-        saved = [item.path for item in self.recent.remove_missing()]
 
         def show(found) -> None:
             if found is None:
@@ -1431,7 +1438,7 @@ class SRStudioWorkspace(tk.Tk):
             tk.Label(place, text=f"{count}, não foi salvo", bg=COLORS.surface, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"])).pack(side="left", padx=(8, 0))
             self._queue_ui_theme_refresh()
 
-        run_background(place, lambda: last_unsaved(copies, saved, packages, current=current), show, lambda _error: None, name="sr-nao-salvo")
+        run_background(place, lambda: last_unsaved(copies, [item.path for item in self.recent.remove_missing()], packages, current=current), show, lambda _error: None, name="sr-nao-salvo")
 
     def _continue_unsaved(self, found) -> None:
         if not self._may_leave_project("Continuar o que não foi salvo", "Abrir o trabalho anterior mesmo assim?"):
