@@ -155,3 +155,32 @@ def test_linha_com_problema_continua_vermelha_depois_de_o_cartaz_ficar_pronto(ap
     good.metadata["render_state"] = "ERRO"  # falhou ao montar: fica vermelha na hora
     app._refresh_live_row(good)
     assert view.tree.item(good.id, "tags") == (ROW_ERROR,)
+
+
+@needs_screen
+def test_menu_do_atacado_diz_o_que_falta(app, monkeypatch):
+    from srstudio.app import professional_posters
+
+    products = [whole(1), whole(2)]
+    view = opened(app, "Atacado", products)
+    said, asked = [], []
+    monkeypatch.setattr(view, "_notify", lambda text, *_tone: said.append(text))
+    monkeypatch.setattr(professional_posters.simpledialog, "askinteger", lambda *_args, **_more: asked.append("copias") or 3)
+    monkeypatch.setattr(professional_posters.simpledialog, "askstring", lambda *_args, **_more: asked.append("setor") or answer[0])
+    answer = ["Limpeza"]
+    view.tree.selection_set(())
+    for action in (view._set_wholesale_copies, view._set_wholesale_sector, view._remember_wholesale_name, view._manual_ungroup, view._wholesale_details):
+        said.clear()
+        action()
+        assert len(said) == 1 and "linha" in said[0], action.__name__
+    assert asked == [] and "atacado_sector" not in products[0].metadata
+    view.tree.selection_set(products[1].id)
+    view._set_wholesale_copies()
+    assert [str(view.tree.set(product.id, "copies")) for product in products] == ["1", "3"]
+    said.clear()
+    answer[0] = "Frios"  # setor que não existe
+    view._set_wholesale_sector()
+    assert len(said) == 1 and "Frios" in said[0]
+    said.clear()
+    view._manual_ungroup()
+    assert len(said) == 1
