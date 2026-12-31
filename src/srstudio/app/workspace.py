@@ -729,7 +729,7 @@ class SRStudioWorkspace(tk.Tk):
     def _builder_view(self) -> None:
         self._builder_desk = getattr(self, "_builder_desk", {})
         self._builder_page = BuilderView(self.content, self.data_dir, self.promo_data, sheets=self.sheet_shelf, toast=getattr(self, "toast", None), desk=self._builder_desk,
-                    on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None), scan=self.scanntech)
+                    on_posters=self.open_promotion_sheet, on_studio=getattr(self, "import_campaign", None), scan=self.scanntech, on_club=self.open_club_sheet)
 
     def _scanntech_view(self) -> None:
         self._scanntech_desk = getattr(self, "_scanntech_desk", {})
@@ -755,6 +755,15 @@ class SRStudioWorkspace(tk.Tk):
 
         self.navigate("Promoções")
         self._read_poster_source(PosterKind.PROMOTION, Path(path))
+
+    def open_club_sheet(self, path: Path) -> None:
+        """A planilha que o Montador salvou, já aberta em Mandar para o Clube. Quem manda é a pessoa, lá."""
+        self._club_desk = getattr(self, "_club_desk", {})
+        if (made := self._club_desk.get("list")) is not None and made.busy:
+            messagebox.showinfo("Mandar para o Clube", "A lista anterior ainda está sendo conferida ou mandada. Espere terminar e tente de novo.", parent=self)
+            return
+        self._club_desk["sheet"] = str(path)  # a aba abre a planilha quando fica pronta
+        self.navigate("Clube SR")
 
     def open_prices(self, side: str) -> None:
         """Verduras ou Loja toda, vindo da Central."""

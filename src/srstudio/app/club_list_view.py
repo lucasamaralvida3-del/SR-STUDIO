@@ -52,6 +52,8 @@ class ClubListView(tk.Frame):
             self.show()
         if self.list.busy:  # voltou para a aba no meio do trabalho
             self.after(400, self._follow)
+        elif sheet := self.desk.pop("sheet", ""):  # veio do Montador
+            self.after_idle(lambda: self.open_sheet(sheet))
 
     # ---- Peças -----------------------------------------------------------------------
     def _label(self, master, text: str = "", *, bold: bool = False, muted: bool = False, size: int | None = None) -> tk.Label:

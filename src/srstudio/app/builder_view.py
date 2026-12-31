@@ -221,11 +221,12 @@ class BuilderView(tk.Frame):
     """``desk`` fica com o programa: ir a outra aba e voltar não perde nada."""
 
     def __init__(self, master: tk.Widget, data_dir: Path, data: PromoData, *, sheets: SheetShelf | None = None, toast=None, desk: dict | None = None,
-                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None, scan: ScanLink | None = None) -> None:
+                 on_posters: Callable[[Path], None] | None = None, on_studio: Callable[[Path], None] | None = None, scan: ScanLink | None = None,
+                 on_club: Callable[[Path], None] | None = None) -> None:
         super().__init__(master, bg=COLORS.bg)
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.data_dir, self.data, self.sheets, self.toast, self.on_posters = Path(data_dir), data, sheets, toast, on_posters
-        self.on_studio, self.scan = on_studio, scan
+        self.on_studio, self.scan, self.on_club = on_studio, scan, on_club
         self.desk = desk if desk is not None else {}
         self.shelf = ListShelf(self.data_dir / "listas")
         self.key = ReaderKey(self.data_dir / "leitor.json")
@@ -576,8 +577,10 @@ class BuilderView(tk.Frame):
         menu.add_command(label="Copiar texto para o WhatsApp", command=self.copy_text)
         menu.add_command(label="Cartazes em Promoções", command=lambda: self._send(self.on_posters))
         menu.add_command(label="Encarte e vídeo das TVs no Estúdio", command=lambda: self._send(self.on_studio))
+        if self.on_club is not None:
+            menu.add_command(label="Mandar para o Clube", command=lambda: self._send(self.on_club))
         self.share_button.configure(menu=menu)
-        Tooltip(self.share_button, "Cartazes, encarte, vídeo e texto, tudo da mesma lista.")
+        Tooltip(self.share_button, "Cartazes, encarte, vídeo, Clube e texto, tudo da mesma lista.")
         self.status = tk.Label(bar, bg=COLORS.bg, fg=COLORS.text_muted, font=(FONT["family"], FONT["small"]), anchor="w", justify="left", wraplength=520)
         self.status.pack(side="left", fill="x", expand=True)
 

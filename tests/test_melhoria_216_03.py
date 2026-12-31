@@ -106,6 +106,30 @@ def test_a_price_changed_after_saving_does_not_go_out_old(screen, tmp_path):  # 
     assert len(sent) == 3  # cancelou
 
 
+@needs_screen
+def test_the_club_is_in_the_menu_of_the_montador_and_waits_for_a_busy_list(root, monkeypatch, tmp_path):  # noqa: F811
+    from srstudio.app import workspace
+    said, went = [], []
+    monkeypatch.setattr(workspace.messagebox, "showinfo", lambda *args, **_more: said.append(args[0]))
+    app = SimpleNamespace(navigate=went.append, _club_desk={"list": SimpleNamespace(busy="mandar")})
+    open_sheet = next(kind.open_club_sheet for kind in vars(workspace).values() if hasattr(kind, "open_club_sheet"))
+    open_sheet(app, tmp_path / "x.xlsx")
+    assert said and not went and "sheet" not in app._club_desk
+    app._club_desk["list"].busy = ""
+    open_sheet(app, tmp_path / "x.xlsx")
+    assert went == ["Clube SR"] and app._club_desk["sheet"].endswith("x.xlsx")
+
+
+@needs_screen
+def test_the_sheet_of_the_montador_opens_in_the_club_tab_and_nothing_is_sent(root, shop, monkeypatch, tmp_path):  # noqa: F811
+    monkeypatch.setattr(club_list, "PhotoBank", Bank)
+    desk = {"sheet": str(saved(tmp_path, coke()))}
+    view = club_list_view.ClubListView(root, shop.data, shop.sender, desk=desk)
+    _until(root, lambda: view.list.items and not view.list.busy and all(item.found for item in view.list.items))
+    assert [(item.codes[0].code, item.club) for item in view.list.items] == [(COKE, "8,99")] and view.list.end_day == day(LAST)
+    assert not shop.app.writes() and "sheet" not in desk
+
+
 def test_a_sheet_used_in_the_flyer_still_gives_the_beers(tmp_path):
     sheets, path = SheetShelf(tmp_path / "planilhas"), saved(tmp_path, line("CERVEJA SKOL 350ML", "3,49", "2,99", "2.00", "4.29"), first=TODAY, last=TODAY)
     for kind in ("promotion", "flyer"):  # Promoções e depois o Estúdio
