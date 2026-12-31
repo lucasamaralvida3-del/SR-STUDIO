@@ -510,9 +510,21 @@ class SRStudioWorkspace(tk.Tk):
         muted = self._ui_theme_settings.notification_sound == "off"
         return [
             ProfileOption("fundos", "Modo claro" if dark else "Modo noturno", lambda: self.set_ui_theme("light" if dark else "dark")),
-            ProfileOption("aviso", "Som das notificações", lambda: self.set_setting(notification_sound="normal" if muted else "off"), "desligado" if muted else "ligado"),
+            ProfileOption("aviso", "Som das notificações", self._toggle_sound, "desligado" if muted else "ligado"),
             ProfileOption("ajustes", "Configurações", lambda: self.navigate("Configurações")),
         ]
+
+    def _toggle_sound(self) -> None:
+        """Liga e desliga pelo menu do nome. Religar volta ao volume que a pessoa tinha escolhido."""
+        now = self._ui_theme_settings.notification_sound
+        if now != "off":
+            self._sound_before = now
+        self.set_setting(notification_sound=getattr(self, "_sound_before", "normal") if now == "off" else "off")
+        if self._active_nav == "Configurações":
+            self.navigate("Configurações")  # a mesma opção está na tela
+        toast = getattr(self, "toast", None)
+        if toast is not None:
+            toast.show(f"Som das notificações {'ligado' if now == 'off' else 'desligado'}.", "success")
 
     def _nav_hover(self, button: tk.Widget, name: str, entering: bool) -> None:
         if name == self._active_nav:
@@ -1176,6 +1188,7 @@ class SRStudioWorkspace(tk.Tk):
         if not self._may_leave_project("Novo projeto", "Criar outro projeto?"):
             return "break"
         self._attach_project(StudioProject(name=UNNAMED))
+        self._refresh_dirty()  # o selo dizia "Alterado" por até 12 segundos em um projeto novo
         self.navigate("Início")
         return "break"
 
@@ -1201,6 +1214,7 @@ class SRStudioWorkspace(tk.Tk):
             self.session.state.project_path = project_path
             if project_path:
                 self.recent.touch(project_path, project.name)
+            self._refresh_dirty()
             self.navigate("Início")
         except Exception as exc:
             messagebox.showerror("Abrir projeto", f"Não foi possível abrir.\n\n{explain('SR Studio', exc)}")
@@ -1220,7 +1234,7 @@ class SRStudioWorkspace(tk.Tk):
         chosen = with_extension(path, ".srproject")
         if unnamed:  # todos apareciam como "Novo Projeto SR" nos recentes
             self.project.name = chosen.stem
-            self.after_idle(lambda: self.navigate("Início") if self._active_nav == "Início" else None)
+        self.after_idle(lambda: self.navigate("Início") if self._active_nav == "Início" else None)  # o arquivo novo entra nos recentes da tela
         return str(chosen)
 
     def save_project(self, _event=None) -> str:

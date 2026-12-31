@@ -179,3 +179,41 @@ def test_a_conferencia_dos_cartazes_chega_na_central_aberta(app, monkeypatch):
     monkeypatch.setattr(professional, "run_background", lambda _app, _work, done, *_a, **_k: done(result))
     app.check_offers(quiet=True)
     assert "1 cartaz diferente do CISS" in words(app._central_page.today)
+
+
+# ---- Tela que continuava velha ---------------------------------------------------------------
+@needs_screen
+def test_projeto_novo_ja_nasce_sem_o_selo_de_alterado(app, monkeypatch):
+    from srstudio.app import workspace
+    from srstudio.core.models import Product
+
+    monkeypatch.setattr(workspace.messagebox, "askyesno", lambda *_a, **_k: True)
+    app.project.products.append(Product(code="1", original_name="CAFE", price="1,00"))
+    app._mark_changed()
+    assert "Alterado" in app.dirty_label.cget("text")
+    app.new_project()
+    assert "Salvo" in app.dirty_label.cget("text")
+
+
+@needs_screen
+def test_o_projeto_salvo_aparece_nos_recentes_do_inicio(app, tmp_path, monkeypatch):
+    from srstudio.app import workspace
+
+    app.project.name = "Quinta Filé"
+    app.navigate("Início")
+    monkeypatch.setattr(workspace.filedialog, "asksaveasfilename", lambda **_k: str(tmp_path / "quinta.srproject"))
+    app.save_project()
+    app.update()
+    assert any("quinta.srproject" in text for text in words(app.content))
+
+
+@needs_screen
+def test_o_som_do_menu_do_nome_aparece_em_configuracoes_e_guarda_o_volume(app):
+    def shown(widget) -> list[str]:
+        return ([widget.get()] if isinstance(widget, ttk.Combobox) else []) + [text for child in widget.winfo_children() for text in shown(child)]
+
+    app.set_setting(notification_sound="low")
+    app.navigate("Configurações")
+    for expected, saved in (("Desligado", "off"), ("Baixo", "low")):
+        next(option for option in app._profile_options() if option.text == "Som das notificações").command()
+        assert expected in shown(app.content) and app._ui_theme_store.load().notification_sound == saved
