@@ -88,6 +88,8 @@ def bridge_core(Base, host):
             self.historicalImageBankDone.connect(self._finish_historical_bank_import)
             from .cutout_queue import CutoutQueue
             self._cutouts = CutoutQueue(lambda answer: self.cutoutDone.emit(json.dumps(answer, ensure_ascii=False)))
+            from .photo_clearance import PhotosAhead
+            self._photos_ahead = PhotosAhead()
             self._cut_after: dict[str, object] = {}  # a foto da oferta que entrou -> o passo do Ctrl+Z que a pôs
             self._ready_cutouts: list[list[str]] = []  # recortadas esperando o grupo encher
             self.cutoutDone.connect(self._finish_cutout)
@@ -286,6 +288,7 @@ def bridge_core(Base, host):
                 session.fresh = None
                 # Foto que acabou de chegar da biblioteca ou do banco para este encarte.
                 self._cut_catalog({str(item.get("image_path") or "") for item in products} - before)
+            self._photos_ahead.ask(str(item.get("image_path") or "") for item in products)
             payload = inject_preview_image_urls(router.payload(), session.document)
             editor = payload.setdefault("editor", {})
             if diagnostics:  # a janela não mostra o diagnóstico: conferir o encarte todo a cada movimento era à toa

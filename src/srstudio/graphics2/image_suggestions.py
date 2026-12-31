@@ -8,7 +8,10 @@ from typing import Any
 
 
 def _plain(value: object) -> str:
-    normalized = unicodedata.normalize("NFKD", str(value or "").upper())
+    text = str(value or "").upper()
+    if text.isascii():  # sem acento não há o que tirar, e isto roda milhares de vezes por produto
+        return text
+    normalized = unicodedata.normalize("NFKD", text)
     return "".join(char for char in normalized if not unicodedata.combining(char))
 
 
