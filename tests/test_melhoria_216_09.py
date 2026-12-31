@@ -76,3 +76,14 @@ def test_gondola_aparece_na_loja_toda_aberta_e_nao_se_perde(tmp_path, monkeypatc
         assert saved["picked"] == {"101": True} and saved["names"] == {"102": "CAFE"}
     finally:
         app.destroy()
+
+
+# ---- Banco de fotos ----------------------------------------------------------------------
+@pytest.mark.parametrize(("state", "again"), [("offline", 1), ("partial", 1), ("current", 0), ("updated", 0)])
+def test_banco_de_fotos_tenta_de_novo_sozinho(state, again):
+    from srstudio.app.turbo_posters import SRStudioTurboPosters as App
+
+    marcados = []
+    app = SimpleNamespace(_image_bank_sync_active=True, after=lambda wait, action: marcados.append((wait, action)), _start_image_bank_cloud_sync=object())
+    App._finish_image_bank_cloud_sync(app, SimpleNamespace(state=state, downloaded=0, remote_version=1, local_version=1, total=3))
+    assert len(marcados) == again and all(wait >= 60000 and action is app._start_image_bank_cloud_sync for wait, action in marcados)

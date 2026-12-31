@@ -62,6 +62,7 @@ from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_r
 
 
 
+IMAGE_BANK_RETRY = 30 * 60000  # sem internet na abertura, o banco de fotos tenta de novo a cada meia hora
 PAGE_PERMISSIONS = {"Promoções": "posters", "Montador": "prices", "Atacado": "posters", "Cartaz manual": "posters", "Verduras": "posters", "Scanntech": "posters", "Clube SR": "prices", "Encartes Studio": "flyers_make"}
 
 
@@ -461,6 +462,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _finish_image_bank_cloud_sync(self, result) -> None:
         self._image_bank_sync_active = False
+        if result.state in ("offline", "partial"):
+            self.after(IMAGE_BANK_RETRY, self._start_image_bank_cloud_sync)
         if hasattr(self, "sidebar_status"):
             if result.state == "offline":
                 self.sidebar_status.configure(text="Banco SR offline · cache local")
