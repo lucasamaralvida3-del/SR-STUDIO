@@ -388,11 +388,16 @@ class SentBook:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self._lock = threading.RLock()
+        self._kept: tuple[tuple[int, int, int], list[dict]] | None = None  # a tela pergunta produto por produto: só lê de novo se o arquivo mudou
 
     def _all(self) -> list[dict]:
         try:
-            rows = json.loads(self.path.read_text(encoding="utf-8"))["cadastros"]
-            return [row for row in rows if isinstance(row, dict)]
+            found, kept = self.path.stat(), self._kept
+            mark = found.st_ino, found.st_mtime_ns, found.st_size
+            if kept is None or kept[0] != mark:
+                rows = json.loads(self.path.read_text(encoding="utf-8"))["cadastros"]
+                self._kept = kept = mark, [row for row in rows if isinstance(row, dict)]
+            return list(kept[1])
         except FileNotFoundError:
             return []
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -424,6 +429,7 @@ class SentBook:
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps({"cadastros": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
         temporary.replace(self.path)
+        self._kept = None
 
 
 # --------------------------------------------------------------------------
