@@ -31,7 +31,8 @@ Tell = Callable[[str], None]
 MOST = 150  # produtos numa lista
 STOP_AFTER = 3  # erros seguidos
 CHECK_EXTRAS = 25  # códigos de cadastro antigo que são procurados no CISS, por produto
-_PRICE = re.compile(r"(?:\b(?:DE|POR|CLUBE|APP|PRE[ÇC]O|NORMAL|PROMO[ÇC][ÃA]O|A)\s*[:=]?\s*)*(?:R\$\s*(\d{1,4}(?:[.,]\d{1,2})?)|(?<![\d.,])(\d{1,4}[.,]\d{2})(?![\d.,]|\s*(?:L|LT|LTS|ML|G|GR|KG|LITROS?)\b))", re.IGNORECASE)
+_PRICE = re.compile(r"(?:\b(?:DE|POR|CLUBE|APP|PRE[ÇC]O|NORMAL|PROMO[ÇC][ÃA]O|A)\s*[:=]?\s*)*(?:R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,3}(?: \d{3})+,\d{2}|\d{1,6}(?:[.,]\d{1,2})?)(?!\d|[.,]\d)"
+                    r"|(?<![\d.,])(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,4}[.,]\d{2})(?![\d.,]|\s*(?:L|LT|LTS|ML|G|GR|KG|LITROS?|M|MTS?|METROS?|CM|MM)\b))", re.IGNORECASE)
 _BOX = r"(?:CXS?|CAIXAS?|FDS?|FARDOS?)"
 _LIMIT = re.compile(rf"\bLIM(?:ITE)?\.?\s*(?:DE\s*)?[:=]?\s*(\d{{1,3}})\s*({_BOX}\b)?(?:\s*(?:UN|UND|UNID|UNIDADES?|KG|POR CPF|P/ CPF))*\b", re.IGNORECASE)
 _BOXES = re.compile(rf"^\s*(\d{{1,3}})\s*({_BOX})\b", re.IGNORECASE)
@@ -104,7 +105,7 @@ def parse(text: str) -> tuple[list[Item], list[str]]:
             continue
         limit = _LIMIT.search(line)
         rest = _LIMIT.sub(" ", line)
-        prices = [value for first, second in _PRICE.findall(rest) if (value := to_decimal(first or second)) and value > 0]
+        prices = [value for first, second in _PRICE.findall(rest) if (value := to_decimal(f"R$ {first or second}")) and value > 0]  # com o R$, "1.299" é mil e duzentos
         rest = re.sub(r"^[^\w]+|[^\w)]+$", "", " ".join(_PRICE.sub(" ", rest).split()))
         code = _CODE.match(rest)
         name = re.sub(r"^[^\w]+", "", rest[code.end():]).strip() if code else rest
