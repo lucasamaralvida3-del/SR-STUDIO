@@ -125,3 +125,46 @@ def test_foto_escolhida_no_estudio_vale_para_o_produto_nas_proximas_semanas(home
     third = _from_studio(Product(code="1", original_name="ARROZ TIO JOAO 5KG"))
     apply_stored_product_links(third)
     assert _same(str(third.metadata["products"][0].get("image_path") or ""), photos[-1])
+
+
+# --- planilha aberta no Estúdio -> histórico de preço do SR Studio -------------
+def test_planilha_importada_no_estudio_entra_no_historico_de_preco(home, monkeypatch):
+    from openpyxl import Workbook
+
+    from srstudio.graphics2.model import GraphicsDocument
+    from srstudio.products.database import ProductDatabase
+    from srstudio.products.offers import past_offers
+    book = Workbook()
+    for line in (["CÓDIGO", "PRODUTO", "PREÇO"], ["123", "ARROZ TIO JOAO 5KG", 19.9], ["124", "FEIJAO CARIOCA 1KG", 7.5]):
+        book.active.append(line)
+    book.save(home / "oferta.xlsx")
+    app, bridge = _bridge(GraphicsDocument(), monkeypatch)
+    bridge.importSource(str(home / "oferta.xlsx"))
+    base = home / ".srstudio5" / "products.sqlite3"
+
+    def offers():
+        return past_offers(ProductDatabase(base), Product(code="123", original_name="ARROZ TIO JOAO 5KG"), before_current=False) if base.is_file() else []
+    assert _until(app, offers, 8)
+    assert str(offers()[0].price) in ("19.9", "19.90")
+
+
+def test_planilha_corrigida_no_estudio_vai_para_a_estante_e_o_historico(home, monkeypatch):
+    from test_flyer_check_beta91 import _built, _changed
+    from test_sheet_sections_beta88 import BLOCKS, _sheet
+
+    from srstudio.importers.shelf import SheetShelf
+    from srstudio.products.database import ProductDatabase
+    document = _built(_sheet(home / "a.xlsx")).session.document
+    app, bridge = _bridge(document, monkeypatch)
+    fixed = _sheet(home / "b.xlsx", _changed(BLOCKS, 201, 4, 19.9))
+    answer = json.loads(bridge.dispatch(json.dumps({"name": "apply_sheet_update", "path": str(fixed)})))
+    assert answer["ok"] and answer["changed"]
+    base = home / ".srstudio5" / "products.sqlite3"
+
+    def rows() -> int:
+        if not base.is_file():
+            return 0
+        with ProductDatabase(base).connect() as con:
+            return con.execute("SELECT COUNT(*) FROM price_history").fetchone()[0]
+    assert _until(app, lambda: rows() >= 20, 10)
+    assert [sheet.name for sheet in SheetShelf(home / ".srstudio5" / "planilhas").list()] == ["b.xlsx"]
