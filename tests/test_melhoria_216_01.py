@@ -23,6 +23,8 @@ def app(tmp_path, monkeypatch):
         monkeypatch.setenv(name, str(tmp_path))
     from srstudio.app import turbo_posters
 
+    # A consulta de verdade ao Banco SR começa 0,9 s depois e escreve na barra lateral no meio do teste.
+    monkeypatch.setattr(turbo_posters.SRStudioTurboPosters, "_start_image_bank_cloud_sync", lambda _self: None)
     made = turbo_posters.SRStudioTurboPosters()
     made.deiconify()
     made.update()
