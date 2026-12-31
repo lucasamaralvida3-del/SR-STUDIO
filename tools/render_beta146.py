@@ -12,7 +12,7 @@ sys.path[:0] = [str(ROOT / "src")]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 GREEN = (("ABACAXI", 7.84), ("BATATA INGLESA", 5.72), ("ABOBRINHA", 4.43), ("PERA", 9.86), ("MANGA", 6.41), ("BANANA NANICA", 2.74), ("BANANA PRATA", 3.68), ("MELANCIA", 2.21), ("TOMATE PERA", 8.74),
          ("VAGEM", 6.78))
-SETS = {"ofertas-hortifruti": (GREEN, "KG", (10, 6, 1, 2, 3, 4, 5, 7, 8, 9, 11, 23))}
+SETS = {name: (GREEN, "KG", (10, 6, 1, 2, 3, 4, 5, 7, 8, 9, 11, 23)) for name in ("ofertas-hortifruti", "ofertas-hortifruti-ano-novo")}
 
 
 def main() -> int:

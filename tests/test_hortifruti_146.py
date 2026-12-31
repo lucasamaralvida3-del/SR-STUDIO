@@ -37,7 +37,7 @@ def test_it_is_in_the_list_with_the_other_green_ones():
 @pytest.mark.parametrize(("name", "campaign"), [
     ("OFERTAS DO HORTIFRUTI.xlsx", NEW), ("OFERTAS DO HORTIFRUTI NOVA PONTE 04-09.xlsx", NEW), ("HORTIFRUTI.xlsx", "terca-verde"),
     ("TERÇA VERDE OFERTAS DO HORTIFRUTI.xlsx", "terca-verde"), ("OFERTAS DO HORTIFRUTI NATAL.xlsx", "hortifruti-natal"),
-    ("OFERTAS DO HORTIFRUTI RÉVEILLON.xlsx", "terca-verde-ano-novo")])
+    ("OFERTAS DO HORTIFRUTI RÉVEILLON.xlsx", "ofertas-hortifruti-ano-novo")])
 def test_sheet_name_opens_the_right_one(name, campaign):
     assert ref.hinted_campaign(name) == campaign
 

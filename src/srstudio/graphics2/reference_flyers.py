@@ -79,7 +79,7 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
     "ofertas-especiais-natal": {"label": "Ofertas Especiais · Natal", "color": "#C57C49", "strip_name": "#C57C49"},
 }
 # O mesmo tema com o logo do SR dourado, para a semana do Ano Novo.
-NEW_YEAR = ("ofertas-fim-de-semana", "ofertas-limpeza", "terca-verde", "quarta-cafe", "quinta-file", "ofertas-economia", "ofertas-churrasco")
+NEW_YEAR = ("ofertas-fim-de-semana", "ofertas-limpeza", "terca-verde", "quarta-cafe", "quinta-file", "ofertas-economia", "ofertas-churrasco", "ofertas-hortifruti")
 CAMPAIGN_STYLE.update({f"{key}-ano-novo": {**CAMPAIGN_STYLE[key], "label": f"{CAMPAIGN_STYLE[key]['label']} · Ano Novo"} for key in NEW_YEAR})
 
 
@@ -1152,6 +1152,8 @@ def hinted_campaign(text: object) -> str:
     if "natal" in words and "limpeza" in words:
         return "limpeza-natal"
     if "reveillon" in words or {"ano", "novo"} <= words:
+        if {"ofertas", "hortifruti"} <= words and not words & {"terca", "verde"}:
+            return "ofertas-hortifruti-ano-novo"
         for hints, campaign in _NEW_YEAR_HINTS:
             if words & hints:
                 return f"{campaign}-ano-novo"

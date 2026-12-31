@@ -1694,6 +1694,36 @@
     684.0,
     463.33
    ]
+  },
+  {
+   "id": "ref:ofertas-hortifruti-ano-novo:background",
+   "campaign_id": "ofertas-hortifruti-ano-novo",
+   "kind": "background",
+   "name": "Ofertas do Hortifruti · Ano Novo · original",
+   "path": "ofertas-hortifruti-ano-novo-background.webp",
+   "thumbnail": "thumb-ofertas-hortifruti-ano-novo-background.webp",
+   "sha256": "ab3162fcffd70eb629a6586aeac60de4465d940ec22fc1d63bac6be61d2e44db",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:ofertas-hortifruti-ano-novo:seal",
+   "campaign_id": "ofertas-hortifruti-ano-novo",
+   "kind": "seal",
+   "name": "Ofertas do Hortifruti · Ano Novo · original",
+   "path": "ofertas-hortifruti-seal.webp",
+   "thumbnail": "thumb-ofertas-hortifruti-seal.webp",
+   "sha256": "d919fa1df27a502b31bf8044e6453d74d33eceb8da573bb4443195627ff2aab4",
+   "rect": [
+    370.67,
+    65.33,
+    684.0,
+    463.33
+   ]
   }
  ]
 }
