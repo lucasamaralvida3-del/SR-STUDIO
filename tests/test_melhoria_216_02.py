@@ -137,3 +137,21 @@ def test_cartaz_interrompido_volta_para_a_fila_ao_abrir_a_tela(app, monkeypatch,
     app.navigate("Promoções")
     app.update()
     assert asked == [stopped.id]  # nada pendente: não refaz
+
+
+@needs_screen
+def test_linha_com_problema_continua_vermelha_depois_de_o_cartaz_ficar_pronto(app):
+    from srstudio.app.cartazes_table_visual import ROW_ERROR, ROW_EVEN, ROW_ODD
+
+    bad, good = promo(1), promo(2)
+    bad.metadata["cost"] = "9.00"
+    view = opened(app, "Promoções", [bad, good])
+    assert view.tree.item(bad.id, "tags") == (ROW_ERROR,)
+    for product in (bad, good):
+        product.metadata["render_state"] = "PRONTO"
+        app._refresh_live_row(product)
+    assert view.tree.item(bad.id, "tags") == (ROW_ERROR,) and view.tree.set(bad.id, "name").startswith("⛔")
+    assert view.tree.item(good.id, "tags")[0] in (ROW_EVEN, ROW_ODD)
+    good.metadata["render_state"] = "ERRO"  # falhou ao montar: fica vermelha na hora
+    app._refresh_live_row(good)
+    assert view.tree.item(good.id, "tags") == (ROW_ERROR,)
