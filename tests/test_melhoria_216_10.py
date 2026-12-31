@@ -78,3 +78,14 @@ def test_projeto_recente_na_rede_desligada_nao_segura_o_inicio(app, tmp_path, mo
         return own + [text for child in widget.winfo_children() for text in texts(child)]
     shown = texts(app.content)
     assert "OFERTA DA SEMANA" in shown and "NA REDE" not in shown
+
+
+def test_a_mesma_validade_e_lida_uma_vez(monkeypatch):
+    from srstudio.core import promo_dates
+
+    promo_dates._find_period.cache_clear()
+    reads, plain = [], promo_dates.plain
+    monkeypatch.setattr(promo_dates, "plain", lambda text: (reads.append(1), plain(text))[1])
+    found = {promo_dates.find_period("OFERTA 30/12 A 02/01", today=date(2026, 12, 31)) for _ in range(800)}
+    assert len(reads) == 1 and found.pop().end == date(2027, 1, 2)
+    assert promo_dates.find_period("OFERTA 30/12 A 02/01", today=date(2025, 12, 31)).end == date(2026, 1, 2)  # sem ano, depende do dia de hoje
