@@ -402,7 +402,8 @@ def make_pdf(posters: Iterable[ManualPoster], target: str | Path, *, staging=Non
             if LegacyPosterBridge.assets_available() and LegacyPosterBridge.windows_available():
                 try:
                     ready = staging.stage_many(fresh, kind)  # uma sessão do PowerPoint para o lote inteiro
-                    failed = {item.product_id: item.error or "o PowerPoint não devolveu o cartaz" for item in getattr(ready, "artifacts", ()) if not item.valid}
+                    failed = {item.product_id: item.error or "o PowerPoint não devolveu o cartaz" for item in getattr(ready, "artifacts", ())
+                              if not item.valid or getattr(item, "drawn", False)}
                 except Exception as exc:  # noqa: BLE001 - qualquer falha do Office cai no desenho do SR Studio
                     error = str(exc)
             else:

@@ -980,6 +980,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             try:
                 result = self._poster_staging.stage_many_turbo(products, kind, campaign, on_progress=progress)
                 done = result.generated, result.reused, result.failed
+                if result.drawn:
+                    self._staging_events.put(("drawn", generation, result.drawn, result.reason))
             except Exception:  # noqa: BLE001 - disco cheio ou modelo com defeito: a barra não pode ficar parada para sempre
                 note_error("Preparar cartazes")
                 done = 0, 0, total
@@ -988,6 +990,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         threading.Thread(target=worker, name="sr-poster-fast-staging", daemon=True).start()
 
     def _staging_finished(self, total: int, generated: int, reused: int, failed: int) -> None:
+        drawn, reason = self.__dict__.pop("_staging_drawn", (0, ""))
         if hasattr(self._active_poster_view, "set_render_progress"):
             ready = total - failed
             detail = f"{ready}/{total} prontos · Rápida"
@@ -1002,12 +1005,20 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
                 "warning",
                 4800,
             )
+        elif drawn:
+            self.toast.show(powerpoint_refused(drawn, reason), "warning", 12000)
         else:
             self.toast.show(
                 f"Renderização rápida concluída · {generated} renderizado(s) + {reused} reaproveitado(s).",
                 "success",
                 4200,
             )
+
+
+def powerpoint_refused(drawn: int, reason: str) -> str:
+    """O recado de quando o PowerPoint não montou e o SR Studio desenhou no lugar."""
+    why = "abriu o modelo, mas não deixou escrever nele. Abra o PowerPoint e veja se ele pede licença ou a conta do Office" if "alterar o texto" in reason else "não montou os cartazes"
+    return f"{plural(drawn, 'cartaz desenhado', 'cartazes desenhados')} pelo SR Studio e pronto{'s' if drawn > 1 else ''} para imprimir. O PowerPoint {why}."
 
 
 def run() -> None:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Iterable
 
 from srstudio.core.models import Product, to_decimal
@@ -191,6 +192,11 @@ class SRPrintPosterService(PrintPosterService):
                     forced_model=forced_model,
                 )
             except Exception as exc:
+                if not forced_model:
+                    try:
+                        return self._drawn(list(products), kind, Path(destination), campaign, str(exc))
+                    except Exception as drawing:  # noqa: BLE001 - fica o desenho simples de antes
+                        exc = RuntimeError(f"{exc} | {drawing}")
                 fallback = PosterTemplate(
                     id=f"{template.id}-fallback",
                     name=f"{template.name} · fallback interno",
@@ -209,3 +215,19 @@ class SRPrintPosterService(PrintPosterService):
                 )
                 return result
         return super().generate_pdf(products, template, destination, campaign)
+
+    def _drawn(self, products: list[Product], kind: PosterKind, destination: Path, campaign: str, reason: str) -> PosterBatchResult:
+        """O PowerPoint não montou: o mesmo modelo, desenhado pelo SR Studio."""
+        from srstudio.core.office import PdfReader, PdfWriter
+        from srstudio.posters.core import write_pdf
+        from srstudio.posters.drawn import draw_pdf
+
+        writer, result = PdfWriter(), PosterBatchResult()
+        with TemporaryDirectory(prefix="srstudio-desenho-") as folder:
+            for index, product in enumerate(products):
+                writer.add_page(PdfReader(str(draw_pdf(product, kind, campaign, Path(folder) / f"{index}.pdf"))).pages[0])
+            write_pdf(writer, destination)
+        result.files.append(destination)
+        result.generated = len(products)
+        result.warnings.append("O PowerPoint não montou os cartazes; o SR Studio desenhou no lugar. Motivo: " + (reason.strip().splitlines() or ["falha no PowerPoint"])[0][:160])
+        return result

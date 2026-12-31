@@ -53,11 +53,11 @@ function Set-ShapeTextSafe($shape, [string]$text) {
         try {
             $shape.TextFrame.TextRange.Text = $text
             $ok = $true
-        } catch {}
+        } catch { $why = [string]$_.Exception.Message }
     }
 
     if (-not $ok) {
-        throw ("Não foi possível alterar o texto do campo '" + $shape.Name + "'.")
+        throw ("Não foi possível alterar o texto do campo '" + $shape.Name + "'. " + $why)
     }
 }
 

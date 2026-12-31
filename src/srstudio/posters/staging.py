@@ -7,7 +7,7 @@ import json
 import shutil
 import tempfile
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -18,6 +18,7 @@ from srstudio.diagnostics.cache_care import mark_used
 from srstudio.core.models import Product
 from srstudio.posters.auto_model import PosterAutoModelResolver
 from srstudio.posters.core import PosterKind, image_page, write_pdf
+from srstudio.posters.drawn import draw_pdf
 from srstudio.posters.legacy_batch import LegacyBatchRenderer
 from srstudio.posters.preview import LegacyPosterPreviewService
 
@@ -35,6 +36,7 @@ class StagedPoster:
     height: int
     valid: bool
     error: str = ""
+    drawn: bool = False  # o PowerPoint não montou; saiu do desenho do SR Studio
 
 
 @dataclass(slots=True)
@@ -43,6 +45,8 @@ class StagingBatchResult:
     generated: int = 0
     reused: int = 0
     failed: int = 0
+    drawn: int = 0
+    reason: str = ""  # por que o PowerPoint não montou
 
 
 class PosterStagingService:
@@ -115,8 +119,52 @@ class PosterStagingService:
     def pdf_artifact_path(self, product: Product, kind: PosterKind, campaign: str = "") -> Path:
         return self.artifact_path(product, kind, campaign).with_suffix(".pdf")
 
+    # Desenhados desde que o programa abriu. Os de outro dia são refeitos: o PowerPoint pode ter voltado.
+    _drawn_now: set[Path] = set()
+
+    @staticmethod
+    def _drawn_mark(png: Path) -> Path:
+        return png.with_suffix(".desenhado")
+
+    def was_drawn(self, product: Product, kind: PosterKind, campaign: str = "") -> bool:
+        return self._drawn_mark(self.artifact_path(product, kind, campaign)).is_file()
+
+    def _forget_old_drawing(self, png: Path) -> None:
+        mark = self._drawn_mark(png)
+        if png in self._drawn_now or not mark.is_file():
+            return
+        try:
+            for path in (png, png.with_suffix(".pdf"), mark):
+                path.unlink(missing_ok=True)
+        except OSError:
+            pass  # aberto em outro programa: o desenho continua valendo
+
+    def _draw_here(self, product: Product, kind: PosterKind, campaign: str, reason: str) -> StagedPoster:
+        """O PowerPoint recusou: o mesmo modelo, com os mesmos dados, desenhado aqui."""
+        png, pdf = self.artifact_path(product, kind, campaign), self.pdf_artifact_path(product, kind, campaign)
+        try:
+            draw_pdf(product, kind, campaign, pdf)
+            made = self._poster_from_pdf(product, kind, campaign, pdf)
+            if made.valid:
+                self._drawn_mark(png).write_text(reason[:2000], encoding="utf-8")
+                self._drawn_now.add(png)
+                return replace(made, drawn=True, error=reason)
+            reason = f"{reason} | {made.error}"
+        except Exception as exc:  # noqa: BLE001 - sem o PowerPoint e sem o desenho, a pessoa precisa ver os dois motivos
+            reason = f"{reason} | {exc}" if reason else str(exc)
+        pdf.unlink(missing_ok=True)
+        return StagedPoster(product.id, self.signature(product, kind, campaign), png, 0, 0, False, reason)
+
     def stage_one(self, product: Product, kind: PosterKind, campaign: str = "") -> StagedPoster:
+        """Um cartaz pronto: do que já existe, do PowerPoint ou, se ele não conseguir, desenhado aqui."""
         product = copy.deepcopy(product)
+        self._forget_old_drawing(self.artifact_path(product, kind, campaign))
+        made = self._stage_with_powerpoint(product, kind, campaign)
+        if made.valid:
+            return replace(made, drawn=self.was_drawn(product, kind, campaign))
+        return self._draw_here(product, kind, campaign, made.error)
+
+    def _stage_with_powerpoint(self, product: Product, kind: PosterKind, campaign: str = "") -> StagedPoster:
         signature = self.signature(product, kind, campaign)
         destination = self.artifact_path(product, kind, campaign)
         valid, width, height, _ = self._validate_image(destination)
@@ -173,9 +221,10 @@ class PosterStagingService:
         for index, product in enumerate(selected, start=1):
             signature = self.signature(product, kind, campaign)
             destination = self.artifact_path(product, kind, campaign)
+            self._forget_old_drawing(destination)
             valid, width, height, _ = self._validate_image(destination)
             if valid:
-                artifacts[product.id] = StagedPoster(product.id, signature, destination, width, height, True)
+                artifacts[product.id] = StagedPoster(product.id, signature, destination, width, height, True, drawn=self.was_drawn(product, kind, campaign))
                 result.reused += 1
                 if on_progress is not None:
                     on_progress("start", index, total, product, True, "cache")
@@ -309,15 +358,21 @@ class PosterStagingService:
                     batch_error = str(exc)
 
             # Compatibility fallback only for products the untouched batch engine did not finish.
+            refused = ""  # nenhum saiu em lote e o primeiro sozinho também não: não abre o PowerPoint de novo para cada produto
             for original_index, product, signature in missing:
                 if product.id in completed_fast:
                     continue
                 if on_progress is not None:
                     on_progress("start", original_index, total, product, False, "modo compatível")
-                fallback = self.stage_one(product, kind, campaign)
+                fallback = self._draw_here(product, kind, campaign, refused) if refused else self.stage_one(product, kind, campaign)
                 if fallback.valid:
                     artifacts[product.id] = fallback
                     result.generated += 1
+                    if fallback.drawn:
+                        result.drawn += 1
+                        result.reason = result.reason or fallback.error
+                        if not completed_fast:
+                            refused = fallback.error or "o PowerPoint não montou o cartaz"
                     if on_progress is not None:
                         on_progress("done", original_index, total, product, True, "modo compatível")
                     continue

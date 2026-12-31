@@ -1166,6 +1166,8 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                         product.metadata["render_error"] = str(error or "Falha ao renderizar")
                     self._refresh_live_row(product)
                 self._update_render_bar(index, total)
+            elif event_type == "drawn":
+                self._staging_drawn = event[2], event[3]
             elif event_type == "finished":
                 _, _, total, generated, reused, failed = event
                 self._staging_active = False
