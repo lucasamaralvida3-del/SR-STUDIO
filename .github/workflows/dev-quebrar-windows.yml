@@ -11,12 +11,12 @@ jobs:
       fail-fast: false
       matrix:
         run:
-          - "stress_app.py --seed 404 --steps 5000 --products 200 --chaos 0.04"
-          - "stress_app.py --seed 502 --steps 6000 --products 300"
-          - "stress_app.py --seed 503 --steps 6000 --products 300"
           - "stress_app.py --seed 504 --steps 6000 --products 300 --chaos 0.03"
-          - "stress_app.py --seed 505 --steps 6000 --products 150"
-          - "stress_app.py --seed 506 --steps 6000 --products 150"
+          - "stress_app.py --seed 601 --steps 6000 --products 100 --gc 60"
+          - "stress_app.py --seed 602 --steps 6000 --products 100 --gc 60"
+          - "stress_app.py --seed 603 --steps 6000 --products 100 --gc 200"
+          - "stress_app.py --seed 604 --steps 6000 --products 200 --gc 200 --chaos 0.02"
+          - "stress_app.py --seed 605 --steps 6000 --products 100 --gc 100"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

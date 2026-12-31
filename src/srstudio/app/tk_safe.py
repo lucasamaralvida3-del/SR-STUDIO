@@ -6,14 +6,56 @@ Aqui cada nome é único, e a tela que some leva junto os temporizadores dela.
 
 O mesmo vale para o aviso de um campo que mudou (``trace_add``): ele segurava a tela inteira na memória depois de fechada. Cada
 troca de aba deixava uma cópia para trás, e depois de horas o programa ficava pesado.
+
+E o lixo de uma tela fechada (campos, imagens, letras) só é desfeito na linha da janela. O coletor de memória roda na linha que
+estiver trabalhando; se era uma tarefa em segundo plano, ela pedia à janela para apagar o campo e ficava esperando, enquanto a
+janela esperava por ela: o SR Studio travava de vez, sem erro nenhum. Aqui a tarefa só anota, e a janela apaga logo depois.
 """
 from __future__ import annotations
 
 import itertools
+import threading
 import tkinter as tk
 import weakref
+from collections import deque
 
 _numbers = itertools.count(1)
+_left: deque = deque()  # (como desfazer, objeto) que o coletor achou fora da linha da janela
+
+
+def _undo_left() -> None:
+    while _left:
+        try:
+            undo, thing = _left.popleft()
+        except IndexError:
+            return
+        try:
+            undo(thing)
+        except Exception:  # noqa: BLE001 - a janela dele já fechou
+            pass
+
+
+def _undone_by_window(kind, window: int) -> None:
+    undo = kind.__del__
+
+    def __del__(self) -> None:  # noqa: N807
+        if threading.get_ident() == window:
+            undo(self)
+        else:
+            _left.append((undo, self))
+    kind.__del__ = __del__
+
+
+def _tcl_kinds() -> list:
+    """O que o Python desfaz chamando a janela."""
+    from tkinter import font
+    kinds = [getattr(tk, name, None) for name in ("Variable", "Image")] + [getattr(font, "Font", None)]
+    try:
+        from PIL import ImageTk
+        kinds += [ImageTk.PhotoImage, ImageTk.BitmapImage]
+    except ImportError:
+        pass
+    return [kind for kind in kinds if hasattr(kind, "__del__")]
 
 
 def install() -> bool:
@@ -24,6 +66,9 @@ def install() -> bool:
     if getattr(misc, "_sr_safe", False):
         return True
     after, destroy = misc.after, misc.destroy
+    window = threading.get_ident()
+    for kind in _tcl_kinds():
+        _undone_by_window(kind, window)
 
     def register(self, func, subst=None, needcleanup=1):
         call = tk.CallWrapper(func, subst, self).__call__
@@ -44,6 +89,8 @@ def install() -> bool:
 
         def run(*values):
             pending.difference_update(mark)
+            if _left:
+                _undo_left()
             return func(*values)
         run.__name__ = getattr(func, "__name__", type(func).__name__)
         mark.append(after(self, ms, run, *args))

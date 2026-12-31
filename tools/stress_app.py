@@ -313,6 +313,7 @@ def main() -> int:
     parser.add_argument("--report", type=Path)
     parser.add_argument("--stall", type=float, default=.35, help="a partir de quantos segundos sem responder é travamento")
     parser.add_argument("--pages", default="")
+    parser.add_argument("--gc", type=int, default=0, help="recolhe a memória muito mais vezes, em qualquer linha: acha travamento raro")
     parser.add_argument("--chaos", type=float, default=0, help="chance de uma gravação falhar, como arquivo aberto no Excel, antivírus ou disco cheio")
     parser.add_argument("--tour", action="store_true", help="só abre cada tela uma vez, sem clicar")
     args = parser.parse_args()
@@ -380,6 +381,9 @@ def main() -> int:
     club.SITE = fake_club.url
     turbo_posters.advanced.base.PromotionPosterModule = cartazes_productivity.CartazesProductivityPromotionPosterModule
     turbo_posters.advanced.base.WholesalePosterModule = cartazes_productivity.CartazesProductivityWholesalePosterModule
+    if args.gc:
+        import gc
+        gc.set_threshold(args.gc, 2, 2)
     watch = Watch(args.stall)
     began = time.perf_counter()
     app = turbo_posters.SRStudioTurboPosters()

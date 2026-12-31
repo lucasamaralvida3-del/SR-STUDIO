@@ -48,3 +48,57 @@ def test_a_troca_de_tela_passa_pela_guarda(monkeypatch):
 def test_no_windows_a_tela_troca_com_o_menu_aberto():
     ran = subprocess.run([sys.executable, str(ROOT / "tools" / "check_menu_guard.py")], capture_output=True, text=True, timeout=100)
     assert ran.returncode == 0 and "terminou 25" in ran.stdout, ran.stdout + ran.stderr
+
+
+# ---- Travamento de vez: o lixo de uma tela fechada recolhido fora da janela ----------------------
+LOCKED = """
+import gc, sys, threading, time, tkinter as tk
+import tkinter.font as tkfont
+from PIL import Image, ImageTk
+sys.path.insert(0, {src!r})
+if {safe!r}:
+    from srstudio.app import tk_safe
+    tk_safe.install()
+root = tk.Tk()
+names = []
+
+
+def mess():
+    class Screen:
+        pass
+    gone = Screen()
+    gone.me = gone  # só o coletor desfaz este nó, e ele roda na linha que estiver trabalhando
+    gone.kept = [tk.StringVar(root, "a"), tk.PhotoImage(master=root, width=2, height=2), ImageTk.PhotoImage(Image.new("RGB", (4, 4)), master=root), tkfont.Font(root=root, size=9)]
+    names.append(str(gone.kept[1]))
+
+
+def go():
+    gc.disable()
+    mess()
+    worker = threading.Thread(target=gc.collect, daemon=True)
+    worker.start()
+    worker.join()  # como o ``start`` da linha nova: a janela espera e não atende ninguém
+    print("passou", flush=True)
+    root.after(50, end)
+
+
+def end():
+    print("soltou" if names[0] not in root.tk.call("image", "names") else "ficou", flush=True)
+    root.destroy()
+root.after(50, go)
+root.mainloop()
+"""
+
+
+@pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
+def test_lixo_de_tela_fechada_nao_trava_a_janela():
+    code = LOCKED.format(src=str(ROOT / "src"), safe=True)
+    ran = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
+    assert ran.stdout.split() == ["passou", "soltou"], ran.stdout + ran.stderr
+
+
+@pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
+def test_sem_a_protecao_a_janela_trava_de_vez():
+    """Prova que o teste de cima vê o defeito: se um dia o Python resolver isto, a proteção pode sair."""
+    with pytest.raises(subprocess.TimeoutExpired):
+        subprocess.run([sys.executable, "-c", LOCKED.format(src=str(ROOT / "src"), safe=False)], capture_output=True, text=True, timeout=8)
