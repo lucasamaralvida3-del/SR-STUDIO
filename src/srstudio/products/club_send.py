@@ -71,6 +71,7 @@ CAROUSELS = ("Promoções", "Pra Você", "Mercearia", "Padaria", "Sobremesa", "B
              "Pet Shop", "Ração", "Limpeza", "Higiene", "Baby / Infantil", "Utilidades", "Utensílios Domésticos", "Eletro Eletrônicos", "Roupas / Calçados", "Material Escolar", "Especial")
 ANSWER = "clube-resposta.html"
 CHANGED = "O formulário do site do Clube mudou. Nada foi mandado."
+ERASED = "O cadastro deste produto foi apagado no site do Clube. Nada foi mandado. Procure de novo no Clube para criar outro."
 
 
 class Unsure(CissError):
@@ -388,25 +389,39 @@ class SentBook:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self._lock = threading.RLock()
+        self._read: tuple[tuple[int, int], list[dict], dict[str, list[int]]] | None = None  # data e tamanho do arquivo, cadastros e em quais está cada código
 
-    def _all(self) -> list[dict]:
+    def _load(self) -> tuple[list[dict], dict[str, list[int]]]:
+        """A tela pergunta por cada produto a cada tecla: só abre o arquivo quando ele muda."""
         try:
-            rows = json.loads(self.path.read_text(encoding="utf-8"))["cadastros"]
-            return [row for row in rows if isinstance(row, dict)]
+            with self._lock:
+                now = self.path.stat()
+                if self._read is None or self._read[0] != (now.st_mtime_ns, now.st_size):
+                    rows = [row for row in json.loads(self.path.read_text(encoding="utf-8"))["cadastros"] if isinstance(row, dict)]
+                    index: dict[str, list[int]] = {}
+                    for number, row in enumerate(rows):
+                        for code in row.get("codes", []):
+                            index.setdefault(code, []).append(number)
+                    self._read = (now.st_mtime_ns, now.st_size), rows, index
+                return self._read[1:]
         except FileNotFoundError:
-            return []
+            return [], {}
         except (OSError, ValueError, KeyError, TypeError) as exc:
             # Sem a lista, todo produto pareceria novo e o Clube encheria de cadastro repetido.
             raise CissError("Não consegui ler a lista do que já foi para o Clube. Nada foi mandado.") from exc
 
+    def _all(self) -> list[dict]:
+        return self._load()[0]
+
     def get(self, code: str) -> dict | None:
         code = bare(code)
-        return next((row for row in reversed(self._all()) if code and code in row.get("codes", [])), None)
+        rows, index = self._load()
+        return rows[index[code][-1]] if code and code in index else None
 
     def owners(self, codes: Iterable[str]) -> list[dict]:
         """Os cadastros do SR Studio que têm algum destes códigos."""
-        codes = set(codes)
-        return [row for row in self._all() if codes & set(row.get("codes", []))]
+        rows, index = self._load()
+        return [rows[number] for number in sorted({number for code in codes for number in index.get(code, ())})]
 
     def put(self, old: dict | None, **row) -> dict:
         with self._lock:
@@ -424,6 +439,7 @@ class SentBook:
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps({"cadastros": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
         temporary.replace(self.path)
+        self._read = None
 
 
 # --------------------------------------------------------------------------
@@ -559,7 +575,10 @@ class ClubSender:
         if found.id and old is None:
             raise CissError("Este cadastro não foi feito pelo SR Studio. Nada foi mandado.")
         tell("Abrindo o formulário do Clube...")
-        page = _Page(self._ask("open", id=found.id) if found.id else self._ask("blank"))
+        try:
+            page = _Page(self._ask("open", id=found.id) if found.id else self._ask("blank"))
+        except _Gone as exc:
+            raise Unsure(ERASED) from exc  # assim a tela procura de novo, em vez de repetir este erro para sempre
         if found.id and (special := page.store_price()) is not None and special != offer.club:
             raise CissError(f"No site, este cadastro ganhou um \"preço por loja\" de R$ {reais(special)}, que vale no lugar do novo. Tire esse preço no site e mande de novo. Nada foi mandado.")
         form = self._fill(page, offer, found.id)
@@ -571,11 +590,16 @@ class ClubSender:
         try:
             where = self._post(page, form, photo, found.id)
         except (CissError, ValueError) as exc:
-            if not found.id and not isinstance(exc, Unsure):
-                self.book.drop(row)
+            if not isinstance(exc, Unsure):  # não foi: a lista volta a dizer o que está no site
+                self.book.put(old, **old) if old else self.book.drop(row)
+            if found.id and isinstance(exc, _Gone):
+                raise Unsure(ERASED) from exc
             raise
         tell("Conferindo no site...")
-        number = found.id or where or self._mine(row, self._ids(offer.codes[0]))
+        try:
+            number = found.id or where or self._mine(row, self._ids(offer.codes[0]))
+        except CissError as exc:  # o produto já foi: "nada foi mandado" seria mentira
+            raise Unsure("O Clube recebeu o produto, mas não consegui abrir o site para conferir. Procure de novo no Clube antes de mandar outra vez.") from exc
         if not number:
             raise Unsure("O Clube recebeu o produto, mas não achei o cadastro para conferir. Olhe no site antes de mandar de novo.")
         self.book.put(row, id=number)
