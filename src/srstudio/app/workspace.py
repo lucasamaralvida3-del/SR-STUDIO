@@ -769,7 +769,7 @@ class SRStudioWorkspace(tk.Tk):
 
     def _greens_view(self) -> None:
         self._greens_desk = getattr(self, "_greens_desk", {})
-        GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk,
+        self._greens_page = GreensView(self.content, self.data_dir, ShelfBook(self.costs), toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._greens_desk,
                    live=LiveShelf(self.ciss, self.costs), store=(self.store_shelf, LiveStore(self.ciss, self.costs)))
 
     def _library_view(self) -> None:

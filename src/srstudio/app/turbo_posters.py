@@ -374,10 +374,15 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         from srstudio.products.store_prices import StoreBook
 
         def pick(codes: list[str]) -> None:
-            book = StoreBook(self.data_dir / "precos-da-loja.json")
+            # Com Loja toda aberta, vale o caderno da tela: outro caderno não apareceria nela e seria apagado na próxima gravação.
+            page = getattr(self, "_greens_page", None)
+            picker = page.picker if page is not None and page.winfo_exists() and isinstance(page.picker.book, StoreBook) else None
+            book = picker.book if picker is not None else StoreBook(self.data_dir / "precos-da-loja.json")
             book.start(self.store_shelf)
             for code in codes:
                 book.pick(code, True)
+            if picker is not None and not picker.busy:
+                picker.reload()
         desk = getattr(self, "_builder_desk", {})
         told = self.phone_lists.take(desk.get("list"), pick)
         page = getattr(self, "_builder_page", None)

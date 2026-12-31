@@ -42,3 +42,37 @@ def test_pedido_estragado_nao_prende_os_outros(desk, tmp_path):  # noqa: F811
     os.utime(desk.inbox / "0.json", (1, 1))
     assert desk.run(job(), sheet(tmp_path, [EAN["CAMPARI 998ML"]]))["ok"]
     assert len(desk.take()) == 1 and not list(desk.inbox.glob("*.json"))
+
+
+# ---- Conferência da gôndola com a Loja toda aberta ---------------------------------------
+@needs_screen
+def test_gondola_aparece_na_loja_toda_aberta_e_nao_se_perde(tmp_path, monkeypatch):
+    monkeypatch.setenv("SR_STUDIO_SKIP_LOGIN", "1")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    from decimal import Decimal
+
+    from test_loja_toda_200 import GOODS
+
+    from srstudio.app.turbo_posters import SRStudioTurboPosters
+    from srstudio.products.costs import Cost, CostReport
+
+    app = SRStudioTurboPosters()
+    try:
+        app.costs.apply(CostReport([Cost(code, name, Decimal(1), Decimal(price), Decimal(0), True, section) for code, name, price, section in GOODS], "2026-12-20T08:00:00"))
+        app._init_mobile(app.data_dir / "android-requests")
+        app.open_prices("store")
+        app.update()
+        abertas = [app.content]
+        while not hasattr(tela := abertas.pop(0), "picker"):
+            abertas += tela.winfo_children()
+        assert [item.code for item in tela.picker.greens] == []
+        app.phone_lists.inbox.mkdir(parents=True, exist_ok=True)
+        (app.phone_lists.inbox / "1.json").write_text(json.dumps({"who": "Ana", "labels": ["101"]}), encoding="utf-8")
+        app._take_phone_lists()
+        assert [item.code for item in tela.picker.greens] == ["101"]
+        tela.picker.book.rename("102", "CAFE", "UN")  # qualquer correção na tela grava o arquivo inteiro
+        saved = json.loads((app.data_dir / "precos-da-loja.json").read_text(encoding="utf-8"))
+        assert saved["picked"] == {"101": True} and saved["names"] == {"102": "CAFE"}
+    finally:
+        app.destroy()
