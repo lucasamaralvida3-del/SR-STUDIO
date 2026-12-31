@@ -19,7 +19,7 @@ from srstudio.app import shell_look as shell
 from srstudio.app.design import COLORS, FONT, LAYOUT, NAV_ICONS, NAV_SECTIONS, PAGE_META
 from srstudio.app.background import run_background
 from srstudio.app.fitting import shorten
-from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, style_widgets
+from srstudio.app.look import GLYPHS, configure_controls, icon_label, icon_photo, polish, polish_one, style_widgets
 from srstudio.app.ui_theme import apply_ttk_theme, apply_widget_theme, install_live_theme, normalized_theme, set_live_theme, touched_styles
 from srstudio.app.builder_view import BuilderView
 from srstudio.app.greens_view import GreensView
@@ -97,7 +97,8 @@ class SRStudioWorkspace(tk.Tk):
         set_live_theme(self._ui_theme, self._ui_theme_style_original)
         self._ui_theme_styles: set[str] = set()
         self._ui_theme_refresh_queued = False
-        self._polish_queued = False
+        self._polish_queued = self._settle_queued = False
+        self._polish_fresh: list[tk.Misc] = []
         self._backing_up = False
         self._backup_warned: date | None = None
         self.title(f"SR Studio {__version_name__ or __version__} Professional")
@@ -138,7 +139,7 @@ class SRStudioWorkspace(tk.Tk):
         self._style()
         self._shell()
         self.bind_all("<Map>", self._queue_ui_theme_refresh, add="+")
-        self.bind_all("<Map>", self._queue_polish, add="+")
+        self.bind_all("<Map>", lambda event: self._polish_new((event.widget,)), add="+")
         self.bind("<FocusIn>", self._sync_ui_theme_from_disk, add="+")
         self._register_commands()
         self._bind_shortcuts()
@@ -219,6 +220,29 @@ class SRStudioWorkspace(tk.Tk):
         self._polish_queued = False
         polish(self)
 
+    def _polish_new(self, widgets) -> None:
+        """Peças que acabaram de aparecer: só elas agora, e o programa inteiro uma vez, quando a tela assentar.
+
+        Uma tela aparece aos poucos, e cada pedacinho repassava todas as peças do programa: treze voltas em uma troca de aba.
+        """
+        widgets = [widget for widget in widgets if not getattr(widget, "_sr_corner", False)]  # o canto redondo é daqui mesmo
+        cards = [widget for widget in widgets if type(widget) is tk.Frame]
+        if cards and not self._polish_fresh:
+            self.after_idle(self._polish_waiting)
+        self._polish_fresh += cards
+        if widgets and not self._settle_queued:
+            self._settle_queued = True
+            self.after(150, self._settle)
+
+    def _polish_waiting(self) -> None:
+        fresh, self._polish_fresh = self._polish_fresh, []
+        for widget in fresh:
+            polish_one(widget)
+
+    def _settle(self) -> None:
+        self._settle_queued = False
+        polish(self)
+
     def present(self) -> None:
         """Mostra o programa: sempre na tela inteira, na tela inicial escolhida."""
         show_maximized(self)
@@ -244,6 +268,7 @@ class SRStudioWorkspace(tk.Tk):
         self._ui_theme_styles |= self._styles_of(everything)
         touched_styles()
         self._paint_styles(self._ui_theme_styles)
+        self._queue_polish()
         bell = getattr(self, "bell", None)
         if bell is not None:
             bell.refresh()  # o desenho do sininho muda com o tema
@@ -255,9 +280,11 @@ class SRStudioWorkspace(tk.Tk):
         menu deixava o modo noturno três vezes mais lento que o claro.
         """
         self._ui_theme_refresh_queued = False
-        names = self._styles_of(apply_widget_theme(self, self._ui_theme))
+        painted = apply_widget_theme(self, self._ui_theme)
+        names = self._styles_of(painted)
         self._paint_styles((names - self._ui_theme_styles) | (touched_styles() & (names | self._ui_theme_styles)))
         self._ui_theme_styles |= names
+        self._polish_new(painted)
 
     @staticmethod
     def _styles_of(widgets) -> set[str]:
@@ -278,7 +305,6 @@ class SRStudioWorkspace(tk.Tk):
     def _paint_styles(self, names) -> None:
         if names:
             apply_ttk_theme(ttk.Style(self), self._ui_theme, sorted(names), self._ui_theme_style_original)
-        self._queue_polish()
 
     def _sync_ui_theme_from_disk(self, _event=None) -> None:
         settings = self._ui_theme_store.load()
@@ -393,12 +419,13 @@ class SRStudioWorkspace(tk.Tk):
 
     def _nav_paint_item(self, label: str, color: str) -> None:
         item = self.nav_buttons.get(label)
-        if item is None or not item.winfo_exists():
+        if item is None or not item.winfo_exists() or getattr(item, "_sr_nav_color", "") == color:
             return
+        item._sr_nav_color = color
         item.configure(highlightbackground=color)
         for part in getattr(item, "_sr_nav_parts", (item,)):
             part.configure(bg=color)
-        self._queue_polish()
+        polish_one(item)  # só este item mudou de cor
 
     def _paint_nav(self, name: str) -> None:
         """A área aberta fica com o fundo mais claro; as cores dos ícones ficam sempre cheias."""

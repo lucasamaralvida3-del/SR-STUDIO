@@ -154,21 +154,26 @@ def round_card(frame: tk.Frame) -> None:
     frame._sr_corner_colors = colors
 
 
+def polish_one(widget: tk.Misc) -> bool:
+    """Arredonda esta peça, se for um cartão. ``False``: ela já saiu da tela."""
+    try:
+        if type(widget) is tk.Frame and int(widget.cget("highlightthickness")) == 1 \
+                and isinstance(widget.master, (tk.Frame, tk.PanedWindow, tk.Tk, tk.Toplevel)) \
+                and widget.winfo_height() >= CARD_RADIUS * 3 and not getattr(widget, "_sr_square", False) \
+                and not (isinstance(widget.master, tk.Toplevel) and widget.master.overrideredirect()):
+            round_card(widget)
+    except (tk.TclError, AttributeError, ValueError):
+        return False
+    return True
+
+
 def polish(root: tk.Misc) -> None:
     """Arredonda todo cartão visível: moldura de 1 px em volta de um bloco com algum tamanho."""
-    def visit(widget: tk.Misc) -> None:
-        try:
-            if type(widget) is tk.Frame and int(widget.cget("highlightthickness")) == 1 \
-                    and isinstance(widget.master, (tk.Frame, tk.PanedWindow, tk.Tk, tk.Toplevel)) \
-                    and widget.winfo_height() >= CARD_RADIUS * 3 and not getattr(widget, "_sr_square", False) \
-                    and not (isinstance(widget.master, tk.Toplevel) and widget.master.overrideredirect()):
-                round_card(widget)
-            children = widget.winfo_children()
-        except (tk.TclError, AttributeError, ValueError):
-            return
-        for child in children:
-            visit(child)
-    visit(root)
+    waiting = [root]
+    while waiting:
+        widget = waiting.pop()
+        if polish_one(widget):
+            waiting.extend(widget.children.values())  # a lista do próprio Python: perguntar ao Tk por cada peça era a maior parte do trabalho
 
 
 # --------------------------------------------------------------------------
