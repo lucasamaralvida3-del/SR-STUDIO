@@ -57,6 +57,19 @@ def test_a_second_sheet_keeps_its_own_date(root, shop, monkeypatch, tmp_path):  
     _until(root, lambda: day(LONGER) in view.note.cget("text"))
 
 
+def test_the_flavours_of_one_poster_go_together_even_without_a_price_chain(shop, tmp_path):  # noqa: F811
+    shop.store["201"] = (OTHER, "REFRIGERANTE COCA COLA 2L ZERO", 11.99, 8)
+    both = coke()
+    both.variants.append(Variant("201", OTHER, "REFRIGERANTE COCA COLA 2L ZERO", "11.99", "8.00"))
+    made = club_list.ClubList(shop.data, shop.sender, Bank())
+    made.items = from_sheet(saved(tmp_path, both, line("DOWNY 1L", "26,90", "24,90", variants=[Variant("101", BRISA, "DOWNY", "29.87", "19")])))[0]
+    made.resolve()
+    codes = {item.typed: {row.code for row in item.codes} for item in made.items}
+    assert codes["COCA COLA 2L"] == {COKE, OTHER} and OTHER not in codes["DOWNY 1L"] and len(codes["DOWNY 1L"]) == 3
+    made.choose(made.items[0], shop.link.search("DOWNY")[0])  # trocou o produto: os sabores do outro não vão junto
+    assert OTHER not in {row.code for row in made.items[0].codes}
+
+
 # ---- Uma lista grande no Clube -------------------------------------------------------------
 @needs_screen
 def test_a_key_does_not_read_the_file_once_for_each_product(root, shop, monkeypatch):  # noqa: F811
