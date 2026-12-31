@@ -30,6 +30,7 @@ from srstudio.app.studio_gallery_view import StudioGalleryView
 from srstudio.app.graphics2_merge_dialog import ask_graphics2_merge_resolutions
 from srstudio.app.layout_corpus_view import LayoutCorpusView
 from srstudio.app.look import icon_photo
+from srstudio.app.menu_guard import after_menu
 from srstudio.app.mobile_requests_view import MobileRequestsWindow
 from srstudio.app import self_check
 from srstudio.app.professional import _show_splash
@@ -472,6 +473,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             )
 
     def navigate(self, name: str) -> None:
+        if after_menu(self, lambda: self.navigate(name)):
+            return
         needed = PAGE_PERMISSIONS.get(name)
         if needed and not self._allowed(needed):
             return
