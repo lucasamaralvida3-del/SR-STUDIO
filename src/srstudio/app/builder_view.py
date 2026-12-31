@@ -840,7 +840,12 @@ class BuilderView(tk.Frame):
         waiting = [line for line in lines if line.ready and not line.checked]
         if not waiting:
             return
-        made = self.made
+        made, mine = self.made, [self.status.cget("text")]
+
+        def going(text: str) -> None:
+            if self.status.cget("text") == mine[0]:  # um recado mais novo para a pessoa não some por causa da busca que ainda corre
+                mine[0] = text
+                self._say(text)
 
         def done(problem) -> None:
             if self.made is not made:
@@ -848,10 +853,10 @@ class BuilderView(tk.Frame):
             self._keep()
             self._show()
             note = problem.ciss or problem.club or ("" if self.data.club.ready() else "Entre no Clube para ver também o último preço dele.")
-            if note or self.status.cget("text").startswith("Buscando"):
+            if note or self.status.cget("text") == mine[0] and mine[0].startswith("Buscando"):
                 self._say(note)
         run_background(self, lambda tell: self.data.lasts(waiting, made.start, tell), done, lambda error: self._say(explain("Montador", error)),
-                       progress=self._say, name="sr-montador-ultimas")
+                       progress=going, name="sr-montador-ultimas")
 
     def refresh(self) -> None:
         if self.busy or not self.made.lines:

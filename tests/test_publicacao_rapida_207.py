@@ -52,3 +52,14 @@ def test_the_engine_is_only_reused_from_a_release_of_this_repository():
 @pytest.mark.skipif(subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True).returncode != 0, reason="precisa do git")
 def test_the_engine_name_follows_the_source():
     assert find_photo_engine.name() == find_photo_engine.name() and find_photo_engine.name().startswith("motor-de-foto-")
+
+
+def test_o_nome_da_versao_e_o_do_ramo_publicado():
+    """Copiar o arquivo da versão anterior e esquecer um número fazia o programa novo dizer que era o antigo."""
+    import re
+
+    number = re.search(r"branches: \[release/g2beta(\d)(\d\d)-", WORKFLOW)
+    whole, name = "".join(number.groups()), "Beta " + ".".join(number.groups())
+    assert WORKFLOW.startswith(f"name: {name} ")
+    assert f'__version_name__ = "{name}"' in WORKFLOW and f'__release_label__ = "{name} - ' in WORKFLOW
+    assert f'__distribution_version__ = "5.0.0-hybrid.g2beta.{whole}"' in WORKFLOW and f"Publicar {name}" in WORKFLOW

@@ -1,4 +1,4 @@
-name: Beta 2.07 - publicar
+name: Beta 2.08 - publicar
 on:
   push:
     branches: [release/g2beta208-robustez]
@@ -117,7 +117,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m srstudio.graphics2.release_smoke --output-dir review/beta208-smoke
-      - name: Telas da 2.0 a 2.07 no Windows
+      - name: Telas da 2.0 a 2.08 no Windows
         run: |
           python tools/render_beta200.py --output-dir review/super
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -173,7 +173,7 @@ jobs:
           """SR Studio 5.0 Professional core package."""
           __version__ = "5.0.0-beta7.post208"
           __channel__ = "beta"
-          __version_name__ = "Beta 2.07"
+          __version_name__ = "Beta 2.08"
           __release_label__ = "Beta 2.08 - Mais firme e sem travar"
           __distribution_version__ = "5.0.0-hybrid.g2beta.208"
           '@ | Set-Content -LiteralPath src/srstudio/__init__.py -Encoding utf8
@@ -335,7 +335,7 @@ jobs:
           test "$before" = "$current"
           test "$(gh api "repos/$GITHUB_REPOSITORY/contents/stable/manifest.json?ref=main" --jq .sha)" = "$(cat promotion/stable-before.txt)"
           # O manifesto lista cada arquivo alterado e pode passar do limite de argumento do shell.
-          python -c 'import base64,json,sys;json.dump({"message":"Publicar Beta 2.07 com a lista das verduras","branch":"main","sha":sys.argv[1],"content":base64.b64encode(open("promotion/new.json","rb").read()).decode()},open("promotion/put.json","w"))' "$current"
+          python -c 'import base64,json,sys;json.dump({"message":"Publicar Beta 2.08, mais firme e sem travar","branch":"main","sha":sys.argv[1],"content":base64.b64encode(open("promotion/new.json","rb").read()).decode()},open("promotion/put.json","w"))' "$current"
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/beta/manifest.json" --input promotion/put.json >/dev/null
           # A API pode devolver a versão anterior por alguns segundos após o PUT.
           ok=0

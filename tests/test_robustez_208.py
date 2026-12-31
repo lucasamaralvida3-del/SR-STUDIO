@@ -496,3 +496,33 @@ def test_muitas_plaquinhas_desenhadas_uma_folha_por_vez(tmp_path, monkeypatch):
     assert len(PdfReader(str(tmp_path / "folhas.pdf")).pages) == 7
     assert len(most) == 6  # a folha repetida é desenhada uma vez
     assert max(most) <= 1
+
+
+@needs_screen
+def test_busca_atrasada_nao_apaga_o_recado_mais_novo(tk_root, monkeypatch):
+    """No Windows do teste, "estão em vermelho" sumia quando a busca da última promoção terminava depois."""
+    import tkinter as tk
+    from types import SimpleNamespace
+
+    from srstudio.app import builder_view
+
+    calls = {}
+    monkeypatch.setattr(builder_view, "run_background", lambda _view, _work, done, _failed, *, progress, name: calls.update(done=done, progress=progress))
+    status = tk.Label(tk_root)
+    view = SimpleNamespace(made=object(), status=status, _say=lambda text: status.configure(text=text), _keep=lambda: None, _show=lambda: None,
+                           data=SimpleNamespace(club=SimpleNamespace(ready=lambda: True)))
+    ended = SimpleNamespace(ciss="", club="")
+
+    def start() -> None:
+        status.configure(text="")
+        builder_view.BuilderView._lasts(view, [SimpleNamespace(ready=True, checked=False)])
+        calls["progress"]("Buscando 1 de 2")
+        assert status.cget("text") == "Buscando 1 de 2"
+    start()
+    calls["done"](ended)
+    assert status.cget("text") == ""
+    start()
+    status.configure(text="1 produto precisa de atenção: estão em vermelho.")
+    calls["progress"]("Buscando 2 de 2")
+    calls["done"](ended)
+    assert "vermelho" in status.cget("text")
