@@ -32,6 +32,7 @@ SUPPORTED_DIRECT_SOURCES = {".pptx", ".xlsx", ".xlsm", ".srscene", ".zip"}
 
 # Processos abertos por esta janela: evita dois estúdios gravando o mesmo projeto.
 _RUNNING: dict[int, Any] = {}
+WINDOWS_NOTED = 12
 
 
 def is_host_running(pid: int) -> bool:
@@ -89,18 +90,30 @@ def studio_window_open(pid: int) -> bool:
 def remember_window(data_dir: str | Path, project_id: str, pid: int, mark: str) -> None:
     """Anota qual janela está com qual projeto, para o SR Studio reaberto não abrir a segunda."""
     try:
+        earlier = [row for row in _noted_windows(data_dir) if row["project"] != project_id][:WINDOWS_NOTED - 1]
         path = Path(data_dir) / "graphics2-bridge" / "janela.json"
-        path.write_text(json.dumps({"project": project_id, "pid": int(pid), "mark": mark}), encoding="utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"project": project_id, "pid": int(pid), "mark": mark, "others": earlier}), encoding="utf-8")
     except OSError:
         pass
 
 
-def remembered_window(data_dir: str | Path, project_id: str) -> tuple[int, str] | None:
+def _noted_windows(data_dir: str | Path) -> list[dict[str, Any]]:
+    """Da última para a primeira. ``others`` é da Beta 2.16: antes só a última janela aberta era lembrada."""
     try:
         noted = json.loads((Path(data_dir) / "graphics2-bridge" / "janela.json").read_text(encoding="utf-8"))
-        return (int(noted["pid"]), str(noted["mark"])) if noted["project"] == project_id else None
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
+        return [{"project": str(row["project"]), "pid": int(row["pid"]), "mark": str(row["mark"])} for row in (noted, *noted.get("others", []))]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def any_studio_open(data_dir: str | Path) -> bool:
+    """Alguma janela do Estúdio aberta por este programa, mesmo antes de ele ter sido fechado e aberto de novo."""
+    return any(row["pid"] != os.getpid() and studio_window_open(row["pid"]) for row in _noted_windows(data_dir))
+
+
+def remembered_window(data_dir: str | Path, project_id: str) -> tuple[int, str] | None:
+    return next(((row["pid"], row["mark"]) for row in _noted_windows(data_dir) if row["project"] == project_id), None)
 
 
 def focus_host_window(pid: int) -> bool:

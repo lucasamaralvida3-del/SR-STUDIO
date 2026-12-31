@@ -38,6 +38,7 @@ from srstudio.app.profile_view import ProfileOption
 from srstudio.app.tutorial_view import SeenTutorial, Tutorial, steps_for
 from srstudio.app.window import show_maximized
 from srstudio.graphics2.full_studio_bridge import (
+    any_studio_open,
     focus_host_window,
     host_window_visible,
     is_host_running,
@@ -247,7 +248,7 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         return needed is None or access.can(needed)
 
     def _switch_person(self) -> None:
-        if any(is_host_running(pid) for pid, _mark in self._g2_open.values()):
+        if any(is_host_running(pid) for pid, _mark in self._g2_open.values()) or any_studio_open(self.data_dir):
             messagebox.showinfo("Trocar de usuário", "Feche o estúdio de encartes antes: ele continua aberto com a conta de agora.", parent=self)
             return
         access.use(None)
@@ -693,7 +694,13 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
 
     def _launch_graphics2_source(self, source: Path) -> None:
         self._open_graphics2(lambda: launch_graphics_source(source, self.data_dir),
-                             retry=lambda: self._launch_graphics2_source(source))
+                             retry=lambda: self._launch_graphics2_source(source), then=self._remember_source_window)
+
+    def _remember_source_window(self, result) -> None:
+        """O PPTX aberto direto no Estúdio também fica com a conta de quem abriu: "Trocar de usuário" precisa saber dele."""
+        if result.launched and result.pid:
+            self._g2_open[f"arquivo:{result.pid}"] = (result.pid, "")
+            remember_window(self.data_dir, f"arquivo:{result.pid}", result.pid, "")
 
     def _show_graphics2_launch_result(self, result, *, retry=None) -> None:
         if result.launched:

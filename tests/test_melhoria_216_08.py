@@ -168,3 +168,41 @@ def test_planilha_corrigida_no_estudio_vai_para_a_estante_e_o_historico(home, mo
             return con.execute("SELECT COUNT(*) FROM price_history").fetchone()[0]
     assert _until(app, lambda: rows() >= 20, 10)
     assert [sheet.name for sheet in SheetShelf(home / ".srstudio5" / "planilhas").list()] == ["b.xlsx"]
+
+
+# --- trocar de usuário e janelas abertas ---------------------------------------
+def test_estudio_de_dois_projetos_e_lembrado_depois_de_reabrir(tmp_path):
+    from srstudio.graphics2.full_studio_bridge import remember_window, remembered_window
+    (tmp_path / "graphics2-bridge").mkdir()
+    remember_window(tmp_path, "p1", 321, "um")
+    remember_window(tmp_path, "p2", 322, "dois")
+    assert remembered_window(tmp_path, "p1") == (321, "um") and remembered_window(tmp_path, "p2") == (322, "dois")
+    remember_window(tmp_path, "p1", 400, "outra")
+    assert remembered_window(tmp_path, "p1") == (400, "outra") and remembered_window(tmp_path, "p2") == (322, "dois")
+
+
+@pytest.mark.parametrize("how", ["arquivo", "reaberto"])
+def test_trocar_de_usuario_espera_qualquer_janela_do_estudio(tmp_path, monkeypatch, how):
+    from srstudio import access
+    from srstudio.app import turbo_posters
+    from srstudio.graphics2.full_studio_bridge import remember_window
+    (tmp_path / "graphics2-bridge").mkdir()
+    asked, told = [], []
+    app = SimpleNamespace(_g2_open={}, data_dir=tmp_path, _ask_who=lambda: asked.append(1), _show_graphics2_launch_result=lambda *_a, **_k: None)
+    app._remember_source_window = lambda result: turbo_posters.SRStudioTurboPosters._remember_source_window(app, result)
+    app._open_graphics2 = lambda launch, retry=None, then=None: then and then(launch())
+    monkeypatch.setattr(turbo_posters.messagebox, "showinfo", lambda *a, **_k: told.append(a))
+    if how == "arquivo":  # PPTX aberto direto no Estúdio
+        monkeypatch.setattr(turbo_posters, "launch_graphics_source", lambda *_a: SimpleNamespace(launched=True, pid=77))
+        monkeypatch.setattr(turbo_posters, "is_host_running", lambda pid: pid == 77)
+        turbo_posters.SRStudioTurboPosters._launch_graphics2_source(app, Path("arte.pptx"))
+    else:  # o SR Studio fechou e abriu com o Estúdio ainda na tela
+        remember_window(tmp_path, "p1", 78, "marca")
+        monkeypatch.setattr("srstudio.graphics2.full_studio_bridge.studio_window_open", lambda pid: pid == 78)
+    monkeypatch.setenv(access.PERSON_ENV, json.dumps({"username": "ana", "role": "manager"}))
+    turbo_posters.SRStudioTurboPosters._switch_person(app)
+    assert told and not asked and access.current() is not None
+    monkeypatch.setattr(turbo_posters, "is_host_running", lambda _pid: False)
+    monkeypatch.setattr("srstudio.graphics2.full_studio_bridge.studio_window_open", lambda _pid: False)
+    turbo_posters.SRStudioTurboPosters._switch_person(app)
+    assert asked and access.current() is None
