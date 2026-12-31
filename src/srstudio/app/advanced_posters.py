@@ -896,12 +896,24 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
         self._import_active = False
         self._import_events: queue.Queue[tuple] = queue.Queue()
         self._import_poll_after = None
+        self._staging_working: dict[int, set[str]] = {}  # cada importação que ainda está preparando cartazes, e quais
         super().__init__()
 
     def _show_poster_module(self, name: str, kind: PosterKind) -> None:
         super()._show_poster_module(name, kind)
         children = self.content.winfo_children()
         self._active_poster_view = children[-1] if children else None
+        self._resume_staging(kind)
+
+    def _resume_staging(self, kind: PosterKind) -> None:
+        """Trocar de tela ou fechar o programa no meio deixava o cartaz "RENDER" para sempre: ao abrir a tela, o que parou volta para a fila."""
+        view = self._active_poster_view
+        if not isinstance(view, _AdvancedPosterViewMixin) or not view._staging_is_applicable():
+            return
+        busy = set().union(*self._staging_working.values())
+        stopped = [product for product in view._queue_products() if product.metadata.get("render_state") in view.RENDER_PENDING and product.id not in busy]
+        if stopped:
+            self._start_background_staging(stopped, kind, view._campaign_override())
 
     def _import_poster_source(self, kind: PosterKind, *, report_only: bool = False, parent=None) -> int:
         if self._import_active:
@@ -1110,6 +1122,7 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
         if not total:
             return
         self._staging_active = True
+        self._staging_working[generation] = {product.id for product in products}
         for product in products:
             product.metadata["render_state"] = "AGUARDANDO"
             product.metadata.pop("render_error", None)
@@ -1149,15 +1162,15 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                 break
             event_type = event[0]
             generation = event[1]
-            if generation != self._staging_generation:
-                continue
+            latest = generation == self._staging_generation  # a barra mostra só a última; os cartazes das outras também ficam prontos
             if event_type == "item_start":
                 _, _, product_id, index, total = event
                 product = self._project_product(product_id)
                 if product is not None:
                     product.metadata["render_state"] = "RENDERIZANDO"
                     self._refresh_live_row(product)
-                self._update_render_bar(index - 1, total)
+                if latest:
+                    self._update_render_bar(index - 1, total)
             elif event_type == "item_done":
                 _, _, product_id, index, total, valid, error = event
                 product = self._project_product(product_id)
@@ -1168,13 +1181,17 @@ class SRStudioAdvancedPosters(staged.SRStudioStagedPosters):
                     else:
                         product.metadata["render_error"] = str(error or "Falha ao renderizar")
                     self._refresh_live_row(product)
-                self._update_render_bar(index, total)
+                if latest:
+                    self._update_render_bar(index, total)
             elif event_type == "drawn":
-                self._staging_drawn = event[2], event[3]
+                if latest:
+                    self._staging_drawn = event[2], event[3]
             elif event_type == "finished":
                 _, _, total, generated, reused, failed = event
-                self._staging_active = False
-                self._staging_finished(total, generated, reused, failed)
+                self._staging_working.pop(generation, None)
+                self._staging_active = bool(self._staging_working)
+                if latest:
+                    self._staging_finished(total, generated, reused, failed)
         if self._staging_active or not self._staging_events.empty():
             self._staging_poll_after = self.after(150, self._poll_staging_events)
 

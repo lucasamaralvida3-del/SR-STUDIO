@@ -88,3 +88,52 @@ def test_a_busca_nao_muda_o_que_estava_marcado_para_imprimir(app):
     search("arroz")
     view.tree.selection_set(products[0].id)
     assert search("") == {products[0].id}
+
+
+@needs_screen
+def test_importar_o_atacado_nao_deixa_as_promocoes_paradas(app, monkeypatch):
+    go = threading.Event()
+
+    def slow(self, products, kind, campaign="", *, on_progress=None):
+        products = list(products)
+        for index, product in enumerate(products, start=1):
+            on_progress("start", index, len(products), product, False, "")
+            if kind == PosterKind.PROMOTION:
+                go.wait(8)
+            on_progress("done", index, len(products), product, True, "")
+        return StagingBatchResult(generated=len(products))
+
+    monkeypatch.setattr(PosterStagingService, "stage_many_turbo", slow)
+    first, second = [promo(1), promo(2)], [whole(1), whole(2)]
+    app.navigate("Promoções")
+    app._apply_import_result(PosterKind.PROMOTION, Path("a.xlsx"), PosterImportResult(products=first))
+    app.navigate("Atacado")
+    app._apply_import_result(PosterKind.WHOLESALE, Path("b.pdf"), PosterImportResult(products=second))
+    queue = app._active_poster_view._queue_products()
+    assert wait(app, lambda: all(product.metadata["render_state"] == "PRONTO" for product in queue))
+    go.set()  # as promoções só acabam depois do Atacado
+    assert wait(app, lambda: all(product.metadata["render_state"] == "PRONTO" for product in first), 4)
+    assert wait(app, lambda: not app._staging_active, 4)
+
+
+@needs_screen
+@pytest.mark.parametrize("state", ["ALTERADO", "AGUARDANDO", "RENDERIZANDO"])
+def test_cartaz_interrompido_volta_para_a_fila_ao_abrir_a_tela(app, monkeypatch, state):
+    asked = []
+
+    def quick(self, products, kind, campaign="", *, on_progress=None):
+        for index, product in enumerate(products, start=1):
+            asked.append(product.id)
+            on_progress("done", index, len(products), product, True, "")
+        return StagingBatchResult(generated=len(products))
+
+    monkeypatch.setattr(PosterStagingService, "stage_many_turbo", quick)
+    stopped, ready = promo(1), promo(2)
+    stopped.metadata["render_state"], ready.metadata["render_state"] = state, "PRONTO"
+    view = opened(app, "Promoções", [stopped, ready])
+    assert wait(app, lambda: stopped.metadata["render_state"] == "PRONTO", 4)
+    assert asked == [stopped.id] and view.tree.set(stopped.id, "check") == "✓ OK"
+    app.navigate("Início")
+    app.navigate("Promoções")
+    app.update()
+    assert asked == [stopped.id]  # nada pendente: não refaz
