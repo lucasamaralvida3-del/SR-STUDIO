@@ -159,3 +159,44 @@ def test_the_powerpoint_answer_stays_until_something_changes(tmp_path, monkeypat
         assert "O Office está com uma janela aberta" in shown()
     finally:
         root.destroy()
+
+
+def test_the_shelf_is_read_from_disk_only_when_a_price_changed(costs, tmp_path, monkeypatch):  # noqa: F811
+    reads, real = [], CostBook._connect
+    monkeypatch.setattr(CostBook, "_connect", lambda self: reads.append(1) or real(self))
+    shelves = ShelfBook(costs)
+    first = shelves.rows()
+    reads.clear()
+    assert shelves.rows() is first and len(reads) == 1  # só a pergunta "mudou alguma coisa?"
+    costs.refresh([Item("101", "ARROZ VASCONCELOS 5KG", Decimal("30.00"), Decimal(1), True)], "avulso")
+    assert next(row.retail for row in shelves.rows() if row.code == "101") == Decimal("30.00")
+    other = CostBook(costs.path)  # gravado por fora deste objeto
+    other.refresh([Item("101", "ARROZ VASCONCELOS 5KG", Decimal("31.00"), Decimal(1), True)], "avulso", made="2030-01-01T08:00:00")
+    assert next(row.retail for row in shelves.rows() if row.code == "101") == Decimal("31.00")
+
+
+def test_a_report_older_than_the_last_query_still_fills_the_store(tmp_path):
+    costs = CostBook(tmp_path / "products.sqlite3")
+    shelf = StoreShelf(costs)
+    costs.refresh([Item("15035", "V TOMATE MADURO", Decimal(5), Decimal(1), True, True)], "verduras", made="2026-12-30T10:00:00")
+    assert shelf.rows() == []
+    costs.apply(CostReport([Cost("101", "ARROZ", Decimal(1), Decimal(2), Decimal(0), True, "MERCEARIA / CEREAIS")], "2026-12-30T08:00:00"))
+    assert [row.code for row in shelf.rows()] == ["101"] and len(shelf) == 1
+
+
+@needs_screen
+def test_each_letter_in_the_search_does_not_read_the_whole_store_again(costs, tmp_path, monkeypatch):  # noqa: F811
+    import tkinter as tk
+
+    from srstudio.app.greens_view import GreensView
+    root, link, heavy = tk.Tk(), Link(), []
+    link.ready = lambda: False
+    try:
+        view = GreensView(root, tmp_path, ShelfBook(costs), desk={}, live=LiveShelf(link, costs))
+        view.picker.choose_mode("others")
+        real = GreensBook.others
+        monkeypatch.setattr(GreensBook, "others", lambda self, *args: heavy.append(1) or real(self, *args))
+        view.picker.search.set("arroz")
+        assert view.picker.tree.get_children() == ("101",) and len(heavy) == 1
+    finally:
+        root.destroy()

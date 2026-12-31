@@ -125,6 +125,8 @@ class CostBook:
         self._known: dict[str, Cost] | None = None
         self._names: dict[str, str] = {}
         self._links: dict[tuple[str, str], str] = {}
+        self._turn = 0  # sobe a cada gravação deste programa
+        self._shelf: tuple[tuple, list[Shelf]] = ((), [])
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.path, timeout=20)
@@ -191,7 +193,7 @@ class CostBook:
                 con.execute("""INSERT INTO costs(code, name, cost, retail, wholesale, active, report_at, section) VALUES(?,?,?,?,?,?,?,?)
                     ON CONFLICT(code) DO UPDATE SET name=excluded.name, cost=excluded.cost, retail=excluded.retail, wholesale=excluded.wholesale,
                     active=excluded.active, report_at=excluded.report_at, section=excluded.section""", (row.code, row.name, *values, int(row.active), made, row.section))
-        self._known = None
+        self._known, self._turn = None, self._turn + 1
         return new, changed
 
     def refresh(self, items: Iterable, source: str, links: Iterable[tuple[str, str, str]] = (), *, made: str = "") -> tuple[int, int]:
@@ -220,11 +222,22 @@ class CostBook:
             con.executemany("INSERT INTO cost_links VALUES(?,?,?) ON CONFLICT(code, name) DO UPDATE SET target=excluded.target",
                             [(code, _fold(name), target) for code, name, target in links])
             self._stamp(con, source, made)
-        self._known = None
+        self._known, self._turn = None, self._turn + 1
         return new, changed
+
+    def version(self) -> tuple:
+        """Muda sempre que algum preço é gravado. Só a data não basta: um PDF feito antes da última consulta não muda a data mais nova."""
+        with closing(self._connect()) as con:
+            return (self._turn, *sorted(tuple(row) for row in con.execute("SELECT source, made FROM cost_updates")))
 
     def shelf(self) -> list[Shelf]:
         """Produtos ativos com preço de varejo. ``before`` é igual ao preço quando ele não mudou no último relatório."""
+        version = self.version()
+        if version != self._shelf[0]:  # são milhares de produtos: só lê de novo quando algum preço foi gravado
+            self._shelf = version, self._read_shelf()
+        return self._shelf[1]
+
+    def _read_shelf(self) -> list[Shelf]:
         with closing(self._connect()) as con:
             rows = con.execute("SELECT code, name, retail, report_at, section FROM costs WHERE active=1").fetchall()
             history: dict[str, list[tuple[str, str]]] = {}
