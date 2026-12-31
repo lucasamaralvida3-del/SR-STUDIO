@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import pytest
 from test_mandar_clube_212 import COKE, Bank, listed, shop  # noqa: F401 - ``shop`` é a loja de mentira
 
+from srstudio.products.ciss import CissError
 from srstudio.products.club_list import ClubList, Item, parse
 
 needs_screen = pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
@@ -54,3 +55,40 @@ def test_without_the_price_of_ciss_the_kilo_is_not_forgotten(shop, monkeypatch):
     made.items = [Item("PICANHA BOVINA KG", query="1368", typed="PICANHA BOVINA KG", club="49,90")]
     made.resolve()
     assert made.items[0].by_weight and made.items[0].name == "PICANHA BOVINA KG"  # virava "PICANHA BOVINA UN"
+
+
+# ---- Falha no meio ------------------------------------------------------------------------------
+def test_when_only_the_checking_fails_it_does_not_say_nothing_went(shop, monkeypatch):  # noqa: F811
+    made, look = listed(shop, f"{COKE} 8,99"), shop.sender._ids
+
+    def out(code):
+        if shop.app.writes():
+            raise CissError("Não consegui falar com o site do Clube. Confira a internet. Nada foi mandado.")
+        return look(code)
+    monkeypatch.setattr(shop.sender, "_ids", out)
+    made.send()
+    (item,) = made.items
+    assert len(shop.app.records) == 1 and "recebeu o produto" in item.error and "Nada foi mandado" not in item.error and item.found is None
+    monkeypatch.setattr(shop.sender, "_ids", look)
+    made.look()
+    assert item.found.id == "300000" and made.send() == 1 and len(shop.app.records) == 1
+
+
+def test_one_erased_on_the_site_can_be_sent_again(shop):  # noqa: F811
+    listed(shop, f"{COKE} 8,99").send()
+    made = listed(shop, f"{COKE} 7,99")
+    shop.app.records.clear()
+    made.send()
+    (item,) = made.items
+    assert "apagado no site" in item.error and item.found is None  # antes repetia o mesmo erro para sempre
+    made.look()
+    assert made.send() == 1 and [row["club"] for row in shop.app.records.values()] == ["7,99"]
+
+
+def test_a_refused_update_does_not_change_what_we_know(shop):  # noqa: F811
+    listed(shop, f"{COKE} 8,99").send()
+    made = listed(shop, f"{COKE} 5,55")
+    shop.app.mode = "refuse"
+    made.send()
+    row = shop.sender.book.get(COKE)
+    assert row["price"] == "8.99" and row["id"] == "300000" and shop.app.records[300000]["club"] == "8,99"

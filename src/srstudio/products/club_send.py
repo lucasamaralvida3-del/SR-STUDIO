@@ -71,6 +71,7 @@ CAROUSELS = ("Promoções", "Pra Você", "Mercearia", "Padaria", "Sobremesa", "B
              "Pet Shop", "Ração", "Limpeza", "Higiene", "Baby / Infantil", "Utilidades", "Utensílios Domésticos", "Eletro Eletrônicos", "Roupas / Calçados", "Material Escolar", "Especial")
 ANSWER = "clube-resposta.html"
 CHANGED = "O formulário do site do Clube mudou. Nada foi mandado."
+ERASED = "O cadastro deste produto foi apagado no site do Clube. Nada foi mandado. Procure de novo no Clube para criar outro."
 
 
 class Unsure(CissError):
@@ -559,7 +560,10 @@ class ClubSender:
         if found.id and old is None:
             raise CissError("Este cadastro não foi feito pelo SR Studio. Nada foi mandado.")
         tell("Abrindo o formulário do Clube...")
-        page = _Page(self._ask("open", id=found.id) if found.id else self._ask("blank"))
+        try:
+            page = _Page(self._ask("open", id=found.id) if found.id else self._ask("blank"))
+        except _Gone as exc:
+            raise Unsure(ERASED) from exc  # assim a tela procura de novo, em vez de repetir este erro para sempre
         if found.id and (special := page.store_price()) is not None and special != offer.club:
             raise CissError(f"No site, este cadastro ganhou um \"preço por loja\" de R$ {reais(special)}, que vale no lugar do novo. Tire esse preço no site e mande de novo. Nada foi mandado.")
         form = self._fill(page, offer, found.id)
@@ -571,11 +575,16 @@ class ClubSender:
         try:
             where = self._post(page, form, photo, found.id)
         except (CissError, ValueError) as exc:
-            if not found.id and not isinstance(exc, Unsure):
-                self.book.drop(row)
+            if not isinstance(exc, Unsure):  # não foi: a lista volta a dizer o que está no site
+                self.book.put(old, **old) if old else self.book.drop(row)
+            if found.id and isinstance(exc, _Gone):
+                raise Unsure(ERASED) from exc
             raise
         tell("Conferindo no site...")
-        number = found.id or where or self._mine(row, self._ids(offer.codes[0]))
+        try:
+            number = found.id or where or self._mine(row, self._ids(offer.codes[0]))
+        except CissError as exc:  # o produto já foi: "nada foi mandado" seria mentira
+            raise Unsure("O Clube recebeu o produto, mas não consegui abrir o site para conferir. Procure de novo no Clube antes de mandar outra vez.") from exc
         if not number:
             raise Unsure("O Clube recebeu o produto, mas não achei o cadastro para conferir. Olhe no site antes de mandar de novo.")
         self.book.put(row, id=number)
