@@ -41,7 +41,7 @@ class StoreShelf:
     def __init__(self, costs) -> None:
         self.__costs = costs
         self.__kept: list[Shelf] = []
-        self.__stamp: str | None = None
+        self.__stamp: tuple | None = None
 
     def __len__(self) -> int:
         return len(self.rows()) if self.__costs.report_at else 0
@@ -53,7 +53,7 @@ class StoreShelf:
     def rows(self) -> list[Shelf]:
         from srstudio.products.greens import belongs, has_mark
 
-        stamp = self.__costs.updated_at(REPORT, GREENS, OFFERS, STORE, "avulso")
+        stamp = self.__costs.version()
         if stamp != self.__stamp:  # são milhares de produtos: só lê de novo quando algum preço foi consultado
             listed = self.__costs.shelf()
             marked = any(has_mark(shelf.name) for shelf in listed)

@@ -27,7 +27,7 @@ class LiveShelf:
 
     def refresh(self, book: GreensBook, shown: Iterable[str] = ()) -> tuple[int, int]:
         """Todas as verduras da loja, as que a pessoa pôs e as que estão na tela. Devolve (quantas vieram, quantas mudaram de preço)."""
-        wanted = [code for code in dict.fromkeys([*CATALOG, *shown, *(code for code, yes in book.picked.items() if yes)]) if book.picked.get(code, True)]
+        wanted = list(dict.fromkeys([*(code for code in CATALOG if book.picked.get(code, True)), *shown, *(code for code, yes in book.picked.items() if yes)]))
         items = self.link.prices(wanted)
         _new, changed = self.__costs.refresh(items.values(), GREENS)
         return len(items), changed

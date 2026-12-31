@@ -324,7 +324,7 @@ class GreensPicker(tk.Frame):
         marked = len(self.chosen())
         picked = f"  ·  {plural(marked, 'marcada', 'marcadas')}" if marked else ""
         self.title.configure(text=f"{when}{picked}" if when else "Verduras do relatório 208" if self.live is None else self.title_empty)
-        self._all_on = bool(rows := self._visible()) and self.mode != "others" and all(item.code in self.marks for item in rows)
+        self._all_on = self.mode != "others" and bool(rows := self._visible()) and all(item.code in self.marks for item in rows)
         self.all_button.configure(text="Desmarcar" if self._all_on else "Marcar todas")
         self.tree.heading("mark", text=ON if self._all_on else OFF)
         self._paint_buttons()

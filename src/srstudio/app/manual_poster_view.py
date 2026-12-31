@@ -58,10 +58,12 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.shelves, self.greens = shelves, GreensBook(self.data_dir / "verduras.json")
         self.picker: GreensPicker | None = None  # as verduras do 208, só no "Meio a meio"
         self._from_greens: list[ManualPoster] = []
+        self._placed: dict[str, str] = self.desk.setdefault("placed", {})  # código da verdura → preço que a lista pôs no cartaz
         self.busy = False
         self._loading = True
         self._strict = False  # depois de tentar gerar, os campos que faltam ficam marcados até serem preenchidos
         self._preview_after = None
+        self._answer: tuple[Image.Image | None, str] | None = None  # a arte (ou o erro) do PowerPoint, até alguma coisa mudar
         self._photos: dict[str, ImageTk.PhotoImage] = {}
         self._matches: list = []
         self._picked_code = self._picked_below = ("", "")  # o código só vale enquanto o nome for o do produto escolhido
@@ -96,6 +98,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
             variable.trace_add("write", self._changed)
         self._fill(first)
         self._show_list()
+        self._follow_prices()
 
     # ---- Modelos ----------------------------------------------------------
     def _build_models(self) -> None:
@@ -339,6 +342,10 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _changed(self, *_args) -> None:
         if self._loading:
             return
+        self._answer = None
+        self._draw_soon()
+
+    def _draw_soon(self) -> None:
         if self._preview_after is not None:
             self.after_cancel(self._preview_after)
         self._preview_after = self.after(45, self._show_preview)
@@ -355,6 +362,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _fill(self, poster: ManualPoster) -> None:
         self._loading = True
         self._strict = False
+        self._answer = None
         self.model = poster.model
         for key, variable in self.vars.items():
             value = str(getattr(poster, key))
@@ -442,7 +450,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.paper = tk.Label(panel, bg=COLORS.surface_alt, bd=0)
         self.paper._sr_theme_keep = True
         self.paper.pack(fill="both", expand=True, padx=16)
-        self.paper.bind("<Configure>", lambda _event: self._changed())
+        self.paper.bind("<Configure>", lambda _event: self._loading or self._draw_soon())
 
     def _show_preview(self) -> None:
         self._preview_after = None
@@ -458,9 +466,18 @@ class ManualPosterView(PosterOutput, tk.Frame):
                                         else "A primeira folha das verduras marcadas na lista.")
             if shown.spec.id == "half" and halves.font_missing():
                 self.preview_note.configure(text=FONT_NOTE)
+            if self._answer is not None:  # só o tamanho da janela mudou: a resposta do PowerPoint continua à vista
+                self._show_answer(shown, *self._answer)
         except (OSError, ValueError, KeyError) as error:
             self.preview_note.configure(text=f"Não deu para desenhar a prévia: {explain('Cartaz manual', error)}")
         self._show_hint(poster)
+
+    def _show_answer(self, poster: ManualPoster, image: Image.Image | None, text: str) -> None:
+        self._answer = image, text
+        if image is not None:
+            width = self._paper_width(manual.model_path(poster))
+            self._put(image.resize((width, round(image.height * width / image.width)), Image.Resampling.LANCZOS))
+        self.preview_note.configure(text=text)
 
     @staticmethod
     def _started(poster: ManualPoster) -> bool:
@@ -532,13 +549,11 @@ class ManualPosterView(PosterOutput, tk.Frame):
 
         def done(image) -> None:
             self._set_busy(False)
-            width = self._paper_width(manual.model_path(poster))
-            self._put(image.resize((width, round(image.height * width / image.width)), Image.Resampling.LANCZOS))
-            self.preview_note.configure(text="Esta é a arte do PowerPoint, igual à do papel.")
+            self._show_answer(poster, image, "Esta é a arte do PowerPoint, igual à do papel.")
 
         def failed(error: Exception) -> None:
             self._set_busy(False)
-            self.preview_note.configure(text=f"O PowerPoint não abriu o modelo: {str(error).strip().splitlines()[0][:180] if str(error).strip() else 'sem detalhe'}")
+            self._show_answer(poster, None, f"O PowerPoint não abriu o modelo: {str(error).strip().splitlines()[0][:180] if str(error).strip() else 'sem detalhe'}")
 
         run_background(self, work, done, failed, name="sr-cartaz-manual-previa")
 
@@ -568,7 +583,7 @@ class ManualPosterView(PosterOutput, tk.Frame):
         """No "Meio a meio" a parte de baixo é das verduras do relatório; a lista só divide o lugar quando tem cartaz nela."""
         half = self.model == "half" and self.shelves is not None
         if half and self.picker is None:
-            self.picker = GreensPicker(self.panel, self.greens, self.shelves, self.desk.setdefault("verduras", {}), on_change=self._changed,
+            self.picker = GreensPicker(self.panel, self.greens, self.shelves, self.desk.setdefault("verduras", {}), on_change=self._greens_changed,
                                        on_place=self._place, start_marked=False, live=self.live)
         for part in (self.list_top, self.tree, self.picker):
             if part is not None:
@@ -583,12 +598,38 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _place(self, green: Green, top: bool) -> None:
         """Leva a verdura escolhida para a metade de cima ou de baixo do cartaz."""
         now = self.current()
+        self._placed[green.code] = manual.reais(green.price)
         if top:
             now.name, now.price, now.unit, now.code = green.name, manual.reais(green.price), green.unit, green.code
         else:
             now.below_name, now.below_price, now.below_unit, now.below_code = green.name, manual.reais(green.price), green.unit, green.code
             now.repeat = False
         self._fill(now)
+
+    def _greens_changed(self) -> None:
+        self._changed()
+        if self.picker is not None:
+            self._follow_prices()
+
+    def _follow_prices(self) -> None:
+        """O preço que veio da lista das verduras acompanha a lista, aqui ou na aba Verduras. O que a pessoa digitou por cima fica."""
+        if not self._placed or self.shelves is None or self.busy:
+            return
+        greens = self.picker.greens if self.picker is not None else self.greens.rows(self.shelves)
+        fresh = {item.code: item for item in greens if item.code in self._placed and manual.reais(item.price) != self._placed[item.code]}
+        if not fresh:
+            return
+        now, moved = self.current(), {}
+        for poster in (*self.items, now):
+            for code_key, price_key in (("code", "price"), ("below_code", "below_price")):
+                item = fresh.get(getattr(poster, code_key))
+                if item is not None and getattr(poster, price_key) == self._placed[item.code]:
+                    setattr(poster, price_key, manual.reais(item.price))
+                    moved[item.name] = f"{item.name} R$ {manual.reais(item.price)}"
+        self._placed.update({code: manual.reais(item.price) for code, item in fresh.items()})
+        if moved:
+            self._fill(now)
+            self.status.configure(text=f"Preço novo no cartaz: {', '.join(moved.values())}.")
 
     def _show_list(self) -> None:
         if not hasattr(self, "tree"):
@@ -671,8 +712,6 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.print_button.configure(text="Imprimir" if total <= 1 else f"Imprimir {total} cartazes")
         self.list_title.configure(text=f"Na lista: {plural(len(self.items), 'cartaz', 'cartazes')}" if self.items
                                   else "Vai fazer vários? Junte à lista e imprima de uma vez.")
-        if self.picker is not None:
-            self.picker.set_busy(self.busy)
         for button in self.list_buttons:
             button.state(["!disabled"] if self.items and not self.busy else ["disabled"])
 
@@ -680,6 +719,8 @@ class ManualPosterView(PosterOutput, tk.Frame):
         self.busy = busy
         for button in (self.add_button, self.print_button, self.printer_button, self.save_button, self.real):
             button.state(["disabled"] if busy else ["!disabled"])
+        if self.picker is not None:  # só aqui: a prévia, ao redesenhar, soltava os botões no meio da consulta ao CISS
+            self.picker.set_busy(busy)
         self.status.configure(text=text)
         self._paint_buttons()
 
