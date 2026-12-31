@@ -136,13 +136,13 @@ class SRStudioProfessional(SRStudioWorkspace):
 
     def _bind_shortcuts(self) -> None:
         super()._bind_shortcuts()
-        self.bind_all("<Alt-Key-1>", lambda _e=None: self.navigate("Promoções"))
-        self.bind_all("<Alt-Key-2>", lambda _e=None: self.navigate("Atacado"))
-        self.bind_all("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
-        self.bind_all("<Alt-Key-4>", lambda _e=None: self.navigate("Verduras"))
-        self.bind_all("<Alt-Key-5>", lambda _e=None: self.navigate("Montador"))
-        self.bind_all("<Alt-Key-6>", lambda _e=None: self.navigate("Scanntech"))
-        self.bind_all("<Alt-Key-7>", lambda _e=None: self.navigate("Clube SR"))
+        self._shortcut("<Alt-Key-1>", lambda _e=None: self.navigate("Promoções"))
+        self._shortcut("<Alt-Key-2>", lambda _e=None: self.navigate("Atacado"))
+        self._shortcut("<Alt-Key-3>", lambda _e=None: self.navigate("Cartaz manual"))
+        self._shortcut("<Alt-Key-4>", lambda _e=None: self.navigate("Verduras"))
+        self._shortcut("<Alt-Key-5>", lambda _e=None: self.navigate("Montador"))
+        self._shortcut("<Alt-Key-6>", lambda _e=None: self.navigate("Scanntech"))
+        self._shortcut("<Alt-Key-7>", lambda _e=None: self.navigate("Clube SR"))
 
     def _library_tab_content(self, body: tk.Frame, tab: str) -> None:
         if tab == "Imagens":
@@ -345,6 +345,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 self._mark_changed()
             if (view := getattr(self, "_active_poster_view", None)) is not None and hasattr(view, "refresh_products") and view.winfo_exists():
                 view.refresh_products()
+            self.refresh_central()
             parts = [plural(result.wrong, "cartaz diferente", "cartazes diferentes")] if result.wrong else []
             parts += [plural(result.doubts, "para olhar", "para olhar")] if result.doubts else []
             text = f"Conferi {plural(len(result.notes), 'cartaz', 'cartazes')} com o CISS{'' if result.club else ' e o Clube'}: " + (" e ".join(parts) if parts else "tudo certo") + "."

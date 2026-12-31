@@ -140,6 +140,7 @@ class SRStudioWorkspace(tk.Tk):
         self.bind_all("<Map>", self._queue_ui_theme_refresh, add="+")
         self.bind_all("<Map>", self._queue_polish, add="+")
         self.bind("<FocusIn>", self._sync_ui_theme_from_disk, add="+")
+        self.bind("<Button-1>", self._close_palette, add="+")  # clicar fora da busca fecha, como nos outros menus
         self._register_commands()
         self._bind_shortcuts()
         self._offer_recovery()
@@ -509,9 +510,21 @@ class SRStudioWorkspace(tk.Tk):
         muted = self._ui_theme_settings.notification_sound == "off"
         return [
             ProfileOption("fundos", "Modo claro" if dark else "Modo noturno", lambda: self.set_ui_theme("light" if dark else "dark")),
-            ProfileOption("aviso", "Som das notificações", lambda: self.set_setting(notification_sound="normal" if muted else "off"), "desligado" if muted else "ligado"),
+            ProfileOption("aviso", "Som das notificações", self._toggle_sound, "desligado" if muted else "ligado"),
             ProfileOption("ajustes", "Configurações", lambda: self.navigate("Configurações")),
         ]
+
+    def _toggle_sound(self) -> None:
+        """Liga e desliga pelo menu do nome. Religar volta ao volume que a pessoa tinha escolhido."""
+        now = self._ui_theme_settings.notification_sound
+        if now != "off":
+            self._sound_before = now
+        self.set_setting(notification_sound=getattr(self, "_sound_before", "normal") if now == "off" else "off")
+        if self._active_nav == "Configurações":
+            self.navigate("Configurações")  # a mesma opção está na tela
+        toast = getattr(self, "toast", None)
+        if toast is not None:
+            toast.show(f"Som das notificações {'ligado' if now == 'off' else 'desligado'}.", "success")
 
     def _nav_hover(self, button: tk.Widget, name: str, entering: bool) -> None:
         if name == self._active_nav:
@@ -538,6 +551,9 @@ class SRStudioWorkspace(tk.Tk):
             StudioCommand("view.editor", "Abrir o Estúdio de Encartes", "Navegação", "Ctrl+2", ("editor",), lambda: self.navigate("Encartes Studio")),
             StudioCommand("view.library", "Abrir Biblioteca", "Navegação", "Ctrl+3", ("produtos", "fotos", "modelos"), lambda: self.navigate("Biblioteca")),
             StudioCommand("view.central", "Abrir Central 5.0", "Navegação", "Ctrl+4", ("hoje", "consulta", "preco"), lambda: self.navigate("Central 5.0")),
+            StudioCommand("view.home", "Abrir o Início", "Navegação", "Ctrl+1", ("resumo", "semana", "recentes"), lambda: self.navigate("Início")),
+            StudioCommand("view.settings", "Abrir Configurações", "Navegação", "", ("ajustes", "impressora", "som", "avisos", "modo noturno", "escuro", "copia de seguranca", "pasta", "pdf"),
+                          lambda: self.navigate("Configurações")),
         )
         self.commands.extend(commands)
 
@@ -554,7 +570,30 @@ class SRStudioWorkspace(tk.Tk):
             "<Control-Key-4>": lambda _e=None: self.navigate("Central 5.0"),
         }
         for sequence, handler in bindings.items():
-            self.bind_all(sequence, handler)
+            self._shortcut(sequence, handler)
+        # O Tk usa estas teclas para apagar o fim da linha e pôr tabulação ou linha nova no campo em que se está escrevendo.
+        for kind, letters in (("Entry", "k"), ("TEntry", "k"), ("TCombobox", "k"), ("TSpinbox", "k"), ("Spinbox", "k"), ("Text", "kio")):
+            for letter in letters:
+                self.unbind_class(kind, f"<Control-{letter}>")
+
+    def _shortcut(self, sequence: str, handler: Callable) -> None:
+        """Um atalho do programa inteiro. Com o Caps Lock ligado a letra chega maiúscula, e para o Tk é outra tecla."""
+        def pressed(event=None):
+            return handler(event) if self._shortcuts_free(handler) else "break"
+
+        self.bind_all(sequence, pressed)
+        if len(sequence.rstrip(">").rsplit("-", 1)[-1]) == 1 and sequence[-2].isalpha():
+            self.bind_all(f"{sequence[:-2]}{sequence[-2].upper()}>", pressed)
+
+    def _shortcuts_free(self, handler: Callable) -> bool:
+        """Com uma janela pedindo resposta, o atalho trocava a tela ou o projeto por baixo dela. Salvar só espera a importação."""
+        if getattr(self, "_importing_source", False):
+            return False
+        try:
+            front = self.grab_current()
+        except KeyError:  # a lista aberta de uma caixa de escolha não é uma pergunta
+            front = None
+        return front is None or handler == self.save_project
 
     def navigate(self, name: str) -> None:
         library_routes = {
@@ -566,6 +605,7 @@ class SRStudioWorkspace(tk.Tk):
         if name in library_routes:
             self._library_tab = library_routes[name]
             name = "Biblioteca"
+        self._close_palette()
         self._active_nav = name
         self._paint_nav(name)
         title, subtitle = PAGE_META.get(name, (name, "SR Studio Professional"))
@@ -1116,8 +1156,21 @@ class SRStudioWorkspace(tk.Tk):
             self.toast.show("Configuração da impressora guardada para o botão Imprimir.", "success", 3600)
 
     def open_palette(self, _event=None) -> str:
-        CommandPalette(self, self.commands)
+        """A busca leva também aos projetos recentes. Apertar de novo não abre uma segunda janela por cima."""
+        self._close_palette()
+        everything = CommandRegistry()
+        everything.extend(self.commands.all())
+        for item in self.recent.load()[:8]:
+            name = item.name if item.name != UNNAMED else Path(item.path).stem
+            everything.register(StudioCommand(f"recent:{item.path}", f"Abrir o projeto {name}", "Projeto recente", "", (Path(item.path).stem,),
+                                              lambda path=item.path: self._open_project_path(Path(path))))
+        self._palette = CommandPalette(self, everything)
         return "break"
+
+    def _close_palette(self, _event=None) -> None:
+        palette, self._palette = getattr(self, "_palette", None), None
+        if palette is not None and palette.winfo_exists():
+            palette.destroy()
 
     def _may_leave_project(self, title: str, question: str) -> bool:
         """Antes de trocar o projeto da tela: avisa do que não foi salvo e deixa uma cópia automática dele."""
@@ -1135,6 +1188,7 @@ class SRStudioWorkspace(tk.Tk):
         if not self._may_leave_project("Novo projeto", "Criar outro projeto?"):
             return "break"
         self._attach_project(StudioProject(name=UNNAMED))
+        self._refresh_dirty()  # o selo dizia "Alterado" por até 12 segundos em um projeto novo
         self.navigate("Início")
         return "break"
 
@@ -1160,6 +1214,7 @@ class SRStudioWorkspace(tk.Tk):
             self.session.state.project_path = project_path
             if project_path:
                 self.recent.touch(project_path, project.name)
+            self._refresh_dirty()
             self.navigate("Início")
         except Exception as exc:
             messagebox.showerror("Abrir projeto", f"Não foi possível abrir.\n\n{explain('SR Studio', exc)}")
@@ -1179,7 +1234,7 @@ class SRStudioWorkspace(tk.Tk):
         chosen = with_extension(path, ".srproject")
         if unnamed:  # todos apareciam como "Novo Projeto SR" nos recentes
             self.project.name = chosen.stem
-            self.after_idle(lambda: self.navigate("Início") if self._active_nav == "Início" else None)
+        self.after_idle(lambda: self.navigate("Início") if self._active_nav == "Início" else None)  # o arquivo novo entra nos recentes da tela
         return str(chosen)
 
     def save_project(self, _event=None) -> str:

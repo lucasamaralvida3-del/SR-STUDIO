@@ -21,6 +21,7 @@ from srstudio.posters import made, manual, printing
 from srstudio.products.offers import history_line, past_offers
 
 SHOWN_ITEMS = 6
+WATCH_MS = 3000
 ICONS = {"phone_requests": "◈", "ended": "!", "ending": "!", "unpriced": "!", "no_promotions": "▦", "report": "▦", "photos": "◇", "phone": "!", "printer": "!",
          "errors": "!", "dearer": "◈", "losses": "!", "ciss_login": "◈", "greens": "◈", "store": "◈", "tv_out": "✓", "phone_list": "☰"}
 
@@ -34,6 +35,7 @@ class CentralView(tk.Frame):
         self.app = app
         self.missing: list[str] | None = None
         self.printer: str | None = None
+        self._drawn: tuple = (None, None)
         head = page_header(self, "Central 5.0", "O que precisa de atenção hoje, consulta de preço e os cartazes já feitos.")
         head.pack(fill="x", pady=(0, 14))
         ttk.Button(head, text="Atualizar", style="Ghost.TButton", command=self.refresh).pack(side="right")
@@ -64,6 +66,7 @@ class CentralView(tk.Frame):
         self.history = tk.Frame(history, bg=COLORS.surface)
         self.history.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.refresh()
+        self.after(WATCH_MS, self._watch)
 
     @staticmethod
     def _title(parent: tk.Frame, title: str, detail: str) -> None:
@@ -77,6 +80,7 @@ class CentralView(tk.Frame):
         self._show_today()
         self._show_computer()
         self._show_history()
+        self._drawn = self._phone(), self.computer_rows()
         products = list(self.app.project.products)
 
         def look() -> tuple[list[str], str | None]:
@@ -97,6 +101,22 @@ class CentralView(tk.Frame):
             self._show_computer()
 
         run_background(self, look, found, lambda _error: None, name="sr-central")
+
+    def _watch(self) -> None:
+        """Pedido atendido, celular conectado, projeto salvo: a tela aberta acompanha, sem precisar do botão Atualizar."""
+        if not self.winfo_exists():
+            return
+        self.after(WATCH_MS, self._watch)
+        now = self._phone(), self.computer_rows()
+        if now[0] != self._drawn[0]:
+            self._show_today()
+        if now[1] != self._drawn[1]:
+            self._show_computer()
+        self._drawn = now
+
+    def _entered_ciss(self) -> None:
+        self.refresh()  # o resumo só roda uma vez por dia: o cartão "Entre no CISS" sai já
+        self.app.morning.tick()
 
     def _phone(self) -> tuple[int, int, str]:
         """(aguardando, aprovados, problema de conexão)."""
@@ -190,7 +210,7 @@ class CentralView(tk.Frame):
         elif key == "photos" and hasattr(app, "show_missing_photos"):
             app.show_missing_photos()
         elif key == "ciss_login":
-            CissLoginWindow(self, app.ciss, app.morning.tick)
+            CissLoginWindow(self, app.ciss, self._entered_ciss)
         elif key == "phone_list":
             app.open_phone_list()
         elif key in ("greens", "store"):

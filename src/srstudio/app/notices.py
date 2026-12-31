@@ -37,6 +37,7 @@ UNREAD_DOT = shell.BRAND
 LINK = "#8EA2FF"
 SEVEN = tuple(color for _icon, color in shell.OPENING_TILES)
 LIMIT = 50
+NOBODY = "este-pc"  # o caderno enquanto ninguém entrou
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +99,7 @@ class Notice:
 
 def person_slug(name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")
-    return slug or "este-pc"
+    return slug or NOBODY
 
 
 @dataclass
@@ -106,7 +107,7 @@ class NoticeBook:
     """As últimas notificações de quem está usando o SR Studio, a mais nova primeiro."""
 
     folder: Path | None = None
-    person: str = "este-pc"
+    person: str = NOBODY
     items: list[Notice] = field(default_factory=list)
     on_change: Callable[[], None] | None = None
 
@@ -116,12 +117,19 @@ class NoticeBook:
 
     def use(self, person: str) -> None:
         """Troca para o caderno de outra pessoa (depois do login). O que foi avisado antes do login vai junto."""
-        before = [item for item in self.items if not item.seen]
+        # Só o de antes do login não tem dono: o aviso de quem saiu é de quem saiu.
+        before = [item for item in self.items if not item.seen] if self.person == NOBODY else []
         self.person = person_slug(person)
         self.items = self._load()
         known = {(item.at, item.text) for item in self.items}
         self.items = [item for item in before if (item.at, item.text) not in known] + self.items
         self._trim_and_save()
+
+    def leave(self) -> None:
+        """A pessoa saiu: o que chegar na tela de login é de quem entrar."""
+        self.person, self.items = NOBODY, []
+        if self.on_change is not None:
+            self.on_change()
 
     def add(self, tone: str, text: str, *, title: str = "", now: datetime | None = None) -> Notice:
         notice = Notice(tone=tone, text=str(text), at=(now or datetime.now()).isoformat(timespec="seconds"), title=title)
@@ -659,6 +667,12 @@ class NoticePanel:
             pass
         self.alive = True
 
+    def news(self) -> None:
+        """Chegou aviso com o painel aberto: ele entra na lista na hora."""
+        self.unread |= {id(item) for item in self.book.items if not item.seen}
+        self.book.mark_seen()
+        self.draw()
+
     def draw(self) -> None:
         c = self.canvas
         c.delete("all")
@@ -798,6 +812,8 @@ class Bell:
                 return
         except tk.TclError:
             return
+        if self.panel is not None and self.panel.alive and self.book.unseen:
+            self.panel.news()
         count = self.book.unseen
         if count > self._count:
             self._shake()

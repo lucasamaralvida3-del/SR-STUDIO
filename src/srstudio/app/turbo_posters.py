@@ -24,6 +24,7 @@ from srstudio.diagnostics.cache_care import prune_opened, prune_posters, prune_r
 from srstudio.diagnostics.day_panel import plural, queue as queue_products
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
+from srstudio.app.commands import StudioCommand
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.studio_gallery_view import StudioGalleryView
@@ -247,11 +248,17 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         needed = PAGE_PERMISSIONS.get(name)
         return needed is None or access.can(needed)
 
+    def _shortcuts_free(self, handler) -> bool:
+        """Na tela de login os atalhos abriam projeto e busca antes do PIN."""
+        return (access.current() is not None or _login_skipped()) and super()._shortcuts_free(handler)
+
     def _switch_person(self) -> None:
         if any(is_host_running(pid) for pid, _mark in self._g2_open.values()):
             messagebox.showinfo("Trocar de usuário", "Feche o estúdio de encartes antes: ele continua aberto com a conta de agora.", parent=self)
             return
         access.use(None)
+        self.bell.close()
+        self.toast.book.leave()
         self._ask_who()
 
     def _allowed(self, permission: str) -> bool:
@@ -273,6 +280,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
                 messagebox.showerror(title, explain("SR Studio", exc), parent=self)
                 return False
         return True
+
+    def _register_commands(self) -> None:
+        super()._register_commands()
+        self.commands.register(StudioCommand("mobile.requests", "Ver os pedidos do celular", "Navegação", "", ("solicitacoes", "android", "aplicativo", "aprovar"), self._open_mobile_requests))
 
     def _build_topbar(self) -> None:
         super()._build_topbar()
