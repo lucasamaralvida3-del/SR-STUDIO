@@ -1152,6 +1152,12 @@ ApplicationWindow {
     property string hoveredSlotId: ""
     property bool smartSlotInspectionMode: false
     property bool smartSlotEditMode: false
+    // Encarte montado sozinho não tem espaço avulso: neste modo a página inteira parava de responder ao clique.
+    onSmartSlotEditModeChanged: if (smartSlotEditMode && !slots().length) {
+        leaveEmptySlotMode()
+        sceneBridge.setStatusText("Esta página não tem espaços avulsos para ajustar. Clique direto na foto, no texto ou no preço.")
+    }
+    function leaveEmptySlotMode() { smartSlotEditMode = false; smartSlotInspectionMode = false }
     property bool smartSlotSnap: true
     property bool autoRemoveProductBackground: true
     property real smartSlotLastCommitMs: 0
@@ -2204,6 +2210,8 @@ ApplicationWindow {
                 stillExists = true
         if (!stillExists)
             selectedSlotId = ""
+        if (smartSlotEditMode && !availableSlots.length)
+            leaveEmptySlotMode()
         hoveredSlotId = ""
         dragHoverSlotId = ""
         Qt.callLater(syncInspector)
