@@ -217,3 +217,28 @@ def test_o_som_do_menu_do_nome_aparece_em_configuracoes_e_guarda_o_volume(app):
     for expected, saved in (("Desligado", "off"), ("Baixo", "low")):
         next(option for option in app._profile_options() if option.text == "Som das notificações").command()
         assert expected in shown(app.content) and app._ui_theme_store.load().notification_sound == saved
+
+
+# ---- Sininho ---------------------------------------------------------------------------------
+def test_os_avisos_de_uma_pessoa_nao_passam_para_a_outra(tmp_path):
+    from srstudio.app.notices import NoticeBook
+
+    book = NoticeBook(tmp_path)
+    book.add("info", "Antes do login")
+    book.use("Ana")
+    book.add("info", "Da Ana")
+    book.leave()
+    book.add("info", "Na tela de login")
+    book.use("Bruno")
+    assert [item.text for item in book.items] == ["Na tela de login"]
+    book.use("Ana")
+    assert [item.text for item in book.items] == ["Da Ana", "Antes do login"]
+
+
+@needs_screen
+def test_o_aviso_que_chega_com_o_painel_aberto_aparece_nele(app):
+    app.toast.book.clear()
+    app.bell.toggle()
+    app.toast.book.add("info", "Chegou agora")
+    assert len(app.bell.panel.rows) == 1 and app.toast.book.unseen == 0
+    app.bell.close()

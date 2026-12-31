@@ -256,6 +256,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
             messagebox.showinfo("Trocar de usuário", "Feche o estúdio de encartes antes: ele continua aberto com a conta de agora.", parent=self)
             return
         access.use(None)
+        self.bell.close()
+        self.toast.book.leave()
         self._ask_who()
 
     def _allowed(self, permission: str) -> bool:
