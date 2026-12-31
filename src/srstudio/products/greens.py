@@ -139,8 +139,11 @@ class GreensBook:
         if isinstance(raw.get("picked"), dict):
             self.picked = {str(code): value is True for code, value in raw["picked"].items()}
 
+    def _data(self) -> dict:
+        return {"names": self.names, "units": self.units, "picked": self.picked, "printed": self.printed}
+
     def save(self) -> None:
-        data = {"names": self.names, "units": self.units, "picked": self.picked, "printed": self.printed}
+        data = self._data()
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             temporary = self.path.with_suffix(".tmp")

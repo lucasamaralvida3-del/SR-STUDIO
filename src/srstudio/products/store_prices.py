@@ -5,6 +5,7 @@ veio do CISS, das Verduras ou do relatório 208: ela fica na lista até alguém 
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -28,6 +29,25 @@ class StoreBook(GreensBook):
 
     sector: str = EVERY
     weights: set[str] = field(default_factory=set)  # vendidos por quilo, pelo que o CISS disse
+
+    def __post_init__(self) -> None:
+        GreensBook.__post_init__(self)
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            self.weights |= {str(code) for code in raw.get("weights") or ()}
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+
+    def _data(self) -> dict:
+        return {**GreensBook._data(self), "weights": sorted(self.weights)}
+
+    def weigh(self, items: Iterable) -> None:
+        """Guarda quem é por quilo: sem isto, ao reabrir a tela o queijo saía como "CADA"."""
+        by_kilo = {item.code: item.by_weight for item in items}
+        saved = StoreBook(self.path)  # outra tela pode ter gravado enquanto o CISS respondia
+        for book in (self, saved):
+            book.weights = {code for code in book.weights if by_kilo.get(code, True)} | {code for code, yes in by_kilo.items() if yes}
+        saved.save()
 
     def sectors(self, shelves: StoreShelf) -> list[str]:
         return [EVERY, *sorted({sector_of(shelf) for shelf in shelves.rows()}, key=fold)]
@@ -85,7 +105,7 @@ class LiveStore:
                 tell(f"Consultando o CISS: {start} de {len(wanted)} produtos")
             items = self.link.prices(wanted[start:start + _STEP])
             changed += self.__costs.refresh(items.values(), STORE)[1]
-            book.weights.update(code for code, item in items.items() if item.by_weight)
+            book.weigh(items.values())
             total += len(items)
         return total, changed
 
