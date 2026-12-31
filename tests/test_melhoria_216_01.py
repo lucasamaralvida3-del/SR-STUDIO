@@ -105,3 +105,28 @@ def test_na_tela_de_login_os_atalhos_esperam_o_pin(app, monkeypatch):
     monkeypatch.setattr(app, "navigate", opened.append)
     press(app, "<Control-Key-3>")
     assert opened == []
+
+
+# ---- Busca (Ctrl+K) --------------------------------------------------------------------------
+@needs_screen
+def test_a_busca_acha_com_e_sem_acento_e_leva_a_todas_as_telas(app):
+    for text, found in (("preço", "view.central"), ("PRECO", "view.central"), ("configurações", "view.settings"), ("impressora", "view.settings"), ("início", "view.home"),
+                        ("inicio", "view.home"), ("solicitações", "mobile.requests")):
+        assert found in [command.id for command in app.commands.search(text)], text
+    app.commands.execute("view.settings")
+    assert app._active_nav == "Configurações"
+
+
+@needs_screen
+def test_a_busca_abre_projeto_recente_e_nao_empilha_janelas(app, tmp_path, monkeypatch):
+    app.recent.touch(tmp_path / "quinta file.srproject", "Quinta Filé")
+    app.open_palette()
+    first = app._palette
+    app.open_palette()
+    assert not first.winfo_exists() and app._palette.winfo_exists()
+    opened = []
+    monkeypatch.setattr(app, "_open_project_path", opened.append)
+    app._palette.entry.insert(0, "file")
+    app._palette.refresh()
+    app._palette._execute_selected()
+    assert [path.name for path in opened] == ["quinta file.srproject"]

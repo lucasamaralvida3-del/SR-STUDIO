@@ -1,7 +1,13 @@
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Callable, Iterable
+
+
+def _plain(text: str) -> str:
+    """Minúsculas e sem acento: "preço" e "preco" acham a mesma coisa."""
+    return "".join(char for char in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(char) != "Mn")
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,15 +36,15 @@ class CommandRegistry:
         return sorted(self._commands.values(), key=lambda item: (item.category.lower(), item.title.lower()))
 
     def search(self, text: str, limit: int = 20) -> list[StudioCommand]:
-        query = " ".join(str(text or "").strip().lower().split())
+        query = " ".join(_plain(str(text or "")).split())
         if not query:
             return self.all()[:limit]
         scored: list[tuple[int, StudioCommand]] = []
         for command in self._commands.values():
-            haystack = " ".join((command.title, command.category, command.shortcut, *command.keywords)).lower()
+            haystack = _plain(" ".join((command.title, command.category, command.shortcut, *command.keywords)))
             if query == command.id.lower():
                 score = 100
-            elif query in command.title.lower():
+            elif query in _plain(command.title):
                 score = 80
             elif query in haystack:
                 score = 60

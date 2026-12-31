@@ -24,6 +24,7 @@ from srstudio.diagnostics.cache_care import prune_opened, prune_posters, prune_r
 from srstudio.diagnostics.day_panel import plural, queue as queue_products
 from srstudio.diagnostics.error_log import explain, note_error
 from srstudio.app.cloud_image_bank_view import CloudImageBankView
+from srstudio.app.commands import StudioCommand
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT
 from srstudio.app.studio_gallery_view import StudioGalleryView
@@ -276,6 +277,10 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
                 messagebox.showerror(title, explain("SR Studio", exc), parent=self)
                 return False
         return True
+
+    def _register_commands(self) -> None:
+        super()._register_commands()
+        self.commands.register(StudioCommand("mobile.requests", "Ver os pedidos do celular", "Navegação", "", ("solicitacoes", "android", "aplicativo", "aprovar"), self._open_mobile_requests))
 
     def _build_topbar(self) -> None:
         super()._build_topbar()

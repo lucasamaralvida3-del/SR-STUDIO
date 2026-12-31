@@ -140,6 +140,7 @@ class SRStudioWorkspace(tk.Tk):
         self.bind_all("<Map>", self._queue_ui_theme_refresh, add="+")
         self.bind_all("<Map>", self._queue_polish, add="+")
         self.bind("<FocusIn>", self._sync_ui_theme_from_disk, add="+")
+        self.bind("<Button-1>", self._close_palette, add="+")  # clicar fora da busca fecha, como nos outros menus
         self._register_commands()
         self._bind_shortcuts()
         self._offer_recovery()
@@ -538,6 +539,9 @@ class SRStudioWorkspace(tk.Tk):
             StudioCommand("view.editor", "Abrir o Estúdio de Encartes", "Navegação", "Ctrl+2", ("editor",), lambda: self.navigate("Encartes Studio")),
             StudioCommand("view.library", "Abrir Biblioteca", "Navegação", "Ctrl+3", ("produtos", "fotos", "modelos"), lambda: self.navigate("Biblioteca")),
             StudioCommand("view.central", "Abrir Central 5.0", "Navegação", "Ctrl+4", ("hoje", "consulta", "preco"), lambda: self.navigate("Central 5.0")),
+            StudioCommand("view.home", "Abrir o Início", "Navegação", "Ctrl+1", ("resumo", "semana", "recentes"), lambda: self.navigate("Início")),
+            StudioCommand("view.settings", "Abrir Configurações", "Navegação", "", ("ajustes", "impressora", "som", "avisos", "modo noturno", "escuro", "copia de seguranca", "pasta", "pdf"),
+                          lambda: self.navigate("Configurações")),
         )
         self.commands.extend(commands)
 
@@ -589,6 +593,7 @@ class SRStudioWorkspace(tk.Tk):
         if name in library_routes:
             self._library_tab = library_routes[name]
             name = "Biblioteca"
+        self._close_palette()
         self._active_nav = name
         self._paint_nav(name)
         title, subtitle = PAGE_META.get(name, (name, "SR Studio Professional"))
@@ -1139,8 +1144,21 @@ class SRStudioWorkspace(tk.Tk):
             self.toast.show("Configuração da impressora guardada para o botão Imprimir.", "success", 3600)
 
     def open_palette(self, _event=None) -> str:
-        CommandPalette(self, self.commands)
+        """A busca leva também aos projetos recentes. Apertar de novo não abre uma segunda janela por cima."""
+        self._close_palette()
+        everything = CommandRegistry()
+        everything.extend(self.commands.all())
+        for item in self.recent.load()[:8]:
+            name = item.name if item.name != UNNAMED else Path(item.path).stem
+            everything.register(StudioCommand(f"recent:{item.path}", f"Abrir o projeto {name}", "Projeto recente", "", (Path(item.path).stem,),
+                                              lambda path=item.path: self._open_project_path(Path(path))))
+        self._palette = CommandPalette(self, everything)
         return "break"
+
+    def _close_palette(self, _event=None) -> None:
+        palette, self._palette = getattr(self, "_palette", None), None
+        if palette is not None and palette.winfo_exists():
+            palette.destroy()
 
     def _may_leave_project(self, title: str, question: str) -> bool:
         """Antes de trocar o projeto da tela: avisa do que não foi salvo e deixa uma cópia automática dele."""
