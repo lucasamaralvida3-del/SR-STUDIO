@@ -33,6 +33,7 @@ from srstudio.core.money import reais
 from srstudio.products import club
 from srstudio.products.ciss import CissError, NeedLogin, bare
 from srstudio.products.club import STORE, ClubLink, _Stay
+from srstudio.products.club_shelf import needs_unit, said_units
 
 _BASE = "/admin/discounts/without_points"
 _ALLOWED = {
@@ -344,6 +345,8 @@ def problems(offer: Offer) -> list[str]:
         missing.append("Escreva o nome do produto.")
     elif len(offer.name) > NAME_MAX:
         missing.append(f"O nome passa de {NAME_MAX} letras, o limite do Clube.")
+    elif needs_unit(offer.name, offer.by_weight, offer.carousel) and said_units(offer.name) != {unit := "KG" if offer.by_weight else "UN"}:
+        missing.append(f"O nome de carne, verdura e padaria precisa terminar em {unit}.")
     if len(offer.about) > ABOUT_MAX:
         missing.append(f"A descrição passa de {ABOUT_MAX} letras, o limite do Clube.")
     if not offer.codes:

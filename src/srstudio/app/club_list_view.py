@@ -225,6 +225,7 @@ class ClubListView(tk.Frame):
         Tooltip(self.fields["limit"], "Por cliente, em unidades. Vazio é sem limite.")
         for key in ("start", "end"):
             Tooltip(self.fields[key], "Vazio usa a data da lista. Para mudar só neste produto: 05/01/2027 05:30")
+        self.fields["name"].bind("<FocusOut>", lambda _event: self._put_unit(), add="+")
         for key in ("club", "limit"):
             self.fields[key].bind("<Return>", lambda _event: self._next())
         self.codes_title = self._label(inner, "Códigos que ganham o desconto", bold=True)
@@ -398,7 +399,24 @@ class ClubListView(tk.Frame):
         elif key == "limit":
             item.boxes, item.limit_note = 0, ""
         item.error = ""
+        if key in ("unit", "carousel"):
+            self._put_unit()
         self._repaint(item)
+
+    def _put_unit(self) -> None:
+        """Carne, verdura e padaria: quem apagar o KG ou o UN do nome vê ele voltar."""
+        item = self.item
+        if item is None or item.result is not None or self.list.busy or not item.code:
+            return
+        before = item.name
+        self.list.put_unit(item)
+        if item.name != before:
+            self._loading = True
+            try:
+                self.vars["name"].set(item.name)
+            finally:
+                self._loading = False
+            self._repaint(item)
 
     def _typed_codes(self) -> None:
         item = self.item

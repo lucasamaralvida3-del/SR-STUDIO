@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import find_photo_engine  # noqa: E402
 import run_test_part  # noqa: E402
 
-WORKFLOW = (ROOT / ".github" / "workflows" / "beta-214-release.yml").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "beta-215-release.yml").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("parts", [1, 2, 4, 7])
@@ -40,7 +40,7 @@ def test_the_workflow_runs_all_the_parts_and_publishes_only_after_everything():
 
 def test_the_engine_is_only_reused_from_a_release_of_this_repository():
     def made(run: int, **more) -> dict:
-        info = {"id": run, "repository_id": 1, "head_repository_id": 1, "head_branch": "release/g2beta214", **more.pop("info", {})}
+        info = {"id": run, "repository_id": 1, "head_repository_id": 1, "head_branch": "release/g2beta215", **more.pop("info", {})}
         return {"name": "motor-de-foto-x", "expired": False, "created_at": f"2026-12-{run:02}", "workflow_run": info, **more}
 
     find = find_photo_engine.run_of

@@ -27,7 +27,7 @@ from srstudio.products.ciss import CissError, CissLink, bare
 from srstudio.products.club_list import Item, set_limit
 from srstudio.products.club_photos import PhotoBank
 from srstudio.products.club_send import CAROUSELS, ClubSender, Found, Offer, Photo, Result, Unsure
-from srstudio.products.club_shelf import LOOSE, shelf_of
+from srstudio.products.club_shelf import LOOSE, shelf_of, with_unit
 
 SIDE = 210
 THUMB = 46
@@ -336,6 +336,7 @@ class ClubSendWindow(tk.Toplevel):
         known = (*((facts.found.mine,) if facts.found.mine else ()), *facts.found.olds)
         if shelf := next((name for old in known for name in CAROUSELS if club_send.plain(name) == club_send.plain(old.carousel) and name not in LOOSE), ""):
             self.vars["carousel"].set(shelf)
+        self._put_unit()
         if not self.vars["limit"].get().strip():
             before = next((old.limit for old in known if old.limit), 0)
             self.vars["limit"].set(str(before or ""))
@@ -351,7 +352,18 @@ class ClubSendWindow(tk.Toplevel):
         self._say(explain("Clube SR", error), "danger")
 
     # ---- Mandar --------------------------------------------------------------------------
+    def _put_unit(self) -> None:
+        """Carne, verdura e padaria: KG ou UN no fim do nome, e na descrição que começa com ele."""
+        before = " ".join(self.vars["name"].get().upper().split())
+        after = with_unit(before, self.vars["unit"].get() == "KG", self.vars["carousel"].get(), club_send.NAME_MAX)
+        if after != before:
+            about = " ".join(self.vars["about"].get().split())
+            self.vars["name"].set(after)
+            if about.upper().startswith(before) and len(about) + len(after) - len(before) <= club_send.ABOUT_MAX:
+                self.vars["about"].set(after + about[len(before):])
+
     def offer(self) -> Offer:
+        self._put_unit()
         values = {key: " ".join(variable.get().split()) for key, variable in self.vars.items()}
         start, end = club_send.period(self.poster.validity)
         if not values["limit"].isdigit():

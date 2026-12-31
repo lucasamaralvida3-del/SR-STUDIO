@@ -22,7 +22,7 @@ from srstudio.posters.promo_list import shared_name
 from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare
 from srstudio.products.club_photos import PhotoBank
 from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
-from srstudio.products.club_shelf import GENERAL, LOOSE, shelf_of
+from srstudio.products.club_shelf import GENERAL, LOOSE, shelf_of, with_unit
 from srstudio.products.greens_list import _NOISE, _STAMP
 from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
@@ -258,7 +258,7 @@ class ClubList:
             raise ValueError(f"O limite está em caixas ({item.boxes} CX). Escreva quantas unidades são.")
         if item.limit.strip() and not item.limit.strip().isdigit():
             raise ValueError("O limite por cliente é só o número.")
-        name = " ".join(item.name.upper().split())
+        name = with_unit(item.name, item.by_weight, item.carousel, NAME_MAX)
         return Offer(name, name[:ABOUT_MAX], item.ready_codes, money(item.normal) or Decimal(0), money(item.club) or Decimal(0), start, end, int(item.limit.strip() or 0), item.by_weight,
                      item.carousel)
 
@@ -364,6 +364,7 @@ class ClubList:
                 item.name = (item.typed or (shared_name([row.name for row in item.codes]) if chain is not None else hit.name)).upper().strip()[:NAME_MAX].strip()
             if not item.shelved:
                 item.carousel = self.shelf(item)
+            self.put_unit(item)
             if not item.normal and price is not None and price.retail > 0:
                 item.normal = reais(price.retail)
 
@@ -393,6 +394,11 @@ class ClubList:
             if (name := next((name for name in CAROUSELS if plain(name) == plain(old.carousel)), "")) and name not in LOOSE:
                 return name
         return next((name for text in (item.name, item.typed, *(row.name for row in item.codes[:1])) if (name := shelf_of(text)) not in ("Mercearia", GENERAL)), shelf_of(item.name))
+
+    @staticmethod
+    def put_unit(item: Item) -> None:
+        """Carne, verdura e padaria: KG ou UN no fim do nome."""
+        item.name = with_unit(item.name, item.by_weight, item.carousel, NAME_MAX)
 
     def _unit_limit(self, item: Item, olds: Iterable[Old]) -> None:
         """O Clube conta em unidades. Com o tamanho da caixa no nome é só multiplicar; sem ele, vale o limite que o Clube já usou."""
@@ -459,6 +465,7 @@ class ClubList:
         if not item.shelved:
             item.carousel = self.shelf(item, known)
         self._unit_limit(item, known)
+        self.put_unit(item)
         item.lead, item.found = lead, found
 
     def _extras(self, item: Item, family: list[str]) -> list[Code]:
