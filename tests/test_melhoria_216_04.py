@@ -63,3 +63,48 @@ def test_a_vegetable_taken_out_is_not_asked_again(costs, tmp_path):  # noqa: F81
     greens.pick("15035", False)
     LiveShelf(link, costs).refresh(greens)
     assert "15035" not in link.asked[0]
+
+
+@needs_screen
+def test_the_half_and_half_poster_follows_the_price_of_the_list(costs, tmp_path):  # noqa: F811
+    import tkinter as tk
+
+    from srstudio.app.manual_poster_view import ManualPosterView
+    root, desk, link = tk.Tk(), {}, Link()
+
+    def open_view() -> ManualPosterView:
+        made = ManualPosterView(root, StudioProject(), tmp_path, desk=desk, shelves=ShelfBook(costs), live=LiveShelf(link, costs))
+        root.update()
+        return made
+
+    def place(view) -> None:
+        view.picker.tree.selection_set("15035")
+        view.picker._place(True)
+        view.repeat.set(True)
+    try:
+        root.geometry("1200x900")
+        view = open_view()
+        view.choose("half")
+        view.picker.choose_mode("all")
+        place(view)
+        view.add()
+        place(view)
+        link.now["15035"] = Decimal("7.77")
+        view.picker.update_from_ciss()
+        _until(root, lambda: not view.picker.busy)
+        assert view.current().price == "7,77" and view.items[0].price == "7,77" and "TOMATE MADURO R$ 7,77" in view.status.cget("text")
+        view.vars["price"].set("6,50")  # preço que a pessoa quis
+        view._show_preview()
+        link.now["15035"] = Decimal("8.88")
+        view.destroy()
+        LiveShelf(link, costs).refresh(GreensBook(tmp_path / "verduras.json"))  # agora pela aba Verduras
+        view = open_view()
+        assert view.current().price == "6,50" and view.items[0].price == "8,88"
+        view.choose("one")
+        view._show_preview()
+        link.now["15035"] = Decimal("9.99")
+        view.destroy()
+        LiveShelf(link, costs).refresh(GreensBook(tmp_path / "verduras.json"))
+        assert open_view().items[0].price == "9,99"  # mesmo com outro modelo escolhido na tela
+    finally:
+        root.destroy()
