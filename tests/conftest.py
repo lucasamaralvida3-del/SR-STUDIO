@@ -9,6 +9,7 @@ from __future__ import annotations
 import gc
 import os
 import threading
+import time
 import traceback
 
 import pytest
@@ -38,6 +39,20 @@ if tkinter is not None:
         _destroy(self)
 
     tkinter.Tk.destroy = _tracked_destroy
+
+    # Nas máquinas do GitHub, de vez em quando o Windows não deixa ler o init.tcl do próprio Python, e o teste caía antes de começar.
+    _open = tkinter.Tk.__init__
+
+    def _open_again(self, *args, **kwargs) -> None:
+        for wait in (.5, 1.5, None):
+            try:
+                return _open(self, *args, **kwargs)
+            except tkinter.TclError as exc:
+                if wait is None or "Can't find a usable" not in str(exc):
+                    raise
+                time.sleep(wait)
+
+    tkinter.Tk.__init__ = _open_again
 
     # O Tk só escreve no terminal o erro de um clique, e o teste passava. Um erro assim chegou à loja na 2.02.
     _clicks: list[str] = []

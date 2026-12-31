@@ -54,6 +54,7 @@ THEMES: dict[str, tuple[tuple[str, str, str], ...]] = {
     "Bebidas": (
         ("hora-gelada-nova", "Hora da Gelada · chope", "Novo"),
         ("ofertas-bebidas", "Oferta de Bebidas", "Novo"),
+        ("hora-da-gelada-ano-novo", "Hora da Gelada", "Ano Novo"),
         ("hora-da-gelada-natal", "Hora da Gelada", "Natal"),
         ("hora-da-gelada", "Hora da Gelada", "Antigo")),
     "Relâmpago": (

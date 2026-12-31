@@ -1119,6 +1119,7 @@ _FILE_HINTS = (
     ({"file"}, "quinta-file"),
 )
 _NEW_YEAR_HINTS = (
+    ({"gelada"}, "hora-da-gelada"),
     ({"limpeza"}, "ofertas-limpeza"), ({"terca", "hortifruti", "verde"}, "terca-verde"), ({"quarta", "cafe"}, "quarta-cafe"),
     ({"churrasco", "acougue", "carnes"}, "ofertas-churrasco"), ({"quinta", "file"}, "quinta-file"), ({"economia"}, "ofertas-economia"),
     ({"semana", "fds", "sabado", "domingo"}, "ofertas-fim-de-semana"),
