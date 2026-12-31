@@ -43,3 +43,17 @@ def test_trocar_de_tela_nao_repassa_o_programa_inteiro_varias_vezes(app, monkeyp
     app._nav_hover(app.nav_buttons["Biblioteca"], "Biblioteca", True)
     _run(app, .3)
     assert not rounds
+
+
+@needs_screen
+def test_clicar_em_um_campo_nao_le_as_configuracoes_do_disco(app, monkeypatch):
+    app._sync_ui_theme_from_disk()
+    reads, load = [], type(app._ui_theme_store).load
+    monkeypatch.setattr(type(app._ui_theme_store), "load", lambda store: (reads.append(1), load(store))[1])
+    for _ in range(20):
+        app._sync_ui_theme_from_disk()
+    assert not reads
+    from srstudio.settings.store import SettingsStore
+    SettingsStore(app._ui_theme_store.path).update(theme="dark")  # o Estúdio trocou o tema
+    app._sync_ui_theme_from_disk()
+    assert app._ui_theme == "dark"

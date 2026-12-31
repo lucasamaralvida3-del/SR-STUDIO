@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gc
+import os
 import sys
 import tkinter as tk
 from collections.abc import Callable
@@ -90,6 +91,7 @@ class SRStudioWorkspace(tk.Tk):
         steady_files.install()
         super().__init__()
         self._ui_theme_store = SettingsStore()
+        self._ui_theme_mark: tuple | None = None
         self._ui_theme_settings = self._ui_theme_store.load()
         self._ui_theme = normalized_theme(self._ui_theme_settings.theme)
         install_live_theme()  # cada peça já nasce na cor do tema: sem piscada branca ao trocar de menu
@@ -307,6 +309,15 @@ class SRStudioWorkspace(tk.Tk):
             apply_ttk_theme(ttk.Style(self), self._ui_theme, sorted(names), self._ui_theme_style_original)
 
     def _sync_ui_theme_from_disk(self, _event=None) -> None:
+        """O Estúdio pode ter trocado o tema. Cada clique em um campo passa por aqui: só lê o arquivo se ele mudou."""
+        try:
+            info = os.stat(self._ui_theme_store.path)
+            mark = (info.st_mtime_ns, info.st_size, info.st_ino)
+        except OSError:
+            mark = None
+        if mark is not None and mark == self._ui_theme_mark:
+            return
+        self._ui_theme_mark = mark
         settings = self._ui_theme_store.load()
         chosen = normalized_theme(settings.theme)
         if chosen != self._ui_theme:
