@@ -66,3 +66,25 @@ def test_mudou_a_quantidade_do_atacado_o_imprimir_nao_usa_o_pdf_antigo(app):
     assert view._batch_key([product]) == before
     view._product_editor.apply(product, PosterKind.WHOLESALE, "quantity", "12")
     assert view._batch_key([product]) != before
+
+
+@needs_screen
+def test_a_busca_nao_muda_o_que_estava_marcado_para_imprimir(app):
+    products = [promo(1, "ARROZ"), *(promo(number) for number in range(2, 9))]
+    view = opened(app, "Promoções", products)
+    chosen = {products[1].id, products[2].id}
+
+    def search(text: str) -> set[str]:
+        view.search_var.set(text)
+        view._run_filter_refresh()
+        app.update()
+        return set(view.tree.selection())
+
+    view.tree.selection_set(*chosen)
+    assert search("arr") == set() and view._selected_products() == []  # escondido não vai para o papel
+    assert search("arroz") == set()  # antes, a segunda letra marcava o que ninguém marcou
+    assert search("") == chosen
+    # Quem escolhe outro produto durante a busca fica com a escolha nova.
+    search("arroz")
+    view.tree.selection_set(products[0].id)
+    assert search("") == {products[0].id}

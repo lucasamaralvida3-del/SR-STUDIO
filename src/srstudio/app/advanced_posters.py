@@ -306,7 +306,10 @@ class _AdvancedPosterViewMixin:
         for product in products:
             if self.tree.exists(product.id):
                 self._update_product_row(product, refresh_validation=False)
+        chosen = set(self.tree.selection())
         self._apply_filters_in_place(products)
+        seen = set(self.tree.selection())
+        self._rows_hidden = chosen - seen, seen  # voltam escolhidas quando a busca for apagada
         self._refresh_commercial_line()
 
     def _schedule_filter_refresh(self) -> None:

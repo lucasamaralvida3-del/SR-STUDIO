@@ -338,9 +338,15 @@ class _PosterQueueMixin:
             self.tree.heading("quantity", text="Modelo auto")
             self.tree.column("quantity", width=145, minwidth=115, stretch=False)
 
+    def _chosen_rows(self) -> set[str]:
+        """As linhas escolhidas, com as que a busca escondeu. Quem escolheu outra coisa durante a busca fica com a escolha nova."""
+        now = set(self.tree.selection())
+        hidden, seen = getattr(self, "_rows_hidden", (set(), set()))
+        return now | hidden if now == seen else now
+
     def refresh_products(self) -> None:
         self._ensure_auto_services()
-        previous_ids = set(self.tree.selection()) if hasattr(self, "tree") else set()
+        previous_ids = self._chosen_rows() if hasattr(self, "tree") else set()
         for item in self.tree.get_children():
             self.tree.delete(item)
         self._ensure_extra_columns()
