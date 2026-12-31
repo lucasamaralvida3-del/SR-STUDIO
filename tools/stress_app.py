@@ -66,7 +66,7 @@ class Watch(threading.Thread):
         super().__init__(daemon=True)
         self.limit, self.beat, self.main, self.stalls, self.done = limit, time.perf_counter(), threading.main_thread().ident, [], False
         self.step = ""
-        self.step_mb, self.heavy = 600, []
+        self.step_mb, self.heavy, self.told_stuck = 600, [], False
 
     def memory(self) -> None:
         """Passou de um degrau de memória: guarda o que cada linha estava fazendo naquele instante."""
@@ -87,6 +87,12 @@ class Watch(threading.Thread):
                 frame = sys._current_frames().get(self.main)
                 stacks["|".join(f"{Path(f.filename).name}:{f.lineno}:{f.name}" for f in traceback.extract_stack(frame) if "srstudio" in f.filename)[-900:]] += 1
                 time.sleep(.03)
+                if time.perf_counter() - self.beat > 25 and not self.told_stuck:  # parou de vez: mostra onde, na hora
+                    self.told_stuck = True
+                    print("PAROU", self.step, flush=True)
+                    import faulthandler
+                    faulthandler.dump_traceback(all_threads=True)
+                    sys.stderr.flush()
             if stacks:
                 self.stalls.append({"segundos": round(self.beat - began, 2), "passo": self.step, "onde": stacks.most_common(1)[0][0]})
 

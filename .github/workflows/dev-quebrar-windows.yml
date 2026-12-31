@@ -1,0 +1,27 @@
+name: Tentar quebrar no Windows
+on:
+  push:
+    branches: [dev/g2beta209-windows]
+permissions:
+  contents: read
+jobs:
+  quebrar:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [208, 209, 210]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev,graphics2]"
+      - name: Cliques
+        timeout-minutes: 9
+        env:
+          PYTHONPATH: src
+          PYTHONUNBUFFERED: '1'
+          PYTHONIOENCODING: utf-8
+        run: python -X faulthandler tools/stress_app.py --seed ${{ matrix.seed }} --steps 700 --products 200 --stall 0.5
