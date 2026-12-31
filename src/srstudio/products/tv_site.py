@@ -169,12 +169,20 @@ class TvSite:
         self._save()
 
     def tidy(self, today: date | None = None) -> list[Sent]:
-        """Tira os vídeos que passaram da data. Devolve quais saíram."""
+        """Tira os vídeos que passaram da data. Devolve quais saíram; se um não sair, tira os outros antes de avisar."""
         self.reload()
-        gone = []
+        gone, stuck = [], None
         for item in self.expired(today):
-            self.remove(item)
-            gone.append(item)
+            try:
+                self.remove(item)
+            except NeedLogin:
+                raise
+            except CissError as error:
+                stuck = stuck or error
+            else:
+                gone.append(item)
+        if stuck is not None:
+            raise stuck
         return gone
 
     # ---- Rede ------------------------------------------------------------------------

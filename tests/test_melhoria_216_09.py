@@ -87,3 +87,26 @@ def test_banco_de_fotos_tenta_de_novo_sozinho(state, again):
     app = SimpleNamespace(_image_bank_sync_active=True, after=lambda wait, action: marcados.append((wait, action)), _start_image_bank_cloud_sync=object())
     App._finish_image_bank_cloud_sync(app, SimpleNamespace(state=state, downloaded=0, remote_version=1, local_version=1, total=3))
     assert len(marcados) == again and all(wait >= 60000 and action is app._start_image_bank_cloud_sync for wait, action in marcados)
+
+
+# ---- TVs -----------------------------------------------------------------------------------
+def test_video_que_nao_sai_nao_segura_os_outros(tvs, site, video, monkeypatch):  # noqa: F811
+    preso = tvs.send(video, "Preso", TODAY, today=TODAY)
+    solto = tvs.send(video, "Solto", TODAY, today=TODAY)
+    tirar = TvSite.remove
+
+    def remove(self, item):
+        if item.id == preso.id:
+            raise CissError("Não consegui tirar o vídeo das TVs. Tire pelo site das TVs.")
+        tirar(self, item)
+    monkeypatch.setattr(TvSite, "remove", remove)
+    with pytest.raises(CissError, match="Tire pelo site"):
+        tvs.tidy(date(2027, 1, 1))
+    assert solto.id not in [row["id"] for row in site.rows] and [item.id for item in tvs.sent] == [preso.id]
+
+
+def test_tvs_paradas_sao_avisadas_mesmo_com_video_preso():
+    def tidy():
+        raise CissError("Não consegui tirar.")
+    tv = SimpleNamespace(tidy=tidy, expired=lambda: [object()], stopped=lambda: "O computador das TVs parou de buscar novidades.")
+    assert [item.key for item in Morning(SimpleNamespace(tv_site=tv))._tvs()] == ["tv_late", "tv_stopped"]
