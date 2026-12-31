@@ -77,11 +77,14 @@ class Morning:
         try:
             if gone := site.tidy():
                 found.append(DayItem("tv_out", "success", plural(len(gone), "vídeo saiu das TVs", "vídeos saíram das TVs"), "Passou da data que você escolheu. Fica 30 dias na lixeira do site das TVs."))
-            if stopped := site.stopped():
-                found.append(DayItem("tv_stopped", "danger", "As TVs estão paradas", f"{stopped} Veja se ele está ligado e com internet."))
         except CissError as error:
             if site.expired():
                 found.append(DayItem("tv_late", "danger", "Vídeo vencido nas TVs", str(error)))
+        try:  # separado: um vídeo que não sai não pode esconder que as TVs pararam
+            if stopped := site.stopped():
+                found.append(DayItem("tv_stopped", "danger", "As TVs estão paradas", f"{stopped} Veja se ele está ligado e com internet."))
+        except CissError:
+            pass
         return found
 
     # ---- O que mostra -------------------------------------------------------------

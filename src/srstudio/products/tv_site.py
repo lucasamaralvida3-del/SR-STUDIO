@@ -127,7 +127,14 @@ class TvSite:
         if video.stat().st_size > MOST_VIDEO:
             raise ValueError("O vídeo passou de 400 MB. Gere de novo sem a opção 4K.")
         name = site_name(title, until)
-        answer = self._ask("send", video=video, name=name, tell=tell)
+        try:
+            answer = self._ask("send", video=video, name=name, tell=tell)
+        except NeedLogin:
+            raise
+        except CissError:  # a resposta pode se perder com o vídeo já lá: sem anotar, ele nunca sairia das TVs
+            answer = self._arrived(name)
+            if answer is None:
+                raise
         if answer.get("erros"):
             raise CissError(f"O site das TVs não aceitou o vídeo: {str(answer['erros'])[:200]}")
         rows = [row for row in self._rows(answer if answer.get("fixas") else self._list()) if Path(name).stem in f"{row.get('nome')} {row.get('id')} {row.get('url')}"]
@@ -142,6 +149,13 @@ class TvSite:
             self.remove(item)
             raise CissError("O site ia mostrar o vídeo também nas pontas, por cima da tabela do açougue. Tirei o vídeo; nada mudou nas TVs.")
         return item
+
+    def _arrived(self, name: str) -> dict | None:
+        try:
+            data = self._list()
+        except CissError:
+            return None
+        return data if any(Path(name).stem in f"{row.get('nome')} {row.get('id')} {row.get('url')}" for row in self._rows(data)) else None
 
     # ---- Tirar ---------------------------------------------------------------------
     def expired(self, today: date | None = None) -> list[Sent]:
@@ -169,12 +183,20 @@ class TvSite:
         self._save()
 
     def tidy(self, today: date | None = None) -> list[Sent]:
-        """Tira os vídeos que passaram da data. Devolve quais saíram."""
+        """Tira os vídeos que passaram da data. Devolve quais saíram; se um não sair, tira os outros antes de avisar."""
         self.reload()
-        gone = []
+        gone, stuck = [], None
         for item in self.expired(today):
-            self.remove(item)
-            gone.append(item)
+            try:
+                self.remove(item)
+            except NeedLogin:
+                raise
+            except CissError as error:
+                stuck = stuck or error
+            else:
+                gone.append(item)
+        if stuck is not None:
+            raise stuck
         return gone
 
     # ---- Rede ------------------------------------------------------------------------
