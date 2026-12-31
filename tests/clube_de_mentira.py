@@ -14,7 +14,9 @@ from PIL import Image
 
 PASSWORD = "senha-inventada-7"
 STORES = {"200588": "SR Clube Smart - Nova Ponte", "200594": "SR Clube Smart - Santa Juliana"}
-CAROUSELS = {"3882": "Promoções", "3963": "Bebidas Alcoólicas", "3972": "Frios", "3884": "Especial"}
+CAROUSELS = {"3882": "Promoções", "3883": "Pra Você", "3961": "Mercearia", "3970": "Padaria", "3971": "Sobremesa", "3962": "Bebidas", "3963": "Bebidas Alcoólicas", "3974": "Churrasco", "3967": "Açougue",
+             "4309": "Ilha de Congelados", "3972": "Frios", "3966": "Hortifruti", "3977": "Pet Shop", "3975": "Ração", "4003": "Roupas / Calçados", "3965": "Limpeza", "3964": "Higiene", "4842": "Baby / Infantil",
+             "3968": "Eletro Eletrônicos", "3973": "Utilidades", "3976": "Utensílios Domésticos", "4627": "Material Escolar", "3884": "Especial"}
 UNITS = {"1": "Peça", "2": "Quilograma", "5": "Unidade"}
 LOGIN = '<form method="post"><input type="hidden" name="authenticity_token" value="t0k"><input type="email" name="admin[email]"><input type="password" name="admin[password]"></form>'
 
@@ -26,9 +28,9 @@ def picture(color: str = "red", size=(300, 500)) -> bytes:
 
 
 def record(name: str, codes: str, normal: str = "10,00", club: str = "8,00", *, start: str = "2026-12-01T05:30", end: str = "2026-12-05T15:30", image: bytes | None = None,
-           stores=("200588", "200594"), on: bool = True, special: str = "") -> dict:
+           stores=("200588", "200594"), on: bool = True, special: str = "", carousel: str = "3882", limit: str = "0") -> dict:
     return {"name": name, "about": name, "codes": codes, "normal": normal, "club": club, "start": start, "end": end, "image": image, "stores": list(stores), "on": on, "special": special,
-            "unit": "5", "kind": "1", "carousel": "3882", "limit": "0", "days": "3", "free": True, "type": "1"}
+            "unit": "5", "kind": "1", "carousel": carousel, "limit": limit, "days": "3", "free": True, "type": "1"}
 
 
 class FakeClub:

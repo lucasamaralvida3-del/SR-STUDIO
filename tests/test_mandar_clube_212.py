@@ -14,7 +14,7 @@ from test_ponte_ciss_153 import Site
 
 from srstudio import access
 from srstudio.app import club_list_view, tutorial_view
-from srstudio.products import ciss, club
+from srstudio.products import ciss, club, club_list
 from srstudio.products.ciss import CissError, CissLink, Hit
 from srstudio.products.club import ClubLink
 from srstudio.products.club_list import ClubList, from_sheet, moment, parse
@@ -51,8 +51,24 @@ def shop(monkeypatch, tmp_path):
     gc.enable()
 
 
+class Bank:
+    """O banco de fotos, com ou sem a foto de todo mundo."""
+
+    def __init__(self, has: bool = True, like: int = 0) -> None:
+        self.has, self.many = has, like
+
+    def refresh(self) -> None:
+        pass
+
+    def exact(self, _names, _codes=()):
+        return Photo(square(picture()), "Do banco de imagens") if self.has else None
+
+    def like(self, name: str) -> list[Photo]:
+        return [Photo(square(picture()), f"Parecida: {name} {number}", False) for number in range(self.many)]
+
+
 def listed(shop, text: str, *, photo: bool = True) -> ClubList:
-    made = ClubList(shop.data, shop.sender, (lambda *_args: Photo(square(picture()), "Do SR Studio")) if photo else (lambda *_args: None))
+    made = ClubList(shop.data, shop.sender, Bank(photo))
     made.items = parse(text)[0]
     made.end_day = f"{date.today() + timedelta(days=5):%d/%m/%Y}"
     made.resolve()
@@ -248,11 +264,17 @@ def root():
     made.destroy()
 
 
+def pick(view, path) -> None:
+    view.list.bank.ranked = lambda *_args: []
+    view.choose_photo()
+    next(child for child in view.winfo_children() if isinstance(child, tk.Toplevel)).from_file(str(path))
+
+
 @needs_screen
 def test_from_the_pasted_list_to_the_club(root, shop, monkeypatch, tmp_path):
     notes, asked, desk = [], [], {}
     monkeypatch.setattr(access, "note", lambda *args: notes.append(args))
-    monkeypatch.setattr(club_list_view, "bank_photo", lambda *_args: None)
+    monkeypatch.setattr(club_list, "PhotoBank", lambda: Bank(False))
     monkeypatch.setattr(club_list_view.messagebox, "askyesno", lambda _title, text, **_kwargs: asked.append(text) or True)
     view = club_list_view.ClubListView(root, shop.data, shop.sender, desk=desk)
     view.text.insert("1.0", f"Bom dia\n{BRISA}\n{COKE} 8,99")
@@ -265,10 +287,10 @@ def test_from_the_pasted_list_to_the_club(root, shop, monkeypatch, tmp_path):
     assert "só Santa Juliana" in view.when_note.cget("text")
     view.vars["club"].set("24,90")
     (tmp_path / "foto.png").write_bytes(picture())
-    view.pick_photo(str(tmp_path / "foto.png"))
+    pick(view, tmp_path / "foto.png")
     view._next()
     assert view.item.codes[0].code == COKE and view.vars["club"].get() == "8,99" and "Falta a foto" in view.tree.set(view.item.id, "state")
-    view.pick_photo(str(tmp_path / "foto.png"))
+    pick(view, tmp_path / "foto.png")
     assert "Mandar 2" in view.send_button.cget("text") and not shop.app.writes()
     view.send()
     _until(root, lambda: not view.list.busy and all(item.result for item in view.list.items))
@@ -285,7 +307,7 @@ def test_from_the_pasted_list_to_the_club(root, shop, monkeypatch, tmp_path):
 @needs_screen
 def test_saying_no_sends_nothing_and_leaving_the_tab_does_not_stop_the_sending(root, shop, monkeypatch):
     monkeypatch.setattr(access, "note", lambda *_args: None)
-    monkeypatch.setattr(club_list_view, "bank_photo", lambda *_args: Photo(square(picture()), "Do SR Studio"))
+    monkeypatch.setattr(club_list, "PhotoBank", Bank)
     desk = {}
     view = club_list_view.ClubListView(root, shop.data, shop.sender, desk=desk)
     view.list.items = listed(shop, f"{BRISA} 24,90\n{COKE} 8,99").items

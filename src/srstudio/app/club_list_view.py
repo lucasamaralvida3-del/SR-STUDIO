@@ -5,7 +5,6 @@ import tkinter as tk
 import webbrowser
 from datetime import datetime
 from io import BytesIO
-from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageTk
@@ -13,7 +12,7 @@ from PIL import Image, ImageTk
 from srstudio import access
 from srstudio.app.builder_view import ChooseProducts
 from srstudio.app.ciss_login import ClubLoginWindow, ask_ciss
-from srstudio.app.club_send_view import bank_photo
+from srstudio.app.club_photo_view import PhotoChooser
 from srstudio.app.components import card
 from srstudio.app.design import COLORS, FONT, LAYOUT
 from srstudio.app.fitting import wrap
@@ -41,7 +40,7 @@ class ClubListView(tk.Frame):
         self.pack(fill="both", expand=True, padx=LAYOUT["page_pad_x"], pady=(16, 14))
         self.desk = desk if desk is not None else {}
         self.toast = toast
-        self.list: ClubList = self.desk.setdefault("list", ClubList(data, sender, bank_photo))
+        self.list: ClubList = self.desk.setdefault("list", ClubList(data, sender))
         self.item: Item | None = None
         self._loading = False
         self._images: list[ImageTk.PhotoImage] = []
@@ -193,7 +192,7 @@ class ClubListView(tk.Frame):
         self.origin.pack(fill="x")
         self.thumbs = tk.Frame(beside, bg=COLORS.surface, height=THUMB + 4)
         self.thumbs.pack(fill="x", pady=(2, 4))
-        self.photo_button = self._button(beside, "Escolher foto...", self.pick_photo, "Secondary.TButton")
+        self.photo_button = self._button(beside, "Escolher foto...", self.choose_photo, "Secondary.TButton", "No banco de fotos, no computador ou copiada do Google.")
         self.photo_button.pack(fill="x")
         self.change_button = self._button(beside, "Trocar produto...", self.change, tip="Escolhe outro produto do CISS para esta linha.")
         self.change_button.pack(fill="x", pady=(5, 0))
@@ -223,7 +222,7 @@ class ClubListView(tk.Frame):
             made.pack(fill="x")
             self.fields[key] = made
             self.vars[key].trace_add("write", lambda *_args, name=key: self._typed(name))
-        Tooltip(self.fields["limit"], "Por cliente. Vazio é sem limite.")
+        Tooltip(self.fields["limit"], "Por cliente, em unidades. Vazio é sem limite.")
         for key in ("start", "end"):
             Tooltip(self.fields[key], "Vazio usa a data da lista. Para mudar só neste produto: 05/01/2027 05:30")
         for key in ("club", "limit"):
@@ -394,6 +393,10 @@ class ClubListView(tk.Frame):
             setattr(item, key, value)
         if key == "name":
             item.named = True
+        elif key == "carousel":
+            item.shelved = True
+        elif key == "limit":
+            item.boxes, item.limit_note = 0, ""
         item.error = ""
         self._repaint(item)
 
@@ -469,12 +472,12 @@ class ClubListView(tk.Frame):
         for child in self.thumbs.winfo_children():
             child.destroy()
         if item is None or item.photo is None:
-            self.photo.configure(image="", text="" if item is None else "Sem foto ainda" if item.found is None else "O Clube não tem foto. Escolha uma.")
+            self.photo.configure(image="", text="" if item is None else "Sem foto ainda" if item.found is None else "É alguma destas? Clique nela." if item.photos else "Sem foto no Clube e no banco. Escolha uma.")
             self.origin.configure(text="")
         else:
             self.photo.configure(image=self._image(item.photo, SIDE - 4), text="")
             self.origin.configure(text=item.photo.origin)
-        for photo in item.photos[:4] if item is not None and len(item.photos) > 1 else []:
+        for photo in item.photos[:4] if item is not None and (len(item.photos) > 1 or item.photo is None) else []:
             thumb = tk.Label(self.thumbs, image=self._image(photo, THUMB), bg="#FFFFFF", cursor="hand2", highlightthickness=2, highlightbackground=COLORS.primary if photo is item.photo else COLORS.border)
             thumb._sr_theme_keep = True
             thumb.pack(side="left", padx=(0, 4))
@@ -487,25 +490,22 @@ class ClubListView(tk.Frame):
             self._show_photos()
             self._repaint(self.item)
 
-    def pick_photo(self, path: str = "") -> None:
+    def choose_photo(self) -> None:
         item = self.item
         if item is None or self.list.busy or item.result is not None:
             return
-        path = path or filedialog.askopenfilename(parent=self, title="Foto do produto", filetypes=[("Fotos", "*.jpg *.jpeg *.png *.webp *.bmp"), ("Todos", "*.*")])
-        if not path:
-            return
-        try:
-            photo = Photo(club_send.square(Path(path).read_bytes()), "Do computador")
-        except (OSError, ValueError) as error:
-            self.say(explain("Foto para o Clube", error), "danger")
-            return
-        item.photos = [photo, *(one for one in item.photos if one.origin != photo.origin)]
-        self._use_photo(photo)
+
+        def use(photo: Photo) -> None:
+            if item in self.list.items and self.item is item:
+                item.photos = [photo, *(one for one in item.photos if one.data != photo.data)]
+                self._use_photo(photo)
+        PhotoChooser(self, self.list.bank, item.typed or item.name, use)
 
     # ---- Datas ----------------------------------------------------------------------------------------
     def _dated(self, key: str, value: str) -> None:
         setattr(self.list, key, value)
         if not self._loading:
+            self.say("")  # o recado pedia a data
             for item in self.list.items:
                 self._repaint_row(item)
             self._paint()

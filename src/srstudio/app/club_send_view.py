@@ -24,7 +24,10 @@ from srstudio.diagnostics.error_log import explain
 from srstudio.posters.manual import ManualPoster, money
 from srstudio.products import club, club_send
 from srstudio.products.ciss import CissError, CissLink, bare
+from srstudio.products.club_list import Item, set_limit
+from srstudio.products.club_photos import PhotoBank
 from srstudio.products.club_send import CAROUSELS, ClubSender, Found, Offer, Photo, Result, Unsure
+from srstudio.products.club_shelf import LOOSE, shelf_of
 
 SIDE = 210
 THUMB = 46
@@ -72,13 +75,7 @@ def gather(sender: ClubSender, ciss: CissLink | None, poster: ManualPoster, code
 
 
 def bank_photo(name: str, code: str) -> Photo | None:
-    from srstudio.graphics2.product_bank import bundled_product_image
-
-    try:
-        found = bundled_product_image({"name": name, "code": code})
-        return Photo(club_send.square(Path(found["image_path"]).read_bytes()), "Do SR Studio") if found else None
-    except (OSError, ValueError, KeyError):
-        return None
+    return PhotoBank().exact([name], [code])
 
 
 class ClubSendWindow(tk.Toplevel):
@@ -104,8 +101,8 @@ class ClubSendWindow(tk.Toplevel):
         about = f"{name} - {NEAR}"
         self.vars = {key: tk.StringVar(self, value) for key, value in (
             ("code", poster.code), ("name", name), ("about", about if len(about) <= club_send.ABOUT_MAX else name), ("normal", reais(money(poster.price)) if poster.model == "two" else ""),
-            ("club", reais(money(club_price))), ("limit", "".join(char for char in poster.limit.split(",")[0] if char.isdigit()) or "0"),
-            ("unit", "KG" if poster.unit == "KG" else "UN"), ("carousel", self.desk.get("carousel", CAROUSELS[0])))}
+            ("club", reais(money(club_price))), ("limit", self._limit(poster.limit)),
+            ("unit", "KG" if poster.unit == "KG" else "UN"), ("carousel", shelf_of(name)))}
         self._build()
         self.bind("<Escape>", lambda _event: self.close())
         self.protocol("WM_DELETE_WINDOW", self.close)
@@ -114,6 +111,13 @@ class ClubSendWindow(tk.Toplevel):
         self._paint()
         self.lift()
         self.after(60, self.look)
+
+    @staticmethod
+    def _limit(text: str) -> str:
+        """O Clube conta em unidades: limite em caixas fica em branco para a pessoa dizer quantas são."""
+        made = Item("")
+        set_limit(made, text)
+        return "" if made.boxes else made.limit or "0"
 
     # ---- Tela ------------------------------------------------------------------------
     def _label(self, master, text: str, *, bold: bool = False, muted: bool = False, size: int | None = None) -> tk.Label:
@@ -329,8 +333,15 @@ class ClubSendWindow(tk.Toplevel):
         notes = [facts.note] if facts.note else []
         if facts.found.running:
             notes.append(f"Já tem oferta antiga deste produto valendo no Clube: {'; '.join(facts.found.running[:2])}. Ela continua lá; desligue no site se não quiser as duas.")
+        known = (*((facts.found.mine,) if facts.found.mine else ()), *facts.found.olds)
+        if shelf := next((name for old in known for name in CAROUSELS if club_send.plain(name) == club_send.plain(old.carousel) and name not in LOOSE), ""):
+            self.vars["carousel"].set(shelf)
+        if not self.vars["limit"].get().strip():
+            before = next((old.limit for old in known if old.limit), 0)
+            self.vars["limit"].set(str(before or ""))
+            notes.append(f"O limite do cartaz está em caixas. Coloquei {before} unidades, o último do Clube: confira." if before else "O limite do cartaz está em caixas. Escreva quantas unidades são.")
         if self.chosen is None:
-            notes.append("O Clube não tem foto deste produto. Escolha uma.")
+            notes.append("Não achei foto deste produto no Clube nem no banco. Escolha uma.")
         self._say(" ".join(notes), "warning")
 
     def _failed(self, error: Exception) -> None:
@@ -366,7 +377,6 @@ class ClubSendWindow(tk.Toplevel):
             self.desk["far"] = self.poster.validity
             self._say(f"A oferta vai até {offer.end:%d/%m/%Y}. Está certo? Se estiver, aperte de novo.", "warning")
             return
-        self.desk["carousel"] = offer.carousel
         found = self.found
         photo = None if found.id and self.chosen in found.photos else self.chosen.data
         self._set_busy(True, "Mandando para o Clube...")

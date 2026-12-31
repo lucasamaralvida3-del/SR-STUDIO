@@ -67,7 +67,7 @@ SIDE = 400  # o site pede foto quadrada de 400
 OPENS = time(5, 30)  # a hora em que a loja costuma ligar as ofertas no Clube
 RESCUE_DAYS = 7
 CAROUSELS = ("Promoções", "Pra Você", "Mercearia", "Padaria", "Sobremesa", "Bebidas", "Bebidas Alcoólicas", "Churrasco", "Açougue", "Ilha de Congelados", "Frios", "Hortifruti",
-             "Pet Shop", "Ração", "Limpeza", "Higiene", "Baby / Infantil", "Utilidades", "Especial")
+             "Pet Shop", "Ração", "Limpeza", "Higiene", "Baby / Infantil", "Utilidades", "Utensílios Domésticos", "Eletro Eletrônicos", "Roupas / Calçados", "Material Escolar", "Especial")
 ANSWER = "clube-resposta.html"
 CHANGED = "O formulário do site do Clube mudou. Nada foi mandado."
 
@@ -102,6 +102,7 @@ class Offer:
 class Photo:
     data: bytes
     origin: str
+    sure: bool = True  # falso: só parecida, a pessoa é que escolhe
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +113,7 @@ class Old:
     name: str
     codes: tuple[str, ...]
     carousel: str = ""
+    limit: int = 0  # por cliente, em unidades
 
 
 @dataclass(slots=True)
@@ -123,6 +125,7 @@ class Found:
     photos: list[Photo] = field(default_factory=list)
     running: tuple[str, ...] = ()  # cadastros antigos valendo agora: "NOME, até 02/01"
     before: tuple[str, ...] = ()  # os números que já existiam
+    mine: Old | None = None  # como está o cadastro do SR Studio agora
     olds: tuple[Old, ...] = ()  # os cadastros antigos deste código, do mais novo para o mais velho
 
 
@@ -448,11 +451,12 @@ class ClubSender:
             page = _Page(self._ask("open", id=mine))
             photo = self._photo(page, "Já está no Clube")
             running, _codes_, _photos, olds = self._running(ids, code, mine, now)
-            return Found(mine, _codes(self._value(page, "codes")) or tuple(row["codes"]), [photo] if photo else [], running, tuple(ids), olds)
+            codes = _codes(self._value(page, "codes")) or tuple(row["codes"])
+            return Found(mine, codes, [photo] if photo else [], running, tuple(ids), self._old(mine, page, codes), olds)
         if row is not None:
             self.book.drop(row)  # apagaram no site: volta a ser a primeira vez
         running, codes, photos, olds = self._running(ids, code, "", now)
-        return Found("", tuple(dict.fromkeys((code, *codes))), photos, running, tuple(ids), olds)
+        return Found("", tuple(dict.fromkeys((code, *codes))), photos, running, tuple(ids), None, olds)
 
     def _mine(self, row: dict, ids: list[str]) -> str:
         """O número do cadastro nosso que ainda existe. Se da outra vez a resposta se perdeu, procura o que nasceu ali."""
@@ -486,8 +490,7 @@ class ClubSender:
             start, end = _when(self._value(page, "start")), _when(self._value(page, "end"))
             if start and end and start <= now <= end and self._on.get(number, True):
                 running.append(f"{self._value(page, 'name')}, até {end:%d/%m}")
-            shelf = page.get("carousel")
-            olds.append(Old(number, self._value(page, "name"), family, next((text for _value, text, on in shelf.options if on), "") if shelf is not None else ""))
+            olds.append(self._old(number, page, family))
             if mine:
                 continue
             codes += family
@@ -496,6 +499,10 @@ class ClubSender:
                 if photo := self._photo(page, "Do cadastro antigo"):
                     photos.append(photo)
         return tuple(running), tuple(dict.fromkeys(codes)), photos, tuple(olds)
+
+    def _old(self, number: str, page: _Page, codes: tuple[str, ...]) -> Old:
+        shelf, limit = page.get("carousel"), self._value(page, "limit")
+        return Old(number, self._value(page, "name"), codes, next((text for _value, text, on in shelf.options if on), "") if shelf is not None else "", int(limit) if limit.isdigit() else 0)
 
     @staticmethod
     def _value(page: _Page, key: str) -> str:

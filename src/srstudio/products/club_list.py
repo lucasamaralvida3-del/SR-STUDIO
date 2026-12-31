@@ -20,8 +20,11 @@ from srstudio.core.money import reais
 from srstudio.posters.manual import money
 from srstudio.posters.promo_list import shared_name
 from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare
-from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Photo, Result, Unsure, plain, problems
+from srstudio.products.club_photos import PhotoBank
+from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
+from srstudio.products.club_shelf import GENERAL, LOOSE, shelf_of
 from srstudio.products.greens_list import _NOISE, _STAMP
+from srstudio.products.match import Memory
 from srstudio.products.promo_data import PromoData
 
 Tell = Callable[[str], None]
@@ -29,7 +32,10 @@ MOST = 150  # produtos numa lista
 STOP_AFTER = 3  # erros seguidos
 CHECK_EXTRAS = 25  # códigos de cadastro antigo que são procurados no CISS, por produto
 _PRICE = re.compile(r"(?:\b(?:DE|POR|CLUBE|APP|PRE[ÇC]O|NORMAL|PROMO[ÇC][ÃA]O|A)\s*[:=]?\s*)*(?:R\$\s*(\d{1,4}(?:[.,]\d{1,2})?)|(?<![\d.,])(\d{1,4}[.,]\d{2})(?![\d.,]|\s*(?:L|LT|LTS|ML|G|GR|KG|LITROS?)\b))", re.IGNORECASE)
-_LIMIT = re.compile(r"\bLIM(?:ITE)?\.?\s*(?:DE\s*)?[:=]?\s*(\d{1,3})(?:\s*(?:UN|UND|UNID|UNIDADES?|KG|POR CPF|P/ CPF))*\b", re.IGNORECASE)
+_BOX = r"(?:CXS?|CAIXAS?|FDS?|FARDOS?)"
+_LIMIT = re.compile(rf"\bLIM(?:ITE)?\.?\s*(?:DE\s*)?[:=]?\s*(\d{{1,3}})\s*({_BOX}\b)?(?:\s*(?:UN|UND|UNID|UNIDADES?|KG|POR CPF|P/ CPF))*\b", re.IGNORECASE)
+_BOXES = re.compile(rf"^\s*(\d{{1,3}})\s*({_BOX})\b", re.IGNORECASE)
+_PACK = re.compile(r"\b(\d{1,2})\s*X\s*1\b|\b(?:C\s*/|COM|CX|CAIXA|FD|FARDO)\s*(\d{1,2})(?!\d|[.,]\d|\s*(?:ML|L|LT|G|GR|KG)\b)", re.IGNORECASE)
 _CODE = re.compile(r"^\D{0,3}(\d{8,14})\b")
 _WORDS = _NOISE | {"CLUBE", "PRODUTO", "PRODUTOS", "CODIGO", "OFERTA", "OFERTAS", "PROMOCAO", "SR", "VALIDADE", "LIMITE", "NOME"}
 
@@ -57,7 +63,9 @@ class Item:
     chain_id: str = ""
     normal: str = ""
     club: str = ""
-    limit: str = ""
+    limit: str = ""  # em unidades, como o Clube conta
+    boxes: int = 0  # a planilha diz em caixas, e ainda não se sabe quantas unidades são
+    limit_note: str = ""
     by_weight: bool = False
     carousel: str = CAROUSELS[0]
     start: str = ""  # só deste produto; vazio, o da lista
@@ -68,6 +76,7 @@ class Item:
     photos: list[Photo] = field(default_factory=list)
     photo: Photo | None = None
     named: bool = False  # a pessoa mexeu no nome
+    shelved: bool = False  # a pessoa escolheu a categoria
     note: str = ""
     error: str = ""
     result: Result | None = None
@@ -103,7 +112,9 @@ def parse(text: str) -> tuple[list[Item], list[str]]:
         if not code and not bare(rest) and (not words or words <= _WORDS or not any(len(word) > 1 for word in words)):
             skipped.append(line)
             continue
-        item = Item(line, query=code[1] if code else rest, typed=name.upper() if code and words else "", limit=limit[1] if limit else "")
+        item = Item(line, query=code[1] if code else rest, typed=name.upper() if code and words else "")
+        if limit:
+            set_limit(item, f"{limit[1]} {limit[2] or ''}")
         if len(prices) == 1:
             item.club = reais(prices[0])
         elif len(prices) == 2:
@@ -114,6 +125,41 @@ def parse(text: str) -> tuple[list[Item], list[str]]:
     return items, skipped
 
 
+def set_limit(item: Item, text: object) -> None:
+    """"6 UN" é 6; "10CX" fica guardado em caixas, para virar unidades depois."""
+    text = str(text or "")
+    if box := _BOXES.match(text):
+        item.limit, item.boxes = "", int(box[1])
+    else:
+        item.limit, item.boxes = (number[0] if (number := re.search(r"\d+", text)) else ""), 0
+
+
+def pack_of(*names: str) -> int:
+    """Quantas unidades vêm na caixa, quando o nome diz: "LATA 12X1 350ML", "C/18"."""
+    for name in names:
+        if match := _PACK.search(str(name or "")):
+            if (many := int(match[1] or match[2])) > 1:
+                return many
+    return 0
+
+
+def _loose_limits(path: str | Path) -> Callable[[str, int], str]:
+    """Na Segunda, o "6CX" da cerveja fica solto em outra coluna da linha."""
+    from openpyxl import load_workbook
+
+    try:
+        book = load_workbook(path, data_only=True)
+    except Exception:  # noqa: BLE001 - a planilha já foi lida uma vez; sem isto, só fica sem o limite solto
+        return lambda _sheet, _row: ""
+
+    def find(sheet: str, row: int) -> str:
+        try:
+            return next((cell.strip() for cell in next(book[sheet].iter_rows(min_row=row, max_row=row, values_only=True)) if isinstance(cell, str) and re.fullmatch(rf"\s*\d{{1,3}}\s*{_BOX}\s*", cell, re.IGNORECASE)), "")
+        except (KeyError, StopIteration, TypeError, ValueError):
+            return ""
+    return find
+
+
 def from_sheet(path: str | Path) -> tuple[list[Item], tuple[date, date] | None, list[str]]:
     """Os produtos com preço Clube de uma planilha de promoção, o período dela e o que ficou de fora."""
     from srstudio.mobile.catalog import validity_bounds
@@ -122,16 +168,16 @@ def from_sheet(path: str | Path) -> tuple[list[Item], tuple[date, date] | None, 
     read = PromotionWorkbookImporter().import_file(path)
     if not read.products:
         raise ValueError(" ".join(read.errors[:1]) or "Não achei produtos nesta planilha.")
-    items, without, days = [], [], None
+    items, without, days, loose = [], [], None, _loose_limits(path)
     for product in read.products:
         promo = product.price if product.metadata.get("promotion_type") != 3 else None
         club = product.app_price or (product.price if promo is None else to_decimal(product.metadata.get("club_price_original") or ""))
         if not club:
             without.append(product.original_name)
             continue
-        limit = re.search(r"\d+", str(product.cpf_limit or ""))
         name = " ".join(product.original_name.upper().split())
-        items.append(Item(name, query=bare(product.code) or name, typed=name, club=reais(club), normal=reais(promo) if promo and promo > club else "", limit=limit[0] if limit else ""))
+        items.append(Item(name, query=bare(product.code) or name, typed=name, club=reais(club), normal=reais(promo) if promo and promo > club else ""))
+        set_limit(items[-1], product.cpf_limit or loose(str(product.metadata.get("sheet") or ""), int(product.metadata.get("source_row") or 0)))
         if days is None:
             try:
                 days = validity_bounds(product.validity or "")
@@ -175,8 +221,9 @@ def split_moment(text: str) -> tuple[str, str]:
 class ClubList:
     """A lista aberta. Fica viva mesmo se a pessoa trocar de aba no meio do envio."""
 
-    def __init__(self, data: PromoData, sender: ClubSender, bank: Callable[[str, str], Photo | None] = lambda _name, _code: None) -> None:
-        self.data, self.sender, self.bank = data, sender, bank
+    def __init__(self, data: PromoData, sender: ClubSender, bank: PhotoBank | None = None) -> None:
+        self.data, self.sender, self.bank = data, sender, bank or PhotoBank()
+        self.shelves = Memory(data.memory.path.with_name("clube-categorias.json"))  # as que a pessoa trocou
         self.items: list[Item] = []
         self.start_day = self.start_hour = self.end_day = ""
         self.end_hour = "23:59"
@@ -207,6 +254,8 @@ class ClubList:
     # ---- O que falta ---------------------------------------------------------------
     def offer(self, item: Item, now: datetime | None = None) -> Offer:
         start, end = self.period(item, now)
+        if item.boxes and not item.limit.strip():
+            raise ValueError(f"O limite está em caixas ({item.boxes} CX). Escreva quantas unidades são.")
         if item.limit.strip() and not item.limit.strip().isdigit():
             raise ValueError("O limite por cliente é só o número.")
         name = " ".join(item.name.upper().split())
@@ -232,7 +281,7 @@ class ClubList:
         if wrong := problems(offer):
             return wrong[0].rstrip(".")
         if item.found is not None and item.photo is None:
-            return "Falta a foto"
+            return "Falta a foto: escolha uma das parecidas" if item.photos else "Falta a foto"
         return ""
 
     def owners(self, item: Item) -> list[dict]:
@@ -248,8 +297,7 @@ class ClubList:
     def warnings(self, item: Item, now: datetime | None = None) -> list[str]:
         """O que não impede, mas a pessoa precisa saber antes."""
         now, found = now or datetime.now(), []
-        if item.note:
-            found.append(item.note)
+        found += [text for text in (item.note, item.limit_note) if text]
         if item.extras:
             found.append(f"O Clube antigo tem {_many(len(item.extras), 'código que não está', 'códigos que não estão')} na cadeia do CISS")
         if item.found is not None and item.found.id and (row := next(iter(self.owners(item)), None)):
@@ -314,6 +362,8 @@ class ClubList:
                     item.note = "Não consegui ver a cadeia de preço deste produto. Confira os códigos"
             if not item.named:
                 item.name = (item.typed or (shared_name([row.name for row in item.codes]) if chain is not None else hit.name)).upper().strip()[:NAME_MAX].strip()
+            if not item.shelved:
+                item.carousel = self.shelf(item)
             if not item.normal and price is not None and price.retail > 0:
                 item.normal = reais(price.retail)
 
@@ -326,11 +376,37 @@ class ClubList:
             if twin is None:
                 kept.append(item)
                 continue
-            twin.club, twin.limit = twin.club or item.club, twin.limit or item.limit
+            twin.club = twin.club or item.club
+            if not twin.limit and not twin.boxes:
+                twin.limit, twin.boxes = item.limit, item.boxes
             twin.codes += [row for row in item.codes if row.code not in {have.code for have in twin.codes}]
             if not twin.named and twin.typed and item.typed and twin.typed != item.typed:  # "DOWNY ALFAZEMA" e "DOWNY BRISA"
                 twin.name = shared_name([twin.typed, item.typed])[:NAME_MAX].strip()
         self.items[:] = kept
+
+    def shelf(self, item: Item, olds: Iterable[Old] = ()) -> str:
+        """A categoria: a que a pessoa já escolheu para ele, a do Clube se disser o que o produto é, ou a do nome."""
+        known = self.shelves.get(_shelf_key(item))
+        if known and known[0] in CAROUSELS:
+            return known[0]
+        for old in olds:
+            if (name := next((name for name in CAROUSELS if plain(name) == plain(old.carousel)), "")) and name not in LOOSE:
+                return name
+        return next((name for text in (item.name, item.typed, *(row.name for row in item.codes[:1])) if (name := shelf_of(text)) not in ("Mercearia", GENERAL)), shelf_of(item.name))
+
+    def _unit_limit(self, item: Item, olds: Iterable[Old]) -> None:
+        """O Clube conta em unidades. Com o tamanho da caixa no nome é só multiplicar; sem ele, vale o limite que o Clube já usou."""
+        if not item.boxes or item.limit.strip():
+            return
+        olds = list(olds)
+        pack = pack_of(item.typed, item.text, *(old.name for old in olds), *(row.name for row in item.codes[:3]))
+        before = next((old.limit for old in olds if old.limit > 0), 0)
+        if pack:
+            item.limit = str(item.boxes * pack)
+            item.limit_note = f"Limite: {item.boxes} CX de {pack} são {item.limit} unidades. No Clube antigo era {before}" if before and before != item.boxes * pack else ""
+        elif before:
+            item.limit = str(before)
+            item.limit_note = f"Limite de {before} unidades, igual ao do Clube antigo (a planilha diz {item.boxes} CX)"
 
     # ---- Olhar no Clube -----------------------------------------------------------------
     def look(self, tell: Tell | None = None, items: Iterable[Item] | None = None) -> None:
@@ -338,6 +414,7 @@ class ClubList:
         tell = tell or (lambda _text: None)
         todo = [item for item in (self.items if items is None else items) if item.code and item.found is None and item.result is None]
         done = 0
+        self.bank.refresh()
         for item in todo:
             item.error = ""
 
@@ -369,14 +446,19 @@ class ClubList:
         family = [code for code in dict.fromkeys((*(found.codes if found.id else ()), *(code for old in found.olds for code in old.codes))) if code not in have]
         item.extras = self._extras(item, family)
         item.photos = list(found.photos)
-        if (own := self.bank(item.name, item.codes[0].code)) is not None:
+        names = (item.name, item.typed, *(row.name for row in item.codes), *(old.name for old in found.olds))
+        if (own := self.bank.exact(names, ("", "", *(row.code for row in item.codes)))) is not None:
             item.photos.append(own)
-        item.photo = item.photo or next(iter(item.photos), None)
+        if not item.photos:
+            item.photos = self.bank.like(item.typed or item.name)
+        item.photo = item.photo or next((photo for photo in item.photos if photo.sure), None)
         if old := next((old for old in found.olds if old.name and (len(old.codes) > 1 or len(item.codes) == 1)), None):
             if not item.named and not item.typed:
                 item.name = old.name.upper()[:NAME_MAX].strip()
-        if shelf := next((name for old in found.olds for name in CAROUSELS if plain(name) == plain(old.carousel)), ""):
-            item.carousel = shelf
+        known = (*((found.mine,) if found.mine else ()), *found.olds)
+        if not item.shelved:
+            item.carousel = self.shelf(item, known)
+        self._unit_limit(item, known)
         item.lead, item.found = lead, found
 
     def _extras(self, item: Item, family: list[str]) -> list[Code]:
@@ -432,6 +514,8 @@ class ClubList:
                         raise CissError(f"Parei depois de {STOP_AFTER} erros seguidos. O último: {exc}") from exc
                     continue
                 item.error, bad, many = "", 0, many + 1
+                if item.shelved:
+                    self.shelves.learn(_shelf_key(item), [item.carousel])
                 if sent is not None:
                     sent(item, offer)
         finally:
@@ -439,8 +523,12 @@ class ClubList:
         return many
 
 
+def _shelf_key(item: Item) -> str:
+    return item.chain or (item.codes[0].name if item.codes else item.name)
+
+
 def _many(count: int, one: str, more: str) -> str:
     return f"{count} {one if count == 1 else more}"
 
 
-__all__ = ["ClubList", "Code", "Item", "from_sheet", "moment", "parse", "split_moment"]
+__all__ = ["ClubList", "Code", "Item", "from_sheet", "moment", "pack_of", "parse", "set_limit", "split_moment"]
