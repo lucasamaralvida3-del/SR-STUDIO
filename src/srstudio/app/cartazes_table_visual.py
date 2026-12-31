@@ -459,7 +459,7 @@ class _CartazesTableVisualMixin:
         widget.selection_range(0, "end")
         widget.bind("<Return>", lambda _e: self._close_poster_copies_editor(commit=True))
         widget.bind("<Escape>", lambda _e: self._close_poster_copies_editor(commit=False))
-        widget.bind("<FocusOut>", lambda _e: self.after(30, lambda: self._close_poster_copies_editor(commit=True)))
+        widget.bind("<FocusOut>", lambda _e: self.after(30, lambda: self._close_poster_copies_editor(commit=True) if self._poster_copies_editor is widget else None))
         self._poster_copies_editor = widget
         self._poster_copies_product_id = product_id
 

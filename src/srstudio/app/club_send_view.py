@@ -249,6 +249,16 @@ class ClubSendWindow(tk.Toplevel):
         self._say(text)
         self._paint()
 
+    def _lock(self, on: bool) -> None:
+        """Enquanto manda, os campos ficam presos: o que está na tela é o que foi."""
+        for widget in self.widgets:
+            free = "readonly" if isinstance(widget, ttk.Combobox) and widget is not self.code_box else "normal"
+            widget.configure(state="disabled" if on else free)
+
+    def _unlock(self) -> None:
+        self._lock(False)
+        self._set_busy(False)
+
     # ---- Foto -------------------------------------------------------------------------
     def _image(self, photo: Photo, side: int) -> ImageTk.PhotoImage:
         with Image.open(BytesIO(photo.data)) as source:
@@ -348,6 +358,7 @@ class ClubSendWindow(tk.Toplevel):
     def _failed(self, error: Exception) -> None:
         if isinstance(error, Unsure):
             self.found = None  # a próxima tentativa procura antes de mandar
+        self._lock(False)
         self._set_busy(False)
         self._say(explain("Clube SR", error), "danger")
 
@@ -392,7 +403,8 @@ class ClubSendWindow(tk.Toplevel):
         found = self.found
         photo = None if found.id and self.chosen in found.photos else self.chosen.data
         self._set_busy(True, "Mandando para o Clube...")
-        ask_ciss(self, self.sender.link, lambda tell: self.sender.send(offer, found, photo, tell), lambda result: self._sent(result, offer), self._failed, lambda: self._set_busy(False),
+        self._lock(True)
+        ask_ciss(self, self.sender.link, lambda tell: self.sender.send(offer, found, photo, tell), lambda result: self._sent(result, offer), self._failed, self._unlock,
                  progress=lambda text: self._say(text), name="sr-clube-mandar", window=ClubLoginWindow)
 
     def _sent(self, result: Result, offer: Offer) -> None:

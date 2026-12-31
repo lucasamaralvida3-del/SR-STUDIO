@@ -276,6 +276,18 @@ class ClubList:
             raise ValueError("A oferta termina antes de começar.")
         return start, end
 
+    def fix_dates(self, now: datetime | None = None) -> None:
+        """Ao confirmar, a data ganha o ano: "05/01" virava a do ano seguinte se o envio passasse da meia-noite."""
+        now = now or datetime.now()
+
+        def whole(day: str) -> str:
+            return f"{moment(day, '0:00', today=now.date()):%d/%m/%Y}" if day.strip() else day
+        self.start_day, self.end_day = whole(self.start_day), whole(self.end_day)
+        for item in self.waiting():
+            for key in ("start", "end"):
+                day, hour = split_moment(getattr(item, key))
+                setattr(item, key, f"{whole(day)} {hour}".strip())
+
     # ---- O que falta ---------------------------------------------------------------
     def offer(self, item: Item, now: datetime | None = None) -> Offer:
         start, end = self.period(item, now)
@@ -553,7 +565,12 @@ class ClubList:
                     if bad >= STOP_AFTER:
                         raise CissError(f"Parei depois de {STOP_AFTER} erros seguidos. O último: {exc}") from exc
                     continue
-                item.error, bad, many = "", 0, many + 1
+                item.error, many = "", many + 1
+                if item.result.withdrawn:  # o site gravou errado e a oferta foi tirada do ar: três assim e a lista para
+                    if (bad := bad + 1) >= STOP_AFTER:
+                        raise CissError(f"Parei: o site do Clube gravou {STOP_AFTER} produtos seguidos com dados diferentes. Todos foram tirados do ar.")
+                    continue
+                bad = 0
                 if item.shelved:
                     self.shelves.learn(_shelf_key(item), [item.carousel])
                 if sent is not None:

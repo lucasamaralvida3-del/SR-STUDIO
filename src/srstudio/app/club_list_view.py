@@ -575,7 +575,10 @@ class ClubListView(tk.Frame):
 
     def _follow(self) -> None:
         """A aba foi aberta de novo com o envio andando: acompanha pela lista, que é a mesma."""
-        if self.list.busy:
+        if self.list.busy == "entrar":  # o acesso venceu com a outra tela já fechada: ninguém ia pedir para entrar
+            self._stopped()
+            self.say("O acesso venceu no meio. Aperte o botão de novo para entrar e continuar.", "warning")
+        elif self.list.busy:
             for item in self.list.items:
                 self._repaint_row(item)
             current = next((item for item in self.list.items if item.id == self.list.current), None)
@@ -699,6 +702,9 @@ class ClubListView(tk.Frame):
         if not self.list.waiting():  # a hora passou com a pergunta aberta
             self.show()
             return
+        self.list.fix_dates()
+        for key in ("start_day", "end_day"):
+            self.dates[key][0].set(getattr(self.list, key))
 
         def sent(item: Item, offer) -> None:
             access.note("price_changed", f"Clube SR nº {item.result.id}: {offer.name} por R$ {reais(offer.club)}, de {offer.start:%d/%m/%Y %H:%M} até {offer.end:%d/%m/%Y %H:%M}"

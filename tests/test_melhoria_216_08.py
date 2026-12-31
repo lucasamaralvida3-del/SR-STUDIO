@@ -188,7 +188,7 @@ def test_trocar_de_usuario_espera_qualquer_janela_do_estudio(tmp_path, monkeypat
     from srstudio.graphics2.full_studio_bridge import remember_window
     (tmp_path / "graphics2-bridge").mkdir()
     asked, told = [], []
-    app = SimpleNamespace(_g2_open={}, data_dir=tmp_path, _ask_who=lambda: asked.append(1), _show_graphics2_launch_result=lambda *_a, **_k: None)
+    app = SimpleNamespace(_g2_open={}, data_dir=tmp_path, bell=SimpleNamespace(close=lambda: None), toast=SimpleNamespace(book=SimpleNamespace(leave=lambda: None)), _ask_who=lambda: asked.append(1), _show_graphics2_launch_result=lambda *_a, **_k: None)
     app._remember_source_window = lambda result: turbo_posters.SRStudioTurboPosters._remember_source_window(app, result)
     app._open_graphics2 = lambda launch, retry=None, then=None: then and then(launch())
     monkeypatch.setattr(turbo_posters.messagebox, "showinfo", lambda *a, **_k: told.append(a))

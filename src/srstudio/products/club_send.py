@@ -705,6 +705,9 @@ class ClubSender:
             wrong.append("o preço normal")
         if stores is None or set(stores.chosen()) != {STORE}:
             wrong.append("a loja")
+        unit = page.get("unit")
+        if unit is None or [plain(text) for value, text, _on in unit.options if value in unit.chosen()] != ["quilograma" if offer.by_weight else "unidade"]:
+            wrong.append("a unidade")  # o preço do quilo cobrado por peça, ou o contrário
         if wrong:
             try:
                 self._withdraw(number, page, offer)
@@ -712,6 +715,8 @@ class ClubSender:
                 raise Unsure(f"ATENÇÃO: o site gravou diferente {' e '.join(wrong)}, e não consegui tirar do ar. Desligue o cadastro nº {number} no site do Clube agora.") from exc
             return Result(number, new, (f"O site gravou diferente: {' e '.join(wrong)}. Por segurança, tirei o produto do ar.",), True)
         notes = []
+        if self._value(page, "limit") != str(offer.limit):
+            notes.append("O limite por cliente ficou diferente no site.")
         if set(_codes(self._value(page, "codes"))) != set(offer.codes):
             notes.append("Os códigos ficaram diferentes no site.")
         if (_when(self._value(page, "start")), _when(self._value(page, "end"))) != (offer.start, offer.end):

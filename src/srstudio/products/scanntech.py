@@ -244,6 +244,8 @@ class ScanLink:
         self.store = code
         ready = hasattr(self, "_full")
         self.offers = self._read() if ready else []
+        if not ready:
+            self.at = ""  # sem isto a tela dizia "nenhuma promoção aceita" nesta loja, com a hora da consulta da outra
         self._save()
         return ready
 

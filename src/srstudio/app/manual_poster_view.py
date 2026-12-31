@@ -752,10 +752,10 @@ class ManualPosterView(PosterOutput, tk.Frame):
     def _made(self, batch: list[ManualPoster]) -> None:
         self.book.remember(item for item in batch if item not in self._from_greens)
         self._show_again()
-        self.items.clear()
-        self._show_list()
 
     def _out(self, batch: list[ManualPoster]) -> None:
+        self.items.clear()  # só depois de sair: com a impressora desligada, a lista sumia
+        self._show_list()
         if self.picker is not None:
             self.picker.printed(batch)
         else:
