@@ -11,21 +11,25 @@ jobs:
       fail-fast: false
       matrix:
         run:
-          - "check_menu_guard.py"
-          - "check_menu_guard.py --sem"
+          - "stress_app.py --seed 404 --steps 5000 --products 200 --chaos 0.04"
+          - "stress_app.py --seed 502 --steps 6000 --products 300"
+          - "stress_app.py --seed 503 --steps 6000 --products 300"
+          - "stress_app.py --seed 504 --steps 6000 --products 300 --chaos 0.03"
+          - "stress_app.py --seed 505 --steps 6000 --products 150"
+          - "stress_app.py --seed 506 --steps 6000 --products 150"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: pip
-      - run: python -m pip install -e .
+      - run: python -m pip install -e ".[dev,graphics2]"
       - name: Cliques
-        timeout-minutes: 4
+        timeout-minutes: 18
         env:
           PYTHONPATH: src
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
           PYTHONUNBUFFERED: '1'
           PYTHONIOENCODING: utf-8
-        run: python -X faulthandler tools/${{ matrix.run }}
+        run: python -X faulthandler tools/${{ matrix.run }} --stall 0.6
