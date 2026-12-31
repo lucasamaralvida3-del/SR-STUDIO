@@ -389,25 +389,39 @@ class SentBook:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self._lock = threading.RLock()
+        self._read: tuple[tuple[int, int], list[dict], dict[str, list[int]]] | None = None  # data e tamanho do arquivo, cadastros e em quais está cada código
 
-    def _all(self) -> list[dict]:
+    def _load(self) -> tuple[list[dict], dict[str, list[int]]]:
+        """A tela pergunta por cada produto a cada tecla: só abre o arquivo quando ele muda."""
         try:
-            rows = json.loads(self.path.read_text(encoding="utf-8"))["cadastros"]
-            return [row for row in rows if isinstance(row, dict)]
+            with self._lock:
+                now = self.path.stat()
+                if self._read is None or self._read[0] != (now.st_mtime_ns, now.st_size):
+                    rows = [row for row in json.loads(self.path.read_text(encoding="utf-8"))["cadastros"] if isinstance(row, dict)]
+                    index: dict[str, list[int]] = {}
+                    for number, row in enumerate(rows):
+                        for code in row.get("codes", []):
+                            index.setdefault(code, []).append(number)
+                    self._read = (now.st_mtime_ns, now.st_size), rows, index
+                return self._read[1:]
         except FileNotFoundError:
-            return []
+            return [], {}
         except (OSError, ValueError, KeyError, TypeError) as exc:
             # Sem a lista, todo produto pareceria novo e o Clube encheria de cadastro repetido.
             raise CissError("Não consegui ler a lista do que já foi para o Clube. Nada foi mandado.") from exc
 
+    def _all(self) -> list[dict]:
+        return self._load()[0]
+
     def get(self, code: str) -> dict | None:
         code = bare(code)
-        return next((row for row in reversed(self._all()) if code and code in row.get("codes", [])), None)
+        rows, index = self._load()
+        return rows[index[code][-1]] if code and code in index else None
 
     def owners(self, codes: Iterable[str]) -> list[dict]:
         """Os cadastros do SR Studio que têm algum destes códigos."""
-        codes = set(codes)
-        return [row for row in self._all() if codes & set(row.get("codes", []))]
+        rows, index = self._load()
+        return [rows[number] for number in sorted({number for code in codes for number in index.get(code, ())})]
 
     def put(self, old: dict | None, **row) -> dict:
         with self._lock:
@@ -425,6 +439,7 @@ class SentBook:
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps({"cadastros": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
         temporary.replace(self.path)
+        self._read = None
 
 
 # --------------------------------------------------------------------------

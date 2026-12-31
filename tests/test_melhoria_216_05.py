@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
+import tkinter as tk
+from datetime import date, datetime, timedelta
 
 import pytest
+from clube_de_mentira import picture
 from test_mandar_clube_212 import COKE, Bank, listed, shop  # noqa: F401 - ``shop`` é a loja de mentira
 
+from srstudio.products import club_send
 from srstudio.products.ciss import CissError
-from srstudio.products.club_list import ClubList, Item, parse
+from srstudio.products.club_list import ClubList, Code, Item, parse
+from srstudio.products.club_send import Found, Photo, SentBook, square
 
 needs_screen = pytest.mark.skipif(os.name != "nt" and not os.environ.get("DISPLAY"), reason="precisa de tela")
 
@@ -92,3 +96,46 @@ def test_a_refused_update_does_not_change_what_we_know(shop):  # noqa: F811
     made.send()
     row = shop.sender.book.get(COKE)
     assert row["price"] == "8.99" and row["id"] == "300000" and shop.app.records[300000]["club"] == "8,99"
+
+
+# ---- Lista grande -----------------------------------------------------------------------------------
+def test_the_book_is_read_again_only_when_it_changes(tmp_path, monkeypatch):
+    book, opened = SentBook(tmp_path / "x.json"), []
+    real = club_send.json.loads
+    monkeypatch.setattr(club_send.json, "loads", lambda text: opened.append(1) or real(text))
+    assert book.get("7891") is None and book.owners(["7891"]) == []
+    one = book.put(None, codes=["7891", "7892"], price="8.99")
+    two = book.put(None, codes=["7892"], price="7.99")
+    assert book.get("07892") == two and book.owners(["7892", "7891"]) == [one, two]
+    opened.clear()
+    for _ in range(50):
+        book.get("7891")
+    assert opened == []
+    for price in ("1.11", "2.22", "3.33"):  # mesmo tamanho e no mesmo instante
+        one = book.put(one, price=price)
+        assert book.get("7891")["price"] == price
+    SentBook(book.path).drop(one)  # outro mexeu no arquivo
+    assert book.get("7891") is None
+    book.path.unlink()
+    assert book.get("7892") is None
+
+
+@needs_screen
+def test_a_key_in_a_list_of_150_does_not_open_the_file_each_time(shop, monkeypatch):  # noqa: F811
+    from srstudio.app import club_list_view
+    now, photo, opened = datetime.now(), Photo(square(picture()), "x"), []
+    shop.sender.book._write([{"key": str(n), "id": str(n), "codes": [f"79{n:08}"], "name": "X", "price": "8", "normal": "10", "start": now.isoformat(), "end": now.isoformat()} for n in range(300)])
+    root = tk.Tk()
+    try:
+        view = club_list_view.ClubListView(root, shop.data, shop.sender, desk={})
+        view.list.items = [Item(f"PRODUTO {n}", code=str(n + 1), name=f"PRODUTO {n}", codes=[Code(f"78{n:08}")], normal="10,00", club="8,00", found=Found(), photo=photo, photos=[photo]) for n in range(150)]
+        view.dates["end_day"][0].set(f"{now + timedelta(days=3):%d/%m/%Y}")
+        view.turn(writing=False)
+        root.update()
+        real = club_send.json.loads
+        monkeypatch.setattr(club_send.json, "loads", lambda text: opened.append(1) or real(text))
+        view.vars["club"].set("7,99")
+        view.dates["end_hour"][0].set("20:00")
+        assert opened == [] and "Mandar 150" in view.send_button.cget("text")  # eram mais de 700
+    finally:
+        root.destroy()
