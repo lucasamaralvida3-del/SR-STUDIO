@@ -62,7 +62,7 @@ from srstudio.posters.report_freshness import WholesaleReportStatus, wholesale_r
 
 
 
-PAGE_PERMISSIONS = {"Promoções": "posters", "Montador": "prices", "Atacado": "posters", "Cartaz manual": "posters", "Verduras": "posters", "Scanntech": "posters", "Encartes Studio": "flyers_make"}
+PAGE_PERMISSIONS = {"Promoções": "posters", "Montador": "prices", "Atacado": "posters", "Cartaz manual": "posters", "Verduras": "posters", "Scanntech": "posters", "Clube SR": "prices", "Encartes Studio": "flyers_make"}
 
 
 def _login_skipped() -> bool:

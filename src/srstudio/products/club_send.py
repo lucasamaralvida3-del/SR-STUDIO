@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import unicodedata
 import uuid
 from collections.abc import Callable, Iterable
@@ -103,6 +104,16 @@ class Photo:
     origin: str
 
 
+@dataclass(frozen=True, slots=True)
+class Old:
+    """Um cadastro antigo com este código. Só serve de consulta."""
+
+    id: str
+    name: str
+    codes: tuple[str, ...]
+    carousel: str = ""
+
+
 @dataclass(slots=True)
 class Found:
     """O que o site já tem deste código."""
@@ -112,6 +123,7 @@ class Found:
     photos: list[Photo] = field(default_factory=list)
     running: tuple[str, ...] = ()  # cadastros antigos valendo agora: "NOME, até 02/01"
     before: tuple[str, ...] = ()  # os números que já existiam
+    olds: tuple[Old, ...] = ()  # os cadastros antigos deste código, do mais novo para o mais velho
 
 
 @dataclass(frozen=True, slots=True)
@@ -369,6 +381,7 @@ class SentBook:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
+        self._lock = threading.RLock()
 
     def _all(self) -> list[dict]:
         try:
@@ -384,14 +397,21 @@ class SentBook:
         code = bare(code)
         return next((row for row in reversed(self._all()) if code and code in row.get("codes", [])), None)
 
+    def owners(self, codes: Iterable[str]) -> list[dict]:
+        """Os cadastros do SR Studio que têm algum destes códigos."""
+        codes = set(codes)
+        return [row for row in self._all() if codes & set(row.get("codes", []))]
+
     def put(self, old: dict | None, **row) -> dict:
-        kept = [item for item in self._all() if old is None or item.get("key") != old.get("key")]
-        made = {**(old or {"key": uuid.uuid4().hex}), **row}
-        self._write([*kept, made])
-        return made
+        with self._lock:
+            kept = [item for item in self._all() if old is None or item.get("key") != old.get("key")]
+            made = {**(old or {"key": uuid.uuid4().hex}), **row}
+            self._write([*kept, made])
+            return made
 
     def drop(self, old: dict) -> None:
-        self._write([item for item in self._all() if item.get("key") != old.get("key")])
+        with self._lock:
+            self._write([item for item in self._all() if item.get("key") != old.get("key")])
 
     def _write(self, rows: list[dict]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -406,6 +426,13 @@ class SentBook:
 class ClubSender:
     def __init__(self, link: ClubLink, path: str | Path) -> None:
         self.link, self.book = link, SentBook(path)
+        self._on: dict[str, bool] = {}
+
+    def twin(self) -> ClubSender:
+        """Outro com o mesmo acesso e a mesma lista, para procurar vários produtos ao mesmo tempo."""
+        made = ClubSender(self.link, self.book.path)
+        made.book = self.book
+        return made
 
     def ready(self) -> bool:
         return self.link.ready()
@@ -420,11 +447,12 @@ class ClubSender:
         if row is not None and (mine := self._mine(row, ids)):
             page = _Page(self._ask("open", id=mine))
             photo = self._photo(page, "Já está no Clube")
-            return Found(mine, _codes(self._value(page, "codes")) or tuple(row["codes"]), [photo] if photo else [], self._running(ids, code, mine, now)[0], tuple(ids))
+            running, _codes_, _photos, olds = self._running(ids, code, mine, now)
+            return Found(mine, _codes(self._value(page, "codes")) or tuple(row["codes"]), [photo] if photo else [], running, tuple(ids), olds)
         if row is not None:
             self.book.drop(row)  # apagaram no site: volta a ser a primeira vez
-        running, codes, photos = self._running(ids, code, "", now)
-        return Found("", tuple(dict.fromkeys((code, *codes))), photos, running, tuple(ids))
+        running, codes, photos, olds = self._running(ids, code, "", now)
+        return Found("", tuple(dict.fromkeys((code, *codes))), photos, running, tuple(ids), olds)
 
     def _mine(self, row: dict, ids: list[str]) -> str:
         """O número do cadastro nosso que ainda existe. Se da outra vez a resposta se perdeu, procura o que nasceu ali."""
@@ -445,8 +473,8 @@ class ClubSender:
                     return number
         return ""
 
-    def _running(self, ids: list[str], code: str, mine: str, now: datetime) -> tuple[tuple[str, ...], tuple[str, ...], list[Photo]]:
-        running, codes, photos, seen = [], [], [], set()
+    def _running(self, ids: list[str], code: str, mine: str, now: datetime) -> tuple[tuple[str, ...], tuple[str, ...], list[Photo], tuple[Old, ...]]:
+        running, codes, photos, olds, seen = [], [], [], [], set()
         for number in [item for item in ids if item != mine][:_OLD]:
             try:
                 page = _Page(self._ask("open", id=number))
@@ -458,6 +486,8 @@ class ClubSender:
             start, end = _when(self._value(page, "start")), _when(self._value(page, "end"))
             if start and end and start <= now <= end and self._on.get(number, True):
                 running.append(f"{self._value(page, 'name')}, até {end:%d/%m}")
+            shelf = page.get("carousel")
+            olds.append(Old(number, self._value(page, "name"), family, next((text for _value, text, on in shelf.options if on), "") if shelf is not None else ""))
             if mine:
                 continue
             codes += family
@@ -465,7 +495,7 @@ class ClubSender:
                 seen.add(src)
                 if photo := self._photo(page, "Do cadastro antigo"):
                     photos.append(photo)
-        return tuple(running), tuple(dict.fromkeys(codes)), photos
+        return tuple(running), tuple(dict.fromkeys(codes)), photos, tuple(olds)
 
     @staticmethod
     def _value(page: _Page, key: str) -> str:
@@ -494,7 +524,7 @@ class ClubSender:
         text = raw.decode("utf-8", "replace")
         if "PROMO" not in text.upper():
             raise CissError("O site do Clube respondeu de um jeito diferente. Nada foi mandado.")
-        self._on: dict[str, bool] = {}
+        self._on = {}
         for number, inside in re.findall(r'-status/(\d+)[^>]*>(.*?)</a>', text, re.DOTALL):
             self._on[number] = not re.search(r"times|close|remove|ban|inativ", inside, re.IGNORECASE)
         exact = {row[0].lstrip("#") for row in club._page(raw).rows if row and code in map(bare, row)}
@@ -658,7 +688,7 @@ class ClubSender:
             notes.append("A foto não entrou. Coloque pelo site.")
         try:
             self._ids(offer.codes[0])
-            if not self._on.get(number, True):
+            if not self._on.get(number, True) and not (new and offer.start > datetime.now()):  # o agendado liga sozinho na hora
                 notes.append("O cadastro está desligado no site. Ligue por lá para aparecer no aplicativo.")
         except CissError:
             pass  # a conferência principal já foi feita
@@ -766,4 +796,4 @@ def far(end: datetime, today: date | None = None) -> bool:
     return (end.date() - (today or date.today())).days > 60
 
 
-__all__ = ["CAROUSELS", "ClubSender", "Found", "Offer", "Photo", "Result", "SentBook", "Unsure", "codes_of", "far", "period", "problems", "square"]
+__all__ = ["CAROUSELS", "ClubSender", "Found", "Offer", "Old", "Photo", "Result", "SentBook", "Unsure", "codes_of", "far", "period", "problems", "square"]

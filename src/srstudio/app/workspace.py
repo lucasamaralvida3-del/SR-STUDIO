@@ -11,6 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 from srstudio import __version__, __version_name__
 from srstudio.core.money import reais
 from srstudio.app.central_view import CentralView
+from srstudio.app.club_list_view import ClubListView
 from srstudio.app.commands import CommandRegistry, StudioCommand
 from srstudio.app.components import action_tile, card, divider, eyebrow, metric_card, page_header, pill
 from srstudio.app import settings_view
@@ -578,6 +579,7 @@ class SRStudioWorkspace(tk.Tk):
             "Verduras": self._greens_view,
             "Montador": self._builder_view,
             "Scanntech": self._scanntech_view,
+            "Clube SR": self._club_view,
             "Biblioteca": self._library_view,
             "Banco de Produtos": self._products_view,
             "Planilhas": self._imports_view,
@@ -732,6 +734,10 @@ class SRStudioWorkspace(tk.Tk):
     def _scanntech_view(self) -> None:
         self._scanntech_desk = getattr(self, "_scanntech_desk", {})
         ScanView(self.content, self.data_dir, self.scanntech, toast=getattr(self, "toast", None), settings=self._ui_theme_settings, desk=self._scanntech_desk, on_edit=self.open_manual_poster)
+
+    def _club_view(self) -> None:
+        self._club_desk = getattr(self, "_club_desk", {})
+        ClubListView(self.content, self.promo_data, self.club_sender, desk=self._club_desk, toast=getattr(self, "toast", None))
 
     def open_phone_list(self) -> None:
         """O Montador já na lista que chegou do celular, vindo da Central."""

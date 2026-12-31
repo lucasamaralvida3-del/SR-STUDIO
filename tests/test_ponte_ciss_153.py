@@ -40,6 +40,7 @@ class Site:
     def __init__(self) -> None:
         self.mode, self.asked, self.store = "", [], dict(STORE)
         self.promo, self.others, self.off = {}, {}, set()  # promoção cadastrada, outros códigos de barras e inativos
+        self.chains, self.units = {}, set()  # número da cadeia de preço → (nome, códigos internos); os que não são por quilo
         site = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -57,7 +58,7 @@ class Site:
 
             def _handle(self) -> None:
                 url, body = urlsplit(self.path), self.rfile.read(int(self.headers.get("Content-Length") or 0))
-                site.asked.append((self.command, url.path, self.headers.get("Cookie") or "", body.decode()))
+                site.asked.append((self.command, url.path, self.headers.get("Cookie") or "", body.decode("utf-8", "replace")))
                 if url.path == "/entrar":
                     form = parse_qs(body.decode())
                     good = form["usuario"] == ["lucas"] and form["senha"] == [PASSWORD]
@@ -85,6 +86,8 @@ class Site:
                     rows = [{"sub": int(code), "ean": ean, "descricao": name, "inativo": False} for code, (ean, name, *_rest) in site.store.items()
                             if words[0].lstrip("0") in (code, ean) or all(word in name for word in words)]
                     return self._answer(200, {"produtos": rows})
+                if url.path == "/api/promocao/ciss":
+                    return self._answer(200, self._chains(body))
                 rows = {}
                 for number, code in enumerate(map(str, json.loads(body)["subs"])):
                     ean, name, price, cost = site.store.get(code, ("", f"V {CATALOG[code][0]}", 4.5, 2) if code in CATALOG else ("", "", None, None))
@@ -92,8 +95,28 @@ class Site:
                         here = {"preco": price, "custo": cost, "promo": None, "fila": None}
                         if site.mode == "no-price":
                             here.pop("preco")
-                        rows[code] = {"sub": int(code), "descricao": name, "inativo": False, "kg": True, "lojas": {"2": here}}
+                        rows[code] = {"sub": int(code), "descricao": name, "inativo": False, "kg": code not in site.units, "lojas": {"2": here}}
                 self._answer(200, {"produtos": rows, "lojas": {} if site.mode == "no-store" else {"2": "Santa Juliana"}, "aviso_pct": 40})
+
+            def _chains(self, body: bytes) -> dict:
+                """A conferência da planilha, no formato visto em 31/12/2026."""
+                from io import BytesIO
+
+                from openpyxl import load_workbook
+                lines, seen = [], {}
+                for number, (typed, name, price) in enumerate(load_workbook(BytesIO(body)).active.iter_rows(min_row=3, values_only=True), 3):
+                    assert price == .01 and name
+                    code = next((code for code, (ean, *_rest) in site.store.items() if str(typed) in (code, ean) and (len(str(typed)) >= 8 or site.store[code][1] == name)), "")
+                    row = {"linha": number, "planilha": name, "codigo": str(typed), "situacao": "aviso" if code else "fora", "promo": price}
+                    if code:
+                        row |= {"sub": int(code), "barras": site.store[code][0], "ciss": site.store[code][1], "inativo": code in site.off}
+                        if chain := next((key for key, (_name, codes) in site.chains.items() if code in codes), None):
+                            row |= {"id_cadeia": chain, "cadeia": site.chains[chain][0]}
+                            seen.setdefault(chain, []).append(code)
+                    lines.append(row)
+                return {"loja": "Santa Juliana", "linhas": lines, "csv": "", "cadeias": [
+                    {"id": key, "nome": site.chains[key][0], "pode_toda": True, "outros": [{"sub": int(code), "barras": site.store[code][0], "codigo": site.store[code][0], "nome": site.store[code][1], "custo": 1}
+                                                                                         for code in site.chains[key][1] if code not in codes]} for key, codes in seen.items()]}
 
             do_GET = do_POST = _handle
 
@@ -135,7 +158,8 @@ def _no_office(monkeypatch):
 def test_the_program_only_knows_these_requests_and_none_of_them_writes():
     assert {key: (method, path) for key, (method, _port, path) in ciss._ALLOWED.items()} == {
         "login": ("POST", "/entrar"), "search": ("GET", "/api/precos-lojas/ceasa/buscar"), "prices": ("POST", "/api/precos-lojas/ceasa/conferir"),
-        "lookup": ("GET", "/api/buscar"), "history": ("GET", "/api/historico/produto")}  # as duas últimas: Beta 2.0, também só leitura
+        "lookup": ("GET", "/api/buscar"), "history": ("GET", "/api/historico/produto"),  # estas duas: Beta 2.0, também só leitura
+        "chains": ("POST", "/api/promocao/ciss")}  # Beta 2.12: a conferência da planilha; quem grava é o ".../ciss/criar", que não existe aqui
     for path in SRC.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"ceasa/mandar|precos-lojas/mandar|ciss/criar|promocao/escrita/", text), path

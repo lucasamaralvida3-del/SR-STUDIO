@@ -129,6 +129,14 @@ def build() -> dict[str, Image.Image]:
     page = made["scanntech"] = sheet(shell.TONES["Scanntech"])
     put(page, rows(400, 216, (("certo", "#4338CA", "Cerveja 18x350ml", "R$ 2,99"), ("certo", "#4338CA", "Refrigerante 2L", "R$ 7,49"), ("aviso", "#EA580C", "Energético", "Confira"))), 310, 140)
     put(page, poster("one", "REFRIGERANTE 2L", "7,49", limit="6"), 640, 142, turn=-3)
+    page = made["clube"] = sheet(shell.TONES["Clube SR"])
+    put(page, rows(430, 216, (("certo", "#BE185D", "Amaciante 1L", "11 códigos"), ("certo", "#BE185D", "Sabonete 85g", "8 códigos"), ("certo", "#BE185D", "Refrigerante 2L", "1 código"))), 330, 140)
+    when, draw = panel(220, 214)
+    for index, (label, value) in enumerate((("Começa", "01/01 05:30"), ("Termina", "05/01 23:59"))):
+        draw.text((20, 18 + index * 94), label, font=_face("body", 18), fill=SOFT)
+        when.alpha_composite(rounded(180, 42, 8, (247, 249, 255, 255), (195, 206, 232, 255)), (20, 46 + index * 94))
+        draw.text((34, 67 + index * 94), value, font=_face("body", 22), fill=INK, anchor="lm")
+    put(page, when, 700, 140, turn=-3)
     page = made["inicio"] = sheet(shell.TONES["Início"])
     for index, (day, text, state) in enumerate((("Terça", "Terça Verde", "Pronto"), ("Quarta", "Quarta Café", "Pronto"), ("Quinta", "Quinta Filé", "Hoje"), ("Sexta", "Fim de Semana", "Fazer"))):
         box, draw = panel(178, 150)

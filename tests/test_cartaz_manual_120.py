@@ -187,7 +187,7 @@ def test_manual_poster_is_in_the_menu_next_to_promotions_and_wholesale():
     assert '"<Alt-Key-3>"' in professional
     from srstudio.app import shell_look
     from srstudio.app.design import NAV_SECTIONS, PAGE_META
-    assert ("CRIAR", ("Montador", "Cartaz manual", "Verduras", "Scanntech")) in NAV_SECTIONS and "Cartaz manual" in PAGE_META  # Montador: Beta 2.0; Scanntech: Beta 2.02
+    assert ("CRIAR", ("Montador", "Cartaz manual", "Verduras", "Scanntech", "Clube SR")) in NAV_SECTIONS and "Cartaz manual" in PAGE_META  # Montador: Beta 2.0; Scanntech: Beta 2.02
     assert shell_look.ICONS["Cartaz manual"] and shell_look.TONES["Cartaz manual"]
     turbo = (SRC / "app" / "turbo_posters.py").read_text(encoding="utf-8")
     assert '"Cartaz manual": "posters"' in turbo

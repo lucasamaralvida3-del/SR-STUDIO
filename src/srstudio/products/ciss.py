@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from http.cookies import CookieError, SimpleCookie
+from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -21,6 +22,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 STORE = 2  # Santa Juliana
 HOME_PORT, DATA_PORT = 8005, 8030
 BATCH = 60
+CHAIN_BATCH = 150
 BARCODE = 8  # daqui para cima o código é de barras; menor pode ser de outro produto
 EXPIRES_HOUR = 4  # o acesso das Ferramentas SR vence às 4h
 _MOST = 8 * 1024 * 1024
@@ -30,6 +32,7 @@ _ALLOWED = {
     "prices": ("POST", DATA_PORT, "/api/precos-lojas/ceasa/conferir"),  # é POST só para levar a lista de códigos
     "lookup": ("GET", DATA_PORT, "/api/buscar"),  # a oferta cadastrada agora (2.0)
     "history": ("GET", DATA_PORT, "/api/historico/produto"),  # as promoções dos últimos seis meses (2.0)
+    "chains": ("POST", DATA_PORT, "/api/promocao/ciss"),  # a conferência da planilha: é POST só para levar os códigos, e devolve a cadeia de preço (2.12)
 }
 KEPT = "Nada foi trocado: continuam os últimos preços."
 
@@ -76,6 +79,31 @@ class Deal:
     usual_day: Decimal | None = None  # quanto vendia por dia antes dela
     name: str = ""
     normal: Decimal = Decimal(0)  # o preço de venda da época
+
+
+@dataclass(frozen=True, slots=True)
+class Member:
+    code: str
+    ean: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class Chain:
+    """Os produtos que o CISS mantém no mesmo preço: os sabores, as fragrâncias."""
+
+    id: str
+    name: str
+    members: tuple[Member, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Linked:
+    """O produto que o CISS reconheceu e a cadeia dele, quando tem."""
+
+    member: Member
+    active: bool
+    chain: Chain | None = None
 
 
 class _Stay(HTTPRedirectHandler):
@@ -140,6 +168,26 @@ def _amount(value: object) -> Decimal | None:
 
 def _day(value: object) -> date:
     return date.fromisoformat(str(value)[:10])
+
+
+def _tidy(text: object) -> str:
+    return " ".join(str(text or "").split())
+
+
+def _sheet(rows: Iterable[tuple[int, str]]) -> bytes:
+    """Uma planilha só com os códigos, no formato que a conferência lê. O preço é só para a linha não ser pulada."""
+    from openpyxl import Workbook
+
+    book = Workbook()
+    page = book.active
+    page.title = "PROMOÇÃO"
+    page.append(["CONFERIR CÓDIGOS"])
+    page.append(["CÓDIGO", "PRODUTOS", "PROMOÇÃO"])
+    for code, name in rows:
+        page.append([code, name, .01])
+    out = BytesIO()
+    book.save(out)
+    return out.getvalue()
 
 
 def _strange(_text: str):
@@ -288,11 +336,46 @@ class CissLink:
             raise CissError(f"As Ferramentas SR responderam de um jeito diferente. {KEPT}") from exc
         return sorted(found, key=lambda deal: (deal.start, deal.end), reverse=True)
 
+    def chains(self, hits: Iterable[Hit]) -> dict[str, Linked]:
+        """Por código interno, o produto e a cadeia de preço dele. Usa a conferência de planilha das Ferramentas SR, que não grava nada."""
+        asked = list({hit.code: hit for hit in hits if hit.code}.values())
+        found: dict[str, Linked] = {}
+        for start in range(0, len(asked), CHAIN_BATCH):
+            part = asked[start:start + CHAIN_BATCH]
+            # Pelo código de barras quando tem: um número curto pode ser o interno de um e o de barras de outro.
+            sheet = _sheet([(int(hit.ean if len(hit.ean) >= BARCODE else hit.code), hit.name) for hit in part])
+            data = self._ask("chains", query={"loja": STORE}, sheet=sheet)
+            try:
+                chains, mine = {}, {}
+                for row in data["linhas"]:
+                    if not row.get("sub"):
+                        continue
+                    code = bare(row["sub"])
+                    member = Member(code, bare(row.get("barras")) or code, _tidy(row["ciss"]))
+                    mine[code] = member, not row.get("inativo"), bare(row.get("id_cadeia"))
+                    if number := mine[code][2]:
+                        chains.setdefault(number, {})[code] = member
+                names = {}
+                for row in data["cadeias"]:
+                    number = bare(row["id"])
+                    names[number] = _tidy(row["nome"])
+                    for other in row["outros"]:
+                        code = bare(other["sub"])
+                        chains.setdefault(number, {}).setdefault(code, Member(code, bare(other.get("barras")) or code, _tidy(other["nome"])))
+            except (TypeError, KeyError, AttributeError, ValueError) as exc:
+                raise CissError("As Ferramentas SR responderam de um jeito diferente. Não consegui ver a cadeia de preço.") from exc
+            wanted = {hit.code for hit in part}
+            for code, (member, active, number) in mine.items():
+                if code in wanted:  # se o CISS entendeu outro produto, este fica sem resposta
+                    many = tuple(chains.get(number, {}).values()) if number else ()
+                    found[code] = Linked(member, active, Chain(number, names.get(number, ""), many) if len(many) > 1 else None)
+        return found
+
     # ---- Rede -------------------------------------------------------------------
-    def _ask(self, what: str, *, query: dict | None = None, body: dict | None = None) -> dict:
+    def _ask(self, what: str, *, query: dict | None = None, body: dict | None = None, sheet: bytes | None = None) -> dict:
         if not self.ready():
             raise NeedLogin("Entre nas Ferramentas SR para atualizar.")
-        raw, _cookies = self._send(what, query=query, body=body)
+        raw, _cookies = self._send(what, query=query, body=body, sheet=sheet)
         try:
             data = json.loads(raw.decode("utf-8"), parse_float=Decimal, parse_constant=_strange)
         except ValueError as exc:
@@ -303,7 +386,8 @@ class CissLink:
             raise CissError(f"As Ferramentas SR avisaram: {str(data['erro'])[:200]}")
         return data
 
-    def _send(self, what: str, *, query: dict | None = None, body: dict | None = None, form: dict | None = None) -> tuple[bytes, dict[str, str]]:
+    def _send(self, what: str, *, query: dict | None = None, body: dict | None = None, form: dict | None = None,
+              sheet: bytes | None = None) -> tuple[bytes, dict[str, str]]:
         method, port, path = _ALLOWED[what]
         url = f"http://{clean_address(self.address)}:{port}{path}" + (f"?{urlencode(query)}" if query else "")
         headers = {"Accept": "application/json, text/html", "User-Agent": "SR Studio"}
@@ -312,6 +396,8 @@ class CissLink:
             data, headers["Content-Type"] = urlencode(form).encode(), "application/x-www-form-urlencoded"
         elif body is not None:
             data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+        elif sheet is not None:
+            data, headers["Content-Type"], headers["X-Arquivo"] = sheet, "application/octet-stream", "SR%20Studio.xlsx"
         if what != "login":
             headers["Cookie"] = self._access
         try:
@@ -348,4 +434,4 @@ def _cookies(lines: Iterable[str]) -> dict[str, str]:
     return found
 
 
-__all__ = ["CissError", "CissLink", "Deal", "Hit", "Item", "NeedLogin", "bare", "clean_address", "expiry", "pick"]
+__all__ = ["Chain", "CissError", "CissLink", "Deal", "Hit", "Item", "Linked", "Member", "NeedLogin", "bare", "clean_address", "expiry", "pick"]
