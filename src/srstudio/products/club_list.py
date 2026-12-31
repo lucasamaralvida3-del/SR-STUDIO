@@ -21,7 +21,7 @@ from srstudio.posters.manual import money
 from srstudio.posters.promo_list import shared_name
 from srstudio.products.ciss import BARCODE, CissError, CissLink, Hit, Linked, NeedLogin, bare
 from srstudio.products.club_photos import PhotoBank
-from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
+from srstudio.products.club_send import ABOUT_MAX, CAROUSELS, NAME_MAX, OPENS, ClubSender, Found, Offer, Old, Photo, Result, Unsure, plain, problems
 from srstudio.products.club_shelf import GENERAL, LOOSE, shelf_of, with_unit
 from srstudio.products.greens_list import _NOISE, _STAMP
 from srstudio.products.match import Memory
@@ -178,14 +178,21 @@ def from_sheet(path: str | Path) -> tuple[list[Item], tuple[date, date] | None, 
         name = " ".join(product.original_name.upper().split())
         items.append(Item(name, query=bare(product.code) or name, typed=name, club=reais(club), normal=reais(promo) if promo and promo > club else ""))
         set_limit(items[-1], product.cpf_limit or loose(str(product.metadata.get("sheet") or ""), int(product.metadata.get("source_row") or 0)))
-        if days is None:
-            try:
-                days = validity_bounds(product.validity or "")
-            except (ValueError, TypeError, AttributeError):
-                days = None
+        try:
+            mine = validity_bounds(product.validity or "")
+        except (ValueError, TypeError, AttributeError):
+            mine = None
+        days = days or mine
+        if mine and mine != days:  # o cartaz que vale também na promoção seguinte
+            own_period(items[-1], mine)
     if not items:
         raise ValueError("Nenhum produto desta planilha tem preço na coluna CLUBE.")
     return items, days, without
+
+
+def own_period(item: Item, days: tuple[date, date]) -> None:
+    """A data só deste produto, na hora em que a loja liga as ofertas."""
+    item.start, item.end = f"{days[0]:%d/%m/%Y} {OPENS:%H:%M}", f"{days[1]:%d/%m/%Y}"
 
 
 def moment(day: str, hour: str, *, today: date | None = None) -> datetime:
@@ -373,7 +380,7 @@ class ClubList:
         kept: list[Item] = []
         for item in self.items:
             twin = next((other for other in kept if item.code and other.result is None and item.result is None and {row.code for row in other.codes} & {row.code for row in item.codes}
-                         and (not item.club or not other.club or money(item.club) == money(other.club))), None)
+                         and (item.start, item.end) == (other.start, other.end) and (not item.club or not other.club or money(item.club) == money(other.club))), None)
             if twin is None:
                 kept.append(item)
                 continue
@@ -538,4 +545,4 @@ def _many(count: int, one: str, more: str) -> str:
     return f"{count} {one if count == 1 else more}"
 
 
-__all__ = ["ClubList", "Code", "Item", "from_sheet", "moment", "pack_of", "parse", "set_limit", "split_moment"]
+__all__ = ["ClubList", "Code", "Item", "from_sheet", "moment", "own_period", "pack_of", "parse", "set_limit", "split_moment"]

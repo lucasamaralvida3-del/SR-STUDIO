@@ -38,6 +38,25 @@ def coke(**more):
 
 
 # ---- Montador para o Clube ---------------------------------------------------------------
+@pytest.mark.parametrize("campaign", CAMPAIGNS)
+def test_the_product_that_is_valid_longer_keeps_its_date_in_the_club(campaign, tmp_path):
+    items, days, _without = from_sheet(saved(tmp_path, line("ARROZ 5KG", "25,90", "24,90"), line("FEIJAO 1KG", "8,90", "7,90", code="2", until=LONGER.isoformat()), campaign=campaign))
+    assert days == (FIRST, LAST)
+    assert {item.typed: (item.start[:10], item.end[:10]) for item in items} == {"ARROZ 5KG": ("", ""), "FEIJAO 1KG": (day(FIRST), day(LONGER))}
+
+
+@needs_screen
+def test_a_second_sheet_keeps_its_own_date(root, shop, monkeypatch, tmp_path):  # noqa: F811
+    monkeypatch.setattr(club_list, "PhotoBank", Bank)
+    view = club_list_view.ClubListView(root, shop.data, shop.sender)
+    view.open_sheet(str(saved(tmp_path, coke())))
+    _until(root, lambda: "Nada foi para o Clube" in view.note.cget("text"))
+    view.open_sheet(str(saved(tmp_path, line("DOWNY 1L", "26,90", "24,90", "19.00", "29.87", variants=[Variant("100", ALFAZEMA, "DOWNY", "29.87", "19")]), first=LONGER, last=LONGER)))
+    _until(root, lambda: len(view.list.items) == 2 and not view.list.busy and all(item.found for item in view.list.items))
+    assert [view.list.period(item)[1].date() for item in view.list.items] == [LAST, LONGER]
+    _until(root, lambda: day(LONGER) in view.note.cget("text"))
+
+
 # ---- Uma lista grande no Clube -------------------------------------------------------------
 @needs_screen
 def test_a_key_does_not_read_the_file_once_for_each_product(root, shop, monkeypatch):  # noqa: F811

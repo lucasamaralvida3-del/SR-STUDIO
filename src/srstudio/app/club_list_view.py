@@ -22,7 +22,7 @@ from srstudio.diagnostics.day_panel import plural
 from srstudio.diagnostics.error_log import explain
 from srstudio.products import club, club_send
 from srstudio.products.ciss import NeedLogin
-from srstudio.products.club_list import MOST, ClubList, Item, from_sheet, parse
+from srstudio.products.club_list import MOST, ClubList, Item, from_sheet, moment, own_period, parse
 from srstudio.products.club_send import CAROUSELS, ClubSender, Photo
 from srstudio.products.promo_data import PromoData
 
@@ -614,13 +614,30 @@ class ClubListView(tk.Frame):
         except Exception as error:  # noqa: BLE001 - planilha estragada
             self.say(explain("Planilha para o Clube", error), "danger")
             return
-        if days is not None and not self.dates["end_day"][0].get().strip():
+        notes = [f"{plural(len(without), 'produto ficou', 'produtos ficaram')} de fora, sem preço Clube na planilha: {'; '.join(without[:3])}{'...' if len(without) > 3 else ''}."] if without else []
+        if days is not None:
             first, last = days
-            if first > datetime.now().date():
-                self.dates["start_day"][0].set(f"{first:%d/%m/%Y}")
-                self.dates["start_hour"][0].set(f"{club_send.OPENS:%H:%M}")
-            self.dates["end_day"][0].set(f"{last:%d/%m/%Y}")
-        self._add(items, f"{plural(len(without), 'produto ficou', 'produtos ficaram')} de fora, sem preço Clube na planilha: {'; '.join(without[:3])}{'...' if len(without) > 3 else ''}." if without else "")
+            if not self.list.items or not self.list.end_day.strip():
+                later = first > datetime.now().date()
+                for key, value in (("start_day", f"{first:%d/%m/%Y}" if later else ""), ("start_hour", f"{club_send.OPENS:%H:%M}" if later else ""), ("end_day", f"{last:%d/%m/%Y}")):
+                    self.dates[key][0].set(value)
+            elif not self._same_days(first, last):  # a lista já tem a data de outra promoção
+                for item in items:
+                    if not item.end:
+                        own_period(item, days)
+        if own := [item for item in items if item.end]:
+            ends = list(dict.fromkeys(item.end for item in own))
+            notes.append(f"{plural(len(own), 'produto ficou', 'produtos ficaram')} com a data da planilha, só {'dele' if len(own) == 1 else 'deles'}: até {' e '.join(ends[:3])}.")
+        self._add(items, " ".join(notes))
+
+    def _same_days(self, first, last) -> bool:
+        """A planilha vale nos mesmos dias que já estão no alto da lista."""
+        today = datetime.now().date()
+        try:
+            start = moment(self.list.start_day, "0:00").date() if self.list.start_day.strip() else today
+            return (max(start, today), moment(self.list.end_day, "0:00").date()) == (max(first, today), last)
+        except ValueError:
+            return False
 
     def find(self) -> None:
         self._work("ciss", "Procurando os produtos no CISS...", self.list.resolve, self.look, ciss=True)
