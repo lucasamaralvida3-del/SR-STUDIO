@@ -130,3 +130,52 @@ def test_a_busca_abre_projeto_recente_e_nao_empilha_janelas(app, tmp_path, monke
     app._palette.refresh()
     app._palette._execute_selected()
     assert [path.name for path in opened] == ["quinta file.srproject"]
+
+
+# ---- Central ---------------------------------------------------------------------------------
+@needs_screen
+def test_a_central_aberta_acompanha_os_pedidos_do_celular(app, monkeypatch):
+    from srstudio.app import central_view
+
+    monkeypatch.setattr(central_view, "WATCH_MS", 60)
+    waiting = [{"status": "pending"}]
+    monkeypatch.setattr(app, "_mobile_receiver", SimpleNamespace(store=SimpleNamespace(list=lambda: waiting), stop=lambda: None))
+    app.navigate("Central 5.0")
+    assert "Pedidos de cartaz do celular" in words(app._central_page.today)
+    waiting.clear()
+    app.sidebar_status.configure(text="Banco SR v9")
+    assert wait(app, lambda: "Pedidos de cartaz do celular" not in words(app._central_page.today) and "Banco SR v9" in words(app._central_page.computer), 4)
+
+
+@needs_screen
+def test_entrar_no_ciss_de_novo_no_mesmo_dia_tira_o_cartao(app, monkeypatch):
+    from srstudio.app import central_view
+
+    ready, asked = [False], []
+    app.ciss.address = "10.0.0.2"
+    monkeypatch.setattr(type(app.ciss), "ready", lambda _self: ready[0])
+    monkeypatch.setattr(app.morning, "tick", lambda: None)  # o resumo de hoje já rodou
+    monkeypatch.setattr(central_view, "CissLoginWindow", lambda _parent, _link, done: asked.append(done))
+    app.navigate("Central 5.0")
+    page = app._central_page
+    assert "Entre no CISS para o resumo de hoje" in words(page.today)
+    page.act("ciss_login")
+    ready[0] = True
+    asked[0]()
+    assert "Entre no CISS para o resumo de hoje" not in words(page.today)
+
+
+@needs_screen
+def test_a_conferencia_dos_cartazes_chega_na_central_aberta(app, monkeypatch):
+    from srstudio.app import professional
+    from srstudio.core.models import Product
+    from srstudio.posters import verify
+
+    product = Product(code="1", original_name="CAFE", price="1,00")
+    app.project.products.append(product)
+    app.project.settings["poster_queues"] = {"promotion": [product.id]}
+    app.navigate("Central 5.0")
+    result = verify.Checked({product.id: [("ERRO", "sale", "No CISS está outro preço.")]})
+    monkeypatch.setattr(professional, "run_background", lambda _app, _work, done, *_a, **_k: done(result))
+    app.check_offers(quiet=True)
+    assert "1 cartaz diferente do CISS" in words(app._central_page.today)

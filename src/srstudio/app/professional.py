@@ -345,6 +345,7 @@ class SRStudioProfessional(SRStudioWorkspace):
                 self._mark_changed()
             if (view := getattr(self, "_active_poster_view", None)) is not None and hasattr(view, "refresh_products") and view.winfo_exists():
                 view.refresh_products()
+            self.refresh_central()
             parts = [plural(result.wrong, "cartaz diferente", "cartazes diferentes")] if result.wrong else []
             parts += [plural(result.doubts, "para olhar", "para olhar")] if result.doubts else []
             text = f"Conferi {plural(len(result.notes), 'cartaz', 'cartazes')} com o CISS{'' if result.club else ' e o Clube'}: " + (" e ".join(parts) if parts else "tudo certo") + "."
