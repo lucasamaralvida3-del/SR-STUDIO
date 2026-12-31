@@ -89,3 +89,21 @@ def test_a_mesma_validade_e_lida_uma_vez(monkeypatch):
     found = {promo_dates.find_period("OFERTA 30/12 A 02/01", today=date(2026, 12, 31)) for _ in range(800)}
     assert len(reads) == 1 and found.pop().end == date(2027, 1, 2)
     assert promo_dates.find_period("OFERTA 30/12 A 02/01", today=date(2025, 12, 31)).end == date(2026, 1, 2)  # sem ano, depende do dia de hoje
+
+
+@needs_screen
+def test_janela_de_conflitos_nao_desliga_a_roda_do_mouse(app):
+    from types import SimpleNamespace
+
+    from srstudio.app.graphics2_merge_dialog import _Graphics2MergeDialog
+
+    app.deiconify()
+    before = app.bind_all("<MouseWheel>")
+    assert before
+    conflict = SimpleNamespace(path="product/1/price", studio="5,00", graphics2="6,00", base="4,00")
+    dialog = _Graphics2MergeDialog(app, SimpleNamespace(conflicts=(conflict,), blockers=()))
+    app.update()
+    assert dialog.window.bind("<MouseWheel>")
+    dialog.window.destroy()
+    app.update()
+    assert app.bind_all("<MouseWheel>") == before
