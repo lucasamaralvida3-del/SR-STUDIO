@@ -103,6 +103,14 @@ def _same_product(name: str, links: dict[str, dict]) -> set[str]:
     return {key for key, link in links.items() if signature[0] and product_signature(str(link.get("name") or "")) == signature}
 
 
+def store_everywhere(product_id: str, name: str, photo: str) -> dict[str, str]:
+    """Foto escolhida no Estúdio: vale também para o mesmo produto guardado com outro código, senão ficavam duas e nenhuma era usada."""
+    entry = store_product_image(product_id, name, photo)
+    for key in sorted(_same_product(name, read_product_links()) - {entry["product_id"]}):
+        store_product_image(key, name, entry["image_path"])
+    return entry
+
+
 def choose_photo(name: str, photo: str | Path, *, product_id: str = "") -> None:
     """Esta passa a ser a foto do produto em todos os próximos encartes."""
     name = " ".join(str(name or "").split())

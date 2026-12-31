@@ -235,9 +235,9 @@ def photo_slots(Base, host):
             def worker():
                 try:
                     from .product_cutout import imported_photo
-                    from .product_image_library import store_product_image
+                    from .studio_gallery import store_everywhere
                     made = imported_photo(_local(source))
-                    entry = {**store_product_image(product_id, name, str(made.path)), "note": "Fundo removido." if made.done else made.note}
+                    entry = {**store_everywhere(product_id, name, str(made.path)), "note": "Fundo removido." if made.done else made.note}
                     self.productImageDone.emit(True, product_id, json.dumps(entry), "")
                 except Exception as exc:
                     self.productImageDone.emit(False, product_id, "", explain("Foto do produto", exc))
@@ -280,7 +280,8 @@ def photo_slots(Base, host):
             def worker():
                 try:
                     from .product_image_library import store_product_images_batch
-                    entries = store_product_images_batch(requests)
+                    from .studio_gallery import store_everywhere
+                    entries = [store_everywhere(entry["product_id"], entry["name"], entry["image_path"]) for entry in store_product_images_batch(requests)]
                     self.productImagesBatchDone.emit(True, json.dumps(entries), "")
                 except Exception as exc:
                     self.productImagesBatchDone.emit(False, "", explain("Fotos em lote", exc))

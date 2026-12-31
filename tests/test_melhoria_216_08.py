@@ -1,7 +1,9 @@
 """Beta 2.16: o SR Studio e o Estúdio de Encartes percebem o que o outro mudou."""
 from __future__ import annotations
 
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -59,3 +61,51 @@ def test_foto_da_biblioteca_nao_vai_para_outro_produto_nem_escolhe_entre_duas(ho
     assert apply_stored_product_links(document) == 0 and _same(first["image_path"], new)
     store_product_image(second["id"], "ARROZ TIO JOAO 1KG", other)  # a escolhida para este produto vence a do nome
     assert apply_stored_product_links(document) == 1 and _same(second["image_path"], other)
+
+
+# --- a janela do Estúdio, sem abrir a tela ------------------------------------
+def _bridge(document, monkeypatch):
+    pytest.importorskip("PySide6")
+    from PySide6.QtCore import QObject
+    from PySide6.QtGui import QGuiApplication
+
+    from srstudio.graphics2 import product_cutout, qt_host
+    from srstudio.graphics2.host_common import GraphicsLaunchContext, HostParts
+    from srstudio.graphics2.legacy_image_bank_bridge import ProductPhotoSync
+    from srstudio.graphics2.operations import GraphicsSession
+    from srstudio.graphics2.command_router import GraphicsCommandRouter
+    from srstudio.graphics2.quality import inspect_production_gate
+    from srstudio.graphics2.scene_update import SceneUpdates
+    monkeypatch.setattr(product_cutout, "wanted", lambda: False)
+    app = QGuiApplication.instance() or QGuiApplication([])
+    session = GraphicsSession(document)
+    host = HostParts(session, GraphicsCommandRouter(session), GraphicsLaunchContext(document=document), inspect_production_gate(document, require_visual_fidelity=False),
+                     "auto", qt_host.create_live_scene_image_provider(), ProductPhotoSync(), SceneUpdates(), player=SimpleNamespace(rest=lambda _on: None))
+    layer = QObject
+    for add in (qt_host.bridge_core, qt_host.file_slots, qt_host.photo_slots, qt_host.export_slots, qt_host.tv_slots, qt_host.edit_slots):
+        layer = add(layer, host)
+    return app, layer()
+
+
+def _until(app, ready, seconds: float = 12) -> bool:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        app.processEvents()
+        if ready():
+            return True
+        time.sleep(.02)
+    return False
+
+
+def test_foto_escolhida_no_estudio_vale_para_o_produto_nas_proximas_semanas(home, monkeypatch):
+    from srstudio.graphics2.product_image_library import apply_stored_product_links
+    photos = [_photo(home / f"{color}.png", color) for color in ("red", "blue")]
+    for photo in photos:  # duas semanas: o projeto do SR Studio dá outro número ao mesmo produto
+        document = _from_studio(Product(code="1", original_name="ARROZ TIO JOAO 5KG"))
+        app, bridge = _bridge(document, monkeypatch)
+        row = document.metadata["products"][0]
+        bridge.attachProductImage(row["id"], "ARROZ TIO JOAO 5KG", photo)
+        assert _until(app, lambda: _same(str(row.get("image_path") or ""), photo))
+    third = _from_studio(Product(code="1", original_name="ARROZ TIO JOAO 5KG"))
+    apply_stored_product_links(third)
+    assert _same(str(third.metadata["products"][0].get("image_path") or ""), photos[-1])
