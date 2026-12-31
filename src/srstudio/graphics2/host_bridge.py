@@ -55,6 +55,8 @@ def bridge_core(Base, host):
             self._ui_theme_timer = QTimer(self)
             self._ui_theme_timer.setInterval(1500)
             self._ui_theme_timer.timeout.connect(self._sync_ui_theme)
+            self._photos_told: tuple[int, ...] | None = None
+            self._ui_theme_timer.timeout.connect(self._sync_chosen_photos)
             self._ui_theme_timer.start()
             self._status = _startup_status(context, gate, requested_api)
             self._busy = False
@@ -133,6 +135,17 @@ def bridge_core(Base, host):
                 self._ui_theme_settings = settings
                 self._ui_theme = chosen
                 self.uiThemeChanged.emit()
+
+        def _sync_chosen_photos(self) -> None:
+            """Foto trocada na Biblioteca do SR Studio: o encarte parado na tela só percebia no clique seguinte."""
+            if self._busy or self._tv_open or self._ready_cutouts or self._cutouts.waiting:
+                return  # os recortes em andamento também gravam o registro, e entram em grupos
+            stamp = photo_sync.new_choices()
+            if stamp is None or stamp == self._photos_told:
+                return
+            self._photos_told = stamp  # um aviso por mudança, mesmo se a tela não ler
+            self._publish_scene()
+            self._schedule_autosave()
 
         @Slot(str, str, result=str)
         def themeColor(self, value: str, role: str) -> str:

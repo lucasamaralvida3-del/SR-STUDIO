@@ -1,6 +1,7 @@
 """Beta 2.16: o SR Studio e o Estúdio de Encartes percebem o que o outro mudou."""
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -95,6 +96,21 @@ def _until(app, ready, seconds: float = 12) -> bool:
             return True
         time.sleep(.02)
     return False
+
+
+def test_estudio_parado_percebe_a_foto_trocada_no_sr_studio(home, monkeypatch):
+    from srstudio.graphics2.studio_gallery import choose_photo
+    old, new = _photo(home / "a.png", "red"), _photo(home / "b.png", "blue")
+    app, bridge = _bridge(_from_studio(Product(code="1", original_name="ARROZ TIO JOAO 5KG", image_path=old)), monkeypatch)
+    bridge.sceneJson  # a tela já leu o encarte uma vez
+    told = []
+    bridge.sceneChanged.connect(lambda: told.append(json.loads(bridge.sceneJson)))
+    assert not _until(app, lambda: told, 2)  # nada mudou: a tela não se refaz à toa
+    choose_photo("ARROZ TIO JOAO 5KG", new, product_id="1")
+    assert _until(app, lambda: told, 6)
+    assert _until(app, lambda: bridge._recovery_point is not None)  # a mudança também é guardada sozinha
+    count = len(told)
+    assert not _until(app, lambda: len(told) > count, 3.5)  # avisa uma vez só
 
 
 def test_foto_escolhida_no_estudio_vale_para_o_produto_nas_proximas_semanas(home, monkeypatch):
