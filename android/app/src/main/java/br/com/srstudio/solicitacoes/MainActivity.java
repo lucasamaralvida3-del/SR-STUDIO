@@ -4,15 +4,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -23,25 +19,18 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
-import org.json.JSONArray;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 public final class MainActivity extends Activity {
-    private static final int NAVY = Color.rgb(248, 250, 252);
-    private static final int MUTED = Color.rgb(170, 184, 204);
-    private static final int BLUE = PremiumUi.PANEL;
-    private static final int YELLOW = PremiumUi.PRIMARY;
-    private static final int BG = PremiumUi.BG;
-    private static final int INK = Color.rgb(16, 26, 45);
-    private static final int PANEL = PremiumUi.PANEL;
-    private static final int GREEN = Color.rgb(110, 231, 183);
-    private static final int CATALOG_REQUEST = 101;
+    private static final int CATALOG_REQUEST = 101, SETTINGS = 103;
     private static final String[] KINDS = {"promotion", "club", "wholesale"};
     private static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
     private static final int DECIMAL = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
@@ -51,15 +40,13 @@ public final class MainActivity extends Activity {
     private LinearLayout form;
     private Spinner kind;
     private Spinner unit;
-    private TextView connectionStatus;
+    private LinearLayout page;
+    private TextView connectionStatus, connectionPill;
     private TextView feedback;
     private Button connectionButton;
-    private Button promotionButton;
-    private Button wholesaleButton;
-    private Button manualButton;
-    private Button clubButton;
-    private Button scanButton;
-    private TextView receiptSummary;
+    private View scanButton;
+    private final Map<String, View> works = new HashMap<>();
+    private LinearLayout favorite, receiptSummary;
     private String scanMode = "product";
     private Button submit;
     private Button discard;
@@ -108,143 +95,204 @@ public final class MainActivity extends Activity {
         updateState();
     }
 
+    /** Uma função do início: o grupo, o nome, a cor da área e a permissão que a mostra ("" é para todos). */
+    private static final class Work {
+        final String group, title, detail, kind, tone, permission;
+        final Runnable open;
+
+        Work(String group, String title, String detail, String kind, String tone, String permission, Runnable open) {
+            this.group = group;
+            this.title = title;
+            this.detail = detail;
+            this.kind = kind;
+            this.tone = tone;
+            this.permission = permission;
+            this.open = open;
+        }
+    }
+
+    /** Tudo que o início abre, na ordem da tela. Com explicação vira linha; sem explicação, quadradinho. */
+    private List<Work> works() {
+        return Arrays.asList(
+            new Work("ENCARTES", "Criar encarte completo", "Mande a planilha ou uma foto e o PC monta", "flyer", "encartes", "flyers_make", () -> open(StudioActivity.class)),
+            new Work("ENCARTES", "Encartes prontos", "Ver e compartilhar", "share", "biblioteca", "flyers_view", () -> open(FlyersActivity.class)),
+            new Work("ENCARTES", "Oferta relâmpago", "Arte e vídeo na hora, pelo celular", "flash", "oferta", "flyers_view", () -> open(FlashOfferActivity.class)),
+            new Work("PROMOÇÃO", "Montar promoção", "Da foto do caderno à planilha", "orders", "montador", "flyers_make", () -> open(ListsActivity.class)),
+            new Work("CARTAZES", "Promoções", "", "tag", "promocoes", "posters", () -> openCatalog(false)),
+            new Work("CARTAZES", "Atacado", "", "box", "atacado", "posters", () -> openCatalog(true)),
+            new Work("CARTAZES", "Clube SR", "", "star", "clube", "posters", () -> openCatalog(false, true, "")),
+            new Work("CARTAZES", "Pedido manual", "", "orders", "manual", "posters", this::toggleManual),
+            new Work("LOJA", "Catálogo", "", "book", "inicio", "posters", () -> chooseCatalog("")),
+            new Work("LOJA", "Pedidos", "", "history", "central", "", this::openHistory),
+            new Work("LOJA", "Tarefas", "", "tasks", "verduras", "", () -> local("tasks", "")),
+            new Work("LOJA", "Catálogo local", "", "books", "biblioteca", "", () -> local("products", "")),
+            new Work("LOJA", "Leituras", "", "scan", "scanntech", "", () -> startActivityForResult(new Intent(this, OperationsActivity.class).putExtra("mode", "scans"), SCAN_HISTORY)),
+            new Work("LOJA", "Registro da loja", "", "person", "ajustes", "log", () -> open(LogActivity.class)));
+    }
+
+    private void open(Class<?> screen) { startActivity(new Intent(this, screen)); }
+
+    private void toggleManual() {
+        manual = !manual;
+        updateState();
+        if (manual) showForm();
+    }
+
+    private void showForm() {
+        form.post(() -> form.requestRectangleOnScreen(new android.graphics.Rect(0, 0, form.getWidth(), dp(200)), false));
+    }
+
     private void buildView() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout shell = column();
-        shell.setBackgroundColor(BG);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            shell.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets bars = insets.getInsets(
-                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return insets;
-            });
-        }
-        LinearLayout page = column();
-        page.setPadding(dp(20), dp(20), dp(20), dp(28));
-        scroll.addView(page);
-        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(shell);
+        page = ScreenUi.page(this);
+        ScreenUi.frame(this, header(), ScreenUi.scroll(page), ScreenUi.menu(this, 0, this::tab));
+        addConnection();
 
-        LinearLayout brandRow = new LinearLayout(this);
-        brandRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView logo = label("SR", 29, YELLOW, true);
-        logo.setGravity(android.view.Gravity.CENTER);
-        logo.setBackground(PremiumUi.card(this,PANEL,16));
-        brandRow.addView(logo,new LinearLayout.LayoutParams(dp(60),dp(60)));
-        LinearLayout brandText=column();
-        brandText.setPadding(dp(12),0,0,0);
-        brandText.addView(label("SR Studio",25,NAVY,true));
-        TextView edition=label("MOBILE  ·  MIDNIGHT GOLD",10,YELLOW,true);
-        edition.setLetterSpacing(.08f);brandText.addView(edition);
-        brandRow.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label(MobileUpdater.shown(this),12,YELLOW,true);version.setPadding(dp(9),dp(6),dp(9),dp(6));version.setBackground(PremiumUi.card(this,PANEL,10));brandRow.addView(version);
-        page.addView(brandRow);
-        LinearLayout header = column();
-        header.setPadding(dp(18), dp(18), dp(18), dp(18));
-        GradientDrawable hero=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff1c2b40,0xff101925});
-        hero.setCornerRadius(dp(20));hero.setStroke(dp(1),0xff3d4654);header.setBackground(hero);
-        add(page,header,18);
-        TextView eyebrow=label("CENTRAL DE OPERAÇÕES",11,YELLOW,true);eyebrow.setLetterSpacing(.09f);header.addView(eyebrow);
-        LinearLayout heroRow=new LinearLayout(this);heroRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        LinearLayout heroCopy=column();heroCopy.addView(label("Supermercado SR",24,NAVY,true));add(heroCopy,label("Cartazes, catálogo e solicitações em um só lugar.",13,MUTED,false),5);
-        String level=MobileSession.level();
-        if(!level.isEmpty())add(heroCopy,label(MobileSession.displayName+" · "+level,13,YELLOW,true),6);
-        heroRow.addView(heroCopy,new LinearLayout.LayoutParams(0,-2,1));
-        android.widget.ImageView cart=new android.widget.ImageView(this);cart.setImageDrawable(new PremiumUi.LineIcon("cart",YELLOW));cart.setPadding(dp(9),dp(9),dp(9),dp(9));cart.setContentDescription("Cartazes do supermercado");heroRow.addView(cart,new LinearLayout.LayoutParams(dp(64),dp(64)));add(header,heroRow,6);
+        scanButton = scanButton();
+        add(page, scanButton, 12);
+        favorite = column();
+        page.addView(favorite);
+        drawFavorite();
+        buildForm();
+        addWorks();
 
-        LinearLayout connection = column();
-        connection.setPadding(dp(14), dp(12), dp(14), dp(12));
-        connection.setBackground(surface(PANEL, 16));
-        add(page, connection, 12);
-        connectionStatus = label("", 13, MUTED, false);
-        PremiumUi.icon(this,connectionStatus,"monitor",YELLOW,20,false);
-        connection.addView(connectionStatus);
-        connectionButton = button("Configurar conexão", BLUE, YELLOW);
+        receiptSummary = ScreenUi.row(this, "Meus pedidos", "…", "history", PremiumUi.tone("central"), v -> openHistory());
+        add(page, PremiumUi.section(this, "HISTÓRICO"), 20);
+        add(page, receiptSummary, 6);
+        page.setFocusableInTouchMode(true);
+        page.requestFocus();
+    }
+
+    private View header() {
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        top.setBackgroundColor(PremiumUi.NAVY);
+        top.setPadding(dp(16), dp(10), dp(12), dp(12));
+        top.addView(ScreenUi.logo(this, 46));
+        LinearLayout names = column();
+        names.setPadding(dp(12), 0, dp(8), 0);
+        names.addView(ScreenUi.poster(this, "SR STUDIO", 21, PremiumUi.NAVY_TEXT));
+        String level = MobileSession.level();
+        names.addView(label(level.isEmpty() ? MobileSession.displayName : MobileSession.displayName + " · " + level, 14, PremiumUi.NAVY_SOFT, false));
+        top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView version = label(MobileUpdater.shown(this), 13, PremiumUi.NAVY_TEXT, true);
+        version.setGravity(android.view.Gravity.CENTER);
+        version.setMinHeight(dp(48));
+        version.setMinWidth(dp(48));
+        version.setPadding(dp(12), 0, dp(12), 0);
+        version.setBackground(PremiumUi.touch(this, PremiumUi.NAVY_ACTIVE, 12));
+        version.setContentDescription(MobileUpdater.shown(this) + ". Abrir atualizações");
+        ScreenUi.asButton(version);
+        version.setOnClickListener(v -> open(UpdateActivity.class));
+        top.addView(version);
+        return top;
+    }
+
+    private void addConnection() {
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(10), dp(10), dp(10));
+        card.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 16));
+        card.addView(ScreenUi.badge(this, "monitor", PremiumUi.tone("central"), 36));
+        LinearLayout words = column();
+        words.setPadding(dp(12), 0, dp(8), 0);
+        connectionPill = ScreenUi.pill(this, "", PremiumUi.OK, PremiumUi.OK_SOFT);
+        words.addView(connectionPill, new LinearLayout.LayoutParams(-2, -2));
+        connectionStatus = label("", 13, PremiumUi.MUTED, false);
+        add(words, connectionStatus, 4);
+        card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        connectionButton = PremiumUi.button(this, "", "");
+        connectionButton.setMinWidth(0);
+        connectionButton.setMinimumWidth(0);
+        connectionButton.setPadding(dp(14), dp(8), dp(14), dp(8));
         connectionButton.setOnClickListener(view -> configureConnection());
-        add(connection, connectionButton, 5);
+        card.addView(connectionButton, new LinearLayout.LayoutParams(-2, -2));
+        page.addView(card, new LinearLayout.LayoutParams(-1, -2));
+    }
 
-        scanButton=PremiumUi.tile(this,"Escanear produto","scan",true);
-        PremiumUi.icon(this,scanButton,"scan",INK,26,false);
-        scanButton.setOnClickListener(v -> scan("product"));
-        add(page,scanButton,14);
-        boolean posters=MobileSession.can("posters"),flyers=MobileSession.can("flyers_view");
-        if(flyers)add(page, label("ENCARTES", 12, YELLOW, true), 20);
-        Button flyersButton=PremiumUi.tile(this,"Ver e compartilhar encartes","flyer",false);
-        PremiumUi.icon(this,flyersButton,"flyer",YELLOW,26,false);
-        flyersButton.setOnClickListener(v->startActivity(new Intent(this,FlyersActivity.class)));
-        if(flyers)add(page,flyersButton,8);
-        Button flashButton=PremiumUi.tile(this,"Criar oferta relâmpago","flash",false);
-        PremiumUi.icon(this,flashButton,"flash",YELLOW,26,false);
-        flashButton.setOnClickListener(v->startActivity(new Intent(this,FlashOfferActivity.class)));
-        if(flyers)add(page,flashButton,8);
-        if(MobileSession.can("flyers_make")){
-            Button studioButton=PremiumUi.tile(this,"Criar encarte ou mandar foto","flyer",false);
-            PremiumUi.icon(this,studioButton,"monitor",YELLOW,26,false);
-            studioButton.setOnClickListener(v->startActivity(new Intent(this,StudioActivity.class)));
-            add(page,studioButton,8);
-        }
-        if(MobileSession.can("flyers_make")){
-            Button listsButton=PremiumUi.tile(this,"Montar promoção","orders",false);
-            PremiumUi.icon(this,listsButton,"orders",YELLOW,26,false);
-            listsButton.setOnClickListener(v->startActivity(new Intent(this,ListsActivity.class)));
-            add(page,listsButton,8);
-        }
-        if(MobileSession.can("log")){
-            Button logButton=PremiumUi.tile(this,"Registro da loja","history",false);
-            PremiumUi.icon(this,logButton,"history",YELLOW,26,false);
-            logButton.setOnClickListener(v->startActivity(new Intent(this,LogActivity.class)));
-            add(page,logButton,8);
-        }
-        if(posters)add(page, label("CARTAZES", 12, YELLOW, true), 20);
-        LinearLayout cardRow = new LinearLayout(this);
-        promotionButton=PremiumUi.tile(this,"Promoções","tag",false);
-        promotionButton.setOnClickListener(view -> openCatalog(false));
-        wholesaleButton=PremiumUi.tile(this,"Atacado","box",false);
-        wholesaleButton.setOnClickListener(view -> openCatalog(true));
-        clubButton=PremiumUi.tile(this,"Clube SR","star",false);
-        clubButton.setOnClickListener(v -> openCatalog(false, true, ""));
-        tileRow(cardRow,promotionButton,wholesaleButton,clubButton);
-        if(posters)add(page,cardRow,8);
-        add(page, label("OPERAÇÕES", 12, YELLOW, true), 20);
-        LinearLayout operations=new LinearLayout(this);
-        Button catalogButton=PremiumUi.tile(this,"Catálogo","book",false);
-        catalogButton.setOnClickListener(v->chooseCatalog(""));
-        Button historyButton=PremiumUi.tile(this,"Solicitações","history",false);
-        historyButton.setOnClickListener(v->openHistory());
-        manualButton=PremiumUi.tile(this,"Pedido manual","orders",false);
-        manualButton.setOnClickListener(v->{manual=!manual;updateState();if(manual)form.post(()->form.requestRectangleOnScreen(new android.graphics.Rect(0,0,form.getWidth(),dp(200)),false));});
-        if(posters)tileRow(operations,catalogButton,historyButton,manualButton);else tileRow(operations,historyButton);
-        add(page,operations,8);
-        LinearLayout smart=new LinearLayout(this);
-        Button tasks=PremiumUi.tile(this,"Tarefas","orders",false);tasks.setOnClickListener(v->local("tasks",""));
-        Button localCatalog=PremiumUi.tile(this,"Catálogo local","box",false);localCatalog.setOnClickListener(v->local("products",""));
-        Button scans=PremiumUi.tile(this,"Leituras","scan",false);scans.setOnClickListener(v->startActivityForResult(new Intent(this,OperationsActivity.class).putExtra("mode","scans"),SCAN_HISTORY));
-        tileRow(smart,tasks,localCatalog,scans);add(page,smart,8);
-        if(preferences.getBoolean("show_favorite",false)){
-            Button favorite=button("Favorito · "+preferences.getString("favorite_name","Tarefas"),YELLOW,INK);
-            favorite.setOnClickListener(v->{String f=preferences.getString("favorite","tasks");if("scan".equals(f))scan("product");else if("catalog".equals(f))chooseCatalog("");else local(f,"");});add(page,favorite,8);
-        }
-        receiptSummary=label("",13,MUTED,false);
-        receiptSummary.setPadding(dp(14),dp(12),dp(14),dp(12));receiptSummary.setBackground(surface(PANEL,14));
-        receiptSummary.setOnClickListener(v->openHistory());add(page,receiptSummary,10);
-        add(page,label("ATUALIZAÇÃO",12,YELLOW,true),20);
-        LinearLayout updateCard=column();updateCard.setBackground(surface(PANEL,18));updateCard.setPadding(dp(16),dp(14),dp(16),dp(14));
-        String installed="Versão instalada";
-        try{installed=MobileUpdater.installed(this).versionName;}catch(Exception ignored){}
-        updateCard.addView(label("Versão instalada",12,MUTED,false));
-        TextView installedLabel=label(installed,24,NAVY,true);PremiumUi.icon(this,installedLabel,"refresh",YELLOW,25,false);add(updateCard,installedLabel,5);
-        TextView channelLabel=label("Canal "+("stable".equals(MobileUpdater.channel(this))?"Stable":"Beta")+" · Consulte novas versões",12,MUTED,false);add(updateCard,channelLabel,6);
-        Button update=button("Central de atualizações",YELLOW,INK);update.setOnClickListener(v->startActivity(new Intent(this,UpdateActivity.class)));add(updateCard,update,10);
-        add(page,updateCard,8);
+    /** A ação principal do aparelho na loja: ocupa a largura toda. */
+    private View scanButton() {
+        LinearLayout button = new LinearLayout(this);
+        button.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        button.setMinimumHeight(dp(76));
+        button.setPadding(dp(18), dp(14), dp(18), dp(14));
+        button.setBackground(PremiumUi.touch(this, PremiumUi.PRIMARY, 16));
+        android.widget.ImageView icon = new android.widget.ImageView(this);
+        icon.setImageDrawable(new PremiumUi.LineIcon("scan", PremiumUi.ON_PRIMARY));
+        button.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        LinearLayout words = column();
+        words.setPadding(dp(16), 0, 0, 0);
+        words.addView(label("Escanear produto", 19, PremiumUi.ON_PRIMARY, true));
+        words.addView(label("Aponte para o código de barras", 14, PremiumUi.ON_PRIMARY, false));
+        button.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        button.setContentDescription("Escanear produto");
+        ScreenUi.asButton(button);
+        button.setOnClickListener(v -> scan("product"));
+        return button;
+    }
 
-        form = column();
-        form.setPadding(dp(16), dp(14), dp(16), dp(14));
-        form.setBackground(surface(PANEL, 18));
-        add(page, form, 13);
+    private void drawFavorite() {
+        favorite.removeAllViews();
+        if (!preferences.getBoolean("show_favorite", false)) return;
+        add(favorite, ScreenUi.row(this, "Favorito · " + preferences.getString("favorite_name", "Tarefas"), "", "star", PremiumUi.tone("oferta"), v -> {
+            String f = preferences.getString("favorite", "tasks");
+            if ("scan".equals(f)) scan("product");
+            else if ("catalog".equals(f)) chooseCatalog("");
+            else local(f, "");
+        }), 10);
+    }
+
+    private void addWorks() {
+        String group = "";
+        LinearLayout pair = null;
+        for (Work work : works()) {
+            if (!work.permission.isEmpty() && !MobileSession.can(work.permission)) continue;
+            boolean first = !work.group.equals(group);
+            if (first) {
+                group = work.group;
+                pair = null;
+                add(page, PremiumUi.section(this, group), 20);
+            }
+            View view;
+            if (!work.detail.isEmpty()) {
+                view = ScreenUi.row(this, work.title, work.detail, work.kind, PremiumUi.tone(work.tone), v -> work.open.run());
+                add(page, view, first ? 6 : 8);
+            } else {
+                view = tile(work);
+                LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, -1, 1);
+                if (pair == null) {
+                    pair = new LinearLayout(this);
+                    pair.setBaselineAligned(false);
+                    add(page, pair, first ? 6 : 8);
+                    pair.addView(view, half);
+                } else {
+                    half.setMarginStart(dp(8));
+                    pair.addView(view, half);
+                    pair = null;
+                }
+            }
+            works.put(work.title, view);
+        }
+    }
+
+    private View tile(Work work) {
+        LinearLayout tile = column();
+        tile.setMinimumHeight(dp(88));
+        tile.setPadding(dp(14), dp(12), dp(12), dp(12));
+        tile.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
+        tile.addView(ScreenUi.badge(this, work.kind, PremiumUi.tone(work.tone), 38));
+        TextView name = label(work.title, 15, PremiumUi.TEXT, true);
+        add(tile, name, 8);
+        tile.setTag(name);
+        ScreenUi.asButton(tile);
+        tile.setOnClickListener(v -> work.open.run());
+        return tile;
+    }
+
+    private void buildForm() {
+        form = ScreenUi.card(this);
+        add(page, form, 12);
+        form.addView(label("Pedido manual", 18, PremiumUi.TEXT, true));
+        form.addView(label("Preencha e mande para o PC imprimir.", 14, PremiumUi.MUTED, false));
         kind = selection("Tipo de cartaz", new String[]{"Promoção", "Clube Exclusivo", "Atacado"});
         field("requester", "Seu nome", "", TEXT, 60);
         field("name", "Produto", "Ex. Café torrado 500 g", TEXT, 120);
@@ -264,12 +312,22 @@ public final class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        draftButton=button("Salvar rascunho offline",PANEL,YELLOW);draftButton.setOnClickListener(v->{persistDraft();showMessage("Rascunho salvo neste aparelho. Envie quando a conexão estiver disponível.",false);});add(page,draftButton,8);
-        previewButton=button("Prévia do cartaz",PANEL,YELLOW);previewButton.setOnClickListener(v->preview());add(page,previewButton,6);
-        submit = button("Enviar solicitação", YELLOW, INK);
+        feedback = ScreenUi.notice(this);
+        feedback.setTextIsSelectable(true);
+        add(page, feedback, 12);
+        submit = PremiumUi.button(this, "Enviar solicitação", "main");
         submit.setOnClickListener(view -> submit());
-        add(page, submit, 12);
-        discard = button("Descartar tentativa", PANEL, YELLOW);
+        add(page, submit, 10);
+        previewButton = PremiumUi.button(this, "Prévia do cartaz", "");
+        previewButton.setOnClickListener(v -> preview());
+        add(page, previewButton, 8);
+        draftButton = PremiumUi.button(this, "Salvar rascunho offline", "");
+        draftButton.setOnClickListener(v -> {
+            persistDraft();
+            showMessage("Rascunho salvo neste aparelho. Envie quando a conexão estiver disponível.", false);
+        });
+        add(page, draftButton, 8);
+        discard = PremiumUi.button(this, "Descartar tentativa", "danger");
         discard.setOnClickListener(view -> new AlertDialog.Builder(this)
             .setTitle("Descartar tentativa?")
             .setMessage("Se o PC já recebeu o pedido, ele continuará na fila. Confira com o operador antes de criar outro.")
@@ -280,37 +338,21 @@ public final class MainActivity extends Activity {
             })
             .setNegativeButton("Voltar", null)
             .show());
-        add(page, discard, 4);
-        feedback = label("", 15, MUTED, false);
-        feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        feedback.setTextIsSelectable(true);
-        feedback.setVisibility(View.GONE);
-        add(page, feedback, 12);
-        page.setFocusableInTouchMode(true);
-        page.requestFocus();
-        LinearLayout nav = new LinearLayout(this);
-        nav.setBackgroundColor(Color.rgb(8, 15, 30));
-        String[] tabs = {"Início", "Catálogo", "Leitor", "Pedidos", "Ajustes"};
-        String[] icons = {"home","book","scan","history","settings"};
-        for (int i=0; i<tabs.length; i++) {
-            final int tab = i;
-            Button b = PremiumUi.tile(this,tabs[i],icons[i],i==2);
-            b.setTextSize(11);
-            if(i!=2){b.setBackground(PremiumUi.touch(this,PremiumUi.BG,12));b.setTextColor(i==0?YELLOW:MUTED);PremiumUi.icon(this,b,icons[i],i==0?YELLOW:MUTED,21,true);}
-            b.setOnClickListener(v -> {
-                if (tab == 0) scroll.smoothScrollTo(0, 0);
-                else if (tab == 1) { if (posters) chooseCatalog(""); else showMessage("Seu acesso não inclui os cartazes.", true); }
-                else if (tab == 2) scan("product");
-                else if (tab == 3) openHistory();
-                else showSettings();
-            });
-            nav.addView(b, new LinearLayout.LayoutParams(0, dp(64), 1));
-        }
-        shell.addView(nav);
+        add(page, discard, 8);
     }
 
-    private void tileRow(LinearLayout row, Button... buttons) {
-        for(int i=0;i<buttons.length;i++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(86),1);if(i>0)lp.setMarginStart(dp(8));row.addView(buttons[i],lp);}
+    /** As abas do menu de baixo, tocadas aqui ou nos ajustes. */
+    private void tab(int index) {
+        if (index == 0) ScreenUi.scroll(page).smoothScrollTo(0, 0);
+        else if (index == 1) { if (MobileSession.can("posters")) chooseCatalog(""); else showMessage("Seu acesso não inclui os cartazes.", true); }
+        else if (index == 2) scan("product");
+        else if (index == 3) openHistory();
+        else startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (favorite != null) drawFavorite();  // o atalho pode ter mudado nos ajustes
     }
 
     private void openHistory() {
@@ -357,6 +399,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {
         super.onActivityResult(requestCode, resultCode, result);
+        if (form == null) return;
+        if (requestCode == SETTINGS) {
+            if (resultCode == RESULT_OK && result != null) tab(result.getIntExtra(SettingsActivity.TAB, 0));
+            return;
+        }
         IntentResult scanned = IntentIntegrator.parseActivityResult(requestCode, resultCode, result);
         if (scanned != null) {
             String value = scanned.getContents();
@@ -379,20 +426,7 @@ public final class MainActivity extends Activity {
     }
 
     private void saveConnection(String value) {
-        PosterApi next = new PosterApi(value);
-        if (!next.cloud()) throw new IllegalArgumentException("Use a conexão HTTPS da loja para acessar sua conta.");
-        String destination = preferences.getString("pending_destination", "");
-        if (pending != null && !destination.isEmpty() && !destination.equals(next.destination())) {
-            throw new IllegalArgumentException("Reenvie ou descarte o pedido pendente antes de mudar de destino.");
-        }
-        String previous = preferences.getString("connection", "");
-        if (!previous.equals(value)) {
-            persistDraft();
-            try { MobileSession.signOut(this); }
-            catch (Exception error) { throw new IllegalArgumentException("Não foi possível trocar a conexão com segurança."); }
-        }
-        preferences.edit().putString("connection", value).commit();
-        if (!previous.equals(value)) {
+        if (StoreConnection.save(this, value, pending != null, this::persistDraft)) {
             startActivity(new Intent(this, LoginActivity.class));
             finish();
             return;
@@ -404,7 +438,7 @@ public final class MainActivity extends Activity {
 
     private void scanActions(String code){
         new AlertDialog.Builder(this).setTitle(code).setItems(new String[]{"Consultar campanhas do PC","Consultar catálogo local","Ler próximo código","Preencher código no pedido manual"},(d,w)->{
-            if(w==0)chooseCatalog(code);else if(w==1)local("products",code);else if(w==2)scan("product");else if(pending==null){manual=true;fields.get("code").input.setText(code);updateState();form.post(()->form.requestRectangleOnScreen(new android.graphics.Rect(0,0,form.getWidth(),dp(200)),false));}
+            if(w==0)chooseCatalog(code);else if(w==1)local("products",code);else if(w==2)scan("product");else if(pending==null){manual=true;fields.get("code").input.setText(code);updateState();showForm();}
         }).show();
     }
     private void persistDraft(){
@@ -414,40 +448,15 @@ public final class MainActivity extends Activity {
     private void preview(){
         if(!required("name")||!required("price")||!price("price")||!price("secondary_price"))return;
         LinearLayout card=column();card.setPadding(dp(20),dp(18),dp(20),dp(20));card.setBackgroundColor(Color.WHITE);
-        TextView title=label(kind.getSelectedItem().toString().toUpperCase(java.util.Locale.ROOT),18,Color.BLACK,true);title.setGravity(android.view.Gravity.CENTER);title.setBackgroundColor(YELLOW);card.addView(title);
+        TextView title=label(kind.getSelectedItem().toString().toUpperCase(java.util.Locale.ROOT),20,Color.WHITE,true);title.setGravity(android.view.Gravity.CENTER);title.setPadding(dp(8),dp(8),dp(8),dp(8));title.setBackgroundColor(PremiumUi.tone(new String[]{"promocoes","clube","atacado"}[kind.getSelectedItemPosition()]));card.addView(title);
         TextView product=label(fields.get("name").input.getText().toString(),24,Color.BLACK,true);product.setGravity(android.view.Gravity.CENTER);add(card,product,14);
         TextView price=label("R$ "+fields.get("price").input.getText(),36,0xffa52222,true);price.setGravity(android.view.Gravity.CENTER);add(card,price,12);
         String secondary=fields.get("secondary_price").input.getText().toString();
         if(!secondary.isEmpty()&&kind.getSelectedItemPosition()!=1){TextView extra=label((kind.getSelectedItemPosition()==2?"Atacado R$ ":"Clube R$ ")+secondary,22,Color.BLACK,true);extra.setGravity(android.view.Gravity.CENTER);add(card,extra,6);}
         add(card,label("Prévia ilustrativa · arte final gerada no PC",12,0xff555555,false),16);
-        new AlertDialog.Builder(this).setTitle("Conferir cartaz").setView(card).setPositiveButton("Fechar",null).show();
+        ScrollView sheet=new ScrollView(this);sheet.addView(card);
+        new AlertDialog.Builder(this).setTitle("Conferir cartaz").setView(sheet).setPositiveButton("Fechar",null).show();
     }
-    private void showSettings() {
-        new AlertDialog.Builder(this).setTitle("Ajustes").setItems(new String[]{"Conexão com a loja","Central de atualizações","Atalho favorito","Som do leitor","Exportar dados locais","Diagnóstico de conexão","Sair da conta"},(d,w)->{
-            if(w==0)configureConnection();else if(w==1)startActivity(new Intent(this,UpdateActivity.class));
-            else if(w==2)new AlertDialog.Builder(this).setTitle("Atalho na tela inicial").setItems(new String[]{"Nenhum","Tarefas","Catálogo local","Leitor","Campanhas"},(x,i)->{
-                String[] keys={"","tasks","products","scan","catalog"};String[] names={"","Tarefas","Catálogo local","Leitor","Campanhas"};
-                persistDraft();preferences.edit().putBoolean("show_favorite",i!=0).putString("favorite",keys[i]).putString("favorite_name",names[i]).apply();recreate();
-            }).show();
-            else if(w==3)new AlertDialog.Builder(this).setTitle("Som do leitor").setSingleChoiceItems(new String[]{"Desligado","Ligado"},preferences.getBoolean("scan_beep",false)?1:0,(x,i)->{preferences.edit().putBoolean("scan_beep",i==1).apply();x.dismiss();}).setNegativeButton("Cancelar",null).show();
-            else if(w==4)local("backup","");
-            else if(w==5) {String connection=preferences.getString("connection","");try{PosterApi api=new PosterApi(connection);new AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage("Conexão configurada: "+(api.cloud()?"HTTPS":"rede local")+"\nO teste consulta o catálogo sem enviar pedidos.").setNegativeButton("Cancelar",null).setPositiveButton("Testar",(x,i)->{new Thread(()->{String result;try{result=api.diagnose();}catch(Exception e){result="Não foi possível consultar o catálogo. Confira conexão e permissões.";}String message=result;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK",null).show();});},"sr-diagnostic").start();}).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Conexão não configurada.").setPositiveButton("OK",null).show();}}
-            else signOut();
-        }).show();
-    }
-
-    private void signOut() {
-        persistDraft();
-        try { MobileSession.signOut(this); }
-        catch (Exception error) {
-            new AlertDialog.Builder(this).setMessage("Não foi possível registrar a saída. Tente novamente.")
-                .setPositiveButton("OK", null).show();
-            return;
-        }
-        startActivity(new Intent(this, LoginActivity.class));
-        finish();
-    }
-
     private void validateSession() {
         if (MobileSession.token.isEmpty()) return;
         String token = MobileSession.token;
@@ -471,34 +480,7 @@ public final class MainActivity extends Activity {
     }
 
     private void configureConnection() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setHint("Código da fila HTTPS ou da rede local");
-        input.setText(preferences.getString("connection", ""));
-        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(512)});
-        LinearLayout content = column();
-        content.setPadding(dp(20), 0, dp(20), 0);
-        content.addView(input);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Conexão com o PC")
-            .setMessage("No SR Studio, abra Solicitações Android e copie a conexão do modo HTTPS ou da rede local.")
-            .setView(content)
-            .setNegativeButton("Cancelar", null)
-            .setNeutralButton("Ler QR", (d, w) -> scan("connection"))
-            .setPositiveButton("Salvar", null)
-            .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-            String value = input.getText().toString().trim();
-            try {
-                saveConnection(value);
-                dialog.dismiss();
-            } catch (IllegalArgumentException error) {
-                input.setError(error.getMessage());
-            }
-        }));
-        dialog.show();
+        StoreConnection.ask(this, () -> scan("connection"), this::saveConnection);
     }
 
     private void submit() {
@@ -593,27 +575,28 @@ public final class MainActivity extends Activity {
     }
 
     private void updateState() {
-        try {
-            PosterApi api = new PosterApi(preferences.getString("connection", ""));
-            connectionStatus.setText((api.cloud() ? "Fila HTTPS · " : "Rede local configurada · ") + api.address());
-            connectionButton.setText("Alterar conexão");
-        } catch (IllegalArgumentException error) {
-            connectionStatus.setText("PC ainda não configurado");
-            connectionButton.setText("Configurar conexão");
+        String shown = StoreConnection.shown(this);
+        boolean linked = !shown.isEmpty();
+        connectionPill.setText(linked ? "PC configurado" : "Falta configurar o PC");
+        connectionPill.setTextColor(linked ? PremiumUi.OK : PremiumUi.WARN);
+        connectionPill.setBackground(PremiumUi.card(this, linked ? PremiumUi.OK_SOFT : PremiumUi.WARN_SOFT, 9));
+        connectionStatus.setText(linked ? shown : "Sem a conexão, os pedidos não chegam ao PC.");
+        connectionButton.setText(linked ? "Alterar" : "Configurar");
+        connectionButton.setContentDescription(linked ? "Alterar conexão" : "Configurar conexão");
+        int receipts = ReceiptStore.count(preferences);
+        ScreenUi.detail(receiptSummary, receipts == 1 ? "1 protocolo neste aparelho" : receipts + " protocolos neste aparelho");
+        ScreenUi.enable(connectionButton, !sending);
+        ScreenUi.enable(scanButton, pending == null);
+        // Com um pedido sem resposta, não se começa outro.
+        for (String name : new String[]{"Promoções", "Atacado", "Clube SR", "Pedido manual"}) {
+            if (works.containsKey(name)) ScreenUi.enable(works.get(name), pending == null);
         }
-        receiptSummary.setText("MEUS PEDIDOS  ·  " + ReceiptStore.count(preferences) + " protocolos neste aparelho\nToque para consultar o histórico");
-        connectionButton.setEnabled(!sending);
-        clubButton.setEnabled(pending == null);
-        scanButton.setEnabled(pending == null);
-        promotionButton.setEnabled(pending == null);
-        wholesaleButton.setEnabled(pending == null);
-        manualButton.setEnabled(pending == null);
-        manualButton.setText(manual ? "Fechar pedido manual" : "Pedido manual");
+        if (works.containsKey("Pedido manual")) ((TextView) works.get("Pedido manual").getTag()).setText(manual ? "Fechar pedido manual" : "Pedido manual");
         form.setVisibility(manual ? View.VISIBLE : View.GONE);
         draftButton.setVisibility(manual&&pending==null?View.VISIBLE:View.GONE);
         previewButton.setVisibility(manual?View.VISIBLE:View.GONE);
         submit.setVisibility(manual || pending != null ? View.VISIBLE : View.GONE);
-        submit.setEnabled(!sending);
+        ScreenUi.enable(submit, !sending);
         submit.setText(sending ? "Enviando…" : pending == null ? "Enviar solicitação" : "Reenviar solicitação");
         discard.setVisibility(!sending && pending != null ? View.VISIBLE : View.GONE);
         kind.setEnabled(pending == null);
@@ -661,9 +644,9 @@ public final class MainActivity extends Activity {
     }
 
     private void showMessage(String message, boolean error) {
-        feedback.setText(message);
-        feedback.setTextColor(error ? Color.rgb(252, 165, 165) : GREEN);
-        feedback.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+        if (error) ScreenUi.say(feedback, message, PremiumUi.DANGER, PremiumUi.DANGER_SOFT);
+        else if (pending != null) ScreenUi.say(feedback, message, PremiumUi.PRIMARY, PremiumUi.PRIMARY_SOFT);
+        else ScreenUi.say(feedback, message, PremiumUi.OK, PremiumUi.OK_SOFT);
         if (!message.isEmpty()) {
             feedback.post(() -> feedback.requestRectangleOnScreen(new android.graphics.Rect(
                 0, 0, feedback.getWidth(), feedback.getHeight()), false));
@@ -708,72 +691,37 @@ public final class MainActivity extends Activity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, options);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         input.setAdapter(adapter);
-        input.setMinimumHeight(dp(46));
-        TextView label = label(title, 13, NAVY, true);
+        TextView label = label(title, 14, PremiumUi.TEXT, true);
         label.setLabelFor(input.getId());
-        add(form, label, 8);
-        form.addView(input);
+        add(form, label, 14);
+        add(form, ScreenUi.spinner(input), 6);
         return input;
     }
 
     private void field(String key, String title, String hint, int type, int size) {
         LinearLayout box = column();
-        TextView label = label(title, 13, NAVY, true);
+        TextView label = label(title, 14, PremiumUi.TEXT, true);
         EditText input = new EditText(this);
         input.setId(View.generateViewId());
         input.setSingleLine(true);
         input.setInputType(type);
         if (type == DECIMAL) PremiumUi.decimal(input);
         input.setTextSize(16);
-        input.setTextColor(NAVY);
         input.setHint(hint);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(size)});
-        input.setMinHeight(dp(46));
+        PremiumUi.field(input);
         label.setLabelFor(input.getId());
         box.addView(label);
-        box.addView(input);
-        add(form, box, 8);
+        add(box, input, 6);
+        add(form, box, 14);
         fields.put(key, new Field(box, label, input));
     }
 
-    private LinearLayout column() {
-        LinearLayout group = new LinearLayout(this);
-        group.setOrientation(LinearLayout.VERTICAL);
-        return group;
-    }
+    private LinearLayout column() { return ScreenUi.column(this); }
 
-    private void add(LinearLayout parent, View child, int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(top);
-        parent.addView(child, params);
-    }
+    private void add(LinearLayout parent, View child, int top) { ScreenUi.add(parent, child, top); }
 
-    private TextView label(String text, int size, int color, boolean bold) {
-        TextView label = new TextView(this);
-        label.setText(text);
-        label.setTextSize(size);
-        label.setTextColor(color);
-        if (bold) {
-            label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        }
-        return label;
-    }
-
-    private Button button(String text, int background, int foreground) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setAllCaps(false);
-        button.setTextColor(foreground);
-        button.setMinHeight(dp(48));
-        button.setBackground(PremiumUi.touch(this,background,14));
-        button.setPadding(dp(10), dp(10), dp(10), dp(10));
-        return button;
-    }
-
-    private GradientDrawable surface(int color, int radius) {
-        return PremiumUi.card(this,color,radius);
-    }
+    private TextView label(String text, int size, int color, boolean bold) { return PremiumUi.text(this, text, size, color, bold); }
 
     private int dp(int size) {
         return Math.round(size * getResources().getDisplayMetrics().density);

@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -32,37 +31,18 @@ public final class LogActivity extends Activity {
             finish();
             return;
         }
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(PremiumUi.BG);
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars());
-                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
-                return insets;
-            });
-        }
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        int side = PremiumUi.dp(this, 20);
-        page.setPadding(side, side, side, side);
-        scroll.addView(page);
-        setContentView(scroll);
-        Button back = PremiumUi.tile(this, "Voltar", "home", false);
-        back.setOnClickListener(view -> finish());
-        page.addView(back);
-        page.addView(text("Registro da loja", 28, PremiumUi.TEXT, true, 14));
-        page.addView(text("O que foi feito no aplicativo e no PC nos últimos seis meses.", 14, PremiumUi.MUTED, false, 4));
-        status = text("Buscando…", 14, PremiumUi.PRIMARY, false, 12);
-        page.addView(status);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout page = ScreenUi.page(this);
+        ScreenUi.frame(this, PremiumUi.header(this, "Registro da loja", "O que foi feito no aplicativo e no PC nos últimos seis meses", "history", PremiumUi.tone("ajustes"), true),
+            ScreenUi.scroll(page), null);
+        status = ScreenUi.notice(this);
+        page.addView(status, new LinearLayout.LayoutParams(-1, -2));
+        ScreenUi.say(status, "Buscando…", PremiumUi.PRIMARY, PremiumUi.PRIMARY_SOFT);
+        list = ScreenUi.column(this);
         page.addView(list);
-        more = PremiumUi.tile(this, "Ver mais antigos", "history", false);
+        more = PremiumUi.button(this, "Ver mais antigos", "");
         more.setVisibility(View.GONE);
         more.setOnClickListener(view -> load());
-        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
-        space.topMargin = PremiumUi.dp(this, 14);
-        page.addView(more, space);
+        ScreenUi.add(page, more, 14);
         load();
     }
 
@@ -75,7 +55,7 @@ public final class LogActivity extends Activity {
     private void load() {
         if (working) return;
         working = true;
-        more.setEnabled(false);
+        ScreenUi.enable(more, false);
         String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
         new Thread(() -> {
             JSONArray found = null;
@@ -87,16 +67,22 @@ public final class LogActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 working = false;
-                more.setEnabled(true);
-                if (rows == null) { status.setText(message); status.setVisibility(View.VISIBLE); return; }
+                ScreenUi.enable(more, true);
+                if (rows == null) {
+                    ScreenUi.say(status, message, PremiumUi.DANGER, PremiumUi.DANGER_SOFT);
+                    more.setText("Tentar de novo");
+                    more.setVisibility(View.VISIBLE);
+                    return;
+                }
                 for (int i = 0; i < rows.length(); i++) {
                     JSONObject row = rows.optJSONObject(i);
                     if (row == null) continue;
                     list.addView(card(row), cardSpace());
                     last = row.optLong("id");
                 }
-                status.setText("Nada anotado ainda.");
-                status.setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+                ScreenUi.say(status, "", PremiumUi.TEXT, PremiumUi.PRIMARY_SOFT);
+                if (list.getChildCount() == 0) list.addView(ScreenUi.empty(this, "Nada anotado ainda.", "", "history", PremiumUi.tone("ajustes")), cardSpace());
+                more.setText("Ver mais antigos");
                 more.setVisibility(rows.length() == 100 ? View.VISIBLE : View.GONE);
             });
         }, "sr-mobile-log").start();
@@ -119,7 +105,7 @@ public final class LogActivity extends Activity {
         if (!detail.isEmpty()) card.addView(text(detail, 14, PremiumUi.TEXT, false, 3));
         String who = row.optString("display_name");
         card.addView(text((who.isEmpty() ? "Este PC" : who) + " · " + moment(row.optString("at"), TimeZone.getDefault())
-            + ("pc".equals(row.optString("source")) ? " · PC" : " · App"), 12, PremiumUi.MUTED, false, 5));
+            + ("pc".equals(row.optString("source")) ? " · PC" : " · App"), 13, PremiumUi.MUTED, false, 5));
         return card;
     }
 

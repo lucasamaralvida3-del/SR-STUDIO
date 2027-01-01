@@ -29,36 +29,39 @@ public final class OperationsActivity extends Activity {
     }
     private int dp(int n){return PremiumUi.dp(this,n);}
     private void render(){
-        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(PremiumUi.BG);
-        if(android.os.Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets e=i.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(e.left,e.top,e.right,e.bottom);return i;});
-        page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(18),dp(16),dp(18),dp(24));scroll.addView(page);setContentView(scroll);
-        action("Voltar",false,()->finish());
+        String title="Tarefas da loja",detail="Controle deste aparelho",kind="tasks";int tone=PremiumUi.tone("verduras");
+        if(mode.equals("products")){title="Catálogo local";detail="Consulta sem depender do PC";kind="books";tone=PremiumUi.tone("biblioteca");}
+        else if(mode.equals("scans")){title="Histórico do leitor";detail="Últimas 100 leituras deste aparelho";kind="scan";tone=PremiumUi.tone("scanntech");}
+        else if(mode.equals("backup")){title="Backup local";detail="Guardar e restaurar o que está neste aparelho";kind="save";tone=PremiumUi.tone("montador");}
+        LinearLayout header=PremiumUi.header(this,title,detail,kind,tone,true);
+        if(ScreenUi.MoreIcon.KINDS.contains(kind))((ImageView)header.getChildAt(1)).setImageDrawable(new ScreenUi.MoreIcon(kind,PremiumUi.ON_PRIMARY));
+        page=ScreenUi.page(this);ScreenUi.frame(this,header,ScreenUi.scroll(page),null);
         switch(mode){case "products": products();break;case "scans": scans();break;case "backup": backup();break;default: tasks();}
     }
     private void add(View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);page.addView(v,lp);}
     private void text(String s,int size,int color){add(PremiumUi.text(this,s,size,color,size>=20));}
-    private void action(String s,boolean primary,Runnable run){
-        Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(primary?PremiumUi.BG:PremiumUi.TEXT);b.setMinHeight(dp(48));b.setBackground(PremiumUi.touch(this,primary?PremiumUi.PRIMARY:PremiumUi.PANEL,14));b.setOnClickListener(v->run.run());add(b);
-    }
+    private void action(String s,String style,Runnable run){Button b=PremiumUi.button(this,s,style);b.setOnClickListener(v->run.run());add(b);}
+    private void empty(String s,String detail,String kind,String tone){add(ScreenUi.empty(this,s,detail,kind,PremiumUi.tone(tone)));}
     private JSONArray read(String key){try{return new JSONArray(prefs.getString(key,"[]"));}catch(Exception e){return new JSONArray();}}
     private void save(String key,JSONArray rows){if(!prefs.edit().putString(key,rows.toString()).commit())throw new IllegalStateException("Falha ao salvar");}
     private void tasks(){
-        text("Tarefas da loja",26,PremiumUi.TEXT);text("Controle local neste aparelho. Não representa o status de impressão do PC.",14,PremiumUi.MUTED);
-        action("Nova tarefa",true,()->{
+        text("Marcar aqui não muda nada no PC nem na impressão.",14,PremiumUi.MUTED);
+        action("Nova tarefa","main",()->{
             EditText e=new EditText(this);e.setHint("Ex.: retirar cartaz de café");e.setSingleLine();
-            new AlertDialog.Builder(this).setTitle("Nova tarefa").setView(e).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",(d,w)->{
+            new AlertDialog.Builder(this).setTitle("Nova tarefa").setView(ScreenUi.inDialog(e)).setNegativeButton("Cancelar",null).setPositiveButton("Salvar",(d,w)->{
                 String value=e.getText().toString().trim();if(value.isEmpty())return;
                 JSONArray a=read("tasks");if(a.length()>=500){message("Limite de 500 tarefas.");return;}
                 try{a.put(new JSONObject().put("name",value.substring(0,Math.min(200,value.length()))).put("done",false));save("tasks",a);render();}catch(Exception ex){message("Não foi possível salvar.");}
             }).show();
         });
         JSONArray rows=read("tasks");int done=0;for(int i=0;i<rows.length();i++)if(rows.optJSONObject(i)!=null&&rows.optJSONObject(i).optBoolean("done"))done++;
+        if(rows.length()==0){empty("Nenhuma tarefa","Toque em Nova tarefa para anotar a primeira.","tasks","verduras");return;}
         text(done+" de "+rows.length()+" concluídas",15,PremiumUi.PRIMARY);
         for(int i=0;i<rows.length();i++){JSONObject row=rows.optJSONObject(i);if(row==null)continue;final int pos=i;
-            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setBackground(PremiumUi.card(this,PremiumUi.PANEL,14));
-            CheckBox c=new CheckBox(this);c.setText(row.optString("name"));c.setTextColor(PremiumUi.TEXT);c.setChecked(row.optBoolean("done"));line.addView(c,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setBackground(PremiumUi.card(this,PremiumUi.PANEL,14));line.setPadding(dp(8),dp(2),dp(4),dp(2));
+            CheckBox c=new CheckBox(this);c.setText(row.optString("name"));c.setTextSize(16);c.setMinHeight(dp(52));c.setTextColor(row.optBoolean("done")?PremiumUi.MUTED:PremiumUi.TEXT);c.setChecked(row.optBoolean("done"));line.addView(c,new LinearLayout.LayoutParams(0,-2,1));
             c.setOnCheckedChangeListener((v,checked)->{try{JSONArray a=read("tasks");a.getJSONObject(pos).put("done",checked);save("tasks",a);render();}catch(Exception ex){message("Não foi possível salvar.");}});
-            Button remove=new Button(this);remove.setText("×");remove.setContentDescription("Excluir tarefa");remove.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Excluir esta tarefa?").setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(d,w)->{JSONArray a=read("tasks");a.remove(pos);save("tasks",a);render();}).show());line.addView(remove,new LinearLayout.LayoutParams(dp(48),dp(48)));add(line);
+            Button remove=PremiumUi.button(this,"×","danger");remove.setTextSize(22);remove.setPadding(0,0,0,0);remove.setMinWidth(0);remove.setMinimumWidth(0);remove.setBackground(PremiumUi.touch(this,PremiumUi.DANGER_SOFT,12));remove.setContentDescription("Excluir tarefa");remove.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Excluir esta tarefa?").setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(d,w)->{JSONArray a=read("tasks");a.remove(pos);save("tasks",a);render();}).show());line.addView(remove,new LinearLayout.LayoutParams(dp(48),dp(48)));add(line);
         }
     }
     static void recordScan(Context c,String code){
@@ -66,23 +69,23 @@ public final class OperationsActivity extends Activity {
         try{JSONArray old=new JSONArray(p.getString("scans","[]")),a=new JSONArray();a.put(new JSONObject().put("code",code).put("time",System.currentTimeMillis()));for(int i=0;i<old.length()&&a.length()<100;i++)a.put(old.get(i));p.edit().putString("scans",a.toString()).apply();}catch(Exception ignored){}
     }
     private void scans(){
-        text("Histórico do leitor",26,PremiumUi.TEXT);text("Últimas 100 leituras locais.",14,PremiumUi.MUTED);
-        JSONArray a=read("scans");if(a.length()==0)text("Nenhuma leitura registrada.",15,PremiumUi.MUTED);
-        for(int i=0;i<a.length();i++){JSONObject x=a.optJSONObject(i);if(x==null)continue;String code=x.optString("code");action(code+"  ·  "+java.text.DateFormat.getDateTimeInstance().format(new Date(x.optLong("time"))),false,()->{setResult(RESULT_OK,new Intent().putExtra("scan_code",code));finish();});}
-        action("Limpar histórico",false,()->new AlertDialog.Builder(this).setMessage("Limpar histórico de leituras?").setNegativeButton("Cancelar",null).setPositiveButton("Limpar",(d,w)->{save("scans",new JSONArray());render();}).show());
+        JSONArray a=read("scans");if(a.length()==0){empty("Nenhuma leitura registrada.","Os códigos lidos em Escanear produto ficam guardados aqui.","scan","scanntech");return;}
+        text("Toque em uma leitura para usar o código de novo.",14,PremiumUi.MUTED);
+        for(int i=0;i<a.length();i++){JSONObject x=a.optJSONObject(i);if(x==null)continue;String code=x.optString("code");add(ScreenUi.row(this,code,java.text.DateFormat.getDateTimeInstance().format(new Date(x.optLong("time"))),"scan",PremiumUi.tone("scanntech"),v->{setResult(RESULT_OK,new Intent().putExtra("scan_code",code));finish();}));}
+        action("Limpar histórico","danger",()->new AlertDialog.Builder(this).setMessage("Limpar histórico de leituras?").setNegativeButton("Cancelar",null).setPositiveButton("Limpar",(d,w)->{save("scans",new JSONArray());render();}).show());
     }
     private void products(){
-        text("Catálogo local",26,PremiumUi.TEXT);text("Consulta independente do PC. Preços importados não são confirmados em tempo real.",14,PremiumUi.MUTED);
-        action("Importar CSV / TXT",true,()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,IMPORT);});
+        text("Os preços são os do arquivo importado. Confira no PC se mudaram.",14,PremiumUi.MUTED);
+        action("Importar CSV / TXT","main",()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,IMPORT);});
         text("Formato UTF-8: codigo;descricao;preco (ou CSV com vírgulas e preço decimal com ponto). Cabeçalho obrigatório.",13,PremiumUi.MUTED);
         JSONArray rows=read("products");text(rows.length()+" produtos · "+prefs.getString("imported","nenhuma importação"),13,PremiumUi.PRIMARY);
-        EditText search=new EditText(this);search.setSingleLine();search.setHint("Nome ou código de barras");search.setTextColor(PremiumUi.TEXT);add(search);
+        EditText search=new EditText(this);search.setSingleLine();search.setHint("Nome ou código de barras");search.setTextSize(16);PremiumUi.field(search);add(search);
         LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);add(results);
         Runnable refresh=()->{results.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT).trim();int n=0;
             for(int i=0;i<rows.length()&&n<100;i++){JSONObject r=rows.optJSONObject(i);if(r==null)continue;String code=r.optString("code"),name=r.optString("name");
                 if(!(code+" "+name).toLowerCase(Locale.ROOT).contains(q))continue;
-                TextView t=PremiumUi.text(this,name+"\n"+code+"  ·  R$ "+r.optString("price").replace('.',','),15,PremiumUi.TEXT,false);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(PremiumUi.card(this,PremiumUi.PANEL,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(7);results.addView(t,lp);n++;}
-            if(n==0)results.addView(PremiumUi.text(this,"Nenhum resultado.",14,PremiumUi.MUTED,false));};
+                LinearLayout t=ScreenUi.card(this);t.addView(PremiumUi.text(this,name,16,PremiumUi.TEXT,true));t.addView(PremiumUi.text(this,code,13,PremiumUi.MUTED,false));t.addView(PremiumUi.text(this,"R$ "+r.optString("price").replace('.',','),18,PremiumUi.PRIMARY,true));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(7);results.addView(t,lp);n++;}
+            if(n==0)results.addView(rows.length()==0?ScreenUi.empty(this,"Catálogo vazio","Importe um arquivo para consultar preços sem o PC.","books",PremiumUi.tone("biblioteca")):ScreenUi.empty(this,"Nenhum resultado.","Confira o nome ou o código digitado.","books",PremiumUi.tone("biblioteca")),new LinearLayout.LayoutParams(-1,-2));};
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int b,int c){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
         String initial=getIntent().getStringExtra("query");if(initial!=null)search.setText(initial);refresh.run();
     }
@@ -104,9 +107,9 @@ public final class OperationsActivity extends Activity {
         }
     }
     private void backup(){
-        text("Backup local",26,PremiumUi.TEXT);text("Exporta tarefas, leituras e catálogo local em JSON. Não inclui tokens de conexão, pedidos enviados ou credenciais. Arquivo não criptografado.",14,PremiumUi.MUTED);
-        action("Exportar dados locais",true,()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"sr-operacoes.json"),EXPORT));
-        action("Restaurar dados locais",false,()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),RESTORE));
+        text("O arquivo leva as tarefas, as leituras e o catálogo local. Não leva a conexão, as senhas nem os pedidos enviados. Quem tiver o arquivo consegue ler o que está nele.",15,PremiumUi.TEXT);
+        action("Exportar dados locais","main",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"sr-operacoes.json"),EXPORT));
+        action("Restaurar dados locais","",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),RESTORE));
     }
     private JSONObject validateBackup(InputStream input)throws Exception{
         if(input==null)throw new IOException("Arquivo inacessível");

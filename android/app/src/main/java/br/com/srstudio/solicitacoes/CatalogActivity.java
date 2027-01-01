@@ -3,8 +3,6 @@ package br.com.srstudio.solicitacoes;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,6 +12,7 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -35,12 +34,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class CatalogActivity extends Activity {
-    private static final int NAVY = Color.rgb(248, 250, 252);
-    private static final int MUTED = Color.rgb(170, 184, 204);
-    private static final int BG = PremiumUi.BG;
-    private static final int YELLOW = PremiumUi.PRIMARY;
-    private static final int PANEL = PremiumUi.PANEL;
-    private static final int INK = PremiumUi.BG;
+    /** Largura das colunas de quantidade e de marcar, no título e em cada produto. */
+    private static final int COPIES = 64, MARK = 60;
     private static final int MAX_COPIES = 100;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -66,6 +61,8 @@ public final class CatalogActivity extends Activity {
     private ListView list;
     private Button request;
     private Button refresh;
+    private FrameLayout center;
+    private View empty;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -199,83 +196,84 @@ public final class CatalogActivity extends Activity {
     }
 
     private void buildView() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(BG);
-        page.setPadding(dp(16), dp(8), dp(16), dp(12));
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            page.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets edges = insets.getInsets(
-                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
-                view.setPadding(edges.left + dp(16), edges.top + dp(8), edges.right + dp(16), edges.bottom + dp(12));
-                return insets;
-            });
-        }
-        setContentView(page);
+        LinearLayout header = PremiumUi.header(this, "Promoções ativas", wholesale ? "Preço de varejo e de atacado" : clubOnly ? "Ofertas do Clube" : "Cartazes das listas do PC",
+            wholesale ? "box" : clubOnly ? "star" : "tag", PremiumUi.tone(wholesale ? "atacado" : clubOnly ? "clube" : "promocoes"), true);
+        title = ScreenUi.title(header);
+        LinearLayout page = ScreenUi.column(this);
+        page.setBackgroundColor(PremiumUi.BG);
+        page.setPadding(dp(16), dp(10), dp(16), 0);
 
-        LinearLayout navigation = new LinearLayout(this);
-        Button back = button("Voltar", BG, NAVY);
-        back.setOnClickListener(view -> onBackPressed());
-        navigation.addView(back);
-        navigation.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        refresh = button("Atualizar", BG, NAVY);
-        refresh.setOnClickListener(view -> load(true));
-        navigation.addView(refresh);
-        page.addView(navigation);
-
-        title = label(25, NAVY, true);
-        page.addView(title);
-        status = label(14, MUTED, false);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        status = label(14, PremiumUi.MUTED, false);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        page.addView(status);
+        status.setPadding(dp(4), 0, dp(10), 0);
+        top.addView(status, new LinearLayout.LayoutParams(0, -2, 1));
+        refresh = PremiumUi.button(this, "Atualizar", "");
+        refresh.setPadding(dp(16), 0, dp(16), 0);
+        refresh.setOnClickListener(view -> load(true));
+        top.addView(refresh);
+        page.addView(top);
 
         search = new EditText(this);
         search.setSingleLine(true);
         search.setHint("Buscar produto ou código");
-        search.setBackground(PremiumUi.card(this,PANEL,14));
-        search.setPadding(dp(14),dp(12),dp(14),dp(12));
-        PremiumUi.icon(this,search,"scan",MUTED,20,false);
+        PremiumUi.field(search);
+        PremiumUi.icon(this, search, "scan", PremiumUi.MUTED, 20, false);
         search.setTextSize(16);
         search.setInputType(InputType.TYPE_CLASS_TEXT);
         search.addTextChangedListener(watch(text -> { filter(); persistDraft(); }));
-        page.addView(search);
+        ScreenUi.add(page, search, 10);
 
         columns = new LinearLayout(this);
-        columns.setPadding(dp(10), dp(5), dp(4), dp(4));
-        TextView productHeading = label(13, MUTED, true);
+        columns.setPadding(dp(12), dp(8), dp(8), dp(4));
+        TextView productHeading = label(13, PremiumUi.MUTED, true);
         productHeading.setText("Produto");
         columns.addView(productHeading, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView copyHeading = label(13, MUTED, true);
+        TextView copyHeading = label(13, PremiumUi.MUTED, true);
         copyHeading.setText("Qtd.");
         copyHeading.setGravity(android.view.Gravity.CENTER);
-        columns.addView(copyHeading, new LinearLayout.LayoutParams(dp(56), -2));
-        TextView selectHeading = label(12, MUTED, true);
+        columns.addView(copyHeading, new LinearLayout.LayoutParams(dp(COPIES), -2));
+        TextView selectHeading = label(13, PremiumUi.MUTED, true);
         selectHeading.setGravity(android.view.Gravity.CENTER);
         selectHeading.setText("Marcar");
-        columns.addView(selectHeading, new LinearLayout.LayoutParams(dp(48), -2));
+        columns.addView(selectHeading, new LinearLayout.LayoutParams(dp(MARK), -2));
         page.addView(columns);
 
         list = new ListView(this);
         list.setDivider(new android.graphics.drawable.ColorDrawable(PremiumUi.BG));
         list.setDividerHeight(dp(8));
         list.setItemsCanFocus(true);
-        page.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        list.setClipToPadding(false);
+        list.setPadding(0, dp(8), 0, dp(12));
+        center = new FrameLayout(this);
+        center.addView(list, new FrameLayout.LayoutParams(-1, -1));
+        page.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
 
         footer = new LinearLayout(this);
         footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setBackgroundColor(PremiumUi.PANEL);
+        footer.setPadding(dp(16), dp(10), dp(16), dp(12));
         requester = new EditText(this);
         requester.setSingleLine(true);
         requester.setHint("Seu nome");
         requester.setTextSize(16);
         requester.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         requester.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});
+        requester.setVisibility(View.GONE);  // o nome é sempre o da conta: basta mostrar
         footer.addView(requester);
-        total = label(14, MUTED, true);
+        TextView owner = label(13, PremiumUi.MUTED, false);
+        owner.setText("Pedido em nome de " + MobileSession.displayName);
+        footer.addView(owner);
+        total = label(15, PremiumUi.TEXT, true);
         footer.addView(total);
-        request = button("Solicitar cartazes", YELLOW, INK);
+        request = PremiumUi.button(this, "Solicitar cartazes", "main");
         request.setOnClickListener(view -> sendSelection());
-        footer.addView(request, new LinearLayout.LayoutParams(-1, -2));
-        page.addView(footer);
+        ScreenUi.add(footer, request, 8);
+        LinearLayout body = ScreenUi.column(this);
+        body.addView(page, new LinearLayout.LayoutParams(-1, 0, 1));
+        body.addView(footer, new LinearLayout.LayoutParams(-1, -2));
+        ScreenUi.frame(this, header, body, null);
         page.setFocusableInTouchMode(true);
         page.requestFocus();
     }
@@ -286,10 +284,11 @@ public final class CatalogActivity extends Activity {
         }
         handler.removeCallbacks(refreshActive);
         loading = true;
-        refresh.setEnabled(false);
+        ScreenUi.enable(refresh, false);
         if (interactive) {
-            request.setEnabled(false);
+            ScreenUi.enable(request, false);
             status.setText("Consultando as listas importadas…");
+            showEmpty();
         }
         String connection = getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", "");
         new Thread(() -> {
@@ -313,11 +312,12 @@ public final class CatalogActivity extends Activity {
             return;
         }
         loading = false;
-        refresh.setEnabled(true);
+        ScreenUi.enable(refresh, true);
         available = response != null;
         if (response == null) {
             status.setText(catalog == null ? error : "Offline · catálogo salvo, somente consulta. Atualize para solicitar.");
-            request.setEnabled(false);
+            ScreenUi.enable(request, false);
+            showEmpty();
         } else {
             boolean changed = catalog == null || !catalog.toString().equals(response.toString());
             catalog = response;
@@ -385,6 +385,29 @@ public final class CatalogActivity extends Activity {
             list.setAdapter(new CampaignAdapter(campaigns));
         }
         setListStatus();
+        showEmpty();
+    }
+
+    /** Lista vazia nunca é tela em branco: diz o motivo e o que fazer. */
+    private void showEmpty() {
+        if (empty != null) center.removeView(empty);
+        empty = null;
+        if (list.getAdapter() == null || list.getAdapter().getCount() > 0) return;
+        String words, help;
+        if (catalog == null) {
+            words = loading || !active ? "Buscando as listas…" : "As listas não chegaram";
+            help = loading || !active ? "Isso leva alguns segundos." : "Confira a internet e toque em Atualizar.";
+        } else if (showingProducts() && !search.getText().toString().trim().isEmpty() || !showingProducts() && !initialSearch.isEmpty()) {
+            words = "Nenhum produto encontrado";
+            help = showingProducts() ? "Confira o nome ou o código digitado." : "O código lido não está nas promoções ativas.";
+        } else {
+            words = wholesale ? "Nenhum produto de atacado" : clubOnly ? "Nenhuma oferta do Clube" : "Nenhuma promoção ativa";
+            help = "Quando o PC importar a lista, ela aparece aqui.";
+        }
+        empty = ScreenUi.empty(this, words, help, wholesale ? "box" : clubOnly ? "star" : "tag", PremiumUi.tone(wholesale ? "atacado" : clubOnly ? "clube" : "promocoes"));
+        FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(-1, -2);
+        place.topMargin = dp(8);
+        center.addView(empty, place);
     }
 
     private boolean hasClub(JSONObject row) {
@@ -433,6 +456,7 @@ public final class CatalogActivity extends Activity {
             }
         }
         products.notifyDataSetChanged();
+        showEmpty();
     }
 
     private void updateTotal() {
@@ -453,7 +477,8 @@ public final class CatalogActivity extends Activity {
         } else {
             total.setText(lines + " produto(s) selecionado(s)  ·  " + copies + " cartaz(es)");
         }
-        request.setEnabled(available && !loading && valid && lines > 0);
+        total.setTextColor(valid ? PremiumUi.TEXT : PremiumUi.DANGER);
+        ScreenUi.enable(request, available && !loading && valid && lines > 0);
     }
 
     private void sendSelection() {
@@ -547,28 +572,7 @@ public final class CatalogActivity extends Activity {
         return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
-    private TextView label(int size, int color, boolean bold) {
-        TextView text = new TextView(this);
-        text.setTextSize(size);
-        text.setTextColor(color);
-        if (bold) {
-            text.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        }
-        return text;
-    }
-
-    private Button button(String title, int background, int foreground) {
-        Button button = new Button(this);
-        button.setText(title);
-        button.setAllCaps(false);
-        button.setMinHeight(dp(48));
-        button.setTextColor(foreground);
-        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-        shape.setColor(background);
-        shape.setCornerRadius(dp(16));
-        button.setBackground(PremiumUi.touch(this,background,14));
-        return button;
-    }
+    private TextView label(int size, int color, boolean bold) { return PremiumUi.text(this, "", size, color, bold); }
 
     private int dp(int value) {
         return Math.round(getResources().getDisplayMetrics().density * value);
@@ -611,10 +615,8 @@ public final class CatalogActivity extends Activity {
 
         @Override public View getView(int position, View previous, ViewGroup parent) {
             JSONObject campaign = rows.get(position);
-            Button row = previous instanceof Button ? (Button) previous : button("", PANEL, NAVY);
-            row.setText(campaign.optString("name") + "\n" + campaign.optString("validity"));
-            row.setMinHeight(dp(68));
-            row.setOnClickListener(view -> {
+            LinearLayout row = ScreenUi.row(CatalogActivity.this, campaign.optString("name"), campaign.optString("validity"), clubOnly ? "star" : "tag",
+                PremiumUi.tone(clubOnly ? "clube" : "promocoes"), view -> {
                 if (!initialSearch.isEmpty()) search.setText(initialSearch);
                 campaignId = campaign.optString("id");
                 showCatalog();
@@ -649,27 +651,32 @@ public final class CatalogActivity extends Activity {
         ProductRow() {
             super(CatalogActivity.this);
             setGravity(android.view.Gravity.CENTER_VERTICAL);
-            setBackground(PremiumUi.card(CatalogActivity.this,PANEL,14));
+            setBackground(PremiumUi.card(CatalogActivity.this, PremiumUi.PANEL, 14));
             setPadding(dp(12), dp(12), dp(8), dp(12));
             LinearLayout text = new LinearLayout(CatalogActivity.this);
             text.setOrientation(LinearLayout.VERTICAL);
-            name = label(15, NAVY, true);
-            detail = label(12, MUTED, false);
+            name = label(16, PremiumUi.TEXT, true);
+            detail = label(13, PremiumUi.MUTED, false);
             text.addView(name);
             text.addView(detail);
-            priceLabel=label(16,YELLOW,true);text.addView(priceLabel);
+            priceLabel = label(17, PremiumUi.PRIMARY, true);
+            text.addView(priceLabel);
             addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             copies = new EditText(CatalogActivity.this);
             copies.setInputType(InputType.TYPE_CLASS_NUMBER);
             copies.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
-            copies.setTextSize(15);
+            PremiumUi.field(copies);
+            copies.setPadding(dp(4), 0, dp(4), 0);
+            copies.setTextSize(16);
             copies.setSingleLine(true);
             copies.setSelectAllOnFocus(true);
             copies.setGravity(android.view.Gravity.CENTER);
-            addView(copies, new LinearLayout.LayoutParams(dp(56), dp(48)));
+            addView(copies, new LinearLayout.LayoutParams(dp(COPIES), dp(50)));
             mark = new CheckBox(CatalogActivity.this);
-            mark.setButtonTintList(ColorStateList.valueOf(YELLOW));
-            addView(mark, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            mark.setButtonTintList(ColorStateList.valueOf(PremiumUi.PRIMARY));
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(48), dp(48));
+            place.setMarginStart(dp(MARK - 48));
+            addView(mark, place);
         }
 
         void bind(JSONObject item) {
@@ -700,7 +707,7 @@ public final class CatalogActivity extends Activity {
                 copies.removeTextChangedListener(watcher);
             }
             copies.setText(choice.copies);
-            copies.setEnabled(choice.selected);
+            ScreenUi.enable(copies, choice.selected);
             copies.setContentDescription("Quantidade de cartazes de " + productName);
             watcher = watch(text -> {
                 choice.copies = text;
@@ -715,7 +722,7 @@ public final class CatalogActivity extends Activity {
             mark.setOnCheckedChangeListener((button, checked) -> {
                 choice.selected = checked;
                 selections.put(id, choice);
-                copies.setEnabled(checked);
+                ScreenUi.enable(copies, checked);
                 updateTotal();
                 persistDraft();
             });
