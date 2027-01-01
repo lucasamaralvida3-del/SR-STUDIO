@@ -125,6 +125,9 @@ public final class StudioDeviceTest {
         tap("Descobrir pela planilha");
         assertNotNull(find("Encarte que o aplicativo não conhece", false));
         shot("encarte-1-figuras", 0);
+        View name = find("Ofertas do Hortifruti", true);
+        android.graphics.Rect seen = new android.graphics.Rect();
+        assertTrue("o estilo tem de aparecer inteiro na tela", name.getGlobalVisibleRect(seen) && seen.height() == name.getHeight() && ((View) name.getParent()).getHeight() > 200);
         tap("Terça Verde Novo");
         assertNotNull(find("Terça Verde", true));
         tools.runOnMainSync(() -> screen.showPick(true));

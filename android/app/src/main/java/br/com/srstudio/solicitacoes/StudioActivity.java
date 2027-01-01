@@ -569,8 +569,9 @@ public final class StudioActivity extends Activity {
             int cells = (group.getValue().size() + 2) / 3 * 3;
             for (int i = 0; i < cells; i++) {
                 if (i % 3 == 0) { line = new LinearLayout(this); line.setBaselineAligned(false); add(line, 10); }
-                View cell = i < group.getValue().size() ? theme(group.getValue().get(i), high) : new View(this);
-                LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, i < group.getValue().size() ? -1 : 1, 1);
+                View cell = i < group.getValue().size() ? theme(group.getValue().get(i), high) : new android.widget.Space(this);
+                // O espaço vazio também é -1: com uma altura fixa, a fileira inteira encolhia para ela.
+                LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -1, 1);
                 if (i % 3 > 0) layout.setMarginStart(dp(10));
                 line.addView(cell, layout);
             }
