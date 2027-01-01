@@ -89,7 +89,7 @@ public final class NoticeJob extends JobService {
         StringBuilder words = new StringBuilder();
         for (String one : found) words.append(words.length() > 0 ? "\n" : "").append(one);
         Notification.Builder note = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
-        manager.notify(JOB, note.setSmallIcon(R.drawable.sr_notice).setColor(PremiumUi.GOLD).setContentTitle(found.size() == 1 ? "SR Studio" : "SR Studio: " + found.size() + " novidades")
+        manager.notify(JOB, note.setSmallIcon(R.drawable.sr_notice).setColor(PremiumUi.PRIMARY).setContentTitle(found.size() == 1 ? "SR Studio" : "SR Studio: " + found.size() + " novidades")
             .setContentText(found.get(0)).setStyle(new Notification.BigTextStyle().bigText(words.toString())).setContentIntent(open).setAutoCancel(true).build());
     }
 }

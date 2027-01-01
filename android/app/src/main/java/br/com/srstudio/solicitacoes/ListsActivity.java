@@ -174,7 +174,7 @@ public final class ListsActivity extends Activity {
         button.setTextSize(15);
         button.setTextColor(primary ? PremiumUi.BG : PremiumUi.TEXT);
         button.setMinHeight(dp(50));
-        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.GOLD : PremiumUi.PANEL, 14));
+        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
         button.setOnClickListener(view -> { if (!busy) run.run(); });
         add(place, button, top);
         return button;
@@ -206,7 +206,7 @@ public final class ListsActivity extends Activity {
         return input;
     }
 
-    private void heading(String text) { add(page, PremiumUi.text(this, text, 12, PremiumUi.GOLD, true), 22); }
+    private void heading(String text) { add(page, PremiumUi.text(this, text, 12, PremiumUi.PRIMARY, true), 22); }
 
     private void post(int mine, Runnable run) {
         runOnUiThread(() -> { if (mine == round && !isFinishing() && !isDestroyed()) run.run(); });
@@ -273,7 +273,7 @@ public final class ListsActivity extends Activity {
             card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
             card.addView(PremiumUi.text(this, one.title(), 17, PremiumUi.TEXT, true));
             String many = one.items.size() + (one.items.size() == 1 ? " produto" : " produtos") + (one.waiting > 0 ? ", " + one.waiting + " para escolher no PC" : "");
-            card.addView(PremiumUi.text(this, one.label() + " · " + many, 13, "preco".equals(one.state) || "aprovar".equals(one.state) ? PremiumUi.GOLD : 0xff6ee7b7, false));
+            card.addView(PremiumUi.text(this, one.label() + " · " + many, 13, "preco".equals(one.state) || "aprovar".equals(one.state) ? PremiumUi.PRIMARY : 0xff6ee7b7, false));
             card.setOnClickListener(view -> { if (!busy) showPromo(one.id); });
         }
 
@@ -297,7 +297,7 @@ public final class ListsActivity extends Activity {
         else action(body, "Desligar os avisos", false, () -> { NoticeJob.set(this, false); drawHome(); }, 22);
     }
 
-    private void title(LinearLayout place, String text) { add(place, PremiumUi.text(this, text, 12, PremiumUi.GOLD, true), 22); }
+    private void title(LinearLayout place, String text) { add(place, PremiumUi.text(this, text, 12, PremiumUi.PRIMARY, true), 22); }
 
     private void askNotices() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -329,7 +329,7 @@ public final class ListsActivity extends Activity {
     private void showScan() {
         boolean shelf = SHELF.equals(mode);
         frame("scan", shelf ? "Conferir a gôndola" : chosen() == null ? "Bipar produtos" : chosen().name, shelf ? "Bipe e escreva o preço da etiqueta. O PC compara com o CISS." : "Bipe um atrás do outro. Não precisa apertar nada.");
-        counter = PremiumUi.text(this, "", 15, PremiumUi.GOLD, true);
+        counter = PremiumUi.text(this, "", 15, PremiumUi.PRIMARY, true);
         if (!shelf) showParts(this::showScan);
         add(page, counter, 12);
         if (!shelf && "cervejas".equals(part) && !board.beers.isEmpty()) {
@@ -484,7 +484,7 @@ public final class ListsActivity extends Activity {
             button.setMinHeight(dp(50));
             button.setPadding(dp(4), 0, dp(4), 0);
             button.setContentDescription(one.name + (on ? ", marcada" : ""));
-            button.setBackground(PremiumUi.touch(this, on ? PremiumUi.GOLD : PremiumUi.PANEL, 14));
+            button.setBackground(PremiumUi.touch(this, on ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
             button.setOnClickListener(view -> { if (!busy && !one.id.equals(part)) { part = one.id; keepDraft(); redraw.run(); } });
             LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
             layout.leftMargin = line.getChildCount() == 0 ? 0 : dp(8);
@@ -686,7 +686,7 @@ public final class ListsActivity extends Activity {
             if (!item.note.isEmpty()) card.addView(PremiumUi.text(this, "Confira: " + item.note, 13, 0xffff9c8f, true));
             if (!prices) {
                 String shown = (item.promo.isEmpty() ? "" : "Promoção " + item.promo) + (item.club.isEmpty() ? "" : (item.promo.isEmpty() ? "" : " · ") + "Clube " + item.club);
-                card.addView(PremiumUi.text(this, shown.isEmpty() ? "Sem preço ainda" : shown, 15, PremiumUi.GOLD, true));
+                card.addView(PremiumUi.text(this, shown.isEmpty() ? "Sem preço ainda" : shown, 15, PremiumUi.PRIMARY, true));
                 continue;
             }
             JSONArray kept = typed == null ? null : typed.optJSONArray(item.id);

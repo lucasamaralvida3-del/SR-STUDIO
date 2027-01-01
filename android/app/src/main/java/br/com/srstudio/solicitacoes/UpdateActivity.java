@@ -15,7 +15,7 @@ import androidx.core.content.FileProvider;
 import java.io.File;
 
 public final class UpdateActivity extends Activity {
-    private static final int BG=PremiumUi.BG, PANEL=PremiumUi.PANEL, GOLD=PremiumUi.GOLD, TEXT=Color.rgb(248,250,252), MUTED=Color.rgb(170,184,204);
+    private static final int BG=PremiumUi.BG, PANEL=PremiumUi.PANEL, GOLD=PremiumUi.PRIMARY, TEXT=Color.rgb(248,250,252), MUTED=Color.rgb(170,184,204);
     private TextView status, detail;
     private Button action, refresh;
     private Spinner channel;

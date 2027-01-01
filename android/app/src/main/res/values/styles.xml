@@ -1,13 +1,14 @@
 <resources>
     <string name="app_name">SR Studio Mobile</string>
-    <style name="SRTheme" parent="android:style/Theme.Material.NoActionBar">
+    <style name="SRTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#E8B95E</item>
-        <item name="android:windowBackground">#090F19</item>
-        <item name="android:statusBarColor">#090F19</item>
-        <item name="android:navigationBarColor">#080F1E</item>
-        <item name="android:textColorPrimary">#F8FAFC</item>
-        <item name="android:textColorSecondary">#AAB8CC</item>
+        <item name="android:colorPrimary">#2C4BFA</item>
+        <item name="android:colorAccent">#2C4BFA</item>
+        <item name="android:windowBackground">#EEF2FE</item>
+        <item name="android:statusBarColor">#0B1C3F</item>
+        <item name="android:navigationBarColor">#0B1C3F</item>
+        <item name="android:textColorPrimary">#152033</item>
+        <item name="android:textColorSecondary">#57647B</item>
     </style>
 </resources>

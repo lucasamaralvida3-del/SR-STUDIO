@@ -16,14 +16,28 @@ final class PremiumUi {
         field.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
     }
 
-    static final int BG=0xff090f19, PANEL=0xff141e2c, GOLD=0xffe8b95e, TEXT=0xfff4f6fa, MUTED=0xffa7b2c3, BORDER=0xff2a3748;
+    // As mesmas cores do SR Studio do PC (src/srstudio/app/design.py e shell_look.py).
+    static final int BG=0xffeef2fe, PANEL=0xffffffff, PRIMARY=0xff2c4bfa, PRIMARY_SOFT=0xffeaeeff, ON_PRIMARY=0xffffffff;
+    static final int TEXT=0xff152033, MUTED=0xff57647b, BORDER=0xffdce3f4, FIELD_EDGE=0xffc3cee8;
+    static final int NAVY=0xff0b1c3f, NAVY_ACTIVE=0xff16295a, NAVY_TEXT=0xffffffff, NAVY_SOFT=0xffb7c3e3;
+    static final int OK=0xff0b7a4d, OK_SOFT=0xffe9f8f1, WARN=0xff8a5200, WARN_SOFT=0xfffff5db, DANGER=0xffc81e1e, DANGER_SOFT=0xfffdecef;
+    /** A cor de cada área, igual à do menu do PC. O ícone fica branco em cima. */
+    static int tone(String area){
+        switch(area){
+            case "promocoes":return 0xffe5322d; case "atacado":return 0xff7c3aed; case "montador":return 0xff0891b2;
+            case "manual":return 0xffca8a04; case "verduras":return 0xff4d7c0f; case "scanntech":return 0xff4338ca;
+            case "clube":return 0xffbe185d; case "inicio":return 0xff1e4fd8; case "encartes":return 0xfff97316;
+            case "biblioteca":return 0xff16a34a; case "central":return 0xff0ea5a4; case "oferta":return 0xffdb2777;
+            case "ajustes":return 0xff64748b; default:return PRIMARY;
+        }
+    }
     static int dp(Context c,int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
     static GradientDrawable card(Context c, int color,int radius){
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,radius));
         if(color==PANEL)d.setStroke(dp(c,1),BORDER);return d;
     }
     static Drawable touch(Context c,int color,int radius){
-        return new RippleDrawable(ColorStateList.valueOf(0x22ffffff),card(c,color,radius),card(c,0xffffffff,radius));
+        return new RippleDrawable(ColorStateList.valueOf(0x1f2c4bfa),card(c,color,radius),card(c,0xffffffff,radius));
     }
     static TextView text(Context c,String value,int size,int color,boolean bold){
         TextView t=new TextView(c);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setFontFeatureSettings("kern");if(bold)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
@@ -33,12 +47,62 @@ final class PremiumUi {
         if(top)view.setCompoundDrawables(null,d,null,null);else view.setCompoundDrawablesRelative(d,null,null,null);
         view.setCompoundDrawablePadding(dp(c,8));
     }
-    static Button tile(Context c,String value,String kind,boolean gold){
-        Button b=new Button(c);b.setAllCaps(false);b.setText(value);b.setTextSize(14);b.setTextColor(gold?BG:TEXT);
+    static Button tile(Context c,String value,String kind,boolean primary){
+        Button b=new Button(c);b.setAllCaps(false);b.setText(value);b.setTextSize(14);b.setTextColor(primary?ON_PRIMARY:TEXT);
         b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setGravity(Gravity.CENTER);
         b.setPadding(dp(c,8),dp(c,10),dp(c,8),dp(c,10));b.setMinHeight(dp(c,54));
-        b.setBackground(touch(c,gold?GOLD:PANEL,16));icon(c,b,kind,gold?BG:GOLD,25,true);return b;
+        b.setBackground(touch(c,primary?PRIMARY:PANEL,16));icon(c,b,kind,primary?ON_PRIMARY:PRIMARY,25,true);return b;
     }
+    /** Quadradinho colorido da área com o ícone branco, como no menu do PC. */
+    static ImageView badge(Context c,String kind,int tone,int size){
+        ImageView v=new ImageView(c);int inside=dp(c,Math.round(size*.24f));v.setPadding(inside,inside,inside,inside);
+        v.setImageDrawable(new LineIcon(kind,ON_PRIMARY));v.setBackground(card(c,tone,Math.round(size*.28f)));
+        v.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(c,size),dp(c,size)));return v;
+    }
+    /** Linha de função: quadradinho colorido, nome, explicação curta e a seta. A linha inteira é o botão. */
+    static LinearLayout row(Context c,String title,String detail,String kind,int tone,android.view.View.OnClickListener tap){
+        LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(c,68));
+        row.setPadding(dp(c,14),dp(c,11),dp(c,14),dp(c,11));row.setBackground(touch(c,PANEL,16));
+        row.addView(badge(c,kind,tone,42));
+        LinearLayout words=new LinearLayout(c);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(c,13),0,dp(c,8),0);
+        words.addView(text(c,title,16,TEXT,true));if(!detail.isEmpty())words.addView(text(c,detail,13,MUTED,false));
+        row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        TextView go=text(c,"›",24,MUTED,false);go.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(go);
+        row.setContentDescription(detail.isEmpty()?title:title+". "+detail);row.setClickable(true);row.setFocusable(true);row.setOnClickListener(tap);
+        row.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate(){
+            @Override public void onInitializeAccessibilityNodeInfo(android.view.View host,android.view.accessibility.AccessibilityNodeInfo info){
+                super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());
+            }
+        });return row;
+    }
+    /** Faixa azul-marinho do topo de cada tela, com o voltar, o quadradinho da área, o título e a explicação. */
+    static LinearLayout header(android.app.Activity c,String title,String detail,String kind,int tone,boolean back){
+        LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);top.setBackgroundColor(NAVY);
+        top.setPadding(dp(c,back?6:18),dp(c,12),dp(c,18),dp(c,14));
+        if(back){
+            TextView b=text(c,"‹",32,NAVY_TEXT,false);b.setGravity(Gravity.CENTER);b.setContentDescription("Voltar");b.setBackground(touch(c,NAVY,12));
+            b.setOnClickListener(v->c.onBackPressed());top.addView(b,new LinearLayout.LayoutParams(dp(c,48),dp(c,48)));
+        }
+        top.addView(badge(c,kind,tone,40));
+        LinearLayout words=new LinearLayout(c);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(c,12),0,0,0);
+        words.addView(text(c,title,20,NAVY_TEXT,true));if(!detail.isEmpty())words.addView(text(c,detail,13,NAVY_SOFT,false));
+        top.addView(words,new LinearLayout.LayoutParams(0,-2,1));return top;
+    }
+    /** Botão escrito: principal (azul cheio), secundário (branco com borda) ou de perigo. */
+    static Button button(Context c,String value,String style){
+        boolean main="main".equals(style),danger="danger".equals(style);
+        Button b=new Button(c);b.setAllCaps(false);b.setText(value);b.setTextSize(15);b.setMinHeight(dp(c,50));b.setStateListAnimator(null);
+        b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setTextColor(main?ON_PRIMARY:danger?DANGER:PRIMARY);
+        b.setBackground(touch(c,main?PRIMARY:danger?DANGER_SOFT:PANEL,14));return b;
+    }
+    /** Campo de escrever, com borda que se vê no fundo branco. */
+    static void field(EditText input){
+        Context c=input.getContext();GradientDrawable d=new GradientDrawable();d.setColor(PANEL);d.setCornerRadius(dp(c,12));d.setStroke(dp(c,1),FIELD_EDGE);
+        input.setBackground(d);input.setTextColor(TEXT);input.setHintTextColor(MUTED);input.setPadding(dp(c,14),dp(c,12),dp(c,14),dp(c,12));input.setMinHeight(dp(c,50));
+    }
+    /** Nome de um grupo de funções. */
+    static TextView section(Context c,String value){TextView t=text(c,value,13,MUTED,true);t.setPadding(dp(c,4),dp(c,4),0,dp(c,2));return t;}
     static final class LineIcon extends Drawable {
         final String kind; final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         LineIcon(String kind,int color){this.kind=kind;p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);}

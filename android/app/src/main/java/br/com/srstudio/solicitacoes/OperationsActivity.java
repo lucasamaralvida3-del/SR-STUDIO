@@ -38,7 +38,7 @@ public final class OperationsActivity extends Activity {
     private void add(View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);page.addView(v,lp);}
     private void text(String s,int size,int color){add(PremiumUi.text(this,s,size,color,size>=20));}
     private void action(String s,boolean primary,Runnable run){
-        Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(primary?PremiumUi.BG:PremiumUi.TEXT);b.setMinHeight(dp(48));b.setBackground(PremiumUi.touch(this,primary?PremiumUi.GOLD:PremiumUi.PANEL,14));b.setOnClickListener(v->run.run());add(b);
+        Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(primary?PremiumUi.BG:PremiumUi.TEXT);b.setMinHeight(dp(48));b.setBackground(PremiumUi.touch(this,primary?PremiumUi.PRIMARY:PremiumUi.PANEL,14));b.setOnClickListener(v->run.run());add(b);
     }
     private JSONArray read(String key){try{return new JSONArray(prefs.getString(key,"[]"));}catch(Exception e){return new JSONArray();}}
     private void save(String key,JSONArray rows){if(!prefs.edit().putString(key,rows.toString()).commit())throw new IllegalStateException("Falha ao salvar");}
@@ -53,7 +53,7 @@ public final class OperationsActivity extends Activity {
             }).show();
         });
         JSONArray rows=read("tasks");int done=0;for(int i=0;i<rows.length();i++)if(rows.optJSONObject(i)!=null&&rows.optJSONObject(i).optBoolean("done"))done++;
-        text(done+" de "+rows.length()+" concluídas",15,PremiumUi.GOLD);
+        text(done+" de "+rows.length()+" concluídas",15,PremiumUi.PRIMARY);
         for(int i=0;i<rows.length();i++){JSONObject row=rows.optJSONObject(i);if(row==null)continue;final int pos=i;
             LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setBackground(PremiumUi.card(this,PremiumUi.PANEL,14));
             CheckBox c=new CheckBox(this);c.setText(row.optString("name"));c.setTextColor(PremiumUi.TEXT);c.setChecked(row.optBoolean("done"));line.addView(c,new LinearLayout.LayoutParams(0,-2,1));
@@ -75,7 +75,7 @@ public final class OperationsActivity extends Activity {
         text("Catálogo local",26,PremiumUi.TEXT);text("Consulta independente do PC. Preços importados não são confirmados em tempo real.",14,PremiumUi.MUTED);
         action("Importar CSV / TXT",true,()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,IMPORT);});
         text("Formato UTF-8: codigo;descricao;preco (ou CSV com vírgulas e preço decimal com ponto). Cabeçalho obrigatório.",13,PremiumUi.MUTED);
-        JSONArray rows=read("products");text(rows.length()+" produtos · "+prefs.getString("imported","nenhuma importação"),13,PremiumUi.GOLD);
+        JSONArray rows=read("products");text(rows.length()+" produtos · "+prefs.getString("imported","nenhuma importação"),13,PremiumUi.PRIMARY);
         EditText search=new EditText(this);search.setSingleLine();search.setHint("Nome ou código de barras");search.setTextColor(PremiumUi.TEXT);add(search);
         LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);add(results);
         Runnable refresh=()->{results.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT).trim();int n=0;

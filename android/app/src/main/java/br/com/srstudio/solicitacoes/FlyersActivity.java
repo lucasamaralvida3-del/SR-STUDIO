@@ -116,7 +116,7 @@ public final class FlyersActivity extends Activity {
         button.setTextSize(15);
         button.setTextColor(primary ? PremiumUi.BG : PremiumUi.TEXT);
         button.setMinHeight(dp(50));
-        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.GOLD : PremiumUi.PANEL, 14));
+        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
         button.setOnClickListener(view -> run.run());
         add(button, 10);
         return button;
@@ -165,14 +165,14 @@ public final class FlyersActivity extends Activity {
             card.setPadding(dp(16), dp(15), dp(16), dp(15));
             card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
             ImageView icon = new ImageView(this);
-            icon.setImageDrawable(new PremiumUi.LineIcon("flyer", PremiumUi.GOLD));
+            icon.setImageDrawable(new PremiumUi.LineIcon("flyer", PremiumUi.PRIMARY));
             card.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
             LinearLayout words = new LinearLayout(this);
             words.setOrientation(LinearLayout.VERTICAL);
             words.setPadding(dp(14), 0, 0, 0);
             words.addView(PremiumUi.text(this, flyer.title, 17, PremiumUi.TEXT, true));
             words.addView(PremiumUi.text(this, count(flyer.pages.size()) + when(flyer.createdAt) + (flyer.author.isEmpty() ? "" : " · " + flyer.author), 13, PremiumUi.MUTED, false));
-            if (!flyer.approved()) words.addView(PremiumUi.text(this, flyer.waiting(), 13, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.GOLD, true));
+            if (!flyer.approved()) words.addView(PremiumUi.text(this, flyer.waiting(), 13, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.PRIMARY, true));
             card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
             card.setOnClickListener(view -> show(flyer));
             add(card, 11);
@@ -202,7 +202,7 @@ public final class FlyersActivity extends Activity {
             save = action("Salvar na galeria", false, () -> gallery(flyer));
             save.setVisibility(Build.VERSION.SDK_INT >= 29 ? View.VISIBLE : View.GONE);
         } else {
-            add(PremiumUi.text(this, flyer.waiting(), 15, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.GOLD, true), 10);
+            add(PremiumUi.text(this, flyer.waiting(), 15, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.PRIMARY, true), 10);
             if (flyer.canDecide) {
                 action("Aprovar", true, () -> decide(flyer, "approved", ""));
                 action("Devolver com recado", false, () -> giveBack(flyer));
@@ -322,10 +322,10 @@ public final class FlyersActivity extends Activity {
             return;
         }
         boolean on = chosen.contains(index);
-        cell.setBackground(PremiumUi.card(this, on ? PremiumUi.GOLD : PremiumUi.BORDER, 6));
+        cell.setBackground(PremiumUi.card(this, on ? PremiumUi.PRIMARY : PremiumUi.BORDER, 6));
         cell.setAlpha(on ? 1f : .5f);
         mark.setText(on ? "✓" : "");
-        mark.setBackground(PremiumUi.card(this, on ? PremiumUi.GOLD : 0x66000000, 15));
+        mark.setBackground(PremiumUi.card(this, on ? PremiumUi.PRIMARY : 0x66000000, 15));
         cell.setContentDescription("Página " + (index + 1) + " de " + flyer.pages.size() + (on ? ", incluída" : ", fora"));
     }
 

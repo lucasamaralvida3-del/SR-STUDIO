@@ -220,7 +220,7 @@ public final class FlashOfferActivity extends Activity {
         button.setTextSize(15);
         button.setTextColor(primary ? PremiumUi.BG : PremiumUi.TEXT);
         button.setMinHeight(dp(50));
-        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.GOLD : PremiumUi.PANEL, 14));
+        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
         button.setOnClickListener(view -> run.run());
         return button;
     }

@@ -158,7 +158,7 @@ public final class StudioActivity extends Activity {
         button.setTextSize(15);
         button.setTextColor(primary ? PremiumUi.BG : PremiumUi.TEXT);
         button.setMinHeight(dp(50));
-        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.GOLD : PremiumUi.PANEL, 14));
+        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
         button.setOnClickListener(view -> { if (!busy) run.run(); });
         add(button, top);
         return button;
@@ -227,7 +227,7 @@ public final class StudioActivity extends Activity {
         frame("list", "Pedir ao PC", "Buscando os pedidos…", this::finish);
         action("Criar encarte da planilha", true, this::pickSheet, 14);
         action("Foto do produto", false, this::showPhoto, 10);
-        add(PremiumUi.text(this, "PEDIDOS", 12, PremiumUi.GOLD, true), 22);
+        add(PremiumUi.text(this, "PEDIDOS", 12, PremiumUi.PRIMARY, true), 22);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         add(list, 0);
@@ -268,13 +268,13 @@ public final class StudioActivity extends Activity {
             card.setPadding(dp(16), dp(14), dp(16), dp(14));
             card.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 16));
             TextView name = PremiumUi.text(this, job.title, 17, PremiumUi.TEXT, true);
-            PremiumUi.icon(this, name, "photo".equals(job.kind) ? "scan" : "flyer", PremiumUi.GOLD, 20, false);
+            PremiumUi.icon(this, name, "photo".equals(job.kind) ? "scan" : "flyer", PremiumUi.PRIMARY, 20, false);
             card.addView(name);
             card.addView(PremiumUi.text(this, job.label() + " · " + LogActivity.moment(job.createdAt, TimeZone.getDefault()) + (job.mine ? "" : " · " + job.who), 13,
                 "failed".equals(job.status) ? 0xffff9c8f : "done".equals(job.status) ? 0xff6ee7b7 : PremiumUi.MUTED, false));
             if (!job.message.isEmpty()) card.addView(PremiumUi.text(this, job.message, 14, PremiumUi.TEXT, false));
             if (job.mine && job.waiting()) {
-                TextView cancel = PremiumUi.text(this, "Cancelar pedido", 14, PremiumUi.GOLD, true);
+                TextView cancel = PremiumUi.text(this, "Cancelar pedido", 14, PremiumUi.PRIMARY, true);
                 cancel.setPadding(0, dp(12), dp(20), dp(4));
                 cancel.setOnClickListener(view -> new AlertDialog.Builder(this).setTitle("Cancelar este pedido?").setMessage(job.title)
                     .setPositiveButton("Cancelar pedido", (dialog, which) -> cancel(job)).setNegativeButton("Voltar", null).show());
@@ -282,7 +282,7 @@ public final class StudioActivity extends Activity {
             } else if ("flyer".equals(job.kind) && "done".equals(job.status)) {
                 card.setOnClickListener(view -> startActivity(new Intent(this, FlyersActivity.class).putExtra(FlyersActivity.OPEN, job.flyerId)));
                 card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
-                TextView see = PremiumUi.text(this, "Ver e compartilhar", 14, PremiumUi.GOLD, true);
+                TextView see = PremiumUi.text(this, "Ver e compartilhar", 14, PremiumUi.PRIMARY, true);
                 see.setPadding(0, dp(10), 0, 0);
                 card.addView(see);
             }
@@ -291,7 +291,7 @@ public final class StudioActivity extends Activity {
             list.addView(card, layout);
         }
         if (!NoticeJob.on(this)) {
-            TextView bell = PremiumUi.text(this, "Avisar no celular quando ficar pronto", 14, PremiumUi.GOLD, true);
+            TextView bell = PremiumUi.text(this, "Avisar no celular quando ficar pronto", 14, PremiumUi.PRIMARY, true);
             bell.setPadding(0, dp(18), dp(20), dp(10));
             bell.setOnClickListener(view -> askNotices());
             list.addView(bell);
@@ -374,7 +374,7 @@ public final class StudioActivity extends Activity {
         int blank = sheet == null ? 0 : sheet.blank();
         boolean choices = options.optInt("flyer_choices") >= 1;
         if (blank > 0) add(PremiumUi.text(this, blank == sheet.rows.size() ? "Esta planilha ainda não tem nenhum preço de promoção."
-            : blank + (blank == 1 ? " produto está sem preço de promoção e fica" : " produtos estão sem preço de promoção e ficam") + " fora do encarte.", 14, PremiumUi.GOLD, true), 10);
+            : blank + (blank == 1 ? " produto está sem preço de promoção e fica" : " produtos estão sem preço de promoção e ficam") + " fora do encarte.", 14, PremiumUi.PRIMARY, true), 10);
         named = field("Nome do encarte", title, "Ex. Terça Verde 15/12", 100);
         theme();
         if (choices && sheet != null) {
@@ -479,7 +479,7 @@ public final class StudioActivity extends Activity {
         TextView words = PremiumUi.text(this, chosen == null ? "Descobrir pela planilha" : chosen.optString("name"), 15, PremiumUi.TEXT, true);
         words.setPadding(picture == null ? 0 : dp(12), 0, 0, 0);
         card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        card.addView(PremiumUi.text(this, "Trocar", 14, PremiumUi.GOLD, true));
+        card.addView(PremiumUi.text(this, "Trocar", 14, PremiumUi.PRIMARY, true));
         card.setOnClickListener(view -> { if (!busy) showThemes(); });
         add(card, 5);
     }
@@ -500,7 +500,7 @@ public final class StudioActivity extends Activity {
         if (groups.isEmpty()) status.setText("O PC ainda não mandou a lista de encartes. Confira se o SR Studio está aberto.");
         int width = (getResources().getDisplayMetrics().widthPixels - dp(36) - dp(20)) / 3;
         for (Map.Entry<String, List<JSONObject>> group : groups.entrySet()) {
-            add(PremiumUi.text(this, group.getKey(), 15, PremiumUi.GOLD, true), 20);
+            add(PremiumUi.text(this, group.getKey(), 15, PremiumUi.PRIMARY, true), 20);
             LinearLayout line = null;
             for (int i = 0; i < group.getValue().size(); i++) {
                 if (i % 3 == 0) { line = new LinearLayout(this); add(line, 10); }
@@ -509,7 +509,7 @@ public final class StudioActivity extends Activity {
                 LinearLayout card = new LinearLayout(this);
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setPadding(dp(3), dp(3), dp(3), dp(6));
-                card.setBackground(PremiumUi.touch(this, id.equals(campaign) ? PremiumUi.GOLD : PremiumUi.PANEL, 10));
+                card.setBackground(PremiumUi.touch(this, id.equals(campaign) ? PremiumUi.PRIMARY : PremiumUi.PANEL, 10));
                 Bitmap picture = cover(id);
                 if (picture != null) {
                     ImageView view = new ImageView(this);

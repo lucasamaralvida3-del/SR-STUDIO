@@ -52,7 +52,7 @@ public final class LogActivity extends Activity {
         page.addView(back);
         page.addView(text("Registro da loja", 28, PremiumUi.TEXT, true, 14));
         page.addView(text("O que foi feito no aplicativo e no PC nos últimos seis meses.", 14, PremiumUi.MUTED, false, 4));
-        status = text("Buscando…", 14, PremiumUi.GOLD, false, 12);
+        status = text("Buscando…", 14, PremiumUi.PRIMARY, false, 12);
         page.addView(status);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);

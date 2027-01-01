@@ -38,7 +38,7 @@ public final class CatalogActivity extends Activity {
     private static final int NAVY = Color.rgb(248, 250, 252);
     private static final int MUTED = Color.rgb(170, 184, 204);
     private static final int BG = PremiumUi.BG;
-    private static final int YELLOW = PremiumUi.GOLD;
+    private static final int YELLOW = PremiumUi.PRIMARY;
     private static final int PANEL = PremiumUi.PANEL;
     private static final int INK = PremiumUi.BG;
     private static final int MAX_COPIES = 100;

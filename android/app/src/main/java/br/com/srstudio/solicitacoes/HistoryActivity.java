@@ -136,7 +136,7 @@ public final class HistoryActivity extends Activity {
         card.addView(PremiumUi.text(this, row.name, 17, PremiumUi.TEXT, true));
         int mood = row.mood();
         card.addView(text(row.live ? row.label() : ReceiptStore.label(row.status), 15,
-            mood == PosterOrder.GOOD ? GREEN : mood == PosterOrder.BAD ? RED : PremiumUi.GOLD, true, 4));
+            mood == PosterOrder.GOOD ? GREEN : mood == PosterOrder.BAD ? RED : PremiumUi.PRIMARY, true, 4));
         if (!row.note.isEmpty()) card.addView(text("Motivo: " + row.note, 14, PremiumUi.TEXT, false, 3));
         card.addView(text(row.detail, 14, PremiumUi.MUTED, false, 5));
         card.addView(text(row.moment, 12, PremiumUi.MUTED, false, 4));

@@ -162,7 +162,9 @@ final class SheetRows {
                     int at = Integer.parseInt(value);
                     value = at < shared.size() ? shared.get(at).trim() : "";
                 } else if (type.equals("e")) value = "";
-                if (!value.isEmpty()) found.computeIfAbsent(row, key -> new TreeMap<>()).put(column, value);
+                if (value.isEmpty()) return;
+                if (!found.containsKey(row)) found.put(row, new TreeMap<>()); // computeIfAbsent só existe do Android 7 em diante
+                found.get(row).put(column, value);
             }
         });
         return found;
