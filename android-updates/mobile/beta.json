@@ -2,10 +2,10 @@
   "format": "SR_MOBILE_UPDATE_1",
   "package": "br.com.srstudio.mobile",
   "channel": "beta",
-  "versionCode": 19,
-  "versionName": "2.0-beta16",
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-19/SR-Studio-Mobile.apk",
-  "size": 2729033,
-  "sha256": "0ddf364620422f48356b64d3076b4ca4d70fc2579bb447242db6de73f8d7fe69",
-  "notes": "Visual novo, igual ao SR Studio do PC, da entrada aos ajustes. Criar encarte completo: mande a planilha, escolha o estilo pela figura, os produtos individuais, o destaque e se divide por categoria. O PC monta sozinho e devolve pronto para compartilhar. Precisa do SR Studio Beta 2.21 aberto no PC."
+  "versionCode": 20,
+  "versionName": "2.0-beta17",
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/mobile-permanent-beta-20/SR-Studio-Mobile.apk",
+  "size": 2733129,
+  "sha256": "743bc141083eee8e9eb04c4c4d0bd2c90f97b2bed3210ae1f55bc8c5b6e1a0eb",
+  "notes": "Criar encarte: quando a planilha tem vários enunciados, como limpeza, economia e cervejas, você escolhe a miniatura de cada um, ou um encarte só para tudo. Precisa do SR Studio Beta 2.22 aberto no PC."
 }
