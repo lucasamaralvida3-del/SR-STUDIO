@@ -13,7 +13,7 @@ final class StudioJob {
     static final String XLSM = "application/vnd.ms-excel.sheet.macroenabled.12";
     static final long MAX_FILE = 15L * 1024 * 1024;
 
-    final String id, kind, title, status, message, who, createdAt;
+    final String id, kind, title, status, message, who, createdAt, flyerId;
     final boolean mine;
 
     private StudioJob(JSONObject row) {
@@ -25,6 +25,7 @@ final class StudioJob {
         who = row.optString("display_name");
         createdAt = row.optString("created_at");
         mine = row.optBoolean("mine");
+        flyerId = row.isNull("flyer_id") ? "" : row.optString("flyer_id");
     }
 
     static List<StudioJob> parse(JSONObject answer) {
@@ -70,10 +71,27 @@ final class StudioJob {
         return plain.length() > length ? plain.substring(0, length).trim() : plain;
     }
 
-    static JSONObject flyer(String id, String title, String campaign, String city, String date, String model, String fileName, String type, long size) throws Exception {
+    static JSONObject flyer(String id, String title, String campaign, String city, String date, String model, String note, String fileName, String type, long size) throws Exception {
         JSONObject params = new JSONObject().put("campaign_id", campaign.isEmpty() ? "auto" : campaign).put("city", city).put("date", clean(date, 60))
-            .put("model", model.isEmpty() ? "original" : model);
+            .put("model", model.isEmpty() ? "original" : model).put("note", note);
         return body(id, "flyer", title, params, fileName, type, size);
+    }
+
+    /** O que o servidor aceita no recado do pedido. */
+    static final int NOTE = 200;
+
+    /** Individuais, destaques e categorias, no formato que o PC entende ({@code phone_choices.py}). */
+    static String note(boolean byCategory, boolean bestAlone, List<SheetRows.Row> alone, List<SheetRows.Row> front) {
+        StringBuilder made = new StringBuilder("v1");
+        if (byCategory) made.append(";c1");
+        if (bestAlone) made.append(";i=auto");
+        else list(made, ";i=", alone);
+        list(made, ";d=", front);
+        return made.toString();
+    }
+
+    private static void list(StringBuilder made, String key, List<SheetRows.Row> rows) {
+        for (int i = 0; i < rows.size(); i++) made.append(i == 0 ? key : ",").append(rows.get(i).number).append(SheetRows.mark(rows.get(i).name));
     }
 
     static JSONObject photo(String id, String product, String code, boolean white, long size) throws Exception {

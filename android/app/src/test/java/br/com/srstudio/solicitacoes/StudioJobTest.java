@@ -27,9 +27,10 @@ public class StudioJobTest {
     }
 
     @Test public void requestsCarryTheChoices() throws Exception {
-        JSONObject body = StudioJob.flyer(ID, "Terça Verde", "", "", "", "", "a.xlsx", StudioJob.XLSX, 10);
+        JSONObject body = StudioJob.flyer(ID, "Terça Verde", "", "", "", "", "v1;c1", "a.xlsx", StudioJob.XLSX, 10);
         assertEquals("auto", body.getJSONObject("params").getString("campaign_id"));
         assertEquals("original", body.getJSONObject("params").getString("model"));
+        assertEquals("v1;c1", body.getJSONObject("params").getString("note"));
         assertEquals(10, body.getJSONObject("file").getLong("size"));
         body = StudioJob.photo(ID, "Café 500 g", "789", false, 20);
         assertEquals("Café 500 g", body.getString("title"));

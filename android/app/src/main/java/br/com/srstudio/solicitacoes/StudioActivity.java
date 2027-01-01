@@ -19,7 +19,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -39,9 +41,14 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -49,16 +56,19 @@ import java.util.concurrent.Executors;
 
 /** Pede ao PC da loja: encarte a partir da planilha, ou a foto de um produto com o fundo removido. */
 public final class StudioActivity extends Activity {
-    private static final int SHEET = 801, CAMERA = 802, GALLERY = 803, ALLOW_CAMERA = 804;
+    private static final int SHEET = 801, CAMERA = 802, GALLERY = 803, ALLOW_CAMERA = 804, ALLOW_NOTICES = 805;
     private static final long EVERY = 10_000;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler clock = new Handler(Looper.getMainLooper());
     private final Runnable again = () -> refresh(false);
     private LinearLayout page, list;
     private TextView status;
-    private JSONObject options = new JSONObject();
+    JSONObject options = new JSONObject();  // o teste no aparelho põe as escolhas do PC aqui
     private String screen = "list", campaign = "", city = "", model = "", jobId = "", fileName = "", product = "", code = "", title = "", date = "", tried = "";
-    private boolean white = true, busy, visible;
+    private boolean white = true, busy, visible, bestAlone, byCategory;
+    private SheetRows sheet;
+    private final Set<Integer> alone = new LinkedHashSet<>(), front = new LinkedHashSet<>();
+    private EditText named;
     private byte[] file;
     private Bitmap picture;
     private volatile int round;
@@ -101,6 +111,7 @@ public final class StudioActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (busy) return;
+        if ("themes".equals(screen) || "pick".equals(screen)) { showFlyer(); return; }
         if (!"list".equals(screen)) { showList(); return; }
         super.onBackPressed();
     }
@@ -111,6 +122,7 @@ public final class StudioActivity extends Activity {
     private void frame(String name, String heading, String words, Runnable back) {
         round++;
         screen = name;
+        named = null;
         clock.removeCallbacks(again);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(PremiumUi.BG);
@@ -268,9 +280,9 @@ public final class StudioActivity extends Activity {
                     .setPositiveButton("Cancelar pedido", (dialog, which) -> cancel(job)).setNegativeButton("Voltar", null).show());
                 card.addView(cancel);
             } else if ("flyer".equals(job.kind) && "done".equals(job.status)) {
-                card.setOnClickListener(view -> startActivity(new Intent(this, FlyersActivity.class)));
+                card.setOnClickListener(view -> startActivity(new Intent(this, FlyersActivity.class).putExtra(FlyersActivity.OPEN, job.flyerId)));
                 card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
-                TextView see = PremiumUi.text(this, "Ver em Encartes", 14, PremiumUi.GOLD, true);
+                TextView see = PremiumUi.text(this, "Ver e compartilhar", 14, PremiumUi.GOLD, true);
                 see.setPadding(0, dp(10), 0, 0);
                 card.addView(see);
             }
@@ -278,6 +290,22 @@ public final class StudioActivity extends Activity {
             layout.topMargin = dp(10);
             list.addView(card, layout);
         }
+        if (!NoticeJob.on(this)) {
+            TextView bell = PremiumUi.text(this, "Avisar no celular quando ficar pronto", 14, PremiumUi.GOLD, true);
+            bell.setPadding(0, dp(18), dp(20), dp(10));
+            bell.setOnClickListener(view -> askNotices());
+            list.addView(bell);
+        }
+    }
+
+    private void askNotices() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, ALLOW_NOTICES);
+            return;
+        }
+        NoticeJob.set(this, true);
+        status.setText("Avisos ligados. O celular olha mais ou menos a cada 15 minutos; com esta tela aberta, aparece na hora.");
+        refresh(false);
     }
 
     private void cancel(StudioJob job) {
@@ -305,6 +333,8 @@ public final class StudioActivity extends Activity {
         final int mine = round;
         worker.execute(() -> {
             byte[] data = null;
+            SheetRows rows = null;
+            JSONObject known = null;
             String found = "", problem = "";
             try {
                 found = displayName(source);
@@ -313,6 +343,13 @@ public final class StudioActivity extends Activity {
                 else if (!StudioJob.looksLikeSheet(data)) problem = "Este arquivo não é uma planilha do Excel, ou está protegido com senha.";
             } catch (IllegalStateException large) { problem = large.getMessage(); }
             catch (Exception error) { problem = "Não consegui abrir este arquivo."; }
+            if (problem.isEmpty()) {
+                try { rows = SheetRows.read(data); } catch (Exception | StackOverflowError odd) { rows = null; }  // quem decide se ela serve é o PC
+                // Planilha que chega direto do WhatsApp abre esta tela antes de a lista de encartes vir do PC.
+                if (options.length() == 0) try { known = api().ask("GET", "/v1/jobs/options", null); } catch (Exception offline) { known = null; }
+            }
+            final SheetRows read = rows;
+            final JSONObject choices = known;
             final byte[] opened = data;
             final String name = found, message = problem;
             post(mine, () -> {
@@ -322,15 +359,43 @@ public final class StudioActivity extends Activity {
                 title = StudioJob.titleFrom(name);
                 jobId = UUID.randomUUID().toString();
                 campaign = city = model = date = "";
+                if (choices != null) options = choices;
+                sheet = read == null || read.rows.isEmpty() ? null : read;
+                alone.clear();
+                front.clear();
+                bestAlone = byCategory = false;
                 showFlyer();
             });
         });
     }
 
     private void showFlyer() {
-        frame("flyer", "Criar encarte", fileName, this::showList);
-        EditText named = field("Nome do encarte", title, "Ex. Terça Verde 15/12", 100);
-        choice("Campanha", "Descobrir pela planilha", "campaigns", campaign, (id, name) -> campaign = id);
+        frame("flyer", "Criar encarte", sheet == null ? fileName : fileName + "\n" + sheet.rows.size() + " produtos", this::showList);
+        int blank = sheet == null ? 0 : sheet.blank();
+        boolean choices = options.optInt("flyer_choices") >= 1;
+        if (blank > 0) add(PremiumUi.text(this, blank == sheet.rows.size() ? "Esta planilha ainda não tem nenhum preço de promoção."
+            : blank + (blank == 1 ? " produto está sem preço de promoção e fica" : " produtos estão sem preço de promoção e ficam") + " fora do encarte.", 14, PremiumUi.GOLD, true), 10);
+        named = field("Nome do encarte", title, "Ex. Terça Verde 15/12", 100);
+        theme();
+        if (choices && sheet != null) {
+            add(PremiumUi.text(this, "Páginas individuais, com um produto só", 13, PremiumUi.MUTED, false), 14);
+            action(bestAlone ? "As melhores ofertas" : alone.isEmpty() ? "Nenhuma" : count(alone.size()), false, this::chooseAlone, 5);
+            add(PremiumUi.text(this, "Produtos em destaque, no lugar maior da página", 13, PremiumUi.MUTED, false), 14);
+            action(front.isEmpty() ? "O PC escolhe as melhores ofertas" : count(front.size()), false, () -> new AlertDialog.Builder(this).setTitle("Produtos em destaque")
+                .setItems(new String[] {"O PC escolhe as melhores ofertas", "Eu escolho"}, (dialog, at) -> { if (at == 0) { keepTitle(); front.clear(); showFlyer(); } else showPick(false); }).show(), 5);
+        }
+        if (choices) {
+            CheckBox split = new CheckBox(this);
+            split.setText("Dividir por categoria");
+            split.setTextColor(PremiumUi.TEXT);
+            split.setTextSize(15);
+            split.setMinHeight(dp(48));
+            split.setChecked(byCategory);
+            split.setOnCheckedChangeListener((view, on) -> byCategory = on);
+            add(split, 12);
+        } else add(PremiumUi.text(this, options.length() == 0 ? "Sem resposta do PC agora. O encarte vai com as escolhas automáticas."
+            : "Para escolher individuais, destaques e categorias, atualize o SR Studio do PC para a Beta 2.20.", 13, PremiumUi.MUTED, false), 14);
+        choice("Modelo", "O modelo da campanha", "models", model, (id, name) -> model = id);
         choice("Cidade", "A que está na planilha", "cities", city, (id, name) -> city = id);
         add(PremiumUi.text(this, "Validade", 13, PremiumUi.MUTED, false), 14);
         Button day = action(date.isEmpty() ? "A que está na planilha" : date, false, () -> { }, 5);
@@ -343,17 +408,167 @@ public final class StudioActivity extends Activity {
             picker.setButton(DatePickerDialog.BUTTON_NEUTRAL, "A da planilha", (dialog, which) -> { date = ""; day.setText("A que está na planilha"); });
             picker.show();
         });
-        choice("Modelo", "O modelo da campanha", "models", model, (id, name) -> model = id);
-        action("Pedir ao PC", true, () -> {
-            title = StudioJob.clean(named.getText().toString(), 100);
-            if (title.isEmpty()) { status.setText("Dê um nome ao encarte."); return; }
+        action("Montar encarte", true, () -> {
+            keepTitle();
+            if (title.isEmpty()) { say("Dê um nome ao encarte."); return; }
+            if (sheet != null && blank == sheet.rows.size()) { say("Espere a planilha com os preços: nesta, a coluna de promoção está vazia."); return; }
             JSONObject body;
-            try { body = StudioJob.flyer(jobId, title, campaign, city, date, model, fileName, StudioJob.sheetType(fileName), file.length); }
+            try { body = StudioJob.flyer(jobId, title, campaign, city, date, model, note(), fileName, StudioJob.sheetType(fileName), file.length); }
             catch (Exception impossible) { return; }
             send(body);
         }, 22);
-        add(PremiumUi.text(this, MobileSession.can("approve") ? "Quando ficar pronto, aparece em Encartes."
+        add(PremiumUi.text(this, MobileSession.can("approve") ? "O PC monta sozinho e o encarte aparece aqui, pronto para compartilhar."
             : "Quando ficar pronto, um Gestor aprova antes de aparecer para compartilhar.", 13, PremiumUi.MUTED, false), 10);
+    }
+
+    private static String count(int products) { return products == 1 ? "1 produto escolhido" : products + " produtos escolhidos"; }
+
+    /** As escolhas para o PC; vazio quando ele ainda não as entende. */
+    String note() { return options.optInt("flyer_choices") >= 1 ? StudioJob.note(byCategory, bestAlone, picked(alone), picked(front)) : ""; }
+
+    private void keepTitle() { if (named != null) title = StudioJob.clean(named.getText().toString(), 100); }
+
+    private void say(String words) {
+        status.setText(words);
+        page.requestChildFocus(status, status);
+    }
+
+    private List<SheetRows.Row> picked(Set<Integer> numbers) {
+        List<SheetRows.Row> found = new ArrayList<>();
+        if (sheet != null) for (SheetRows.Row row : sheet.rows) if (numbers.contains(row.number)) found.add(row);
+        return found;
+    }
+
+    private void chooseAlone() {
+        new AlertDialog.Builder(this).setTitle("Páginas individuais").setItems(new String[] {"Nenhuma", "As melhores ofertas", "Eu escolho"}, (dialog, at) -> {
+            if (at == 2) { showPick(true); return; }
+            keepTitle();
+            alone.clear();
+            bestAlone = at == 1;
+            showFlyer();
+        }).show();
+    }
+
+    // ---- Escolher o encarte pela figura -----------------------------------------
+    private JSONObject campaignRow() {
+        JSONArray rows = options.optJSONArray("campaigns");
+        for (int i = 0; rows != null && i < rows.length(); i++) if (rows.optJSONObject(i) != null && campaign.equals(rows.optJSONObject(i).optString("id"))) return rows.optJSONObject(i);
+        return null;
+    }
+
+    private Bitmap cover(String id) {
+        if (!id.matches("[a-z0-9-]+")) return null;
+        try (InputStream input = getAssets().open("encartes/" + id + ".webp")) { return BitmapFactory.decodeStream(input); }
+        catch (java.io.IOException newer) { return null; }  // encarte mais novo que o aplicativo: aparece só com o nome
+    }
+
+    private void theme() {
+        add(PremiumUi.text(this, "Encarte", 13, PremiumUi.MUTED, false), 14);
+        JSONObject chosen = campaignRow();
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setMinimumHeight(dp(50));
+        card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 14));
+        Bitmap picture = chosen == null ? null : cover(campaign);
+        if (picture != null) {
+            ImageView view = new ImageView(this);
+            view.setImageBitmap(picture);
+            card.addView(view, new LinearLayout.LayoutParams(dp(64), dp(80)));
+        }
+        TextView words = PremiumUi.text(this, chosen == null ? "Descobrir pela planilha" : chosen.optString("name"), 15, PremiumUi.TEXT, true);
+        words.setPadding(picture == null ? 0 : dp(12), 0, 0, 0);
+        card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        card.addView(PremiumUi.text(this, "Trocar", 14, PremiumUi.GOLD, true));
+        card.setOnClickListener(view -> { if (!busy) showThemes(); });
+        add(card, 5);
+    }
+
+    private void showThemes() {
+        keepTitle();
+        frame("themes", "Escolher o encarte", "Toque na figura.", this::showFlyer);
+        action("Descobrir pela planilha", false, () -> { campaign = ""; showFlyer(); }, 12);
+        Map<String, List<JSONObject>> groups = new LinkedHashMap<>();
+        JSONArray rows = options.optJSONArray("campaigns");
+        for (int i = 0; rows != null && i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            String group = row.optString("group", "Encartes");
+            if (!groups.containsKey(group)) groups.put(group, new ArrayList<>());
+            groups.get(group).add(row);
+        }
+        if (groups.isEmpty()) status.setText("O PC ainda não mandou a lista de encartes. Confira se o SR Studio está aberto.");
+        int width = (getResources().getDisplayMetrics().widthPixels - dp(36) - dp(20)) / 3;
+        for (Map.Entry<String, List<JSONObject>> group : groups.entrySet()) {
+            add(PremiumUi.text(this, group.getKey(), 15, PremiumUi.GOLD, true), 20);
+            LinearLayout line = null;
+            for (int i = 0; i < group.getValue().size(); i++) {
+                if (i % 3 == 0) { line = new LinearLayout(this); add(line, 10); }
+                JSONObject row = group.getValue().get(i);
+                String id = row.optString("id");
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(3), dp(3), dp(3), dp(6));
+                card.setBackground(PremiumUi.touch(this, id.equals(campaign) ? PremiumUi.GOLD : PremiumUi.PANEL, 10));
+                Bitmap picture = cover(id);
+                if (picture != null) {
+                    ImageView view = new ImageView(this);
+                    view.setImageBitmap(picture);
+                    view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    card.addView(view, new LinearLayout.LayoutParams(-1, (width - dp(6)) * 5 / 4));
+                }
+                TextView name = PremiumUi.text(this, row.optString("name") + (row.optString("tag").isEmpty() ? "" : "\n" + row.optString("tag")), 11, id.equals(campaign) ? PremiumUi.BG : PremiumUi.TEXT, false);
+                name.setGravity(android.view.Gravity.CENTER);
+                name.setMaxLines(3);
+                card.addView(name);
+                card.setContentDescription(row.optString("name") + " " + row.optString("tag"));
+                card.setOnClickListener(view -> { campaign = id; showFlyer(); });
+                LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(width, -2);
+                if (i % 3 > 0) layout.setMarginStart(dp(10));
+                line.addView(card, layout);
+            }
+        }
+    }
+
+    // ---- Escolher produtos da planilha ------------------------------------------
+    void showPick(boolean single) {
+        keepTitle();
+        Set<Integer> chosen = single ? alone : front, other = single ? front : alone, now = new LinkedHashSet<>(chosen);
+        frame("pick", single ? "Páginas individuais" : "Produtos em destaque", single ? "Cada produto marcado ganha uma página só dele." : "Cabe um destaque em cada página. Os outros ficam no tamanho normal.", this::showFlyer);
+        EditText search = field("Procurar", "", "Nome do produto", 60);
+        Button done = action("", true, () -> {
+            Set<Integer> left = new LinkedHashSet<>(other);
+            left.removeAll(now);
+            if (StudioJob.note(true, false, picked(now), picked(left)).length() > StudioJob.NOTE) { say("São produtos demais. Desmarque alguns."); return; }
+            chosen.clear();
+            chosen.addAll(now);
+            other.removeAll(now);
+            if (single) bestAlone = false;
+            showFlyer();
+        }, 12);
+        Runnable tell = () -> done.setText(now.isEmpty() ? "Usar sem escolher nenhum" : "Usar " + (now.size() == 1 ? "este produto" : "estes " + now.size()));
+        tell.run();
+        List<CheckBox> boxes = new ArrayList<>();
+        for (SheetRows.Row row : sheet.rows) {
+            if (sheet.promo && row.price.isEmpty()) continue;
+            CheckBox box = new CheckBox(this);
+            box.setText(row.price.isEmpty() ? row.name : row.name + "\nR$ " + row.price);
+            box.setTextColor(PremiumUi.TEXT);
+            box.setTextSize(15);
+            box.setMinHeight(dp(52));
+            box.setChecked(now.contains(row.number));
+            box.setOnCheckedChangeListener((view, on) -> { if (on) now.add(row.number); else now.remove(row.number); tell.run(); });
+            boxes.add(box);
+            add(box, 2);
+        }
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable text) {
+                String wanted = SheetRows.search(text.toString());
+                for (CheckBox box : boxes) box.setVisibility(SheetRows.search(box.getText().toString()).contains(wanted) ? View.VISIBLE : View.GONE);
+            }
+        });
     }
 
     // ---- Foto -------------------------------------------------------------------
@@ -418,6 +633,11 @@ public final class StudioActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
+        if (request == ALLOW_NOTICES) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) askNotices();
+            else status.setText("Sem permissão para avisar. Dá para ligar nas configurações do Android.");
+            return;
+        }
         if (request != ALLOW_CAMERA) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) openCamera();
         else status.setText("Sem permissão para a câmera. Você pode usar uma foto da galeria.");

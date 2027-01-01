@@ -1,7 +1,7 @@
 name: SR Studio Mobile 2.0 Beta candidate
 on:
   push:
-    branches: [release/android-mobile-2-premium, feature/mobile-encarte, feature/mobile-pedidos, feature/mobile-pedido-manual, feature/mobile-montador]
+    branches: [release/android-mobile-2-premium, feature/mobile-encarte, feature/mobile-pedidos, feature/mobile-pedido-manual, feature/mobile-montador, feature/mobile-encarte-completo]
     paths: ['android/**', '.github/workflows/android-mobile-2-premium.yml']
 permissions:
   contents: read

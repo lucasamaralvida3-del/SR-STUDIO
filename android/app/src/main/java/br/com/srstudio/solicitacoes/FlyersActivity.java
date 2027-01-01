@@ -47,6 +47,8 @@ import java.util.concurrent.Executors;
 
 /** Encartes prontos que o PC compartilhou: ver, mandar para outro app ou salvar na galeria. */
 public final class FlyersActivity extends Activity {
+    /** O encarte para abrir direto, quando a tela veio de um pedido que ficou pronto. */
+    static final String OPEN = "encarte";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Set<Integer> chosen = new HashSet<>();
     private LinearLayout page;
@@ -145,6 +147,9 @@ public final class FlyersActivity extends Activity {
                 }
                 flyers = result;
                 showList();
+                String wanted = getIntent().getStringExtra(OPEN);
+                getIntent().removeExtra(OPEN);
+                for (FlyerFiles.Flyer flyer : flyers) if (flyer.id.equals(wanted)) { show(flyer); break; }
             });
         });
     }

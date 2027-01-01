@@ -202,7 +202,7 @@ public final class ListsDeviceTest {
 
     @Test public void theNoticeIsShown() throws Exception {
         if (android.os.Build.VERSION.SDK_INT >= 33) tools.getUiAutomation().executeShellCommand("pm grant " + context.getPackageName() + " android.permission.POST_NOTIFICATIONS").close();
-        NoticeJob.show(context, Arrays.asList("Fim de Semana: falta colocar preço.", "Lista: 12 produtos no Montador."));
+        NoticeJob.show(context, Arrays.asList("Fim de Semana: falta colocar preço.", "Lista: 12 produtos no Montador."), ListsActivity.class);
         Thread.sleep(500);
         android.app.NotificationManager manager = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         assertEquals(1, manager.getActiveNotifications().length);

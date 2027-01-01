@@ -61,7 +61,12 @@ public final class NoticeJob extends JobService {
                 PosterApi api = new PosterApi(getSharedPreferences("poster_requests", MODE_PRIVATE).getString("connection", ""));
                 List<StudioJob> jobs = StudioJob.parse(api.ask("GET", "/v1/jobs", null));
                 ListBoard board = new ListBoard(api.ask("GET", "/v1/jobs/options", null));
-                if (!Thread.currentThread().isInterrupted()) show(this, remember(this, board, jobs));
+                if (!Thread.currentThread().isInterrupted()) {
+                    List<String> found = remember(this, board, jobs);
+                    boolean flyer = false;  // resposta de encarte abre os encartes; o resto, as listas
+                    for (StudioJob job : jobs) flyer |= !job.flyerId.isEmpty() && !found.isEmpty() && found.get(0).startsWith(job.title + ": ");
+                    show(this, found, flyer ? StudioActivity.class : ListsActivity.class);
+                }
             } catch (Exception offline) { android.util.Log.i("NoticeJob", "Sem resposta agora; tenta na próxima vez."); }
             jobFinished(params, false);
         }, "sr-notices");
@@ -75,12 +80,12 @@ public final class NoticeJob extends JobService {
         return false;
     }
 
-    static void show(Context context, List<String> found) {
+    static void show(Context context, List<String> found, Class<?> screen) {
         if (found.isEmpty()) return;
         NotificationManager manager = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Listas e respostas do PC", NotificationManager.IMPORTANCE_DEFAULT));
-        PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, ListsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         StringBuilder words = new StringBuilder();
         for (String one : found) words.append(words.length() > 0 ? "\n" : "").append(one);
         Notification.Builder note = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
