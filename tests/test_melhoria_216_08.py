@@ -65,6 +65,18 @@ def test_foto_da_biblioteca_nao_vai_para_outro_produto_nem_escolhe_entre_duas(ho
 
 
 # --- a janela do Estúdio, sem abrir a tela ------------------------------------
+_BRIDGES: list = []  # no programa a ponte é uma só e vive até fechar; solta aqui, a memória a descartava na thread que guarda a planilha e o Qt derrubava o Python
+
+
+@pytest.fixture(autouse=True)
+def _bridges_rest():
+    yield
+    for made in _BRIDGES:
+        for timer in made.children():
+            if hasattr(timer, "stop"):
+                timer.stop()
+
+
 def _bridge(document, monkeypatch):
     pytest.importorskip("PySide6")
     from PySide6.QtCore import QObject
@@ -85,7 +97,9 @@ def _bridge(document, monkeypatch):
     layer = QObject
     for add in (qt_host.bridge_core, qt_host.file_slots, qt_host.photo_slots, qt_host.export_slots, qt_host.tv_slots, qt_host.edit_slots):
         layer = add(layer, host)
-    return app, layer()
+    made = layer()
+    _BRIDGES.append(made)
+    return app, made
 
 
 def _until(app, ready, seconds: float = 12) -> bool:
