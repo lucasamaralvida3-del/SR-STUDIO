@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.216",
+  "version": "5.0.0-hybrid.g2beta.217",
   "product_version": "5.0.0",
-  "release_label": "Beta 2.16 - Revisão geral do programa",
-  "published_at": "2026-12-31T21:15:14.894247+00:00",
+  "release_label": "Beta 2.17 - Cores do encarte e Ano Novo de Ofertas",
+  "published_at": "2027-01-01T10:45:25.422386+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-216/SR_STUDIO_G2_BETA_216_LAUNCHER_BUNDLE.zip",
-    "sha256": "f9250bdecb96dbece39d42b01da1f18881200c5d0544a08a299a7d242daf5291",
-    "size": 462302507,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-217/SR_STUDIO_G2_BETA_217_LAUNCHER_BUNDLE.zip",
+    "sha256": "3ca7e3405bc7b9e7fd534ab762eb9e4b4539fce60aa04de42ecf82c795042c75",
+    "size": 463892187,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-216/SR_STUDIO_G2_BETA_216_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-216/SR_STUDIO_G2_BETA_216_LAUNCHER_BUNDLE.zip",
-  "sha256": "f9250bdecb96dbece39d42b01da1f18881200c5d0544a08a299a7d242daf5291",
-  "size": 462302507,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-217/SR_STUDIO_G2_BETA_217_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-217/SR_STUDIO_G2_BETA_217_LAUNCHER_BUNDLE.zip",
+  "sha256": "3ca7e3405bc7b9e7fd534ab762eb9e4b4539fce60aa04de42ecf82c795042c75",
+  "size": 463892187,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.215",
+  "previous_version": "5.0.0-hybrid.g2beta.216",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "97c95439415626e6d6a327dfad79cdc6b6c2653c",
+  "source_commit": "405eaf474a79e375742eff8c47b91f1770fffea8",
   "public_asset_verified": true,
-  "tag": "g2-beta-216",
-  "asset": "SR_STUDIO_G2_BETA_216_LAUNCHER_BUNDLE.zip",
-  "notes": "Revisão geral. O Montador agora manda a lista direto para o Clube, com os sabores e a data de cada produto. As fotos trocadas no Estúdio e na Biblioteca valem nos dois. A Central se atualiza sozinha. No Clube, o programa confere unidade e limite depois de salvar e para se o site gravar errado. No Atacado, imprimir usa sempre a quantidade da tela. No Estúdio, voltaram os botões Bloquear e Esconder das camadas e a página não fica mais presa em Ajustar espaços. Tudo mais leve: configurações, cartazes, salvamento automático e fotos.",
+  "tag": "g2-beta-217",
+  "asset": "SR_STUDIO_G2_BETA_217_LAUNCHER_BUNDLE.zip",
+  "notes": "No Estúdio, em Fundos, a parte Cores e logo muda a cor das ofertas, da barra da cidade e da barra da data, todas juntas ou uma por vez, e troca a logo da promoção no mesmo lugar, por uma do programa ou do computador. A letra escurece ou clareia sozinha para continuar legível, e Cor original volta tudo. Encarte novo: Ano Novo de Ofertas, com logo dourada, em Datas e festas.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.215",
-    "target_version": "5.0.0-hybrid.g2beta.216",
+    "from_version": "5.0.0-hybrid.g2beta.216",
+    "target_version": "5.0.0-hybrid.g2beta.217",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.216",
       "5.0.0-hybrid.g2beta.215",
       "5.0.0-hybrid.g2beta.214",
       "5.0.0-hybrid.g2beta.213",
@@ -41,47 +42,496 @@
       "5.0.0-hybrid.g2beta.210",
       "5.0.0-hybrid.g2beta.209",
       "5.0.0-hybrid.g2beta.208",
-      "5.0.0-hybrid.g2beta.207",
-      "5.0.0-hybrid.g2beta.206"
+      "5.0.0-hybrid.g2beta.207"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-216/SR_STUDIO_G2_BETA_216_DELTA.zip",
-    "size": 33592945,
-    "sha256": "7afda30c5c9ee3186c70c627a8afa207dd1ad1449db43fdfd3d257977056b32e",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-217/SR_STUDIO_G2_BETA_217_DELTA.zip",
+    "size": 65337985,
+    "sha256": "ee3024dbd6d7c18f60ae81d1e43741dfeb824483f8fd2435ad733cbe7489fc7b",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18190207,
-        "sha256": "cb0fc7253764606b48c01573e2e87df9f403f1927d87fe4d0ba903f3f7b716b7"
+        "size": 18205468,
+        "sha256": "4ad3e82b60b2db924487f7ae5d4310fd7db3c025835ac0d800cb6c87035fd840"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-        "size": 23212,
-        "sha256": "a4fea675b7a2fd77d7124a611d524e35f0f18d753128e5f9c4e1f4d4014e7aac"
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/DELVEWHEEL",
+        "size": 435,
+        "sha256": "253a57c2730d31b6fce769ee6a29089d8eaa8963fa2d48c92847043316fe58a1"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-        "size": 7268,
-        "sha256": "73b2bdda35bdd839ee8c563e38369a723d4525a832b9ed3b281a91e7e285fde0"
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/INSTALLER",
+        "size": 4,
+        "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/METADATA",
+        "size": 5372,
+        "sha256": "43d342cf34b18124fc2ad10294f8e8a460fba287d61677e0177e6aa4429d67ec"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/RECORD",
+        "size": 9520,
+        "sha256": "d701e0af17347f8f93b81c3510fe731a65c2e0a9ab0b5ceac00913545ba18684"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/WHEEL",
+        "size": 101,
+        "sha256": "1a9f3a5de102f19bf0005d0de545de9e5cc56b984c2ab5fc88ff8293ef5cc2c2"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/entry_points.txt",
+        "size": 42,
+        "sha256": "dd731d337d2287aef79cb4915730ec1cb066198365b7bc10d71c96f31a070338"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/licenses/AUTHORS.rst",
+        "size": 7145,
+        "sha256": "f2155ea5d602baa62f524b9b52858626e466304c7d60b7678cb10e064bafc68f"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/licenses/LICENSE.txt",
+        "size": 1528,
+        "sha256": "f32ebcb6007dcc05eea369b3820e6391b0a7ef1ed763f30f1aca15dfdbacbe96"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/top_level.txt",
+        "size": 3,
+        "sha256": "4ee405facb6f14737c8a57ebdfa72da9ceff311e483a152aad1d22ea2e60351f"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/avcodec-63-69c195f4c281c9dd3c3dc27ae03d7eba.dll",
+        "size": 20332544,
+        "sha256": "4ae41f0ec7a26137ad1ae06ec5381c5e6bd83068e3c1fd37485f9d0a671310d8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/avdevice-63-bb6759ce33504f771cf1926bb841ce8c.dll",
+        "size": 150528,
+        "sha256": "abefca6463a1621dece7d469b27f1b0fd755fbc2c8c0e8435754ad41016cf592"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/avfilter-12-6c0d8b538b813bb2ed884b4c5d8fd7a9.dll",
+        "size": 6342144,
+        "sha256": "dfc87dd496f2305ce370fb15403c32679b5d6265f79f25f53ed378efd5c47396"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/avformat-63-3ab1e397d294295033ffe1c28e4d0987.dll",
+        "size": 2952192,
+        "sha256": "6d5d0e6c5fb2d61e080fa3c40f18493b185886aedeb536c101a311c98a8a8ef9"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/avutil-61-c09db66bc3ee201c230806d3ebfb4343.dll",
+        "size": 1169408,
+        "sha256": "7a7ff1970215a90e820806a772443461d1f4be9ddc6c0c7bf99a263e3085b6d8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libSvtAv1Enc-fc6618103d6c10fc421f7757c528507c.dll",
+        "size": 8161280,
+        "sha256": "fc6618103d6c10fc421f7757c528507c217b95588c0b9018a6a1baf7e0b99fad"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libdav1d-cc48f2a08746a2ff804991be9f7e5ba9.dll",
+        "size": 2197504,
+        "sha256": "cc48f2a08746a2ff804991be9f7e5ba9c3d5b0f4e5cb59413326ef857284ae5f"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libfreetype-5f8f6bdbc9f45e4fd3ba464d482204be.dll",
+        "size": 961024,
+        "sha256": "5f8f6bdbc9f45e4fd3ba464d482204be4065c2e88b84d07caf14152ad57f26ef"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libfribidi-0-8896354b930bb9311c5ae13e6cef093c.dll",
+        "size": 155136,
+        "sha256": "8896354b930bb9311c5ae13e6cef093c128723754bb83844dc4c4985b8d18996"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libgcc_s_seh-1-61db6c248fd948d527517732bd7ac0b8.dll",
+        "size": 147968,
+        "sha256": "5013dd421bac9994dfb696dff30d40b53fffc75176789bc8c6289c13de62e504"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libharfbuzz-0-fff0aed2c94181764134bf23b4e6a867.dll",
+        "size": 2177536,
+        "sha256": "b463b930617719bc198c13e44bbafada04b9003717bc692253b765eb103d6aeb"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libiconv-2-683bf8116da3bc3a83dfdcfd27fc02e2.dll",
+        "size": 1139200,
+        "sha256": "683bf8116da3bc3a83dfdcfd27fc02e26b1cc94572f6840e3d0b381a4c69c933"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libopus-0-552824fdc2a1ab1fba2ab58ebf188310.dll",
+        "size": 479232,
+        "sha256": "552824fdc2a1ab1fba2ab58ebf18831035e39e841f147ff488c6c53fe5d37bde"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libsharpyuv-bad6e99e2d1b4e6fe75e9b3b3e072aeb.dll",
+        "size": 48128,
+        "sha256": "bad6e99e2d1b4e6fe75e9b3b3e072aeb492bdae2aa7c9f548b3b4ffbe5d45240"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libstdc++-6-41ff201c794ce2150ec2c51ea948e237.dll",
+        "size": 2652160,
+        "sha256": "68b8bf0abb2c5758554e562ec1d23fb66bc3f3c86c5848337d90effd7ca887e8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libunibreak-8-6e8a3847e8f7a52b8d42b76486022308.dll",
+        "size": 151552,
+        "sha256": "6e8a3847e8f7a52b8d42b76486022308cf42ee7eeda37336deed4d457ca6216a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libvmaf-ae518c83638510811f7e83dbdf0cdb4c.dll",
+        "size": 1636864,
+        "sha256": "a3fd07bd9dbf8f1661b730e30e692f4be95ecfdce30c9a1a5d1f16f0e8b90ac2"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libvpl-9b17bbcbfa663ec4122ca59283ae93bb.dll",
+        "size": 437248,
+        "sha256": "0c9b5d08f01cf20afcfd22bde8be2234a0a703a475336e7035435014691ff509"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libvpx-1-5d53cb7b1b7f49f0ac86b342a9212a59.dll",
+        "size": 2579456,
+        "sha256": "bbe8c0095609032fd97461398a7468c3c7d9560c9df53340007921bfc96ed6be"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libwebp-3f543c329f7e760d0342f633b0f10709.dll",
+        "size": 754688,
+        "sha256": "d2fa3e32d34ff894f1ddfcc2adf843ad39dcdf3dc4b75a95f862b4a9da6442d4"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libwebpmux-d20ab8ceb6c8bf2e169554cde7dd6d0a.dll",
+        "size": 74240,
+        "sha256": "bf801bbba3a1b77cb4afc120ddd9ad2e955fc2df3db1605834ca53eb2da6aee9"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libwinpthread-1-d53d982c9379ec8349249ebd6369a6b8.dll",
+        "size": 68608,
+        "sha256": "d53d982c9379ec8349249ebd6369a6b8659f4eaf018301166ca57a16e2111c8d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libx264-165-5c5b9e4258975d0dcdf34a425c253e89.dll",
+        "size": 2264064,
+        "sha256": "5c5b9e4258975d0dcdf34a425c253e8918149556f1ad912852c24ccfc6367ae3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libx265-3874c07174cad2980d2a3d5dc738f7b5.dll",
+        "size": 22874112,
+        "sha256": "137b167223845d9dc83f0b963eb5f31552ac719c4e4922e9f665b7a3296b4bd7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/libz-1-431fca8ce64dfa5f96d7ab0116e0ab4d.dll",
+        "size": 145408,
+        "sha256": "431fca8ce64dfa5f96d7ab0116e0ab4db15ec4ff72a8a07547c121220ae2c0cb"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/swresample-7-116be1f02ae64c7f19fe272195c69cb0.dll",
+        "size": 181760,
+        "sha256": "3d178933bab6182c4344969f480d9f319e436ef413d8573a8438232ffd7d28e7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av.libs/swscale-10-2e9630331f911b2a66b635f9678d44b4.dll",
+        "size": 2190848,
+        "sha256": "336930243746795a4c32ed5dc6a32ddb4aafd775a06f79a4602911393adf04f3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/__init__.py",
+        "size": 3219,
+        "sha256": "6bb5724476ee97e3a4e6e0446024a6fc3462eed537fe56c1167b131322e3776f"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/__main__.py",
+        "size": 1687,
+        "sha256": "898a6359344fabaa6019b2af219ed05c612ad7045ba0167d28b9da359da6efe8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/_bundle.cp311-win_amd64.pyd",
+        "size": 1555968,
+        "sha256": "190953fe8a1a1e80c85f9585d036b35ccfd6df833669d98e6d70d220165ec76d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/_bundle.pyi",
+        "size": 211,
+        "sha256": "691b6a8ee6a1a7973dcd3e5bb8f9c6fbc0eac0a341c33aab54282de5ba916df1"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/about.py",
+        "size": 24,
+        "sha256": "8e919a0e996e616dc31a0a37d0328a1c0563ddafb93964a070bc4268c1ecff58"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/__init__.pyi",
+        "size": 2111,
+        "sha256": "b3c0b877971532c57f723fdd0889fbbe678190eca55df35732d78040ac0b2276"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.pyi",
+        "size": 1284,
+        "sha256": "493c45df0816f81ac6030b37743e8a47a49ed20c1f45ffdbf07c50a5b64f2dc0"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/fifo.pyi",
+        "size": 770,
+        "sha256": "f933bd352bb7fa77bc792d7f1afcae978cc73cda3572265708d894606d2740de"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/format.pyi",
+        "size": 541,
+        "sha256": "8e909892c53e1be1fe00963c535be6bdb7926e5cf324471533a975908e5c54ef"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/frame.pyi",
+        "size": 1194,
+        "sha256": "c8d556f3a8bb3f9c19489115fcf5cb94bb11c73cbc31558ef0e3833d6a200f29"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/layout.pyi",
+        "size": 404,
+        "sha256": "69f1aa96d6e17e5137de95dcea569f9ae6a42d20f6d2f74ed12c4ac51c7f4c94"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/plane.pyi",
+        "size": 96,
+        "sha256": "00110b219c55c79b793a1770b3002975ac207f53bc93c1bd56e3fc46279ebc3a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/resampler.pyi",
+        "size": 933,
+        "sha256": "e4ed6db44ad49e7f3c575870d714a08813e45fe92ade13894a964cc91d2449d5"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/audio/stream.pyi",
+        "size": 3372,
+        "sha256": "7ce8bca8c6bb7589fe8022198c83b43c5e6829bca6e4ecc9b2a788b42c57a964"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/bitstream.pyi",
+        "size": 516,
+        "sha256": "363f76ec084b8340a84883133d17b375a2096d3357d95e0a795332f5b5039eae"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/buffer.pyi",
+        "size": 415,
+        "sha256": "a7b2b85c53a3460e0d570309f5b67a1325826330ede3abad57e8361af7106592"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/codec/codec.pyi",
+        "size": 5020,
+        "sha256": "f535f93aab2ac8f97eafafef3b8d7f0707844214e9989dd2ca02c6c2280af4ba"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/codec/context.pyi",
+        "size": 7835,
+        "sha256": "b16dbd3c73590db5cecf74f48b507143c6bd52b62053c4bc66061e4898fbf20d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.pyi",
+        "size": 1994,
+        "sha256": "dd53c63db20f3bcd2b7b62eeba982dc7224a37bf0fcaabcfc64f87373ca96449"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/container/__init__.pyi",
+        "size": 255,
+        "sha256": "c7a2f24265af45fb5cd7a28460998dfb9f3e38ee97a399e7871b89b033919d51"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/container/core.pyi",
+        "size": 5242,
+        "sha256": "fa59664c2f6b7c3cacd17bec16d2ff0d5e2061f5f862a01fb2581320ab340b88"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/container/input.pyi",
+        "size": 4322,
+        "sha256": "4d350248d0bdd8c304c6e6275bc8ebb979332311ae4a7408f62558fd6159bf74"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/container/output.pyi",
+        "size": 2791,
+        "sha256": "729ecc7f90232fb0bbea4c16ac17aa4606e04029b506d908fd9e28f8338be091"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/container/streams.pyi",
+        "size": 1379,
+        "sha256": "cf62cef260c93dfe9372e34ca57638a270efd4d639251215858fcdbe9be3bae5"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/datasets.py",
+        "size": 3120,
+        "sha256": "f1a4c5b257b9f236c5f2a6d33e0d3b383c8f5eaf225e7ed107176370ddd0344a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/device.pyi",
+        "size": 415,
+        "sha256": "99caf3e7ea9f94b6a99980795a4b866465d4a3bd052c2b41c5c7bae68353aa41"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/dictionary.pyi",
+        "size": 1106,
+        "sha256": "baafc23973fd293d61031cfcf8df0bdf8e23bfec9158120e9816ba3831a144cb"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/error.pyi",
+        "size": 5658,
+        "sha256": "e1a87a6c496261a336414cea04a3d480a2bb3026476eea7d9316cea5342cdfb5"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/filter/__init__.pyi",
+        "size": 171,
+        "sha256": "d013ebf2b31dfc86c79a8bc88c573ee18bf419d8d763b71cc8b06b0d75f9b2ac"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/filter/context.pyi",
+        "size": 925,
+        "sha256": "294a3ad1e4cd90aab121f6bf03cc82e8a167dfbeb7006a97024df514960e31d2"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/filter/filter.pyi",
+        "size": 449,
+        "sha256": "b0185dad8ef3eccfa17926510efd05a8ffeca3901188b6d48df6c318e9462e45"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/filter/graph.pyi",
+        "size": 2038,
+        "sha256": "c414addea8b38e6d4d6cc23041986552cad0a94c20dcf8ac66734ac764ad402c"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/filter/link.pyi",
+        "size": 1121,
+        "sha256": "52e0bc9cc03f8e5c5c39ac0e3257037963d8f5fa05913eb53753e01fcbe7548b"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/format.pyi",
+        "size": 1207,
+        "sha256": "c195c9afafa592faae0ca3a0a3b1439cb14d99233f114913702270f48217ff5a"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/frame.pyi",
+        "size": 1155,
+        "sha256": "e0aa7d78cdaeb3d23986c2a90fdf45d41a1f5a599f77eb518b19384fef59b07c"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/index.pyi",
+        "size": 866,
+        "sha256": "735a45fe2a7a597edafdd7031b91bb708eb0b64e5f98ed75f530c5b4a471be30"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/logging.pyi",
+        "size": 995,
+        "sha256": "0873b45bb2ee2138e4106eecbfab5580b0825ab23cb457083a8a66d5aabf415d"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/opaque.pyi",
+        "size": 64,
+        "sha256": "ef6c91d14972a7c5798a9e0834db4dc5c7cc1a63548be35ce979b7402c0d717c"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/packet.pyi",
+        "size": 3992,
+        "sha256": "eb9ebdca5c4ca27bc21db0b58946ab10e3164b380d43bc1fc93dd6f2ff0e5b14"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/plane.pyi",
+        "size": 229,
+        "sha256": "64f39f3ed16978537804e939e21dc7d3ba2b4f57de4a5d313e95f96d61acbb8b"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/rational.pyi",
+        "size": 2566,
+        "sha256": "4e46392d80dba53c5a02a74c3951d3dcaba60c8ac67604d4969745127cf261e7"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.pyi",
+        "size": 1089,
+        "sha256": "b42c2138f62877c76310b9d0bd1b935c097209a954a56d95d2e3a0875a1faac8"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.pyi",
+        "size": 1140,
+        "sha256": "ef745f4c064ef88f6c92d401ecade303e24414c31627b873ecb28a34323476d2"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.pyi",
+        "size": 2366,
+        "sha256": "410f49109d91c6cafd182040a785732a394259a752ee4e0ac1c5ceeae87fc407"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/stream.pyi",
+        "size": 2853,
+        "sha256": "5e924d7edae7edb157065c56b99b6e506f794dbeed4df0c223785bcead70f320"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/subtitles/__init__.pyi",
+        "size": 980,
+        "sha256": "db196d0e6fdb2a661c1da8c8562a83b1c59f016d1f1cbe4bbee001af696ae7ea"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.pyi",
+        "size": 699,
+        "sha256": "64deb9ff5b896f381b060971d192f42cb31a039edb9fd94d57a294a0b46ffc05"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.pyi",
+        "size": 1522,
+        "sha256": "ebd79457034f9b4e062c2eeb905c03d5a0a0eeb2feec443ab2511dda3ed53318"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.pyi",
+        "size": 1871,
+        "sha256": "04f136c220a9a80be3ea22f9c6510d22f91a745f43ca40b3f5194dde6f3d714e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/__init__.pyi",
+        "size": 3177,
+        "sha256": "6c43f1e0ac543a0748becf8798f25c32947ef04da5bffdd8a94bd07ad21ab0bd"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.pyi",
+        "size": 2423,
+        "sha256": "49bf78f7933b0d257ee9ed71d0ee4702570ccb52931ed1cc7d2c38d909cce8a9"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/format.pyi",
+        "size": 1523,
+        "sha256": "c4f38f5ca684df00af8cebc414ab4805eed3a48fdb29cc4cc40952c004b8aca5"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/frame.pyi",
+        "size": 5801,
+        "sha256": "c4b241444dbca204f720adb0284c4c07d58320b6e07eebdf030dc32d743a9ff3"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/plane.pyi",
+        "size": 578,
+        "sha256": "becc89789eb6dc075ca107b2f0ea6261d8858f594fbd071507b5e05160f62ae6"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/reformatter.pyi",
+        "size": 3030,
+        "sha256": "107b1f8b4b70ccd3061b68e8bc570ea2c54519fafdc8df87726fb0fae3778025"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/av/video/stream.pyi",
+        "size": 7248,
+        "sha256": "3c255572d70eb46ef8d3b4fb6ff46a1a3204f4b272dab59570dc4b2b7727f794"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "fa78272cac33c77b432f47129ff787b49f7d3657fb1dda49c7749ca209a7dc7b"
+        "sha256": "ad2e6147c1792ecc44acb32abf1d0cc8e36086bb542ced9f763ba756264321ae"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
         "size": 4667,
-        "sha256": "8d07d2c54f4fb8855695b38590b367d019a704b1645eb9e2e726b3e89f1e7d51"
+        "sha256": "12c77b23d38f5a9c613ee554cd9f51a6e6c0d7d4becbd2234ee474762a4d594d"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "3f83737e1a6431fd05b1f100d51e2edafb822906c0d3601874788234c157d86f"
+        "sha256": "4e09fd33094c6f07179eca8be3c1e23da47cfe334f19906cc5b27345f8508018"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "864911e08a93b119e3a38760af4c385e6be707fbe06c12f7130f0a42fbac2d76"
+        "sha256": "1de7b7d90f900b41e69ddc2f7086ba4b5f7c9ba3e6d4970fd0d53255169133e4"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/clube.webp",
@@ -110,13 +560,13 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
-        "size": 34806,
-        "sha256": "57539b17b374aec5198e93caca519ab33fb575ea65220e0b0d21ffa39c3ea04a"
+        "size": 35018,
+        "sha256": "5d2586413aadc8a8fa4c45673d70d67472bfd4b737734abc9a8af0d2d837a09a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
-        "size": 17666,
-        "sha256": "c3d427be94179afcb42f36300735680920f926142338d868d689bd04b062d9f7"
+        "size": 17779,
+        "sha256": "1c39d398605b2484812fa6a194ae32c85172218f59c86c2c13bf7ed7dd5c16e3"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/memory.json",
@@ -185,8 +635,8 @@
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
-        "size": 41853,
-        "sha256": "259a0ab739d268c9b31968fa8905412de5227e046990186077cc97f20e891700"
+        "size": 42730,
+        "sha256": "9dcbb29e9e1bef00bd11e6001224c6ed8967092660e622091f1197581dd0ea7f"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/ofertas-hortifruti-ano-novo-background.webp",
@@ -194,19 +644,34 @@
         "sha256": "ab3162fcffd70eb629a6586aeac60de4465d940ec22fc1d63bac6be61d2e44db"
       },
       {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/reveillon-ofertas-ano-novo-seal.webp",
+        "size": 168602,
+        "sha256": "602be69c389bf360bf5a04045a5da32ca84264fa0a15a23e2eea50680a429cc8"
+      },
+      {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-ofertas-hortifruti-ano-novo-background.webp",
         "size": 11758,
         "sha256": "7e1a244a93a118aec59ccf578e1de6785cc07dffedca11bc378af69c4a8d837d"
       },
       {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-        "size": 890368,
-        "sha256": "562363f4c3b6a42519ca9073e6e6986fa60b456d8788e260830d43ad67096d97"
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-reveillon-ofertas-ano-novo-seal.webp",
+        "size": 26872,
+        "sha256": "972c02e3f79ff608c0f0bf98e7d5c40373c0738ed4b3ca16da7afc45a7d7172e"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/FlyerLook.qml",
+        "size": 7569,
+        "sha256": "784e466dd200567e43366b66fdca48852349258da0856484fa4e69e98d41f978"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GraphicsEditor.qml",
         "size": 110239,
         "sha256": "2a2c37c77196c73690ed264dff80bc71336ad3720789ad2af50da800414fad95"
+      },
+      {
+        "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GroundPanel.qml",
+        "size": 11082,
+        "sha256": "4ee988fd4d4cbfe28d4c4de37a69ab08aa0b65f1fec546e75dd3a199219764be"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/StudioSidebar.qml",
@@ -221,37 +686,37 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "342c1b0ba410a47569bc613bfe3eac361a43325c2ecbd21c7663fdeb89122809"
+        "sha256": "2f0bd4ba7f3acf3c4db4b123a6600a7bab7928867b6bf1f09a53f73bb0c672c5"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "3d1b6aa1ea4769a291542d7bf354e1b5dc91cc372f78d620be45f970ced738a7"
+        "sha256": "8d0a58ff5ad8ae5ed029e71ef7493e228374c0a1049e6c236d524697006bb602"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-        "size": 1322219,
-        "sha256": "dcf3c00167ee2334e3412b31fa5be8963d7ac888014d17a45a6bc8c11b4d9e94"
+        "size": 1297655,
+        "sha256": "7eaf3a39387ce0d84bd928c5d9814eb48e9cee83cade1a3155c1fb5e1e9265c7"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 11261543,
-        "sha256": "16fe6f45b5c1c20606ffa673d1fbb862e74436bbae19a54fdfe94a9a0f4ab87b"
+        "size": 11276425,
+        "sha256": "328972243398afc676f4baac1e4aaf3fe226a4d986c7b814adda1445dad76003"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "2be4b7aca0e6ba05e5fd5ab6bb6197cd7674225daa8a28d3963ac317a01d8b59"
+        "sha256": "661fc9d4d852bdf50fb5f88d64cebe7f7b6e25fa4fe8aa7a1698d4cd50808e0c"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "3f83737e1a6431fd05b1f100d51e2edafb822906c0d3601874788234c157d86f"
+        "sha256": "4e09fd33094c6f07179eca8be3c1e23da47cfe334f19906cc5b27345f8508018"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "727be1e509b42e5a1bf5e2d8cf1d046cfa51adf36db10f9f44b0a46f94ece5ca"
+        "sha256": "08aead1c65466ce83e21e2a5c37584aa4f541234e4124a902661883d589087c2"
       },
       {
         "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/clube.webp",
@@ -271,40 +736,207 @@
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "610a2bb80d15c3e381a5e12c36442708fb52a290b7f82d3fbc8617f83c3c89c2"
+        "sha256": "087080eff6dfcdb52c1ae2d1cfa56ea1002a6b6eeca23fd3506437cfb3a9b40c"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "4c2e8d842d5a958490417c7af6e8495891a1b11b1ec23e31e030d0bfab666e43"
+        "sha256": "33bc6ee56b1c7772d396596a3e333c0e696d3a7eeb72d9b0876f3e00f98ff123"
       }
     ],
-    "delete": [],
+    "delete": [
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/DELVEWHEEL",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/INSTALLER",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/METADATA",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/WHEEL",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/entry_points.txt",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/AUTHORS.py",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/AUTHORS.rst",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/LICENSE.txt",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+      "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/top_level.txt",
+      "SRStudio5/Graphics2Host/_internal/av.libs/avcodec-62-3968f151a059cd106db0fa5df83ee9c5.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/avdevice-62-e32814562506b879435a05b58c7860ad.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/avfilter-11-9c7ecb3d4be13acc4f7fa5196a467f34.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/avformat-62-22391b245d9d73c9f6c9d0ed93f91a5d.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/avutil-60-3faf8cf78d977c7108b333624c9d7005.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libSvtAv1Enc-9bd435a6d6133f682d86ef79e543d018.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libdav1d-1c807b8cc7478c0ac300481f269f7672.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libgcc_s_seh-1-6083994dcadf2c4fa1fdb38fce22ada9.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libiconv-2-c84749d046d425be7d11ad9e64cac941.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libopus-0-fd93589beb88f4dfcd0e011d5bb9c995.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libsharpyuv-4ed534baaa997ebe21e644af88d5bc3b.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libstdc++-6-3bf32521451813567bfc5bf1efa9b679.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libvmaf-83c83b8809d102216687600a888972ea.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libvpl-d7014419bc6ae95289a3266244cbb044.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libvpx-1-38819e9ecbcee0c29c32bf28cdb995b5.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libwebp-e97665c2a4269b8b116e6b8db2d14799.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libwebpmux-0d76492fee1fdab7c249009fbbf87b6d.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libwinpthread-1-1c59a50ba41b2b2cc0b108fc0e7ce6e7.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libx264-165-fa4704cd96c1cfad651b35f85fcc2ee4.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/libx265-02d87303439643618a5478d59627aaf7.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/swresample-6-dafffe121c7f8dfadcb2c37ccd9b74e3.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/swscale-9-d889bf47e631d9b74975bb81ffdb8e3c.dll",
+      "SRStudio5/Graphics2Host/_internal/av.libs/zlib1-b707f9beca0a740c87bad98fe93d6b8a.dll",
+      "SRStudio5/Graphics2Host/_internal/av/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/_core.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/_core.py",
+      "SRStudio5/Graphics2Host/_internal/av/_core.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/fifo.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/fifo.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/fifo.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/format.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/format.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/format.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/frame.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/frame.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/frame.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/layout.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/layout.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/layout.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/plane.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/plane.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/plane.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/resampler.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/resampler.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/resampler.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/stream.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/audio/stream.py",
+      "SRStudio5/Graphics2Host/_internal/av/audio/stream.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/bitstream.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/bitstream.py",
+      "SRStudio5/Graphics2Host/_internal/av/bitstream.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/buffer.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/buffer.py",
+      "SRStudio5/Graphics2Host/_internal/av/buffer.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/codec.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/codec.py",
+      "SRStudio5/Graphics2Host/_internal/av/codec/codec.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/context.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/context.py",
+      "SRStudio5/Graphics2Host/_internal/av/codec/context.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.py",
+      "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/container/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/container/core.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/container/core.py",
+      "SRStudio5/Graphics2Host/_internal/av/container/core.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/container/input.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/container/input.py",
+      "SRStudio5/Graphics2Host/_internal/av/container/input.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/container/output.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/container/output.py",
+      "SRStudio5/Graphics2Host/_internal/av/container/output.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/container/pyio.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/container/pyio.py",
+      "SRStudio5/Graphics2Host/_internal/av/container/pyio.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/container/streams.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/container/streams.py",
+      "SRStudio5/Graphics2Host/_internal/av/container/streams.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/device.py",
+      "SRStudio5/Graphics2Host/_internal/av/device.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/dictionary.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/dictionary.py",
+      "SRStudio5/Graphics2Host/_internal/av/dictionary.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/error.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/error.py",
+      "SRStudio5/Graphics2Host/_internal/av/error.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/context.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/context.py",
+      "SRStudio5/Graphics2Host/_internal/av/filter/context.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/filter.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/filter.py",
+      "SRStudio5/Graphics2Host/_internal/av/filter/filter.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/graph.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/graph.py",
+      "SRStudio5/Graphics2Host/_internal/av/filter/graph.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/link.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/link.py",
+      "SRStudio5/Graphics2Host/_internal/av/filter/link.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm.py",
+      "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm_impl.c",
+      "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm_impl.h",
+      "SRStudio5/Graphics2Host/_internal/av/format.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/format.py",
+      "SRStudio5/Graphics2Host/_internal/av/format.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/frame.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/frame.py",
+      "SRStudio5/Graphics2Host/_internal/av/frame.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/index.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/index.py",
+      "SRStudio5/Graphics2Host/_internal/av/index.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/logging.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/logging.py",
+      "SRStudio5/Graphics2Host/_internal/av/logging.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/opaque.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/opaque.py",
+      "SRStudio5/Graphics2Host/_internal/av/opaque.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/packet.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/packet.py",
+      "SRStudio5/Graphics2Host/_internal/av/packet.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/plane.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/plane.py",
+      "SRStudio5/Graphics2Host/_internal/av/plane.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/rational.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/rational.py",
+      "SRStudio5/Graphics2Host/_internal/av/rational.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.py",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.py",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.py",
+      "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/stream.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/stream.py",
+      "SRStudio5/Graphics2Host/_internal/av/stream.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.py",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.py",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.py",
+      "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/utils.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/utils.py",
+      "SRStudio5/Graphics2Host/_internal/av/utils.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/video/__init__.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.py",
+      "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/video/format.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/format.py",
+      "SRStudio5/Graphics2Host/_internal/av/video/format.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/video/frame.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/frame.py",
+      "SRStudio5/Graphics2Host/_internal/av/video/frame.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/video/plane.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/plane.py",
+      "SRStudio5/Graphics2Host/_internal/av/video/plane.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/video/reformatter.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/reformatter.py",
+      "SRStudio5/Graphics2Host/_internal/av/video/reformatter.pyd",
+      "SRStudio5/Graphics2Host/_internal/av/video/stream.pxd",
+      "SRStudio5/Graphics2Host/_internal/av/video/stream.py",
+      "SRStudio5/Graphics2Host/_internal/av/video/stream.pyd"
+    ],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.206",
-        "to": "5.0.0-hybrid.g2beta.207",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/native/sr_foto.dll",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.207",
         "to": "5.0.0-hybrid.g2beta.208",
@@ -542,11 +1174,322 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.216",
+        "to": "5.0.0-hybrid.g2beta.217",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/DELVEWHEEL",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/INSTALLER",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/METADATA",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/WHEEL",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/entry_points.txt",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/licenses/AUTHORS.rst",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/licenses/LICENSE.txt",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/top_level.txt",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avcodec-63-69c195f4c281c9dd3c3dc27ae03d7eba.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avdevice-63-bb6759ce33504f771cf1926bb841ce8c.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avfilter-12-6c0d8b538b813bb2ed884b4c5d8fd7a9.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avformat-63-3ab1e397d294295033ffe1c28e4d0987.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avutil-61-c09db66bc3ee201c230806d3ebfb4343.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libSvtAv1Enc-fc6618103d6c10fc421f7757c528507c.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libdav1d-cc48f2a08746a2ff804991be9f7e5ba9.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libfreetype-5f8f6bdbc9f45e4fd3ba464d482204be.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libfribidi-0-8896354b930bb9311c5ae13e6cef093c.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libgcc_s_seh-1-61db6c248fd948d527517732bd7ac0b8.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libharfbuzz-0-fff0aed2c94181764134bf23b4e6a867.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libiconv-2-683bf8116da3bc3a83dfdcfd27fc02e2.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libopus-0-552824fdc2a1ab1fba2ab58ebf188310.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libsharpyuv-bad6e99e2d1b4e6fe75e9b3b3e072aeb.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libstdc++-6-41ff201c794ce2150ec2c51ea948e237.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libunibreak-8-6e8a3847e8f7a52b8d42b76486022308.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libvmaf-ae518c83638510811f7e83dbdf0cdb4c.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libvpl-9b17bbcbfa663ec4122ca59283ae93bb.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libvpx-1-5d53cb7b1b7f49f0ac86b342a9212a59.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libwebp-3f543c329f7e760d0342f633b0f10709.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libwebpmux-d20ab8ceb6c8bf2e169554cde7dd6d0a.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libwinpthread-1-d53d982c9379ec8349249ebd6369a6b8.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libx264-165-5c5b9e4258975d0dcdf34a425c253e89.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libx265-3874c07174cad2980d2a3d5dc738f7b5.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libz-1-431fca8ce64dfa5f96d7ab0116e0ab4d.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/swresample-7-116be1f02ae64c7f19fe272195c69cb0.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/swscale-10-2e9630331f911b2a66b635f9678d44b4.dll",
+          "SRStudio5/Graphics2Host/_internal/av/__init__.py",
+          "SRStudio5/Graphics2Host/_internal/av/__main__.py",
+          "SRStudio5/Graphics2Host/_internal/av/_bundle.cp311-win_amd64.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/_bundle.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/about.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/__init__.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/fifo.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/format.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/frame.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/layout.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/plane.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/resampler.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/audio/stream.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/bitstream.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/buffer.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/codec/codec.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/codec/context.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/container/__init__.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/container/core.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/container/input.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/container/output.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/container/streams.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/datasets.py",
+          "SRStudio5/Graphics2Host/_internal/av/device.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/dictionary.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/error.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/filter/__init__.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/filter/context.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/filter/filter.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/filter/graph.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/filter/link.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/format.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/frame.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/index.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/logging.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/opaque.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/packet.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/plane.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/rational.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/stream.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/__init__.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/__init__.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/format.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/frame.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/plane.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/reformatter.pyi",
+          "SRStudio5/Graphics2Host/_internal/av/video/stream.pyi",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_plates.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/catalog.json",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/reveillon-ofertas-ano-novo-seal.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/assets/reference_campaigns/thumb-reveillon-ofertas-ano-novo-seal.webp",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/FlyerLook.qml",
+          "SRStudio5/Graphics2Host/_internal/srstudio/graphics2/qml/GroundPanel.qml",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": [
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/DELVEWHEEL",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/INSTALLER",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/METADATA",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/WHEEL",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/entry_points.txt",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/AUTHORS.py",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/AUTHORS.rst",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/LICENSE.txt",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
+          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/top_level.txt",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avcodec-62-3968f151a059cd106db0fa5df83ee9c5.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avdevice-62-e32814562506b879435a05b58c7860ad.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avfilter-11-9c7ecb3d4be13acc4f7fa5196a467f34.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avformat-62-22391b245d9d73c9f6c9d0ed93f91a5d.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/avutil-60-3faf8cf78d977c7108b333624c9d7005.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libSvtAv1Enc-9bd435a6d6133f682d86ef79e543d018.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libdav1d-1c807b8cc7478c0ac300481f269f7672.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libgcc_s_seh-1-6083994dcadf2c4fa1fdb38fce22ada9.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libiconv-2-c84749d046d425be7d11ad9e64cac941.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libopus-0-fd93589beb88f4dfcd0e011d5bb9c995.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libsharpyuv-4ed534baaa997ebe21e644af88d5bc3b.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libstdc++-6-3bf32521451813567bfc5bf1efa9b679.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libvmaf-83c83b8809d102216687600a888972ea.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libvpl-d7014419bc6ae95289a3266244cbb044.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libvpx-1-38819e9ecbcee0c29c32bf28cdb995b5.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libwebp-e97665c2a4269b8b116e6b8db2d14799.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libwebpmux-0d76492fee1fdab7c249009fbbf87b6d.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libwinpthread-1-1c59a50ba41b2b2cc0b108fc0e7ce6e7.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libx264-165-fa4704cd96c1cfad651b35f85fcc2ee4.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/libx265-02d87303439643618a5478d59627aaf7.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/swresample-6-dafffe121c7f8dfadcb2c37ccd9b74e3.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/swscale-9-d889bf47e631d9b74975bb81ffdb8e3c.dll",
+          "SRStudio5/Graphics2Host/_internal/av.libs/zlib1-b707f9beca0a740c87bad98fe93d6b8a.dll",
+          "SRStudio5/Graphics2Host/_internal/av/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/_core.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/_core.py",
+          "SRStudio5/Graphics2Host/_internal/av/_core.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/codeccontext.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/fifo.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/fifo.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/fifo.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/format.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/format.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/format.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/frame.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/frame.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/frame.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/layout.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/layout.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/layout.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/plane.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/plane.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/plane.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/resampler.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/resampler.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/resampler.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/stream.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/audio/stream.py",
+          "SRStudio5/Graphics2Host/_internal/av/audio/stream.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/bitstream.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/bitstream.py",
+          "SRStudio5/Graphics2Host/_internal/av/bitstream.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/buffer.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/buffer.py",
+          "SRStudio5/Graphics2Host/_internal/av/buffer.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/codec.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/codec.py",
+          "SRStudio5/Graphics2Host/_internal/av/codec/codec.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/context.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/context.py",
+          "SRStudio5/Graphics2Host/_internal/av/codec/context.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.py",
+          "SRStudio5/Graphics2Host/_internal/av/codec/hwaccel.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/container/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/container/core.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/container/core.py",
+          "SRStudio5/Graphics2Host/_internal/av/container/core.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/container/input.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/container/input.py",
+          "SRStudio5/Graphics2Host/_internal/av/container/input.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/container/output.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/container/output.py",
+          "SRStudio5/Graphics2Host/_internal/av/container/output.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/container/pyio.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/container/pyio.py",
+          "SRStudio5/Graphics2Host/_internal/av/container/pyio.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/container/streams.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/container/streams.py",
+          "SRStudio5/Graphics2Host/_internal/av/container/streams.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/device.py",
+          "SRStudio5/Graphics2Host/_internal/av/device.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/dictionary.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/dictionary.py",
+          "SRStudio5/Graphics2Host/_internal/av/dictionary.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/error.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/error.py",
+          "SRStudio5/Graphics2Host/_internal/av/error.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/context.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/context.py",
+          "SRStudio5/Graphics2Host/_internal/av/filter/context.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/filter.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/filter.py",
+          "SRStudio5/Graphics2Host/_internal/av/filter/filter.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/graph.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/graph.py",
+          "SRStudio5/Graphics2Host/_internal/av/filter/graph.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/link.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/link.py",
+          "SRStudio5/Graphics2Host/_internal/av/filter/link.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm.py",
+          "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm_impl.c",
+          "SRStudio5/Graphics2Host/_internal/av/filter/loudnorm_impl.h",
+          "SRStudio5/Graphics2Host/_internal/av/format.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/format.py",
+          "SRStudio5/Graphics2Host/_internal/av/format.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/frame.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/frame.py",
+          "SRStudio5/Graphics2Host/_internal/av/frame.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/index.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/index.py",
+          "SRStudio5/Graphics2Host/_internal/av/index.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/logging.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/logging.py",
+          "SRStudio5/Graphics2Host/_internal/av/logging.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/opaque.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/opaque.py",
+          "SRStudio5/Graphics2Host/_internal/av/opaque.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/packet.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/packet.py",
+          "SRStudio5/Graphics2Host/_internal/av/packet.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/plane.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/plane.py",
+          "SRStudio5/Graphics2Host/_internal/av/plane.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/rational.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/rational.py",
+          "SRStudio5/Graphics2Host/_internal/av/rational.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.py",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/encparams.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.py",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/motionvectors.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.py",
+          "SRStudio5/Graphics2Host/_internal/av/sidedata/sidedata.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/stream.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/stream.py",
+          "SRStudio5/Graphics2Host/_internal/av/stream.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.py",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/codeccontext.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.py",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/stream.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.py",
+          "SRStudio5/Graphics2Host/_internal/av/subtitles/subtitle.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/utils.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/utils.py",
+          "SRStudio5/Graphics2Host/_internal/av/utils.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/video/__init__.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.py",
+          "SRStudio5/Graphics2Host/_internal/av/video/codeccontext.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/video/format.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/format.py",
+          "SRStudio5/Graphics2Host/_internal/av/video/format.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/video/frame.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/frame.py",
+          "SRStudio5/Graphics2Host/_internal/av/video/frame.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/video/plane.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/plane.py",
+          "SRStudio5/Graphics2Host/_internal/av/video/plane.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/video/reformatter.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/reformatter.py",
+          "SRStudio5/Graphics2Host/_internal/av/video/reformatter.pyd",
+          "SRStudio5/Graphics2Host/_internal/av/video/stream.pxd",
+          "SRStudio5/Graphics2Host/_internal/av/video/stream.py",
+          "SRStudio5/Graphics2Host/_internal/av/video/stream.pyd"
+        ]
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-216/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-217/SR_Studio_Beta.exe",
     "sha256": "e38f8111023996846f0c67a44bdce632b0281ecaff757ed1972894a107b64d97",
     "size": 211456,
     "version": "1.6.0.0"
