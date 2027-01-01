@@ -511,6 +511,9 @@ def _rebuild(session, page_id: str, kept: list[dict[str, Any]], layout_id: str) 
         page.metadata["reference_layout"] = {"count": len(slots), "source": "troca", "layout": layout_id}
     else:
         page.metadata.pop("reference_layout", None)
+    from .flyer_colors import chosen, paint_slots
+    if chosen(page, "slots"):
+        paint_slots(page)
     document.active_page_id = active
     return page
 

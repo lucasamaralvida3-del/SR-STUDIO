@@ -72,6 +72,7 @@ CAMPAIGN_STYLE = {  # "strip_name" e "footer": escuros onde o branco ou a cor da
     "selecao-ofertas": {"label": "Seleção de Ofertas", "color": "#1B7D0D", "strip_name": "#082B47"},
     "relampago-nova": {"label": "Oferta Relâmpago · raio", "color": "#FF9D00", "strip_name": WHITE, "footer": "#402700"},
     # Dourado vivo: no PPTX os nomes da barra e o rodapé quase não se leem, então vão nos tons escuros da Oferta de Bebidas.
+    "reveillon-ofertas-ano-novo": {"label": "Ano Novo de Ofertas · dourado", "color": "#FFBE00", "strip_name": "#946A04", "footer": "#4A3502"},
     "reveillon-ofertas": {"label": "Réveillon de Ofertas", "color": "#FFBE00", "strip_name": "#946A04", "footer": "#4A3502"},
     "ofertas-hortifruti": {"label": "Ofertas do Hortifruti", "color": "#0A6004", "strip_name": "#0A6004"},
     "dia-do-consumidor": {"label": "Dia do Consumidor", "color": "#105594", "strip_name": "#105594"},
@@ -834,6 +835,8 @@ def set_reference_city(page: GraphicsPage, city: str) -> None:
     text = f"( OFERTAS VÁLIDAS SOMENTE PARA {CITIES[key]} )"
     _set_text(node, text, cx=540 * sx, cap_center=1323.6 * sx, size=31.6 * sx,
               color=CAMPAIGN_STYLE.get(str(page.metadata.get("campaign_id") or ""), {}).get("footer", GOLD))
+    from .flyer_colors import paint_city
+    paint_city(page, node)
     page.metadata["campaign_city"] = key
 
 
@@ -1159,6 +1162,8 @@ def hinted_campaign(text: object) -> str:
                 return f"{campaign}-ano-novo"
         if "reveillon" in words:
             return "reveillon-ofertas"
+        if "ofertas" in words or "dourado" in words:
+            return "reveillon-ofertas-ano-novo"
     if "gelada" in words and words & {"natal", "natalina"}:
         return "hora-da-gelada-natal"
     if "natal" in words and "hortifruti" in words:

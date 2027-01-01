@@ -18,6 +18,8 @@ ScrollView {
     ScrollBar.vertical: SlimBar { parent: groundScroll; anchors.right: parent.right; height: groundScroll.height }
     ColumnLayout {
         width: Math.max(235, groundScroll.availableWidth - 12); spacing: 12
+        FlyerLook { id: flyerLook; host: window; Layout.fillWidth: true }
+        Rectangle { visible: flyerLook.visible; Layout.fillWidth: true; height: 1; color: window.uiColor("#E5EAF4", "auto") }
         CampaignGallery {
             id: campaignGallery
             host: window

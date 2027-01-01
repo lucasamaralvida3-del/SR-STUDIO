@@ -15,6 +15,7 @@ from typing import Any
 
 from . import reference_flyers as ref
 from .export_center import clean_name, flyer_title, new_folder
+from .flyer_colors import chosen
 from .grid_flyers import discount
 from .layout_swap import _colors, _filled, _rebuild, _remembered, _restore, layout_options
 from .model import GraphicsDocument, GraphicsPage
@@ -76,7 +77,7 @@ def _screen_document(document: GraphicsDocument, page_id: str, items: list[dict[
     raw["metadata"] = {key: value for key, value in raw["metadata"].items() if key not in ("products", "pending_products")}
     session = GraphicsSession(GraphicsDocument.from_dict(raw))
     page = session.page
-    color = _colors(page)[0]
+    color = chosen(page, "slots") or _colors(page)[0]
     single = layout_options(page, 1)["layouts"]
     if not single:
         raise ValueError("Esta página não tem layout para a TV.")
@@ -185,7 +186,7 @@ def export_tv(document: GraphicsDocument, parent: Path, *, progress: Callable[[i
                     board = Image.new("RGB", (ART_W, HEIGHT), str(page.background or "#FFFFFF"))
                     board.paste(art, ((ART_W - art.width) // 2, (HEIGHT - art.height) // 2))
                     art = board
-                _compose(art, cards, _colors(page)[0], folder / name,
+                _compose(art, cards, chosen(page, "city") or _colors(page)[0], folder / name,
                          footer=str(page.metadata.get("campaign_id") or "") in ref.CAMPAIGN_STYLE)
                 files.append(name)
         (folder / PLAYER).write_text(_player(folder.name, files), encoding="utf-8")

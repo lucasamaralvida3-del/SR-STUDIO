@@ -53,6 +53,10 @@ def show_date(page: GraphicsPage, node: GraphicsNode, value: str, *, key: str, c
     found = measure_for(key, index)
     if found is None:
         return False
+    from .flyer_colors import chosen, date_ring
+    painted = chosen(page, "date")
+    if painted:
+        found = {**found, "color": painted, **({"ring": date_ring(painted)} if found.get("ring") else {})}
     scale = page.width / 1080.0
     box = found.get("box")
     unit = max(_width(value, FONT, SPACING), 1e-6)
@@ -71,14 +75,17 @@ def show_date(page: GraphicsPage, node: GraphicsNode, value: str, *, key: str, c
         size = min(size, max(found["width"] * 1.25, 190.0) / unit)
         middle, across = 0.0, found["foot"] - size * cap / 2.0
         ink = ink_on(found["color"], color) if "color" in found else color
+        width, height = unit * size + 24.0, size * cap + 14.0
     angle = math.radians(rotation)
     x = cx + middle * math.cos(angle) - across * math.sin(angle)
     y = cy + middle * math.sin(angle) + across * math.cos(angle)
     _place(node, [value], {"font": FONT, "ls": SPACING, "color": ink, "rot": rotation}, cx=x * scale, cy=y * scale, size=size * scale)
-    if not box:
+    if not box and not painted:
+        if (loose := page.node(str(page.metadata.get(PLATE if index == 0 else f"{PLATE}_{index}") or ""))) is not None:
+            loose.visible = False
         return True
     plate = _plate(page, index)
-    plate.visible, plate.z_index = bool(value), node.z_index - 1
+    plate.visible, plate.z_index = bool(value or painted and box), node.z_index - 1
     plate.transform.x, plate.transform.y = (x - width / 2.0) * scale, (y - height / 2.0) * scale
     plate.transform.width, plate.transform.height, plate.transform.rotation = width * scale, height * scale, rotation
     plate.style.update({"fill": found["color"], "radius_ratio": .28, "stroke": found.get("ring") or found["color"],

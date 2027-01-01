@@ -151,6 +151,12 @@ def edit_slots(Base, host):
             return json.dumps(campaign_gallery(), ensure_ascii=False)
 
         @Slot(result=str)
+        def flyerLogosJson(self) -> str:
+            """Logos de promoção para pôr no lugar da que está no encarte."""
+            from .flyer_colors import logos
+            return json.dumps([{key: row[key] for key in ("id", "name", "preview_url")} for row in logos()], ensure_ascii=False)
+
+        @Slot(result=str)
         def styleListJson(self) -> str:
             """Estilos criados pela pessoa e selos do SR para o topo do encarte."""
             from .style_copy import seals, user_styles

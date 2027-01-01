@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from . import flyer_colors
 from . import layout_memory as memory
 from . import reference_flyers as ref
 from .flyer_figures import figure_place, shows_figure
@@ -11,7 +12,8 @@ from .model import GraphicsPage
 from .product_categories import COVER_PRODUCTS
 
 _KEYS = ("campaign_background_node", "campaign_background_asset", "campaign_seal_node", "campaign_seal_asset", "campaign_figure_node", "campaign_figure_asset", "campaign_id", "slot_theme",
-         "slot_theme_color", "slot_theme_changed", "campaign_city_node", "campaign_date_node", "layout_memory", "reference_layout")
+         "slot_theme_color", "slot_theme_changed", "campaign_city_node", "campaign_date_node", "layout_memory", "reference_layout",
+         flyer_colors.KEY, *flyer_colors.BARS)
 
 
 def campaign_label(campaign_id: str) -> str:

@@ -329,6 +329,17 @@ class OfferCommands:
         from .talk import run_own
         return CommandResult(True, True, run_own(self.session, {**command, "name": name}))
 
+    def _cmd_set_flyer_look(self, name: str, command: dict[str, Any]) -> CommandResult:
+        from . import flyer_colors
+        pages = [str(item) for item in command.get("page_ids") or []]
+        if name == "set_flyer_logo":
+            made = flyer_colors.set_logo(self.session, logo_id=str(command.get("logo_id") or ""), path=str(command.get("path") or ""), page_ids=pages)
+            return CommandResult(True, True, "Logo da promoção trocada.", made)
+        made = flyer_colors.set_colors(self.session, [str(part) for part in command.get("parts") or []], str(command.get("color") or ""), page_ids=pages)
+        if made["drawn"]:
+            return CommandResult(True, True, "As ofertas deste encarte são um desenho pronto e não mudam de cor. Troque o layout ou o encarte.", made)
+        return CommandResult(True, True, "Cores do encarte mudadas." if made["color"] else "Cores originais de volta.", made)
+
     def _cmd_scale_product_photo(self, name: str, command: dict[str, Any]) -> CommandResult:
         node_id = str(command.get("node_id") or self.session.anchor_id or "")
         node = self.session.page.node(node_id)
@@ -469,6 +480,8 @@ COMMANDS = {
     "swap_offers": "_cmd_set_offer_price",
     "next_page_layout": "_cmd_set_offer_price",
     "change_campaign": "_cmd_set_offer_price",
+    "set_flyer_colors": "_cmd_set_flyer_look",
+    "set_flyer_logo": "_cmd_set_flyer_look",
     "set_flyer_date": "_cmd_set_offer_price",
     "scale_product_photo": "_cmd_scale_product_photo",
     "auto_fit_product_image": "_cmd_auto_fit_product_image",

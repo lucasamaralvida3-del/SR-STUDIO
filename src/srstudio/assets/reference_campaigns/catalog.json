@@ -1724,6 +1724,36 @@
     684.0,
     463.33
    ]
+  },
+  {
+   "id": "ref:reveillon-ofertas-ano-novo:background",
+   "campaign_id": "reveillon-ofertas-ano-novo",
+   "kind": "background",
+   "name": "Ano Novo de Ofertas · original",
+   "path": "reveillon-ofertas-background.webp",
+   "thumbnail": "thumb-reveillon-ofertas-background.webp",
+   "sha256": "1f0e75381a1510a1f843d8abdd9125f740aed3df01421d2b50bbbb78861edc23",
+   "rect": [
+    0,
+    0,
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "ref:reveillon-ofertas-ano-novo:seal",
+   "campaign_id": "reveillon-ofertas-ano-novo",
+   "kind": "seal",
+   "name": "Ano Novo de Ofertas · original",
+   "path": "reveillon-ofertas-ano-novo-seal.webp",
+   "thumbnail": "thumb-reveillon-ofertas-ano-novo-seal.webp",
+   "sha256": "602be69c389bf360bf5a04045a5da32ca84264fa0a15a23e2eea50680a429cc8",
+   "rect": [
+    399.33,
+    0.0,
+    553.33,
+    534.67
+   ]
   }
  ]
 }

@@ -874,6 +874,8 @@ def set_learned_city(page: GraphicsPage, city: str) -> None:
         family, spacing = str(spec.get("font") or FONT), float(spec.get("ls") or 0)
         size = min(spec["px"], spec["w"] * 1.12 / max(_width(value, family, spacing), 1e-6))
         _place(node, [value], spec, cx=spec["cx"] * k, cy=spec["cy"] * k, size=size * k)
+        from .flyer_colors import paint_city
+        paint_city(page, node)
     page.metadata["campaign_city"] = key
 
 

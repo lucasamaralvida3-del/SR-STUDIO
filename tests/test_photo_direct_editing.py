@@ -121,6 +121,11 @@ def editor(tmp_path_factory):
             return json.dumps(check_flyer(self.router.session.document))
 
         @Slot(result=str)
+        def flyerLogosJson(self) -> str:
+            from srstudio.graphics2.flyer_colors import logos
+            return json.dumps([{key: row[key] for key in ("id", "name", "preview_url")} for row in logos()])
+
+        @Slot(result=str)
         def layoutOptionsJson(self) -> str:
             from srstudio.graphics2.layout_swap import layout_options
             from srstudio.graphics2.page_lead import lead_options

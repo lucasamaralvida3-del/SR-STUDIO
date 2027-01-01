@@ -187,6 +187,7 @@
 "ref:quinta-file-natal:background-multi":{"art":"dd8dfc25b151cf86448a133cbc9e0e384e1a3231442a0ace8fe2898471362022","one":{"file":"ref-quinta-file-natal-background-multi-one.webp","rect":[-89.5,-35.5,179.0,27.5]}},
 "ref:quinta-file:background":{"art":"bc5d515e67477f3b3a14c4857e183e160942ea59c2483dda2246dd315c18b44f","span":{"file":"ref-quinta-file-background-span.webp","rect":[-84.5,-35.5,168.5,24.5]}},
 "ref:relampago-nova:background":{"art":"bc872e43b000c26f230d6ad5e90843d22ae07c14d6179b2ac24f292b35cd5cca","one":{"file":"ref-relampago-nova-background-one.webp","rect":[-89.5,-35.5,179.0,27.5]}},
+"ref:reveillon-ofertas-ano-novo:background":{"art":"1f0e75381a1510a1f843d8abdd9125f740aed3df01421d2b50bbbb78861edc23","one":{"file":"ref-reveillon-ofertas-background-one.webp","rect":[-89.5,-35.5,179.0,24.5]}},
 "ref:reveillon-ofertas:background":{"art":"1f0e75381a1510a1f843d8abdd9125f740aed3df01421d2b50bbbb78861edc23","one":{"file":"ref-reveillon-ofertas-background-one.webp","rect":[-89.5,-35.5,179.0,24.5]}},
 "ref:rodeio:background":{"art":"e9f19f4e29a2406df6e4fa661493722040bab357038fc146f3d2bba49cf2f73f","one":{"file":"ref-rodeio-background-one.webp","rect":[-89.5,-35.5,179.0,26.5]}},
 "ref:selecao-ofertas:background":{"art":"cc0857710fb188be4ac9bfde7eaab1a2c7c4bcf7f66a63bec2e3499ecc85d16f","one":{"file":"ref-selecao-ofertas-background-one.webp","rect":[-89.5,-35.5,179.0,27.5]},"span":{"file":"ref-selecao-ofertas-background-span.webp","rect":[-65.0,-35.5,130.0,27.5]}},

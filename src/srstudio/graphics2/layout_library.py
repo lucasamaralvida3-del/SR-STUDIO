@@ -13,6 +13,7 @@ from typing import Any
 
 from . import layout_memory as memory
 from . import reference_flyers as ref
+from .flyer_colors import chosen, inherit, paint_slots
 from .model import GraphicsPage, NodeKind, Rect, SmartSlot
 
 SR_STRIPS = (3, 4, 5)
@@ -157,6 +158,8 @@ def add_library_slot(session, slot_id: str, *, x: float | None = None, y: float 
             slots = [slot]
         for slot in slots:
             slot.metadata["library_slot"] = slot_id
+        if chosen(page, "slots"):
+            paint_slots(page)
         session.clear_selection()
     return slots
 
@@ -221,6 +224,7 @@ def apply_library_layout(session, layout_id: str, *, fill: bool = True) -> dict[
     city = str(page.metadata.get("campaign_city") or document.metadata.get("reference_city") or "")
     date = ref.sheet_validity(document)
     shown = str(page.metadata.get("campaign_date_display") or "")
+    before = copy.deepcopy(page)
     with session.transaction("Aplicar layout"):
         first, capacity, pages = page, 0, 0
         while pages == 0 or products:
@@ -242,6 +246,7 @@ def apply_library_layout(session, layout_id: str, *, fill: bool = True) -> dict[
                 products += _waiting_products(session, taken)[:capacity - len(products)]
             for slot, product in zip(slots, products):
                 ref.bind_reference_product(session, slot.id, product)
+            inherit(session, before, page)
             products = products[capacity:]
             pages += 1
         document.active_page_id = first.id
