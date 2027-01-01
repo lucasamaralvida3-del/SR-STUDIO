@@ -1,0 +1,44 @@
+name: Teste do antivirus
+on:
+  push:
+    branches: [claude/teste-antivirus]
+permissions:
+  contents: read
+jobs:
+  abrir:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        beta: [219, 221]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abrir como no PC da loja
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -CloudBlockLevel High -ErrorAction Continue
+          $sr = "$env:LOCALAPPDATA\SRStudio"
+          New-Item -ItemType Directory "$sr\App","$sr\Config","$sr\Cache" -Force | Out-Null
+          gh release download g2-beta-${{ matrix.beta }} --repo $env:GITHUB_REPOSITORY --pattern "*WIN64.zip" --dir C:\baixado
+          '{"channel":"beta"}' | Set-Content "$sr\Config\launcher.json"
+          gh api "repos/$env:GITHUB_REPOSITORY/contents/beta/manifest.json?ref=main" -H "Accept: application/vnd.github.raw" | Set-Content "$sr\Cache\last_manifest.json"
+          Copy-Item C:\Windows\System32\where.exe "$env:USERPROFILE\Downloads\SR_Studio_Beta.exe" -Force
+          ./tools/scan_with_defender.ps1 -Path C:\baixado; Write-Host "RESULTADO|zip|$LASTEXITCODE"
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -ErrorAction Continue
+          Start-Sleep 8
+          Get-MpComputerStatus | Format-List RealTimeProtectionEnabled, BehaviorMonitorEnabled, AntivirusSignatureVersion | Out-Host
+          Expand-Archive C:\baixado\*.zip "$sr\App\SRStudio5"
+          $exe = "$sr\App\SRStudio5\SR Studio 5.exe"
+          $p = Start-Process $exe -PassThru
+          foreach ($n in 1..14) { Start-Sleep 5; Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | ForEach-Object { Write-Host "FILHO|$($n*5)s|$($_.CommandLine.Substring(0, [Math]::Min(110, $_.CommandLine.Length)))" } }
+          Write-Host "RESULTADO|aberto|$(!$p.HasExited)"
+          Write-Host "RESULTADO|programa existe|$(Test-Path $exe)"
+          if (!$p.HasExited) { $p.Kill() }
+          Get-Item "$env:USERPROFILE\Downloads\SR_Studio_Beta*" | Format-Table Name, Length | Out-Host
+          Get-Content "$env:USERPROFILE\.srstudio5\logs\erros.log" -ErrorAction SilentlyContinue | Select-Object -Last 30
+          Get-MpThreatDetection | Format-List ThreatID, ProcessName, Resources, InitialDetectionTime | Out-Host
+          Get-MpThreat | Format-List ThreatName, Resources | Out-Host
+          exit 0
