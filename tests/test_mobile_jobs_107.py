@@ -71,7 +71,7 @@ def test_flyer_is_saved_here_and_goes_for_approval(tmp_path, monkeypatch) -> Non
 
 def test_phone_shows_what_this_pc_can_build() -> None:
     made = mobile_job.options()
-    assert {"id": "quinta-file", "name": "Quinta Filé"} in made["campaigns"] and {"id": "santa-juliana", "name": "Santa Juliana"} in made["cities"]
+    assert ("quinta-file", "Quinta Filé") in {(row["id"], row["name"]) for row in made["campaigns"]} and {"id": "santa-juliana", "name": "Santa Juliana"} in made["cities"]
     assert len(json.dumps(made)) < 64 * 1024
 
 

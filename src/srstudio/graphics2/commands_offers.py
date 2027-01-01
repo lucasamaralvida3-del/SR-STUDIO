@@ -56,7 +56,7 @@ class OfferCommands:
     def _cmd_preview_reference_promotion(self, name: str, command: dict[str, Any]) -> CommandResult:
         from dataclasses import replace
 
-        from .auto_promotion import HighlightStore, ProposedPage, propose_promotion
+        from .auto_promotion import HighlightStore, ProposedPage, product_code, propose_promotion
         from .layout_memory import (
             apply_learned_promotion, is_learned_campaign, learned_campaigns, learned_preview,
             plan_learned_pages,
@@ -82,8 +82,11 @@ class OfferCommands:
         if section is not None:
             mine = set(section["ids"])
             products = [p for p in products if str(p.get("id") or p.get("product_id") or "") in mine]
+        alone = command.get("individual_ids")  # escolhidos só para este encarte: as estrelas guardadas no PC não entram nem mudam
+        stars_kept = HighlightStore().codes() if alone is None else {
+            product_code(p) for p in products if str(p.get("id") or p.get("product_id") or "") in set(alone)}
         proposal = propose_promotion(
-            products, HighlightStore().codes(), source=source,
+            products, stars_kept, source=source,
             excluded_codes=set(document.metadata.get("inactive_product_codes") or []))
         used = {pid for page in proposal.pages for pid in page.product_ids}
         active = [p for p in products if str(p.get("id") or p.get("product_id") or "") in used]

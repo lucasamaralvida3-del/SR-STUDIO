@@ -14,6 +14,7 @@ from typing import Any
 from .command_router import GraphicsCommandRouter
 from .model import GraphicsDocument
 from .operations import GraphicsSession
+from .phone_choices import PhoneChoices, chosen_products, photo_in_front, put_in_front
 from srstudio.images.pixels import pixel_list
 
 
@@ -27,17 +28,20 @@ def options() -> dict[str, Any]:
     from .grid_flyers import MODELS
     from .layout_memory import learned_campaigns
     from .reference_flyers import CAMPAIGN_STYLE, CITIES
-    return {"campaigns": [{"id": key, "name": value["label"]} for key, value in [*CAMPAIGN_STYLE.items(), *learned_campaigns().items()]][:120],
+    from .flyer_themes import flyer_themes
+    labels = {key: value["label"] for key, value in [*CAMPAIGN_STYLE.items(), *learned_campaigns().items()]}
+    return {"flyer_choices": 1,  # este PC entende individuais, destaques e categorias
+            "campaigns": [{"id": row["id"], "name": labels[row["id"]], "group": row["group"], "tag": row["tag"]} for row in flyer_themes()][:120],
             "cities": [{"id": key, "name": value.title()} for key, value in CITIES.items()], "models": [{"id": key, "name": value} for key, value in MODELS.items()]}
 
 
 def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, str]:
     """Monta o encarte inteiro da planilha. Devolve o documento e o que conferir."""
-    from .flyer_check import check_flyer
+    from .grid_flyers import suggest_highlights
     from .legacy_image_bank_bridge import hydrate_legacy_bank
     from .product_image_library import apply_stored_product_links
     from .qt_host import import_into_open_editor
-    from .reference_flyers import missing_price_products
+    from .reference_flyers import has_photo, missing_price_products, slot_product
     session = GraphicsSession(GraphicsDocument())
     router = GraphicsCommandRouter(session)
     result = import_into_open_editor(session, router, sheet)
@@ -45,16 +49,40 @@ def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, 
         raise ValueError(result.message or "Não consegui ler a planilha.")
     if not session.document.metadata.get("products"):
         raise ValueError("Não achei produtos nesta planilha.")
+    choices = PhoneChoices.read(params.get("note"))
+    warned = _leave_unpriced_out(session.document) if choices.given else ""
     apply_stored_product_links(session.document)
     hydrate_legacy_bank(session.document)
+    products = session.document.metadata["products"]
+    singles, lost = chosen_products(products, choices.singles)
+    leads, missed = chosen_products(products, choices.leads)
+    if choices.auto_singles:
+        singles = suggest_highlights(products)
     campaign = str(params.get("campaign_id") or "")
     command = {"name": "apply_reference_promotion", "campaign_id": "" if campaign == "auto" else campaign, "city": str(params.get("city") or ""),
                "date": str(params.get("date") or ""), "model": str(params.get("model") or "original"), "auto_highlight": True,
                "by_section": campaign == "auto" or bool(params.get("sections"))}
+    if choices.given:  # quem pediu decide: nada vira página individual sozinho
+        command |= {"auto_highlight": False, "individual_ids": singles, "by_category": choices.by_category}
     result = router.dispatch(command)
     if not result.ok:
         raise ValueError(result.message or "Não consegui montar o encarte com esta planilha.")
     document = session.document
+    if choices.given:
+        from .page_lead import lead_every_page
+        left = put_in_front(session, [item for item in leads if item not in singles], across=not choices.by_category)
+        lead_every_page(session)
+        photo_in_front(session, set(leads))
+        beside = [page for page in document.pages for slot in page.slots.values() if slot.product_id in set(singles) and sum(bool(item.product_id) for item in page.slots.values()) > 1]
+        if beside:
+            warned += "Este encarte não tem página individual: os escolhidos abrem o encarte. "
+        if left and not any(page.metadata.get("lead_product") for page in document.pages):
+            warned += "Este encarte não tem lugar de destaque. "
+        elif left:
+            names = [str(p.get("original_name") or p.get("name") or "") for p in products if str(p.get("id") or p.get("product_id")) in left]
+            warned += f"Não coube como destaque: {_few(names)}. "
+        if lost + missed:
+            warned += f"{lost + missed} escolhido(s) não achei na planilha. "
     made = [page for page in document.pages if any(slot.product_id for slot in page.slots.values())]
     if not made:
         raise ValueError("Nenhum produto da planilha entrou no encarte.")
@@ -65,10 +93,27 @@ def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, 
     missing = missing_price_products(document)
     if missing:
         raise ValueError("Sem preço na planilha: " + ", ".join(missing[:5]) + (f" e mais {len(missing) - 5}" if len(missing) > 5 else "") + ". Corrija e mande de novo.")
-    no_photo = [str(row.get("title") or "") for row in check_flyer(document)["rows"] if row.get("kind") == "no_photo"]
-    count = len(no_photo)
-    note = f"{count} produto{'s' if count != 1 else ''} sem foto: " + ", ".join(name[:40] for name in no_photo[:3]) + (f" e mais {count - 3}" if count > 3 else "") if count else ""
-    return document, note
+    bare = [slot for page in document.pages for slot in page.slots.values() if slot.product_id
+            and ((image := page.node(str(slot.node_by_role.get("image") or ""))) is None or not image.visible or not has_photo(image))]
+    no_photo = [str(item.get("original_name") or item.get("name") or "") for item in map(slot_product, bare)]
+    note = f"{len(no_photo)} produto{'s' if len(no_photo) != 1 else ''} sem foto: {_few(no_photo)}" if no_photo else ""
+    return document, f"{warned}{note}".strip()
+
+
+def _few(names: list[str]) -> str:
+    return ", ".join(name[:40] for name in names[:3]) + (f" e mais {len(names) - 3}" if len(names) > 3 else "")
+
+
+def _leave_unpriced_out(document) -> str:
+    """Promoção em branco sairia com o preço de VENDA, e ninguém confere antes: estes ficam de fora, e a resposta diz quais."""
+    products = [p for p in document.metadata.get("products") or [] if isinstance(p, dict)]
+    blank = [p for p in products if (p.get("metadata") or {}).get("promo_missing") and not str(p.get("app_price") or "").strip()]  # só Clube também é preço
+    if not blank:
+        return ""
+    if len(blank) == len(products):
+        raise ValueError("A coluna PROMOÇÃO está vazia nesta planilha. Espere a planilha com os preços.")
+    document.metadata["products"] = [p for p in products if p not in blank]
+    return f"Fora do encarte, sem preço de promoção: {_few([str(p.get('original_name') or p.get('name') or '') for p in blank])}. "
 
 
 def make_flyer(job: dict[str, Any], sheet: Path) -> dict[str, Any]:
@@ -83,7 +128,7 @@ def make_flyer(job: dict[str, Any], sheet: Path) -> dict[str, Any]:
     project = save_package(document, folder / f"{safe} {datetime.now():%d-%m %Hh%M}.srscene")
     _title, pages, flyer_id = share_document(document, title=title, author=str(job.get("username") or ""), author_name=str(job.get("display_name") or ""),
                                              approved=bool(job.get("approved")), with_id=True)
-    words = f"{pages} página{'s' if pages != 1 else ''}." + (f" {note}." if note else "")
+    words = f"{pages} página{'s' if pages != 1 else ''}." + (f" {note.rstrip(' .')}." if note else "")
     return {"ok": True, "flyer_id": flyer_id, "message": words[:300], "project": str(project)}
 
 
