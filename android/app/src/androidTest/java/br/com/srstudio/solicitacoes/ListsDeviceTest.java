@@ -77,8 +77,9 @@ public final class ListsDeviceTest {
         tools.waitForIdleSync();
     }
 
+    /** Pelo texto, pela dica ou pelo nome que o leitor de tela fala: é onde ficam o "Voltar" da faixa azul e o nome dos campos de preço. */
     private static TextView find(View view, String words) {
-        if (view instanceof TextView && (((TextView) view).getText().toString().contains(words) || String.valueOf(((TextView) view).getHint()).equals(words))) return (TextView) view;
+        if (view instanceof TextView && (words.contentEquals(String.valueOf(view.getContentDescription())) || ((TextView) view).getText().toString().contains(words) || String.valueOf(((TextView) view).getHint()).equals(words))) return (TextView) view;
         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
             TextView found = find(((ViewGroup) view).getChildAt(i), words);
             if (found != null) return found;

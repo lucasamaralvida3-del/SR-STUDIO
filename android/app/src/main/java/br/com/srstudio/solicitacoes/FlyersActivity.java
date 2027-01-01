@@ -16,9 +16,9 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -51,10 +51,10 @@ public final class FlyersActivity extends Activity {
     static final String OPEN = "encarte";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Set<Integer> chosen = new HashSet<>();
+    private Shell shell;
     private LinearLayout page;
-    private TextView status;
     private Button share, save;
-    private List<FlyerFiles.Flyer> flyers = new ArrayList<>();
+    List<FlyerFiles.Flyer> flyers = new ArrayList<>();
     private FlyerFiles.Flyer open;
     private boolean busy;
     private volatile int round;
@@ -82,50 +82,26 @@ public final class FlyersActivity extends Activity {
 
     private int dp(int value) { return PremiumUi.dp(this, value); }
 
-    private void frame(String title, String subtitle, Runnable back) {
+    private void frame(String title, String detail, String words) {
         round++;
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(PremiumUi.BG);
-        if (Build.VERSION.SDK_INT >= 35) scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
-        });
-        page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(16), dp(18), dp(26));
-        scroll.addView(page);
-        setContentView(scroll);
-        action("Voltar", false, back);
-        add(PremiumUi.text(this, title, 25, PremiumUi.TEXT, true), 14);
-        status = PremiumUi.text(this, subtitle, 14, PremiumUi.MUTED, false);
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        add(status, 4);
+        shell = new Shell(this, title, detail, "flyer", "encartes");
+        page = shell.page;
+        shell.tell(words);
     }
 
-    private void add(View view, int top) {
-        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
-        layout.topMargin = dp(top);
-        page.addView(view, layout);
-    }
+    private void add(View view, int top) { Shell.add(page, view, top); }
 
-    private Button action(String text, boolean primary, Runnable run) {
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        button.setText(text);
-        button.setTextSize(15);
-        button.setTextColor(primary ? PremiumUi.BG : PremiumUi.TEXT);
-        button.setMinHeight(dp(50));
-        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
+    private Button button(String text, String style, Runnable run) {
+        Button button = PremiumUi.button(this, text, style);
         button.setOnClickListener(view -> run.run());
-        add(button, 10);
         return button;
     }
 
     // ---- Lista ------------------------------------------------------------
     private void load() {
         open = null;
-        frame("Encartes", "Buscando os encartes da loja…", this::finish);
+        frame("Encartes prontos", "Ver, aprovar e compartilhar", "Buscando os encartes da loja…");
+        add(Shell.empty(this, "history", "encartes", "Buscando os encartes…", ""), 2);
         final int mine = round;
         worker.execute(() -> {
             List<FlyerFiles.Flyer> found = null;
@@ -141,8 +117,7 @@ public final class FlyersActivity extends Activity {
             final String message = error;
             post(mine, () -> {
                 if (result == null) {
-                    status.setText(message);
-                    action("Tentar de novo", true, this::load);
+                    offline(message);
                     return;
                 }
                 flyers = result;
@@ -154,30 +129,85 @@ public final class FlyersActivity extends Activity {
         });
     }
 
-    private void showList() {
+    private void offline(String message) {
+        frame("Encartes prontos", "Ver, aprovar e compartilhar", "");
+        shell.bad(message);
+        LinearLayout card = Shell.empty(this, "refresh", "ajustes", "Não consegui ver os encartes", "Os encartes continuam guardados na loja.");
+        Shell.add(card, button("Tentar de novo", "main", this::load), 14);
+        add(card, 2);
+    }
+
+    void showList() {
         open = null;
-        frame("Encartes", flyers.isEmpty()
-            ? "Nenhum encarte por aqui. No PC, abra o estúdio de encartes e escolha Exportar → Compartilhar com o app."
-            : "Toque em um encarte para ver as páginas e compartilhar.", this::finish);
-        for (FlyerFiles.Flyer flyer : flyers) {
-            LinearLayout card = new LinearLayout(this);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(16), dp(15), dp(16), dp(15));
-            card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
-            ImageView icon = new ImageView(this);
-            icon.setImageDrawable(new PremiumUi.LineIcon("flyer", PremiumUi.PRIMARY));
-            card.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
-            LinearLayout words = new LinearLayout(this);
-            words.setOrientation(LinearLayout.VERTICAL);
-            words.setPadding(dp(14), 0, 0, 0);
-            words.addView(PremiumUi.text(this, flyer.title, 17, PremiumUi.TEXT, true));
-            words.addView(PremiumUi.text(this, count(flyer.pages.size()) + when(flyer.createdAt) + (flyer.author.isEmpty() ? "" : " · " + flyer.author), 13, PremiumUi.MUTED, false));
-            if (!flyer.approved()) words.addView(PremiumUi.text(this, flyer.waiting(), 13, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.PRIMARY, true));
-            card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-            card.setOnClickListener(view -> show(flyer));
-            add(card, 11);
+        frame("Encartes prontos", "Ver, aprovar e compartilhar", flyers.isEmpty() ? "" : "Toque em um encarte para ver as páginas e compartilhar.");
+        if (flyers.isEmpty()) {
+            LinearLayout card = Shell.empty(this, "flyer", "encartes", "Nenhum encarte por aqui", "No PC, abra o estúdio de encartes e escolha Exportar → Compartilhar com o app.");
+            Shell.add(card, button("Atualizar lista", "", this::load), 14);
+            add(card, 2);
+            return;
         }
-        action("Atualizar lista", false, this::load);
+        List<ImageView> pictures = new ArrayList<>();
+        for (FlyerFiles.Flyer flyer : flyers) {
+            ImageView picture = new ImageView(this);
+            pictures.add(picture);
+            add(card(flyer, picture), pictures.size() == 1 ? 0 : 12);
+        }
+        add(button("Atualizar lista", "", this::load), 16);
+        capes(pictures);
+    }
+
+    /** Um encarte pronto: a primeira página, o nome, a situação e, embaixo, o que dá para fazer com ele. */
+    private LinearLayout card(FlyerFiles.Flyer flyer, ImageView picture) {
+        LinearLayout card = Shell.card(this), line = new LinearLayout(this), words = Shell.column(this), actions = new LinearLayout(this);
+        Shell.tap(card, PremiumUi.PANEL, 16, () -> show(flyer));
+        picture.setImageDrawable(Shell.blank(dp(88), dp(110)));
+        picture.setBackground(PremiumUi.card(this, PremiumUi.BG, 8));
+        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        line.addView(picture, new LinearLayout.LayoutParams(dp(88), dp(110)));
+        words.setPadding(dp(14), 0, 0, 0);
+        words.addView(PremiumUi.text(this, flyer.title, 17, PremiumUi.TEXT, true));
+        words.addView(PremiumUi.text(this, count(flyer.pages.size()) + when(flyer.createdAt) + (flyer.author.isEmpty() ? "" : " · " + flyer.author), 13, PremiumUi.MUTED, false));
+        words.addView(state(flyer));
+        line.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        card.addView(line);
+        if ("returned".equals(flyer.status)) Shell.add(card, PremiumUi.text(this, flyer.waiting(), 14, PremiumUi.DANGER, false), 10);
+        // A fileira de ações do cartão: cada botão novo divide a largura com os outros.
+        actions.addView(button(flyer.approved() ? "Ver e compartilhar" : flyer.canDecide ? "Ver e aprovar" : "Ver as páginas", flyer.canDecide ? "main" : "", () -> show(flyer)), new LinearLayout.LayoutParams(0, -2, 1));
+        Shell.add(card, actions, 12);
+        return card;
+    }
+
+    private TextView state(FlyerFiles.Flyer flyer) {
+        if (flyer.approved()) return Shell.chip(this, "✓ Pronto para compartilhar", PremiumUi.OK, PremiumUi.OK_SOFT);
+        if ("returned".equals(flyer.status)) return Shell.chip(this, "! Devolvido", PremiumUi.DANGER, PremiumUi.DANGER_SOFT);
+        return Shell.chip(this, flyer.waiting(), PremiumUi.WARN, PremiumUi.WARN_SOFT);
+    }
+
+    /** As capas: só as que estão à vista são baixadas, uma por vez, e ficam guardadas para quando o encarte abrir. */
+    private void capes(List<ImageView> pictures) {
+        final int mine = round;
+        final ScrollView scroll = shell.scroll;
+        final Set<Integer> asked = new HashSet<>();
+        Runnable look = () -> {
+            android.graphics.Rect seen = new android.graphics.Rect();
+            for (int i = 0; mine == round && i < pictures.size(); i++) {
+                if (asked.contains(i) || !pictures.get(i).getGlobalVisibleRect(seen)) continue;
+                asked.add(i);
+                final ImageView picture = pictures.get(i);
+                final FlyerFiles.Flyer flyer = flyers.get(i);
+                worker.execute(() -> {
+                    if (mine != round) return;
+                    try {
+                        PosterApi.download(flyer.pages.get(0), file(flyer, 0), bytes -> { });
+                        Bitmap cover = preview(file(flyer, 0), dp(88));
+                        post(mine, () -> picture.setImageBitmap(cover));
+                    } catch (Exception | OutOfMemoryError missing) { android.util.Log.i("FlyersActivity", "Capa indisponível; fica o desenho."); }
+                });
+            }
+        };
+        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> look.run());
+        scroll.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> scroll.post(look));
     }
 
     private static String count(int pages) { return pages == 1 ? "1 página" : pages + " páginas"; }
@@ -195,37 +225,37 @@ public final class FlyersActivity extends Activity {
         open = flyer;
         chosen.clear();
         for (int i = 0; i < flyer.pages.size(); i++) chosen.add(i);
-        frame(flyer.title, "Baixando as páginas…", this::showList);
+        frame(flyer.title, count(flyer.pages.size()) + when(flyer.createdAt), "Baixando as páginas…");
         share = save = null;
         if (flyer.approved()) {
-            share = action("", true, () -> send(flyer));
-            save = action("Salvar na galeria", false, () -> gallery(flyer));
+            share = button("", "main", () -> send(flyer));
+            save = button("Salvar na galeria", "", () -> gallery(flyer));
             save.setVisibility(Build.VERSION.SDK_INT >= 29 ? View.VISIBLE : View.GONE);
+            shell.foot(share, save);
         } else {
-            add(PremiumUi.text(this, flyer.waiting(), 15, "returned".equals(flyer.status) ? 0xffff9c8f : PremiumUi.PRIMARY, true), 10);
-            if (flyer.canDecide) {
-                action("Aprovar", true, () -> decide(flyer, "approved", ""));
-                action("Devolver com recado", false, () -> giveBack(flyer));
-            }
+            boolean back = "returned".equals(flyer.status);
+            add(Shell.note(this, flyer.waiting(), back ? PremiumUi.DANGER : PremiumUi.WARN, back ? PremiumUi.DANGER_SOFT : PremiumUi.WARN_SOFT), 0);
+            if (flyer.canDecide) shell.foot(button("Devolver com recado", "danger", () -> giveBack(flyer)), button("✓ Aprovar", "main", () -> decide(flyer, "approved", "")));
         }
         final int mine = round;
         final ImageView[] pictures = new ImageView[flyer.pages.size()];
         LinearLayout row = null;
-        int width = (getResources().getDisplayMetrics().widthPixels - dp(48)) / 2;
+        int width = (getResources().getDisplayMetrics().widthPixels - dp(44)) / 2;
         for (int i = 0; i < flyer.pages.size(); i++) {
             if (i % 2 == 0) { row = new LinearLayout(this); add(row, 12); }
             final int index = i;
-            FrameLayout cell = new FrameLayout(this);
-            cell.setPadding(dp(3), dp(3), dp(3), dp(3));
+            LinearLayout cell = Shell.column(this);
+            cell.setPadding(dp(5), dp(5), dp(5), dp(4));
             pictures[i] = new ImageView(this);
             pictures[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
-            pictures[i].setBackgroundColor(PremiumUi.PANEL);
-            cell.addView(pictures[i], new FrameLayout.LayoutParams(-1, width * 5 / 4));
-            TextView mark = PremiumUi.text(this, "", 15, PremiumUi.BG, true);
+            pictures[i].setBackgroundColor(PremiumUi.BG);
+            pictures[i].setImageDrawable(Shell.blank(width, width * 5 / 4));
+            pictures[i].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.addView(pictures[i], new LinearLayout.LayoutParams(-1, width * 5 / 4));
+            TextView mark = PremiumUi.text(this, "", 13, PremiumUi.TEXT, true);
             mark.setGravity(Gravity.CENTER);
-            FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP | Gravity.END);
-            corner.setMargins(0, dp(7), dp(7), 0);
-            cell.addView(mark, corner);
+            mark.setMinHeight(dp(32));
+            cell.addView(mark, new LinearLayout.LayoutParams(-1, -2));
             mark(cell, mark, index, flyer);
             cell.setOnLongClickListener(view -> { enlarge(flyer, index); return true; });
             cell.setOnClickListener(view -> {
@@ -255,16 +285,15 @@ public final class FlyersActivity extends Activity {
                     Bitmap preview = preview(file, width);
                     post(mine, () -> {
                         pictures[index].setImageBitmap(preview);
-                        pictures[index].setContentDescription(flyer.pages.get(index).name);
-                        status.setText("Baixando " + (index + 1) + " de " + flyer.pages.size() + "…");
+                        shell.tell("Baixando " + (index + 1) + " de " + flyer.pages.size() + "…");
                     });
                 }
-                post(mine, () -> { status.setText(flyer.approved()
+                post(mine, () -> { shell.tell(flyer.approved()
                     ? "Toque em uma página para tirar ou incluir. Segure para ampliar." : "Toque em uma página para ampliar."); ready(true); });
             } catch (Exception failure) {
                 post(mine, () -> {
-                    status.setText(PosterApi.words(failure));
-                    action("Atualizar lista", true, this::load);
+                    shell.bad(PosterApi.words(failure));
+                    shell.foot(button("Atualizar lista", "main", this::load));
                 });
             }
         });
@@ -274,19 +303,23 @@ public final class FlyersActivity extends Activity {
         File file = file(flyer, index);
         if (!file.isFile() || file.length() != flyer.pages.get(index).size) return;
         try { ZoomImage.open(this, preview(file, 2000), "Página " + (index + 1) + " de " + flyer.title); }
-        catch (Exception | OutOfMemoryError failure) { status.setText("Não consegui ampliar esta página."); }
+        catch (Exception | OutOfMemoryError failure) { shell.bad("Não consegui ampliar esta página."); }
     }
 
     // ---- Aprovação ----------------------------------------------------------
     private void giveBack(FlyerFiles.Flyer flyer) {
         EditText input = new EditText(this);
+        PremiumUi.field(input);
         input.setHint("Ex. Trocar a foto do café e conferir o preço do arroz");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(300)});
-        new AlertDialog.Builder(this).setTitle("O que precisa mudar?").setView(input).setNegativeButton("Voltar", null)
+        LinearLayout box = Shell.column(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(input, new LinearLayout.LayoutParams(-1, -2));
+        new AlertDialog.Builder(this).setTitle("O que precisa mudar?").setView(box).setNegativeButton("Voltar", null)
             .setPositiveButton("Devolver", (dialog, which) -> {
                 String note = StudioJob.clean(input.getText().toString(), 300);
-                if (note.isEmpty()) status.setText("Escreva o que precisa mudar antes de devolver.");
+                if (note.isEmpty()) shell.bad("Escreva o que precisa mudar antes de devolver.");
                 else decide(flyer, "returned", note);
             }).show();
     }
@@ -294,7 +327,7 @@ public final class FlyersActivity extends Activity {
     private void decide(FlyerFiles.Flyer flyer, String decision, String note) {
         if (busy) { Toast.makeText(this, "Espere as páginas terminarem de baixar.", Toast.LENGTH_SHORT).show(); return; }
         ready(false);
-        status.setText("Enviando a decisão…");
+        shell.tell("Enviando a decisão…");
         final int mine = round;
         worker.execute(() -> {
             String problem = "";
@@ -307,7 +340,7 @@ public final class FlyersActivity extends Activity {
             }
             final String message = problem;
             post(mine, () -> {
-                if (!message.isEmpty()) { status.setText(message); ready(true); return; }
+                if (!message.isEmpty()) { shell.bad(message); ready(true); return; }
                 Toast.makeText(this, "approved".equals(decision) ? "Aprovado. Já dá para compartilhar." : "Devolvido com o recado.", Toast.LENGTH_LONG).show();
                 load();
             });
@@ -315,18 +348,19 @@ public final class FlyersActivity extends Activity {
     }
 
     private void mark(View cell, TextView mark, int index, FlyerFiles.Flyer flyer) {
+        String name = "Página " + (index + 1);
         if (!flyer.approved()) {
-            mark.setVisibility(View.GONE);
-            cell.setBackground(PremiumUi.card(this, PremiumUi.BORDER, 6));
-            cell.setContentDescription("Página " + (index + 1) + " de " + flyer.pages.size() + ", toque para ampliar");
+            mark.setText(name);
+            cell.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 12));
+            cell.setContentDescription(name + " de " + flyer.pages.size() + ", toque para ampliar");
             return;
         }
         boolean on = chosen.contains(index);
-        cell.setBackground(PremiumUi.card(this, on ? PremiumUi.PRIMARY : PremiumUi.BORDER, 6));
-        cell.setAlpha(on ? 1f : .5f);
-        mark.setText(on ? "✓" : "");
-        mark.setBackground(PremiumUi.card(this, on ? PremiumUi.PRIMARY : 0x66000000, 15));
-        cell.setContentDescription("Página " + (index + 1) + " de " + flyer.pages.size() + (on ? ", incluída" : ", fora"));
+        cell.setBackground(on ? Shell.picked(this, 12) : PremiumUi.card(this, PremiumUi.PANEL, 12));
+        ((ViewGroup) cell).getChildAt(0).setAlpha(on ? 1f : .4f);
+        mark.setText(on ? "✓ " + name + " vai" : name + " fica fora");
+        mark.setTextColor(on ? PremiumUi.PRIMARY : PremiumUi.MUTED);
+        cell.setContentDescription(name + " de " + flyer.pages.size() + (on ? ", incluída" : ", fora"));
     }
 
     private void label() {
@@ -381,17 +415,20 @@ public final class FlyersActivity extends Activity {
         final List<Integer> pages = new ArrayList<>(chosen);
         java.util.Collections.sort(pages);
         ready(false);
-        status.setText("Salvando na galeria…");
+        shell.tell("Salvando na galeria…");
         worker.execute(() -> {
             String message;
+            boolean saved = true;
             try {
                 for (int index : pages) store(flyer, index);
                 message = count(pages.size()) + (pages.size() == 1 ? " salva" : " salvas") + " na galeria, no álbum SR Studio.";
             } catch (Exception failure) {
                 message = "Não foi possível salvar na galeria. Confira o espaço do aparelho.";
+                saved = false;
             }
             final String text = message;
-            post(mine, () -> { status.setText(text); Toast.makeText(this, text, Toast.LENGTH_LONG).show(); ready(true); });
+            final boolean good = saved;
+            post(mine, () -> { if (good) shell.good(text); else shell.bad(text); Toast.makeText(this, text, Toast.LENGTH_LONG).show(); ready(true); });
         });
     }
 
