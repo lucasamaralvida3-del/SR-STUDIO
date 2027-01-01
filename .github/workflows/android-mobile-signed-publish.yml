@@ -116,7 +116,7 @@ jobs:
           if previous.exists(): assert code>int(json.loads(previous.read_text())['versionCode'])
           tag=f'mobile-permanent-beta-{code}'
           url=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{p.name}"
-          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Criar encarte: mande a planilha, escolha o encarte pela figura, os produtos individuais, os destaques e se divide por categoria. O PC monta sozinho e devolve pronto para compartilhar. Precisa do SR Studio Beta 2.20 aberto no PC.')
+          data=dict(format='SR_MOBILE_UPDATE_1',package=m[1],channel='beta',versionCode=code,versionName=version,url=url,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),notes='Visual novo, igual ao SR Studio do PC, da entrada aos ajustes. Criar encarte completo: mande a planilha, escolha o estilo pela figura, os produtos individuais, o destaque e se divide por categoria. O PC monta sozinho e devolve pronto para compartilhar. Precisa do SR Studio Beta 2.21 aberto no PC.')
           pathlib.Path('candidate/manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           pathlib.Path('candidate/tag.txt').write_text(tag)
           PY
@@ -125,7 +125,7 @@ jobs:
           # O token da CI recebe 403 ao criar a versão; a chave do usuário, a mesma da Beta do PC, serve só para esta linha.
           test -n "$RELEASE_TOKEN" || { echo "Falta o segredo SR_RELEASE_TOKEN"; exit 1; }
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
-          GH_TOKEN="$RELEASE_TOKEN" gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_REF_NAME" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "Criar encarte: mande a planilha, escolha o encarte pela figura, os produtos individuais, os destaques e se divide por categoria. O PC monta sozinho e devolve pronto para compartilhar. Precisa do SR Studio Beta 2.20 aberto no PC. APK assinado com o certificado permanente."
+          GH_TOKEN="$RELEASE_TOKEN" gh release create "$tag" candidate/SR-Studio-Mobile.apk candidate/manifest.json --target "$GITHUB_REF_NAME" --prerelease --latest=false --title "SR Studio Mobile $tag" --notes "Visual novo, igual ao SR Studio do PC, da entrada aos ajustes. Criar encarte completo: mande a planilha, escolha o estilo pela figura, os produtos individuais, o destaque e se divide por categoria. O PC monta sozinho e devolve pronto para compartilhar. Precisa do SR Studio Beta 2.21 aberto no PC. APK assinado com o certificado permanente."
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
           url="$(python -c 'import json;print(json.load(open("candidate/manifest.json"))["url"])')"
           curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/verify.apk"

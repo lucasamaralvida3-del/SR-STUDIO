@@ -435,7 +435,7 @@ public final class StudioActivity extends Activity {
             Shell.add(card, split, 10);
             card.setOnClickListener(view -> { if (!busy) split.toggle(); });
         } else add(Shell.note(this, options.length() == 0 ? "Sem resposta do PC agora. O encarte vai com as escolhas automáticas."
-            : "Para escolher individuais, destaques e categorias, atualize o SR Studio do PC para a Beta 2.20.", PremiumUi.WARN, PremiumUi.WARN_SOFT), 12);
+            : "Para escolher individuais, destaques e categorias, atualize o SR Studio do PC para a Beta 2.21.", PremiumUi.WARN, PremiumUi.WARN_SOFT), 12);
 
         LinearLayout more = Shell.card(this);
         more.addView(PremiumUi.text(this, "Outros detalhes", 17, PremiumUi.TEXT, true));
