@@ -352,7 +352,8 @@ class SRStudioTurboPosters(responsive.SRStudioResponsivePosters):
         """Cartazes prontos de ofertas antigas ocupavam o disco para sempre."""
         def tidy() -> None:
             from srstudio.graphics2.autosave import prune_idle
-            for job in (prune_posters, lambda: prune_opened(self.data_dir), self.store.prune_autosaves, lambda: prune_idle(packages=self.data_dir / "graphics2-bridge"),
+            from srstudio.graphics2.picked_photos import prune as prune_photos
+            for job in (prune_posters, lambda: prune_opened(self.data_dir), self.store.prune_autosaves, prune_photos, lambda: prune_idle(packages=self.data_dir / "graphics2-bridge"),
                         lambda: prune_reports(self.data_dir / "auditoria-cartazes"), database_care.keep_copies):
                 try:
                     job()

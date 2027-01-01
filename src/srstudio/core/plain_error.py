@@ -4,18 +4,22 @@ from __future__ import annotations
 import errno
 import json
 import sqlite3
+import sys
 import zipfile
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 
 OPEN_ELSEWHERE = {5, 32, 33}  # acesso negado e arquivo em uso, nos números do Windows
+GONE = "O programa foi tirado do lugar enquanto estava aberto, quase sempre pelo antivírus. Salve o que puder, feche e abra de novo pelo SR Studio Beta."
 OFFLINE = "Sem acesso à internet. Confira a conexão e tente de novo."
 
 
 def plain_error(exc: BaseException) -> str:
     """As nossas mensagens passam como estão; as do Windows e do Python viram uma frase."""
-    from urllib.error import HTTPError, URLError
     cause = exc.__cause__ if isinstance(exc.__cause__, OSError) else exc
     code = getattr(cause, "winerror", None)
+    if getattr(sys, "frozen", False) and isinstance(exc, OSError) and str(exc.filename or "") == sys.executable:
+        return GONE
     name = Path(str(getattr(cause, "filename2", None) or getattr(cause, "filename", None) or "").replace("\\", "/")).name
     if isinstance(cause, PermissionError) or code in OPEN_ELSEWHERE:
         return f"O Windows não deixou gravar {name or 'o arquivo'}. Se ele estiver aberto em outro programa, feche-o e tente de novo."
@@ -49,4 +53,4 @@ def plain_error(exc: BaseException) -> str:
     return f"Algo inesperado aconteceu ({type(exc).__name__}). O detalhe ficou no registro de erros."
 
 
-__all__ = ["OFFLINE", "plain_error"]
+__all__ = ["GONE", "OFFLINE", "plain_error"]

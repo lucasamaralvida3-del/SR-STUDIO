@@ -7,6 +7,8 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
+from srstudio.core.plain_error import plain_error  # já carregado: se o antivírus tirar o programa do lugar, ainda dá para avisar
+
 NAME = "erros.log"
 _LIMIT = 512 * 1024
 
@@ -42,7 +44,6 @@ def note_error(where: str, exc: BaseException | None = None) -> None:
 
 def explain(where: str, exc: BaseException) -> str:
     """Guarda o detalhe no registro e devolve a frase para a pessoa."""
-    from srstudio.core.plain_error import plain_error
     if not isinstance(exc, ValueError):  # ValueError é aviso nosso ("escolha uma planilha"), não defeito
         note_error(where, exc)
     return plain_error(exc)

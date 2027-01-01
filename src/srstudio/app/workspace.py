@@ -62,6 +62,7 @@ from srstudio.projects.recent import RecentProjectsStore
 from srstudio.projects.session import ProjectSession
 from srstudio.projects.store import ProjectStore
 from srstudio.projects.unsaved import last_unsaved
+from srstudio.core.plain_error import plain_error
 from srstudio.settings.store import SettingsStore
 from srstudio.templates.learning import LayoutLearningEngine
 from srstudio.templates.registry import TemplateRegistry
@@ -77,7 +78,6 @@ UNNAMED = "Novo Projeto SR"
 
 def _failure_text(exc: BaseException) -> str:
     """O motivo em palavras simples, quando a própria pessoa resolve; senão, onde está o detalhe."""
-    from srstudio.core.plain_error import plain_error
     if isinstance(exc, (OSError, MemoryError)):
         return plain_error(exc)
     return "Essa ação falhou. O detalhe ficou em Configurações → Registro de erros."

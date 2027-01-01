@@ -17,6 +17,7 @@ import mimetypes
 
 from .model import AssetRef, BindingRole, GraphicsNode, NodeKind, Rect, SmartSlot, Transform, _id
 from .operations import GraphicsSession, _price_parts
+from .picked_photos import keep
 from .unit_word import unit_code, unit_word
 
 ITEM_SLOT_SOURCE = "manual-item-slot"
@@ -883,6 +884,7 @@ def _embed_local_product_image(document, product: dict[str, Any]) -> dict[str, A
     if existing is not None:
         payload["image_asset_id"] = existing.id
         return payload
+    keep(source)
     asset = AssetRef(
         kind="image",
         source=source,

@@ -14,7 +14,7 @@ from typing import Any
 from .command_router import GraphicsCommandRouter
 from .model import GraphicsDocument
 from .operations import GraphicsSession
-from .phone_choices import PhoneChoices, chosen_products, photo_in_front, put_in_front
+from .phone_choices import PhoneChoices, chosen_products, chosen_sections, missing_tail, photo_in_front, put_in_front
 from srstudio.images.pixels import pixel_list
 
 
@@ -30,9 +30,15 @@ def options() -> dict[str, Any]:
     from .reference_flyers import CAMPAIGN_STYLE, CITIES
     from .flyer_themes import flyer_themes
     labels = {key: value["label"] for key, value in [*CAMPAIGN_STYLE.items(), *learned_campaigns().items()]}
-    return {"flyer_choices": 1,  # este PC entende individuais, destaques e categorias
+    return {"flyer_choices": 2,  # 1: individuais, destaques e categorias; 2: também um encarte por enunciado
             "campaigns": [{"id": row["id"], "name": labels[row["id"]], "group": row["group"], "tag": row["tag"]} for row in flyer_themes()][:120],
             "cities": [{"id": key, "name": value.title()} for key, value in CITIES.items()], "models": [{"id": key, "name": value} for key, value in MODELS.items()]}
+
+
+def _campaign_ids() -> list[str]:
+    from .layout_memory import learned_campaigns
+    from .reference_flyers import CAMPAIGN_STYLE
+    return [*CAMPAIGN_STYLE, *learned_campaigns()]
 
 
 def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, str]:
@@ -50,6 +56,7 @@ def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, 
     if not session.document.metadata.get("products"):
         raise ValueError("Não achei produtos nesta planilha.")
     choices = PhoneChoices.read(params.get("note"))
+    styles, unknown = chosen_sections(session.document, choices.styles, _campaign_ids())  # antes de sair quem está sem preço
     warned = _leave_unpriced_out(session.document) if choices.given else ""
     apply_stored_product_links(session.document)
     hydrate_legacy_bank(session.document)
@@ -64,6 +71,10 @@ def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, 
                "by_section": campaign == "auto" or bool(params.get("sections"))}
     if choices.given:  # quem pediu decide: nada vira página individual sozinho
         command |= {"auto_highlight": False, "individual_ids": singles, "by_category": choices.by_category}
+    if styles:
+        command |= {"campaign_id": "", "by_section": True, "sections": styles}
+    if unknown:
+        warned += f"{unknown} enunciado(s) foram com o encarte que o PC escolheu. "
     result = router.dispatch(command)
     if not result.ok:
         raise ValueError(result.message or "Não consegui montar o encarte com esta planilha.")
@@ -97,6 +108,8 @@ def build_flyer(sheet: Path, params: dict[str, Any]) -> tuple[GraphicsDocument, 
             and ((image := page.node(str(slot.node_by_role.get("image") or ""))) is None or not image.visible or not has_photo(image))]
     no_photo = [str(item.get("original_name") or item.get("name") or "") for item in map(slot_product, bare)]
     note = f"{len(no_photo)} produto{'s' if len(no_photo) != 1 else ''} sem foto: {_few(no_photo)}" if no_photo else ""
+    if choices.wants_missing and bare:
+        document.metadata["phone_missing"] = missing_tail([slot_product(slot) for slot in bare])
     return document, f"{warned}{note}".strip()
 
 
@@ -125,11 +138,12 @@ def make_flyer(job: dict[str, Any], sheet: Path) -> dict[str, Any]:
     folder = projects_folder()
     folder.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^\w\- ]+", " ", title).strip() or "Encarte"
+    tail = str(document.metadata.pop("phone_missing", ""))
     project = save_package(document, folder / f"{safe} {datetime.now():%d-%m %Hh%M}.srscene")
     _title, pages, flyer_id = share_document(document, title=title, author=str(job.get("username") or ""), author_name=str(job.get("display_name") or ""),
                                              approved=bool(job.get("approved")), with_id=True)
     words = f"{pages} página{'s' if pages != 1 else ''}." + (f" {note.rstrip(' .')}." if note else "")
-    return {"ok": True, "flyer_id": flyer_id, "message": words[:300], "project": str(project)}
+    return {"ok": True, "flyer_id": flyer_id, "message": words[:300 - len(tail)].rstrip() + tail, "project": str(project)}
 
 
 def table_and_shadow(pixels, mask):

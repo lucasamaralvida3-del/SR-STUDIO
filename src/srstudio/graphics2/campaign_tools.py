@@ -15,6 +15,7 @@ import unicodedata
 
 from . import slot_inks
 from .model import AssetRef, GraphicsNode, NodeKind, Transform
+from .picked_photos import keep
 
 BLUE = "#105594"
 # Exact median swatches sampled from the COLORED validity-city footer of
@@ -220,6 +221,7 @@ def _asset_for_file(document, path):
     source = local_campaign_path(path)
     if not source.is_file() or source.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
         raise ValueError("Selecione um arquivo JPG, PNG ou WebP existente.")
+    keep(source)
     digest = sha256(source.read_bytes()).hexdigest()
     for existing in document.assets.values():
         if existing.sha256 == digest and existing.kind == "image":

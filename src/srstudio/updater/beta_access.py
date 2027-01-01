@@ -11,37 +11,16 @@ import hashlib
 import json
 import os
 import re
-import subprocess
+import struct
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-
-from srstudio.core.windows_text import CONSOLE_TEXT
 
 NAME = re.compile(r"^SR_Studio_Beta[^\\/]*\.exe$", re.IGNORECASE)
 MAX_BYTES = 20 * 1024 * 1024
 ALLOWED_PREFIX = "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/"
 
-FIND_SCRIPT = r"""
-$ErrorActionPreference = 'SilentlyContinue'
-$roots = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
-  (Join-Path $env:USERPROFILE 'Downloads'), [Environment]::GetFolderPath('MyDocuments'),
-  [Environment]::GetFolderPath('StartMenu'), [Environment]::GetFolderPath('CommonStartMenu'),
-  (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'))
-$found = @{}
-$shell = New-Object -ComObject WScript.Shell
-foreach($root in $roots) {
-  if(-not $root -or -not (Test-Path -LiteralPath $root)) { continue }
-  Get-ChildItem -LiteralPath $root -Recurse -Depth 3 -File | ForEach-Object {
-    $target = $null
-    if($_.Extension -ieq '.lnk') {
-      try { $t = $shell.CreateShortcut($_.FullName).TargetPath; if($t -and ((Split-Path $t -Leaf) -like 'SR_Studio_Beta*.exe')) { $target = $t } } catch {}
-    } elseif($_.Name -like 'SR_Studio_Beta*.exe') { $target = $_.FullName }
-    if($target -and (Test-Path -LiteralPath $target)) { $found[$target] = [string](Get-Item -LiteralPath $target).VersionInfo.FileVersion }
-  }
-}
-@($found.GetEnumerator() | ForEach-Object { [pscustomobject]@{ path = $_.Key; version = $_.Value } }) | ConvertTo-Json -Compress
-"""
+FOLDERS = (0x10, 0x19, 0x05, 0x0B, 0x16)  # Área de Trabalho, a de todos, Documentos, Menu Iniciar, o de todos
 
 
 def sr_home() -> Path:
@@ -88,9 +67,9 @@ def find_copies(home: Path, search: Callable[[], str] | None = None) -> dict[Pat
     except (OSError, ValueError, AttributeError):
         pass
     try:
-        answer = (search or _powershell_search)() or "[]"
+        answer = (search or _search)() or "[]"
         found = json.loads(answer)
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError):
         found = []
     for item in found if isinstance(found, list) else [found]:
         if not isinstance(item, dict):
@@ -101,10 +80,78 @@ def find_copies(home: Path, search: Callable[[], str] | None = None) -> dict[Pat
     return copies
 
 
-def _powershell_search() -> str:
-    result = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", FIND_SCRIPT],
-                            capture_output=True, text=True, **CONSOLE_TEXT, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    return result.stdout.strip()
+def _search() -> str:
+    """Procura nas pastas de costume. Antes isto era um PowerShell escondido a cada abertura: é o que um vírus faz, e o antivírus desconfiava."""
+    found: dict[str, str] = {}
+    for root in _usual_folders():
+        for path in _files(root, 3):
+            lower = path.name.lower()
+            target = shortcut_target(path) if lower.endswith(".lnk") else path if NAME.match(path.name) else None
+            if target is not None and NAME.match(target.name) and target.is_file():
+                found[str(target)] = file_version(target)
+    return json.dumps([{"path": path, "version": version} for path, version in found.items()])
+
+
+def _usual_folders() -> list[Path]:
+    home = Path.home()
+    folders = [home / "Downloads", Path(os.environ.get("APPDATA") or home) / "Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar"]
+    if os.name == "nt":
+        import ctypes
+        for number in FOLDERS:
+            text = ctypes.create_unicode_buffer(260)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, number, None, 0, text) == 0 and text.value:
+                folders.append(Path(text.value))
+    return [folder for folder in folders if folder.is_dir()]
+
+
+def _files(root: Path, depth: int):
+    for folder, names, files in os.walk(root):
+        if len(Path(folder).relative_to(root).parts) >= depth:
+            names[:] = []
+        for name in files:
+            if name.lower().endswith((".lnk", ".exe")):
+                yield Path(folder) / name
+
+
+def shortcut_target(path: Path) -> Path | None:
+    """Para onde o atalho aponta, lido do próprio arquivo (formato MS-SHLLINK)."""
+    try:
+        data = path.read_bytes()[:65536]
+        if data[:4] != b"\x4c\x00\x00\x00":
+            return None
+        flags = struct.unpack_from("<I", data, 0x14)[0]
+        at = 0x4C
+        if flags & 1:  # lista de itens do Windows, que não interessa aqui
+            at += 2 + struct.unpack_from("<H", data, at)[0]
+        if not flags & 2:
+            return None
+        header = struct.unpack_from("<I", data, at + 4)[0]
+        if header >= 0x24:
+            start = at + struct.unpack_from("<I", data, at + 0x1C)[0]
+            if start > at:
+                end = start
+                while data[end:end + 2] not in (b"\x00\x00", b""):
+                    end += 2
+                return Path(data[start:end].decode("utf-16-le"))
+        start = struct.unpack_from("<I", data, at + 0x10)[0]
+        if not start:
+            return None
+        return Path(data[at + start:data.index(b"\x00", at + start)].decode("mbcs" if os.name == "nt" else "cp1252"))
+    except (OSError, ValueError, struct.error):
+        return None
+
+
+def file_version(path: Path) -> str:
+    """A versão escrita dentro do programa (``VS_FIXEDFILEINFO``)."""
+    try:
+        data = path.read_bytes() if path.stat().st_size <= MAX_BYTES else b""
+    except OSError:
+        return ""
+    at = data.find(b"\xbd\x04\xef\xfe")
+    if at < 0 or len(data) < at + 16:
+        return ""
+    high, low = struct.unpack_from("<II", data, at + 8)
+    return f"{high >> 16}.{high & 0xFFFF}.{low >> 16}.{low & 0xFFFF}"
 
 
 def _download(url: str, limit: int) -> bytes:

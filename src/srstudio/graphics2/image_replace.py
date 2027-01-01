@@ -7,6 +7,7 @@ import os
 
 from .model import AssetRef, NodeKind
 from .operations import GraphicsSession
+from .picked_photos import keep
 
 _SUPPORTED_IMAGE_SUFFIXES = {
     ".png",
@@ -92,6 +93,7 @@ def replace_image_source(session: GraphicsSession, node_id: str, raw_source: str
 
     path = normalize_local_image_source(raw_source)
     canonical = str(path)
+    keep(path)
     existing = next(
         (
             asset

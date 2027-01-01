@@ -12,6 +12,7 @@ from typing import Any
 
 _MARKS = "0123456789abcdefghijklmnopqrstuvwxyz"
 _PICK = re.compile(r"(\d{1,5})([0-9a-z])")
+_STYLE = re.compile(r"(\d{1,5})([0-9a-z])([0-9a-z]{4})")
 AUTO = "auto"
 
 
@@ -21,13 +22,23 @@ def name_mark(name: object) -> str:
     return _MARKS[sum(ord(char) for char in plain if char.isascii() and char.isalnum()) % 36]
 
 
+def style_mark(campaign_id: str) -> str:
+    """O encarte em quatro letras: com o nome inteiro, oito enunciados não caberiam no recado. A mesma conta de ``StudioJob.styleMark``."""
+    value = 7
+    for char in campaign_id:
+        value = (value * 31 + ord(char)) % 36 ** 4
+    return "".join(_MARKS[value // 36 ** place % 36] for place in (3, 2, 1, 0))
+
+
 @dataclass(slots=True)
 class PhoneChoices:
+    wants_missing: bool = False  # o aplicativo sabe abrir a lista dos sem foto
     given: bool = False  # o aplicativo antigo não manda nada: vale o jeito de sempre
     by_category: bool = False
     auto_singles: bool = False
     singles: list[tuple[int, str]] = field(default_factory=list)
     leads: list[tuple[int, str]] = field(default_factory=list)
+    styles: list[tuple[int, str, str]] = field(default_factory=list)  # um encarte por enunciado, achado por um produto dele
 
     @classmethod
     def read(cls, note: object) -> PhoneChoices:
@@ -39,11 +50,15 @@ class PhoneChoices:
             key, _sign, value = part.partition("=")
             if part == "c1":
                 made.by_category = True
+            elif part == "f":
+                made.wants_missing = True
             elif key == "i" and value == AUTO:
                 made.auto_singles = True
             elif key in ("i", "d"):
                 found = [(int(match[1]), match[2]) for item in value.split(",") if (match := _PICK.fullmatch(item))]
                 (made.singles if key == "i" else made.leads).extend(found)
+            elif key == "e":
+                made.styles = [(int(match[1]), match[2], match[3]) for item in value.split(",") if (match := _STYLE.fullmatch(item))]
         return made
 
 
@@ -54,6 +69,32 @@ def chosen_products(products: list[dict[str, Any]], picks: list[tuple[int, str]]
              if (row := int((product.get("metadata") or {}).get("source_row") or 0)) in wanted
              and wanted[row] == name_mark(product.get("original_name") or product.get("name"))]
     return found, len(wanted) - len(found)
+
+
+def chosen_sections(document, styles: list[tuple[int, str, str]], campaigns) -> tuple[list[dict[str, str]], int]:
+    """O encarte escolhido de cada enunciado, no formato da montagem, e quantas escolhas não foram entendidas."""
+    from .sheet_sections import split_sections
+    known, found = {style_mark(key): key for key in campaigns}, {}
+    products = [item for item in document.metadata.get("products") or [] if isinstance(item, dict)]
+    sections = split_sections(document)
+    for row, mark, style in styles:
+        ids, _lost = chosen_products(products, [(row, mark)])
+        key = next((section["key"] for section in sections if ids and ids[0] in section["ids"]), "")
+        if key and style in known:
+            found[key] = known[style]
+    return [{"key": key, "campaign_id": campaign} for key, campaign in found.items()], len(styles) - len(found)
+
+
+def _heading(page) -> set[int]:
+    """De qual enunciado são os produtos da página."""
+    from .reference_flyers import slot_product
+    return {int((slot_product(slot).get("metadata") or {}).get("section_number") or 0) for slot in page.slots.values() if slot.product_id}
+
+
+def missing_tail(products: list[dict[str, Any]]) -> str:
+    """Os sem foto, para o celular abrir a câmera de cada um: vai no fim do recado, que o aplicativo lê e não mostra."""
+    picks = dict.fromkeys(f"{int((item.get('metadata') or {}).get('source_row') or 0)}{name_mark(item.get('original_name') or item.get('name'))}" for item in products)
+    return " |f=" + ",".join(list(picks)[:30]) if picks else ""
 
 
 def put_in_front(session, ids: list[str], *, across: bool = True) -> list[str]:
@@ -79,7 +120,7 @@ def put_in_front(session, ids: list[str], *, across: bool = True) -> list[str]:
             if free or not leads:
                 make_lead(session, slot.id, instead_of=free[0].id if free else "")
                 continue
-            other = next((item for near in document.pages if across and near is not page and near.metadata.get("campaign_id") == page.metadata.get("campaign_id")
+            other = next((item for near in document.pages if across and near is not page and near.metadata.get("campaign_id") == page.metadata.get("campaign_id") and _heading(near) == _heading(page)
                           and sum(bool(one.product_id) for one in near.slots.values()) > 1 for item in lead_slots(near) if item.product_id not in wanted), None)
             if other is None:
                 left.append(product_id)
@@ -115,4 +156,4 @@ def photo_in_front(session, chosen: set[str]) -> None:
                 continue
 
 
-__all__ = ["PhoneChoices", "chosen_products", "name_mark", "photo_in_front", "put_in_front"]
+__all__ = ["PhoneChoices", "chosen_products", "chosen_sections", "missing_tail", "name_mark", "photo_in_front", "put_in_front", "style_mark"]

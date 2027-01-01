@@ -121,4 +121,4 @@ def test_a_conta_do_nome_e_a_mesma_do_celular():
 def test_o_celular_sabe_o_que_este_pc_entende():
     made = mobile_job.options()
     row = next(item for item in made["campaigns"] if item["id"] == "reveillon-ofertas-ano-novo")
-    assert made["flyer_choices"] == 1 and row["group"] == "Datas e festas" and row["tag"] == "Dourado" and len(json.dumps(made)) < 40 * 1024
+    assert made["flyer_choices"] == 2 and row["group"] == "Datas e festas" and row["tag"] == "Dourado" and len(json.dumps(made)) < 40 * 1024
