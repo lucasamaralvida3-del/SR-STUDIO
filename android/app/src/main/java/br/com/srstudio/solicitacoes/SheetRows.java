@@ -26,9 +26,9 @@ import javax.xml.parsers.SAXParserFactory;
 /** Os produtos da planilha, só para a pessoa escolher pelo nome. Quem monta continua sendo o PC, que confere cada linha pelo {@link #mark}. */
 final class SheetRows {
     static final class Row {
-        final int number;
+        final int number, section;
         final String name, price;
-        Row(int number, String name, String price) { this.number = number; this.name = name; this.price = price; }
+        Row(int number, String name, String price, int section) { this.number = number; this.name = name; this.price = price; this.section = section; }
     }
 
     private static final Set<String> NAMES = new HashSet<>(Arrays.asList("PRODUTO", "PRODUTOS", "ITEM", "DESCRICAO", "NOME", "DESCRICAO PRODUTO", "MERCADORIA", "MERCADORIAS", "DESCRICAO DO PRODUTO", "DESCRICAO DO ITEM", "NOME DO PRODUTO"));
@@ -36,7 +36,11 @@ final class SheetRows {
     private static final Set<String> CLUB = new HashSet<>(Arrays.asList("APP", "PRECO APP", "CLUBE", "PRECO CLUBE", "CLUBE SR", "PRECO CLUBE SR", "PRECO NO CLUBE"));
     private static final int LARGEST = 40 * 1024 * 1024;
 
+    private static final Set<String> COMMON = new HashSet<>(Arrays.asList("OFERTA", "OFERTAS", "PROMOCAO", "PROMOCOES", "DA", "DAS", "DO", "DOS", "DE", "A", "E", "O", "ATE", "DIA", "SANJU", "SANTA", "JULIANA", "NOVA", "PONTE", "STA", "N", "SR"));
+
     final List<Row> rows = new ArrayList<>();
+    /** Os enunciados que têm produto, pelo número em {@link Row#section}, com o nome curto que o PC também mostra. */
+    final TreeMap<Integer, String> sections = new TreeMap<>();
     /** Existe a coluna PROMOÇÃO em toda a planilha; sem ela, o aviso de preço em branco não faz sentido. */
     boolean promo;
 
@@ -55,6 +59,20 @@ final class SheetRows {
         int sum = 0;
         for (char one : plain(name).toCharArray()) if (one >= 'A' && one <= 'Z' || one >= '0' && one <= '9') sum += one;
         return "0123456789abcdefghijklmnopqrstuvwxyz".charAt(sum % 36);
+    }
+
+    List<Row> of(int section) {
+        List<Row> found = new ArrayList<>();
+        for (Row row : rows) if (row.section == section) found.add(row);
+        return found;
+    }
+
+    /** "OFERTAS DA LIMPEZA SANJU 14 A 15/12/2026" vira "Limpeza", como no PC ({@code section_label}). */
+    static String label(String title) {
+        StringBuilder made = new StringBuilder();
+        for (String word : title.split("[^\\p{L}]+")) if (!word.isEmpty() && !COMMON.contains(header(word)))
+            made.append(made.length() == 0 ? "" : " ").append(word.substring(0, 1).toUpperCase(Locale.ROOT)).append(word.substring(1).toLowerCase(Locale.ROOT));
+        return made.length() == 0 ? "Ofertas" : made.toString();
     }
 
     /** Para procurar sem ligar para acento nem maiúscula. */
@@ -178,29 +196,58 @@ final class SheetRows {
 
     private static SheetRows pick(TreeMap<Integer, TreeMap<Integer, String>> cells) {
         SheetRows made = new SheetRows();
-        int name = -1, price = -1, club = -1;
-        for (Map.Entry<Integer, TreeMap<Integer, String>> line : cells.entrySet()) {
-            int nameHere = -1, priceHere = -1, clubHere = -1;
-            for (Map.Entry<Integer, String> cell : line.getValue().entrySet()) {
-                String title = header(cell.getValue());
-                if (nameHere < 0 && NAMES.contains(title)) nameHere = cell.getKey();
-                else if (priceHere < 0 && PROMO.contains(title)) priceHere = cell.getKey();
-                else if (clubHere < 0 && CLUB.contains(title)) clubHere = cell.getKey();
-            }
-            if (nameHere >= 0 && line.getValue().size() >= 2) {  // cada parte da planilha repete o cabeçalho, às vezes com outras colunas
-                name = nameHere;
-                price = priceHere;
-                club = clubHere;
-                made.promo = priceHere >= 0;
+        int name = -1, price = -1, club = -1, section = 0;
+        String heading = "";
+        List<Map.Entry<Integer, TreeMap<Integer, String>>> lines = new ArrayList<>(cells.entrySet());
+        for (int at = 0; at < lines.size(); at++) {
+            Map.Entry<Integer, TreeMap<Integer, String>> line = lines.get(at);
+            int[] here = columns(line.getValue());
+            if (here[0] >= 0 && line.getValue().size() >= 2) {  // cada parte da planilha repete o cabeçalho, às vezes com outras colunas
+                name = here[0];
+                price = here[1];
+                club = here[2];
+                made.promo = here[1] >= 0;
                 continue;
             }
-            String text = name < 0 ? null : line.getValue().get(name);
+            if (name < 0) {  // acima do primeiro cabeçalho, vale a última linha escrita
+                for (String cell : line.getValue().values()) if (!number(cell)) { heading = cell; break; }
+                continue;
+            }
+            if (line.getValue().size() == 1 && heading(line, at + 1 < lines.size() ? lines.get(at + 1) : null, name)) {
+                heading = line.getValue().firstEntry().getValue();
+                section++;
+                continue;
+            }
+            String text = line.getValue().get(name);
             if (text == null || line.getValue().size() < 2 || header(text).startsWith("TOTAL")) continue;  // sozinho na linha é título
             String value = line.getValue().get(price) != null ? line.getValue().get(price) : line.getValue().get(club);  // só no Clube também é preço
-            made.rows.add(new Row(line.getKey(), text.replaceAll("\\s+", " "), value == null ? "" : money(value)));
+            made.rows.add(new Row(line.getKey(), text.replaceAll("\\s+", " "), value == null ? "" : money(value), section));
+            if (!made.sections.containsKey(section)) made.sections.put(section, heading.isEmpty() ? "Outras ofertas" : label(heading));
         }
         return made;
     }
+
+    /** Onde estão o nome, a promoção e o Clube, se esta linha for um cabeçalho. */
+    private static int[] columns(TreeMap<Integer, String> line) {
+        int[] found = {-1, -1, -1};
+        for (Map.Entry<Integer, String> cell : line.entrySet()) {
+            String title = header(cell.getValue());
+            if (found[0] < 0 && NAMES.contains(title)) found[0] = cell.getKey();
+            else if (found[1] < 0 && PROMO.contains(title)) found[1] = cell.getKey();
+            else if (found[2] < 0 && CLUB.contains(title)) found[2] = cell.getKey();
+        }
+        return found;
+    }
+
+    /** Texto sozinho na linha que abre outro enunciado: a mesma regra do leitor do PC ({@code _block_title}). */
+    private static boolean heading(Map.Entry<Integer, TreeMap<Integer, String>> line, Map.Entry<Integer, TreeMap<Integer, String>> next, int name) {
+        String text = line.getValue().firstEntry().getValue();
+        if (number(text)) return false;
+        if (next != null && next.getKey() - line.getKey() <= 3 && next.getValue().size() >= 2 && columns(next.getValue())[0] >= 0) return true;
+        return header(text).matches("(OFERTAS?|PROMOCAO|PROMOCOES|CAMPANHA)\\b.*") && (line.getValue().firstKey() != name || text.matches(".*\\d{1,2}/\\d{1,2}.*"));
+    }
+
+    private static boolean number(String value) { return value.matches("[-+]?\\d+([.,]\\d+)?([eE][-+]?\\d+)?"); }
 
     static String money(String value) {
         try { return String.format(new Locale("pt", "BR"), "%.2f", Double.parseDouble(value.replace("R$", "").trim().replace(",", "."))); }

@@ -15,13 +15,18 @@ final class StudioJob {
 
     final String id, kind, title, status, message, who, createdAt, flyerId;
     final boolean mine;
+    /** Os produtos sem foto, como linha e letra do nome ("3t"): vem no fim do recado do PC. */
+    final List<String> bare = new ArrayList<>();
 
     private StudioJob(JSONObject row) {
         id = row.optString("id");
         kind = row.optString("kind");
         title = row.optString("title");
         status = row.optString("status");
-        message = row.isNull("message") ? "" : row.optString("message");
+        String said = row.isNull("message") ? "" : row.optString("message");
+        int tail = said.lastIndexOf(" |f=");
+        message = tail < 0 ? said : said.substring(0, tail).trim();
+        if (tail >= 0) for (String one : said.substring(tail + 4).split(",")) if (one.matches("\\d{1,5}[0-9a-z]")) bare.add(one);
         who = row.optString("display_name");
         createdAt = row.optString("created_at");
         mine = row.optBoolean("mine");
@@ -81,12 +86,29 @@ final class StudioJob {
     static final int NOTE = 200;
 
     /** Individuais, destaques e categorias, no formato que o PC entende ({@code phone_choices.py}). */
-    static String note(boolean byCategory, boolean bestAlone, List<SheetRows.Row> alone, List<SheetRows.Row> front) {
-        StringBuilder made = new StringBuilder("v1");
+    static String note(boolean byCategory, boolean bestAlone, List<SheetRows.Row> alone, List<SheetRows.Row> front) { return note(byCategory, bestAlone, alone, front, new java.util.LinkedHashMap<>()); }
+
+    /** Com um encarte por enunciado: cada um é achado pelo primeiro produto dele. */
+    static String note(boolean byCategory, boolean bestAlone, List<SheetRows.Row> alone, List<SheetRows.Row> front, java.util.Map<SheetRows.Row, String> styles) {
+        StringBuilder made = new StringBuilder("v1;f");  // f: este aplicativo abre a lista dos sem foto
         if (byCategory) made.append(";c1");
         if (bestAlone) made.append(";i=auto");
         else list(made, ";i=", alone);
         list(made, ";d=", front);
+        String key = ";e=";
+        for (java.util.Map.Entry<SheetRows.Row, String> one : styles.entrySet()) {
+            made.append(key).append(one.getKey().number).append(SheetRows.mark(one.getKey().name)).append(styleMark(one.getValue()));
+            key = ",";
+        }
+        return made.toString();
+    }
+
+    /** O encarte em quatro letras, para caber no recado. A mesma conta de {@code style_mark} no PC. */
+    static String styleMark(String campaign) {
+        int value = 7;
+        for (char one : campaign.toCharArray()) value = (value * 31 + one) % (36 * 36 * 36 * 36);
+        StringBuilder made = new StringBuilder();
+        for (int place = 36 * 36 * 36; place > 0; place /= 36) made.append("0123456789abcdefghijklmnopqrstuvwxyz".charAt(value / place % 36));
         return made.toString();
     }
 

@@ -67,12 +67,14 @@ public final class StudioActivity extends Activity {
     private String drawn;  // os pedidos que já estão na tela; nulo enquanto não chegou nenhuma resposta
     private int step, at;  // at: onde a pessoa estava na tela dos passos
     JSONObject options = new JSONObject();  // o teste no aparelho põe as escolhas do PC aqui
+    private final Map<Integer, String> styles = new java.util.TreeMap<>();  // número do enunciado → encarte
     private String screen = "list", campaign = "", city = "", model = "", jobId = "", fileName = "", product = "", code = "", title = "", date = "", tried = "";
     private boolean white = true, busy, visible, bestAlone, byCategory;
     private SheetRows sheet;
     private final Set<Integer> alone = new LinkedHashSet<>(), front = new LinkedHashSet<>();
     private EditText named;
     private byte[] file;
+    private StudioJob fixing;  // o encarte que está recebendo as fotos que faltavam
     private Bitmap picture;
     private volatile int round;
 
@@ -116,6 +118,7 @@ public final class StudioActivity extends Activity {
     @Override public void onBackPressed() {
         if (busy) return;
         if ("themes".equals(screen) || "pick".equals(screen)) { showFlyer(); return; }
+        if ("photo".equals(screen) && fixing != null) { showBare(fixing); return; }
         if (!"list".equals(screen)) { showList(); return; }
         super.onBackPressed();
     }
@@ -237,6 +240,7 @@ public final class StudioActivity extends Activity {
     private void showList() {
         file = null;
         picture = null;
+        fixing = null;
         jobId = tried = "";
         drawn = null;
         frame("list", "Encartes e fotos", "O PC da loja faz para você", "Buscando os pedidos…");
@@ -323,9 +327,88 @@ public final class StudioActivity extends Activity {
         } else if ("flyer".equals(job.kind) && "done".equals(job.status)) {
             Runnable open = () -> startActivity(new Intent(this, FlyersActivity.class).putExtra(FlyersActivity.OPEN, job.flyerId));
             Shell.tap(card, PremiumUi.PANEL, 16, open);
+            if (!job.bare.isEmpty() && job.mine) {
+                int count = job.bare.size();
+                Shell.add(card, Shell.note(this, count == 1 ? "1 produto saiu sem foto." : count + " produtos saíram sem foto.", PremiumUi.WARN, PremiumUi.WARN_SOFT), 10);
+                Shell.add(card, button(count == 1 ? "Colocar a foto" : "Colocar as fotos", "main", () -> showBare(job)), 10);
+            }
             Shell.add(card, button("Ver e compartilhar", "", open), 12);
         }
         return card;
+    }
+
+    // ---- Fotos que faltaram ------------------------------------------------------
+    /** Cada produto sem foto, com a câmera e a galeria ao lado; a foto vai direto para o PC. */
+    void showBare(StudioJob job) {
+        fixing = job;
+        picture = null;
+        frame("bare", "Produtos sem foto", job.title, "A foto vai para o PC, que tira o fundo e guarda para os próximos encartes.");
+        final int mine = round;
+        worker.execute(() -> {
+            SentFlyer sent = SentFlyer.open(getFilesDir(), job.id);
+            SheetRows rows = null;
+            if (sent != null) try { rows = SheetRows.read(sent.sheet); } catch (Exception | StackOverflowError odd) { rows = null; }
+            final SheetRows read = rows;
+            post(mine, () -> drawBare(job, sent, read));
+        });
+    }
+
+    private void drawBare(StudioJob job, SentFlyer sent, SheetRows rows) {
+        List<String> names = new ArrayList<>();
+        if (rows != null) for (SheetRows.Row row : rows.rows) if (job.bare.contains(row.number + "" + SheetRows.mark(row.name))) names.add(row.name);
+        if (names.isEmpty()) {
+            LinearLayout card = Shell.empty(this, "scan", "biblioteca", "Este pedido não está mais neste aparelho", job.message);
+            Shell.add(card, button("Mandar uma foto", "main", () -> { fixing = null; jobId = ""; showPhoto(); }), 14);
+            add(card, 12);
+            return;
+        }
+        int ready = 0;
+        for (String name : names) {
+            boolean done = sent.has(name);
+            if (done) ready++;
+            LinearLayout card = Shell.card(this);
+            card.addView(PremiumUi.text(this, name, 16, PremiumUi.TEXT, true));
+            if (done) Shell.add(card, Shell.chip(this, "✓ Foto mandada", PremiumUi.OK, PremiumUi.OK_SOFT), 8);
+            LinearLayout line = new LinearLayout(this);
+            Button take = button(done ? "Tirar outra" : "Tirar foto", done ? "" : "main", () -> { aim(name); openCamera(); });
+            Button pick = button("Da galeria", "", () -> { aim(name); openGallery(); });
+            take.setContentDescription(take.getText() + " de " + name);
+            pick.setContentDescription("Foto da galeria de " + name);
+            line.addView(take, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(0, -2, 1);
+            beside.setMarginStart(dp(10));
+            line.addView(pick, beside);
+            Shell.add(card, line, 12);
+            add(card, 12);
+        }
+        if (job.bare.size() > names.size()) add(PremiumUi.text(this, "Há mais produtos sem foto do que esta lista mostra.", 13, PremiumUi.MUTED, false), 12);
+        final int sentNow = ready, all = names.size();
+        shell.foot(button("Montar de novo com as fotos", "main", () -> {
+            if (sentNow == 0) { shell.bad("Mande a foto de pelo menos um produto antes."); return; }
+            if (sentNow == all) { again(sent); return; }
+            new AlertDialog.Builder(this).setTitle("Montar de novo?").setMessage((all - sentNow == 1 ? "1 produto ainda está" : (all - sentNow) + " produtos ainda estão") + " sem foto.")
+                .setPositiveButton("Montar assim", (dialog, which) -> again(sent)).setNegativeButton("Voltar", null).show();
+        }));
+    }
+
+    private void aim(String name) {
+        jobId = UUID.randomUUID().toString();
+        product = name;
+        code = "";
+        white = true;
+    }
+
+    /** A mesma planilha e as mesmas escolhas, em um pedido novo: ele entra na fila depois das fotos. */
+    private void again(SentFlyer sent) {
+        try {
+            JSONObject body = new JSONObject(sent.body.toString());
+            jobId = UUID.randomUUID().toString();
+            body.put("id", jobId);
+            file = sent.sheet;
+            fixing = null;
+            tried = "";
+            send(body);
+        } catch (org.json.JSONException impossible) { shell.bad("Não consegui repetir este pedido. Mande a planilha de novo."); }
     }
 
     private void askNotices() {
@@ -390,6 +473,7 @@ public final class StudioActivity extends Activity {
                 title = StudioJob.titleFrom(name);
                 jobId = UUID.randomUUID().toString();
                 campaign = city = model = date = "";
+                styles.clear();
                 if (choices != null) options = choices;
                 sheet = read == null || read.rows.isEmpty() ? null : read;
                 alone.clear();
@@ -461,6 +545,7 @@ public final class StudioActivity extends Activity {
             keepTitle();
             if (title.isEmpty()) { shell.bad("Dê um nome ao encarte."); named.requestFocus(); return; }
             if (sheet != null && blank == sheet.rows.size()) { shell.bad("Espere a planilha com os preços: nesta, a coluna de promoção está vazia."); return; }
+            if (note().length() > StudioJob.NOTE) { shell.bad("São escolhas demais. Tire alguns individuais ou destaques."); return; }
             JSONObject body;
             try { body = StudioJob.flyer(jobId, title, campaign, city, date, model, note(), fileName, StudioJob.sheetType(fileName), file.length); }
             catch (Exception impossible) { return; }
@@ -484,7 +569,17 @@ public final class StudioActivity extends Activity {
     private static String count(int products) { return products == 1 ? "1 produto escolhido" : products + " produtos escolhidos"; }
 
     /** As escolhas para o PC; vazio quando ele ainda não as entende. */
-    String note() { return options.optInt("flyer_choices") >= 1 ? StudioJob.note(byCategory, bestAlone, picked(alone), picked(front)) : ""; }
+    String note() { return options.optInt("flyer_choices") >= 1 ? StudioJob.note(byCategory, bestAlone, picked(alone), picked(front), pointed()) : ""; }
+
+    /** O encarte de cada enunciado, apontado pelo primeiro produto dele. */
+    private Map<SheetRows.Row, String> pointed() {
+        Map<SheetRows.Row, String> made = new LinkedHashMap<>();
+        if (headings()) for (Map.Entry<Integer, String> one : styles.entrySet()) made.put(sheet.of(one.getKey()).get(0), one.getValue());
+        return made;
+    }
+
+    /** A planilha tem mais de um enunciado, o PC entende a escolha de cada um e a pessoa não pediu um encarte só. */
+    private boolean headings() { return campaign.isEmpty() && sheet != null && sheet.sections.size() > 1 && options.optInt("flyer_choices") >= 2; }
 
     private void keepTitle() {
         if ("flyer".equals(screen)) at = shell.scroll.getScrollY();
@@ -508,7 +603,7 @@ public final class StudioActivity extends Activity {
     }
 
     // ---- Escolher o encarte pela figura -----------------------------------------
-    private JSONObject campaignRow() {
+    private JSONObject campaignRow(String campaign) {
         JSONArray rows = options.optJSONArray("campaigns");
         for (int i = 0; rows != null && i < rows.length(); i++) if (rows.optJSONObject(i) != null && campaign.equals(rows.optJSONObject(i).optString("id"))) return rows.optJSONObject(i);
         return null;
@@ -534,10 +629,30 @@ public final class StudioActivity extends Activity {
     }
 
     private void theme() {
-        JSONObject now = campaignRow();
+        if (headings()) { themesByHeading(); return; }
+        JSONObject now = campaignRow(campaign);
         LinearLayout card = step("Estilo do encarte", "As cores e o desenho das páginas");
-        TextView words = chosen(card, "Estilo do encarte", now == null ? "Descobrir pela planilha" : now.optString("name"), now == null ? "Escolher" : "Trocar", this::showThemes);
-        if (now == null) return;
+        if (!campaign.isEmpty() && sheet != null && sheet.sections.size() > 1 && options.optInt("flyer_choices") >= 2)
+            Shell.add(card, button("Usar um encarte para cada enunciado", "", () -> { keepTitle(); campaign = ""; showFlyer(); }), 10);
+        TextView words = chosen(card, "Estilo do encarte", now == null ? "Descobrir pela planilha" : now.optString("name"), now == null ? "Escolher" : "Trocar", () -> showThemes(-1));
+        picture(words, now == null ? "" : campaign);
+    }
+
+    /** Um encarte para cada enunciado da planilha, como no PC. */
+    private void themesByHeading() {
+        LinearLayout card = step("Estilo do encarte", "Esta planilha tem " + sheet.sections.size() + " enunciados: cada um sai no seu encarte");
+        for (Map.Entry<Integer, String> one : sheet.sections.entrySet()) {
+            int section = one.getKey(), products = sheet.of(section).size();
+            JSONObject now = campaignRow(styles.containsKey(section) ? styles.get(section) : "");
+            Shell.add(card, PremiumUi.text(this, one.getValue() + " · " + products + (products == 1 ? " produto" : " produtos"), 14, PremiumUi.TEXT, true), 14);
+            TextView words = chosen(card, "Encarte de " + one.getValue(), now == null ? "O PC escolhe" : now.optString("name"), now == null ? "Escolher" : "Trocar", () -> showThemes(section));
+            picture(words, now == null ? "" : styles.get(section));
+        }
+        Shell.add(card, button("Usar um encarte só para tudo", "", () -> showThemes(-1)), 14);
+    }
+
+    private void picture(TextView words, String campaign) {
+        if (campaign.isEmpty()) return;
         ImageView view = new ImageView(this);
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(dp(64), dp(80));
         layout.setMarginEnd(dp(12));
@@ -545,12 +660,14 @@ public final class StudioActivity extends Activity {
         show(view, campaign, dp(80));
     }
 
-    private void showThemes() {
+    /** As figuras dos encartes: do encarte inteiro (-1) ou de um enunciado. */
+    private void showThemes(int section) {
         keepTitle();
-        frame("themes", "Estilo do encarte", "", "Toque na figura do encarte que você quer.");
-        Button guess = Shell.choice(this, (campaign.isEmpty() ? "✓ " : "") + "Descobrir pela planilha", "flyer", PremiumUi.PRIMARY);
-        if (campaign.isEmpty()) guess.setBackground(Shell.picked(this, 14));
-        guess.setOnClickListener(view -> { campaign = ""; showFlyer(); });
+        final String now = section < 0 ? campaign : styles.containsKey(section) ? styles.get(section) : "";
+        frame("themes", section < 0 ? "Estilo do encarte" : sheet.sections.get(section), section < 0 ? "" : "Estilo deste enunciado", "Toque na figura do encarte que você quer.");
+        Button guess = Shell.choice(this, (now.isEmpty() ? "✓ " : "") + (section < 0 ? "Descobrir pela planilha" : "O PC escolhe"), "flyer", PremiumUi.PRIMARY);
+        if (now.isEmpty()) guess.setBackground(Shell.picked(this, 14));
+        guess.setOnClickListener(view -> use(section, ""));
         add(guess, 0);
         Map<String, List<JSONObject>> groups = new LinkedHashMap<>();
         JSONArray rows = options.optJSONArray("campaigns");
@@ -569,7 +686,7 @@ public final class StudioActivity extends Activity {
             int cells = (group.getValue().size() + 2) / 3 * 3;
             for (int i = 0; i < cells; i++) {
                 if (i % 3 == 0) { line = new LinearLayout(this); line.setBaselineAligned(false); add(line, 10); }
-                View cell = i < group.getValue().size() ? theme(group.getValue().get(i), high) : new android.widget.Space(this);
+                View cell = i < group.getValue().size() ? theme(group.getValue().get(i), high, section, now) : new android.widget.Space(this);
                 // O espaço vazio também é -1: com uma altura fixa, a fileira inteira encolhia para ela.
                 LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -1, 1);
                 if (i % 3 > 0) layout.setMarginStart(dp(10));
@@ -578,12 +695,19 @@ public final class StudioActivity extends Activity {
         }
     }
 
-    private View theme(JSONObject row, int high) {
+    private void use(int section, String id) {
+        if (section < 0) campaign = id;
+        else if (id.isEmpty()) styles.remove(section);
+        else styles.put(section, id);
+        showFlyer();
+    }
+
+    private View theme(JSONObject row, int high, int section, String now) {
         String id = row.optString("id"), tag = row.optString("tag");
-        boolean on = id.equals(campaign);
+        boolean on = id.equals(now);
         LinearLayout card = Shell.column(this);
         card.setPadding(dp(4), dp(4), dp(4), dp(8));
-        Shell.tap(card, PremiumUi.PANEL, 12, () -> { campaign = id; showFlyer(); });
+        Shell.tap(card, PremiumUi.PANEL, 12, () -> use(section, id));
         if (on) card.setBackground(Shell.picked(this, 12));
         ImageView view = new ImageView(this);
         card.addView(view, new LinearLayout.LayoutParams(-1, high));
@@ -611,7 +735,7 @@ public final class StudioActivity extends Activity {
         Button done = button("", "main", () -> {
             Set<Integer> left = new LinkedHashSet<>(other);
             left.removeAll(now);
-            if (StudioJob.note(true, false, picked(now), picked(left)).length() > StudioJob.NOTE) { shell.bad("São produtos demais. Desmarque alguns."); return; }
+            if (StudioJob.note(true, false, picked(now), picked(left), pointed()).length() > StudioJob.NOTE) { shell.bad("São produtos demais. Desmarque alguns."); return; }
             chosen.clear();
             chosen.addAll(now);
             other.removeAll(now);
@@ -798,6 +922,7 @@ public final class StudioActivity extends Activity {
         shell.dim(true);
         final int mine = round;
         final byte[] data = file;
+        final StudioJob repairing = fixing;
         worker.execute(() -> {
             String problem = "";
             try {
@@ -809,12 +934,20 @@ public final class StudioActivity extends Activity {
                         percent -> post(mine, () -> shell.tell("Enviando… " + percent + "%")));
                     api.ask("POST", "/v1/jobs/ready", new JSONObject().put("id", body.getString("id")));
                 }
+                if ("flyer".equals(body.optString("kind"))) SentFlyer.keep(getFilesDir(), body, data);
+                else if (repairing != null) {
+                    SentFlyer sent = SentFlyer.open(getFilesDir(), repairing.id);
+                    if (sent != null) sent.sent(body.optString("title"));
+                }
             } catch (Exception error) { problem = words(error); }
             final String message = problem;
             post(mine, () -> {
                 busy = false;
                 shell.dim(false);
-                if (message.isEmpty()) showList();
+                if (message.isEmpty() && fixing != null && "photo".equals(body.optString("kind"))) {
+                    jobId = "";
+                    showBare(fixing);
+                } else if (message.isEmpty()) showList();
                 else shell.bad(message);
             });
         });

@@ -62,4 +62,22 @@ public class StudioJobTest {
         assertFalse(found.get(1).canDecide);
         assertTrue(found.get(2).approved() && found.get(2).waiting().isEmpty());
     }
+
+    /** Os mesmos pares estão em test_enunciados_celular_222.py: se um lado mudar a conta, o teste do outro cai. */
+    @Test public void eachPartOfTheSheetCarriesItsFlyer() {
+        assertEquals("mm0f", StudioJob.styleMark("terca-verde"));
+        assertEquals("cnq2", StudioJob.styleMark("ofertas-limpeza"));
+        java.util.Map<SheetRows.Row, String> styles = new java.util.LinkedHashMap<>();
+        styles.put(new SheetRows.Row(3, "ABÓBORA CABOTIÁ", "", 0), "terca-verde");
+        styles.put(new SheetRows.Row(15, "Café  3 Corações 500g", "", 1), "ofertas-limpeza");
+        java.util.List<SheetRows.Row> none = new java.util.ArrayList<>();
+        assertEquals("v1;f;c1;e=3tmm0f,15hcnq2", StudioJob.note(true, false, none, none, styles));
+    }
+
+    @Test public void productsWithoutAPhotoComeAtTheEndOfTheMessage() throws Exception {
+        JSONObject row = new JSONObject().put("id", "11111111-1111-1111-1111-111111111111").put("kind", "flyer").put("status", "done").put("message", "2 páginas. 1 produto sem foto: ALHO. |f=3t,15h,lixo");
+        StudioJob job = StudioJob.parse(new JSONObject().put("jobs", new org.json.JSONArray().put(row))).get(0);
+        assertEquals("2 páginas. 1 produto sem foto: ALHO.", job.message);
+        assertEquals("[3t, 15h]", job.bare.toString());
+    }
 }

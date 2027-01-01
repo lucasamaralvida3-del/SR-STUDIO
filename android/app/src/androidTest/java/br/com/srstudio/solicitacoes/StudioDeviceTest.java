@@ -145,7 +145,70 @@ public final class StudioDeviceTest {
         tap("Usar este produto");
         tap("Dividir por categoria");
         shot("encarte-3-pronto", 0);
-        assertEquals("v1;c1;i=4t;d=7" + SheetRows.mark("PITAYA"), screen.note());
+        assertEquals("v1;f;c1;i=4t;d=7" + SheetRows.mark("PITAYA"), screen.note());
+    }
+
+    private static List<String[]> headings() {
+        List<String[]> rows = new ArrayList<>();
+        String[] head = {"CÓDIGO", "ENTRADA", "PRODUTO", "VENDA", "PROMOÇÃO"};
+        String[][] parts = {{"OFERTAS DA LIMPEZA SANJU 04/01/2027", "DETERGENTE YPÊ 500ML", "SABÃO EM PÓ OMO 1KG"}, {"OFERTAS DA ECONOMIA SANJU 04/01/2027", "ARROZ TIO JOÃO 5KG"}, {"OFERTA DAS CERVEJAS SANJU 04/01/2027", "SKOL 350ML", "AMSTEL 350ML"}};
+        for (String[] part : parts) {
+            rows.add(new String[] {part[0]});
+            rows.add(head);
+            for (int i = 1; i < part.length; i++) rows.add(new String[] {String.valueOf(rows.size()), "UN", part[i], "9.9", "4.9"});
+        }
+        return rows;
+    }
+
+    private void onScreen(String words) {
+        View name = find(words, false);
+        assertNotNull(words, name);
+        android.graphics.Rect seen = new android.graphics.Rect();
+        assertTrue(words + " tem de aparecer inteiro", name.getGlobalVisibleRect(seen) && seen.height() == name.getHeight() && seen.height() > 0);
+    }
+
+    @Test public void eachHeadingHasItsOwnFlyer() throws Exception {
+        tools.runOnMainSync(() -> { try { screen.options.put("flyer_choices", 2); } catch (Exception impossible) { throw new IllegalStateException(impossible); } });
+        share(headings());
+        assertNotNull(find("Limpeza · 2 produtos", false));
+        assertNotNull(find("Economia · 1 produto", false));
+        assertEquals("v1;f", screen.note());
+        tap("Encarte de Cervejas: O PC escolhe. Escolher");
+        onScreen("Ofertas do Hortifruti");
+        shot("enunciados-1-escolher", 0);
+        tap("Quinta Filé Novo");
+        tap("Encarte de Limpeza: O PC escolhe. Escolher");
+        tap("Terça Verde Novo");
+        shot("enunciados-2-escolhidos", 420);
+        assertEquals("v1;f;e=3" + SheetRows.mark("DETERGENTE YPÊ 500ML") + StudioJob.styleMark("terca-verde") + ",10" + SheetRows.mark("SKOL 350ML") + StudioJob.styleMark("quinta-file"), screen.note());
+        tap("Usar um encarte só para tudo");
+        tap("Terça Verde Novo");
+        assertNull(find("Limpeza · 2 produtos", false));
+        assertEquals("v1;f", screen.note());
+        tap("Usar um encarte para cada enunciado");
+        assertTrue("as escolhas de antes continuam", screen.note().contains(";e="));
+    }
+
+    @Test public void productsWithoutAPhotoAreAskedByName() throws Exception {
+        String id = "22222222-2222-2222-2222-222222222222", first = "3" + SheetRows.mark("DETERGENTE YPÊ 500ML"), last = "11" + SheetRows.mark("AMSTEL 350ML");
+        SentFlyer.keep(context.getFilesDir(), new JSONObject().put("id", id).put("kind", "flyer").put("title", "Segunda da Limpeza"), ListSheet.write(headings()));
+        SentFlyer.open(context.getFilesDir(), id).sent("AMSTEL 350ML");
+        JSONObject row = new JSONObject().put("id", id).put("kind", "flyer").put("status", "done").put("title", "Segunda da Limpeza").put("mine", true).put("created_at", "2027-01-01T12:00:00Z")
+            .put("message", "4 páginas. 2 produtos sem foto: DETERGENTE YPÊ 500ML, AMSTEL 350ML. |f=" + first + "," + last);
+        List<StudioJob> jobs = StudioJob.parse(new JSONObject().put("jobs", new JSONArray().put(row)));
+        tools.runOnMainSync(() -> screen.draw(jobs));
+        assertNotNull(find("2 produtos saíram sem foto", false));
+        assertNull("o final do recado não aparece", find("|f=", false));
+        shot("fotos-1-aviso", 700);
+        tap("Colocar as fotos");
+        for (int i = 0; i < 30 && find("DETERGENTE YPÊ 500ML", true) == null; i++) Thread.sleep(200);
+        assertNotNull(find("AMSTEL 350ML", true));
+        assertNotNull(find("Foto mandada", false));
+        assertNull("este tem foto", find("SKOL 350ML", true));
+        onScreen("Montar de novo com as fotos");
+        shot("fotos-2-lista", 0);
+        SentFlyer.forget(context.getFilesDir());
+        assertNull(SentFlyer.open(context.getFilesDir(), id));
     }
 
     private static View search(View at) {

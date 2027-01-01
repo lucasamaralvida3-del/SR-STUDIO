@@ -159,6 +159,7 @@ final class MobileSession {
     }
 
     static synchronized void signOut(Context context) throws Exception {
+        SentFlyer.forget(context.getFilesDir());  // as planilhas guardadas são de quem estava usando
         if (!token.isEmpty()) {
             JSONObject pending = new JSONObject().put("token", token).put("connection", connection);
             if (!prefs(context).edit().putString(PENDING_LOGOUT, seal(pending)).commit()) {
