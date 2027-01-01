@@ -292,13 +292,22 @@ def build(
     work_root.mkdir(parents=True, exist_ok=True)
     spec_root.mkdir(parents=True, exist_ok=True)
 
+    sys.path.insert(0, str(ROOT / "build"))
+    from version_file import write_version_file
+    import srstudio
+
+    identity = write_version_file(
+        work_root.parent / "versao.txt",
+        description="SR Studio - Estúdio de encartes",
+        filename=f"{HOST_NAME}.exe",
+        version_name=srstudio.__version_name__ or srstudio.__version__,
+    )
     PyInstaller.__main__.run(
-        pyinstaller_args(
-            dist_root=dist_root,
-            work_root=work_root,
-            spec_root=spec_root,
-            console=console,
-        )
+        [
+            *pyinstaller_args(dist_root=dist_root, work_root=work_root, spec_root=spec_root, console=console),
+            "--version-file",
+            str(identity),
+        ]
     )
 
     executable = bundle / f"{HOST_NAME}.exe"

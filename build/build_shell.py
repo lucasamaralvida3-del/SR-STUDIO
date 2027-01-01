@@ -46,6 +46,27 @@ def pyinstaller_args() -> list[str]:
     return args
 
 
+def identity_args(target: Path, description: str, filename: str) -> list[str]:
+    """Nome, empresa e versão dentro do programa (build/version_file.py)."""
+    sys.path[:0] = [str(ROOT / "build"), str(ROOT / "src")]
+    from version_file import write_version_file
+    import srstudio
+
+    name = srstudio.__version_name__ or srstudio.__version__
+    return ["--version-file", str(write_version_file(target, description=description, filename=filename, version_name=name))]
+
+
+def check_identity(exe: Path) -> None:
+    """Lê de volta do programa pronto: sem a identificação a publicação para aqui."""
+    from PyInstaller.utils.win32.versioninfo import read_version_info_from_executable
+
+    info = str(read_version_info_from_executable(str(exe)) or "")
+    missing = [word for word in ("Supermercado Rodrigues", exe.name) if word not in info]
+    if missing:
+        raise RuntimeError(f"{exe.name} saiu sem identificação: falta {', '.join(missing)}.")
+    print(f"IDENTIFICADO|{exe.name}")
+
+
 def sizes(folder: Path, top: int = 14) -> list[tuple[str, float]]:
     totals = {}
     for item in folder.iterdir():
@@ -73,8 +94,10 @@ def main() -> int:
         parser.error("O pacote do Windows tem de ser montado no Windows.")
     import PyInstaller.__main__
 
-    PyInstaller.__main__.run(pyinstaller_args())
+    PyInstaller.__main__.run([*pyinstaller_args(), *identity_args(ROOT / ".build/shell/versao.txt", "SR Studio", f"{NAME}.exe")])
     app = ROOT / "dist" / NAME
+    check_identity(app / f"{NAME}.exe")
+    check_identity(app.parent / "graphics2-host/SRGraphicsEngine2Host/SRGraphicsEngine2Host.exe")
     reject_studio_parts(app)
     shutil.copytree(args.studio, app / "Graphics2Host", dirs_exist_ok=True)
     args.report.mkdir(parents=True, exist_ok=True)
