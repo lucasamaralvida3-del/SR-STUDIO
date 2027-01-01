@@ -448,7 +448,7 @@ public final class MainActivity extends Activity {
     private void preview(){
         if(!required("name")||!required("price")||!price("price")||!price("secondary_price"))return;
         LinearLayout card=column();card.setPadding(dp(20),dp(18),dp(20),dp(20));card.setBackgroundColor(Color.WHITE);
-        TextView title=label(kind.getSelectedItem().toString().toUpperCase(java.util.Locale.ROOT),20,Color.WHITE,true);title.setGravity(android.view.Gravity.CENTER);title.setPadding(dp(8),dp(8),dp(8),dp(8));title.setBackgroundColor(PremiumUi.tone(new String[]{"promocoes","clube","atacado"}[kind.getSelectedItemPosition()]));card.addView(title);
+        TextView title=label(kind.getSelectedItem().toString().toUpperCase(java.util.Locale.ROOT),20,Color.WHITE,true);title.setGravity(android.view.Gravity.CENTER);title.setPadding(dp(8),dp(8),dp(8),dp(8));title.setBackgroundColor(new int[]{PremiumUi.DANGER,PremiumUi.tone("clube"),PremiumUi.tone("atacado")}[kind.getSelectedItemPosition()]);card.addView(title);
         TextView product=label(fields.get("name").input.getText().toString(),24,Color.BLACK,true);product.setGravity(android.view.Gravity.CENTER);add(card,product,14);
         TextView price=label("R$ "+fields.get("price").input.getText(),36,0xffa52222,true);price.setGravity(android.view.Gravity.CENTER);add(card,price,12);
         String secondary=fields.get("secondary_price").input.getText().toString();

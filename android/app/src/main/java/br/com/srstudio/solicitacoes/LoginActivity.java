@@ -99,6 +99,7 @@ public final class LoginActivity extends Activity {
         ScreenUi.add(panel, PremiumUi.text(this, "Usuário", 14, PremiumUi.TEXT, true), 18);
         username = new EditText(this);
         username.setId(View.generateViewId());
+        username.setSaveEnabled(false);
         username.setSingleLine(true);
         username.setInputType(InputType.TYPE_CLASS_TEXT);
         username.setHint("Seu usuário");
@@ -113,6 +114,7 @@ public final class LoginActivity extends Activity {
         passwordRow.setGravity(Gravity.CENTER_VERTICAL);
         password = new EditText(this);
         password.setId(View.generateViewId());
+        password.setSaveEnabled(false);  // a senha nunca fica guardada pelo Android
         password.setSingleLine(true);
         password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         password.setHint("Sua senha");

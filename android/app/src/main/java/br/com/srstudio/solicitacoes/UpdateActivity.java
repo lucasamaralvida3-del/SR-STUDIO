@@ -45,7 +45,7 @@ public final class UpdateActivity extends Activity {
         options.addView(option("Verificação automática ao abrir","auto"),new LinearLayout.LayoutParams(-1,-2));
         options.addView(option("Baixar somente por Wi-Fi","wifi"),new LinearLayout.LayoutParams(-1,-2));
         TextView channelName=PremiumUi.text(this,"Canal de atualização",15,PremiumUi.TEXT,true);ScreenUi.add(options,channelName,12);
-        channel=new Spinner(this);channel.setId(android.view.View.generateViewId());channelName.setLabelFor(channel.getId());
+        channel=new Spinner(this);channel.setId(android.view.View.generateViewId());channel.setSaveEnabled(false);channelName.setLabelFor(channel.getId());
         ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"Beta","Estável"});
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);channel.setAdapter(adapter);channel.setSelection("stable".equals(MobileUpdater.channel(this))?1:0);ScreenUi.add(options,ScreenUi.spinner(channel),6);
         channel.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
