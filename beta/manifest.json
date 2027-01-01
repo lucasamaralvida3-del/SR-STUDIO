@@ -2,37 +2,38 @@
   "format": "SRSTUDIO_HYBRID_BUNDLE_1",
   "product": "SR Studio",
   "channel": "beta",
-  "version": "5.0.0-hybrid.g2beta.220",
+  "version": "5.0.0-hybrid.g2beta.221",
   "product_version": "5.0.0",
-  "release_label": "Beta 2.20 - Identificação do programa",
-  "published_at": "2027-01-01T12:08:55.076029+00:00",
+  "release_label": "Beta 2.21 - Encarte completo pelo celular",
+  "published_at": "2027-01-01T12:31:44.369995+00:00",
   "min_launcher": "4.0.1-hybrid.base2.6",
   "min_launcher_version": "4.0.1-hybrid.base2.6",
   "bundle": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-220/SR_STUDIO_G2_BETA_220_LAUNCHER_BUNDLE.zip",
-    "sha256": "36e158aa386b89dbc8fca7bf60fe792f775b564a8a331558f9f7b5de299840b3",
-    "size": 463896203,
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-221/SR_STUDIO_G2_BETA_221_LAUNCHER_BUNDLE.zip",
+    "sha256": "045f5b40996947414a9d67320a17307867bb4680a81f25c716a91dde76fa1d17",
+    "size": 463915642,
     "member_prefix": "files/"
   },
-  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-220/SR_STUDIO_G2_BETA_220_LAUNCHER_BUNDLE.zip",
-  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-220/SR_STUDIO_G2_BETA_220_LAUNCHER_BUNDLE.zip",
-  "sha256": "36e158aa386b89dbc8fca7bf60fe792f775b564a8a331558f9f7b5de299840b3",
-  "size": 463896203,
+  "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-221/SR_STUDIO_G2_BETA_221_LAUNCHER_BUNDLE.zip",
+  "bundle_url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-221/SR_STUDIO_G2_BETA_221_LAUNCHER_BUNDLE.zip",
+  "sha256": "045f5b40996947414a9d67320a17307867bb4680a81f25c716a91dde76fa1d17",
+  "size": 463915642,
   "member_prefix": "files/",
-  "previous_version": "5.0.0-hybrid.g2beta.219",
+  "previous_version": "5.0.0-hybrid.g2beta.220",
   "entrypoint": "SRStudio5/SR Studio 5.exe",
   "graphics2_test": true,
   "graphics2_primary": true,
   "launcher_path_safe": true,
-  "source_commit": "141ed6286da479640bdd9e72c32d322e85c4255e",
+  "source_commit": "5af45531466c6c088b6d339369adf6e87d9430d6",
   "public_asset_verified": true,
-  "tag": "g2-beta-220",
-  "asset": "SR_STUDIO_G2_BETA_220_LAUNCHER_BUNDLE.zip",
-  "notes": "Correção para o aviso do antivírus do Windows: o SR Studio e o Estúdio agora levam nome, empresa e versão dentro do programa. Antes de publicar, o pacote inteiro passa pelo antivírus do Windows atualizado, e se ele acusar algo a versão não sai. Nada muda nas telas.",
+  "tag": "g2-beta-221",
+  "asset": "SR_STUDIO_G2_BETA_221_LAUNCHER_BUNDLE.zip",
+  "notes": "Com o computador ligado, o celular manda a planilha e recebe o encarte pronto. No aplicativo você escolhe o estilo, os produtos individuais, o destaque e se quer dividir por categoria; o SR Studio monta tudo sozinho e devolve no celular. Produto sem preço de promoção fica de fora e o aviso diz qual. Precisa do aplicativo Mobile 2.0 Beta 16.",
   "delta": {
-    "from_version": "5.0.0-hybrid.g2beta.219",
-    "target_version": "5.0.0-hybrid.g2beta.220",
+    "from_version": "5.0.0-hybrid.g2beta.220",
+    "target_version": "5.0.0-hybrid.g2beta.221",
     "from_versions": [
+      "5.0.0-hybrid.g2beta.220",
       "5.0.0-hybrid.g2beta.219",
       "5.0.0-hybrid.g2beta.218",
       "5.0.0-hybrid.g2beta.217",
@@ -40,17 +41,16 @@
       "5.0.0-hybrid.g2beta.215",
       "5.0.0-hybrid.g2beta.214",
       "5.0.0-hybrid.g2beta.213",
-      "5.0.0-hybrid.g2beta.212",
-      "5.0.0-hybrid.g2beta.211"
+      "5.0.0-hybrid.g2beta.212"
     ],
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-220/SR_STUDIO_G2_BETA_220_DELTA.zip",
-    "size": 62938476,
-    "sha256": "13c885ad4bd302f030ec8b8c677a419cb43d7ecff551cb1bc88a664c8a527e07",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-221/SR_STUDIO_G2_BETA_221_DELTA.zip",
+    "size": 62926949,
+    "sha256": "a07bc6e9ce23676b52dcaeea7fa7423964745c9ceb4ff9b10eb93e877dc1dbc5",
     "files": [
       {
         "path": "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-        "size": 18206493,
-        "sha256": "8b2e5d2a83665cd056e8742299ddf2a4dd3add4a8df515f75710180b461741c0"
+        "size": 18216186,
+        "sha256": "c6398b92ad5314fe52aeb267d88872822161fa07f3c04d8a8cca232cb1c30f2c"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/DELVEWHEEL",
@@ -70,7 +70,7 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/RECORD",
         "size": 9520,
-        "sha256": "a4149791302a517c3e437d50d16f55a5aff33c199e8ea512b3b66619d4463269"
+        "sha256": "cc2aed4815353a616a3e998e008f83836b6ad53f909cac61072709abe1a6955a"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/WHEEL",
@@ -515,27 +515,22 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "8258f474bbae4439e5f372651dd7e0416f51fa39b8eaf0806ea97e73d3fa6d29"
+        "sha256": "cc1cb7a4487c45dbaa91a6af4b3a1781ee5f35e76a694590ad66e0e911696e79"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
         "size": 4667,
-        "sha256": "09d1f04382cf563a6945b9a540f562d24e7ad88811b341f795f6f8867d7a5eeb"
+        "sha256": "c93b4f6b0d88c3c32211e4763633e801055eecc6ad07e19de1ee5c5d8f2d273b"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "8f4282ef3e34881d2ff404c44e3612b1b169eff6d8f499ddd2f8219f40e1237f"
+        "sha256": "cea608e41719b49212fab726d4af80a8832dec916f55d679e622d0d7a246e4cb"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
         "size": 60902,
-        "sha256": "90a964479f3dff049310260e6f393c2e7827a53150987cb5f20d667c3ed79d0d"
-      },
-      {
-        "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/clube.webp",
-        "size": 15264,
-        "sha256": "3b9762b3829c583920e7ecc66a86e13d4d1002255aa8602c14ca47338cfc8643"
+        "sha256": "bcb94eabffa27f916e8d027ad33ef1f79b92affaf06e4dd90b542b0d538d0191"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/srstudio/assets/layout_memory/date_labels.json",
@@ -600,52 +595,47 @@
       {
         "path": "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
         "size": 4552,
-        "sha256": "902b2547fae892ce85e8c319204f6c290187434ad68c78a0ca271a32d57647cd"
+        "sha256": "819a54db1f23dcdddcac2f56c6e4402cd578376078a5b07ec122e002546332cc"
       },
       {
         "path": "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
         "size": 2121,
-        "sha256": "c33d8bc71d5965cf875e05393f46d3710b4d139ba1b93607029df7582213af5c"
+        "sha256": "cb82a0017b3e2da7ccec6f289ba10cce49a68cb04babc6790b811e2d02e3389d"
       },
       {
         "path": "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
         "size": 1297655,
-        "sha256": "cabb9ca574febdb4757d6d8c58eb93f7039563dda9dfd2afeb919f3855213976"
+        "sha256": "4c992b7a102b1343162e93f6edb6ecc009781f4958f0e2dfcc31a46b4ae0818d"
       },
       {
         "path": "SRStudio5/SR Studio 5.exe",
-        "size": 11280681,
-        "sha256": "066c66e0c75e9650d6a818a148ff15527fe88488726584edefb223878ceec8c9"
+        "size": 11290374,
+        "sha256": "d163ecb59f2d229c3b21cb544acee87df744c9b783ebdf6eb46164c8d27e2013"
       },
       {
         "path": "SRStudio5/_internal/base_library.zip",
         "size": 1443565,
-        "sha256": "8a3b3f72d7c0ab08f8fbd60014483d9ddf4ec1ef712ae8d72f6ca4e8161d8e98"
+        "sha256": "36dcef5707f4cd41e3982f883fe7cea35f240c3a45363c45e5646226fa166943"
       },
       {
         "path": "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
         "size": 129259,
-        "sha256": "8f4282ef3e34881d2ff404c44e3612b1b169eff6d8f499ddd2f8219f40e1237f"
+        "sha256": "cea608e41719b49212fab726d4af80a8832dec916f55d679e622d0d7a246e4cb"
       },
       {
         "path": "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
         "size": 11713,
-        "sha256": "02ebb5f456ef62ea27f7a3c228faca790d6676c1a07de10b1ecf3e3eeb3a5472"
-      },
-      {
-        "path": "SRStudio5/_internal/srstudio/assets/brand/tutorial/clube.webp",
-        "size": 15264,
-        "sha256": "3b9762b3829c583920e7ecc66a86e13d4d1002255aa8602c14ca47338cfc8643"
+        "sha256": "a475ca0fd1c3fe329b2a257435789414d4ab34998e4e445e41a59bf9383cd14e"
       },
       {
         "path": "VERSAO.txt",
         "size": 10,
-        "sha256": "2d4fb18a9f217768118744a5503486551929ac5831029ce2a97db98d7f6f1eb5"
+        "sha256": "f4524e854e81c3dc703e2aec6f07954d253995daca103999e8f6a44117778fc1"
       },
       {
         "path": "version.json",
         "size": 179,
-        "sha256": "0059b1472d9b9e337074d98515a0a590e314bd7c79670c77f723a466a8a99345"
+        "sha256": "b1826aa6852a4cee6d8b18b85dd5f835875ec134449082d21530804640074073"
       }
     ],
     "delete": [
@@ -841,31 +831,6 @@
       "SRStudio5/Graphics2Host/_internal/av/video/stream.pyd"
     ],
     "steps": [
-      {
-        "from": "5.0.0-hybrid.g2beta.211",
-        "to": "5.0.0-hybrid.g2beta.212",
-        "changed": [
-          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/av-18.1.1.dist-info/licenses/__pycache__/AUTHORS.cpython-311.pyc",
-          "SRStudio5/Graphics2Host/_internal/base_library.zip",
-          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/srstudio/assets/brand/tutorial/clube.webp",
-          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
-          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
-          "SRStudio5/SR Studio 5.exe",
-          "SRStudio5/_internal/base_library.zip",
-          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
-          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
-          "SRStudio5/_internal/srstudio/assets/brand/tutorial/clube.webp",
-          "VERSAO.txt",
-          "version.json"
-        ],
-        "removed": []
-      },
       {
         "from": "5.0.0-hybrid.g2beta.212",
         "to": "5.0.0-hybrid.g2beta.213",
@@ -1342,11 +1307,33 @@
           "version.json"
         ],
         "removed": []
+      },
+      {
+        "from": "5.0.0-hybrid.g2beta.220",
+        "to": "5.0.0-hybrid.g2beta.221",
+        "changed": [
+          "SRStudio5/Graphics2Host/SRGraphicsEngine2Host.exe",
+          "SRStudio5/Graphics2Host/_internal/av-19.2.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/base_library.zip",
+          "SRStudio5/Graphics2Host/_internal/httpx2-2.18.4.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/onnxruntime-1.32.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/tqdm-4.70.2.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/_internal/withoutbg-1.6.0.dist-info/RECORD",
+          "SRStudio5/Graphics2Host/graphics2-host-runtime.json",
+          "SRStudio5/SR Studio 5.exe",
+          "SRStudio5/_internal/base_library.zip",
+          "SRStudio5/_internal/numpy-2.4.6.dist-info/RECORD",
+          "SRStudio5/_internal/pypdfium2-5.16.1.dist-info/RECORD",
+          "VERSAO.txt",
+          "version.json"
+        ],
+        "removed": []
       }
     ]
   },
   "beta_access": {
-    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-220/SR_Studio_Beta.exe",
+    "url": "https://github.com/lucasamaralvida3-del/SR-STUDIO/releases/download/g2-beta-221/SR_Studio_Beta.exe",
     "sha256": "e38f8111023996846f0c67a44bdce632b0281ecaff757ed1972894a107b64d97",
     "size": 211456,
     "version": "1.6.0.0"
