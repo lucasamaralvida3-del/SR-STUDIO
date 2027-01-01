@@ -1,4 +1,4 @@
-"""O que a pessoa escolheu no celular para o encarte: individuais, destaques e categorias (Beta 2.20).
+"""O que a pessoa escolheu no celular para o encarte: individuais, destaques e categorias (Beta 2.21).
 
 Vem no campo ``note`` do pedido, que o servidor já aceita: ``v1;c1;i=12a,15k;d=20z``. Cada produto é a linha da planilha e uma letra que confere o nome,
 para uma planilha lida de outro jeito no celular nunca pôr o produto errado em destaque.

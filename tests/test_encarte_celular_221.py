@@ -1,4 +1,4 @@
-"""Beta 2.20: o encarte pedido pelo celular já sai com os individuais, os destaques e as categorias que a pessoa escolheu."""
+"""Beta 2.21: o encarte pedido pelo celular já sai com os individuais, os destaques e as categorias que a pessoa escolheu."""
 from __future__ import annotations
 
 import json
@@ -67,6 +67,30 @@ def test_promocao_em_branco_fica_de_fora_e_e_avisada(tmp_path):
     assert rows[2][2] not in [name for page in document.pages for name in _names(page)] and f"Fora do encarte, sem preço de promoção: {rows[2][2]}" in said
     with pytest.raises(ValueError, match="Espere a planilha com os preços"):
         _build(tmp_path, "v1", rows=[[*row[:4], None] for row in ROWS])
+
+
+def test_so_preco_do_clube_tambem_e_preco():
+    from types import SimpleNamespace
+    club = {"name": "A", "app_price": "5", "metadata": {"promo_missing": True}}
+    none = {"name": "B", "app_price": "", "metadata": {"promo_missing": True}}
+    sheet = SimpleNamespace(metadata={"products": [club, none]})
+    assert "B" in mobile_job._leave_unpriced_out(sheet) and sheet.metadata["products"] == [club]
+
+
+def test_lugar_grande_automatico_prefere_quem_tem_foto(tmp_path, monkeypatch):
+    from srstudio.graphics2 import reference_flyers
+    from srstudio.graphics2.operations import GraphicsSession
+    from srstudio.graphics2.phone_choices import photo_in_front
+    document, _said = _build(tmp_path, "v1", model="original")
+    page = next(page for page in document.pages if len(_names(page)) > 1 and lead_slots(page))
+    small = next(slot for slot in page.slots.values() if slot.product_id and slot not in lead_slots(page))
+    name = slot_product(small)["original_name"]
+    image = page.node(str(small.node_by_role["image"]))
+    image.visible = True
+    image.metadata["bound_image_source"] = "foto-do-teste.png"
+    monkeypatch.setattr(reference_flyers, "has_photo", lambda node: node.metadata.get("bound_image_source") == "foto-do-teste.png")
+    photo_in_front(GraphicsSession(document), set())
+    assert name in _leads(page)
 
 
 def test_linha_lida_de_outro_jeito_nao_troca_o_produto(tmp_path):
