@@ -4,11 +4,16 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
+import android.os.Build;
 import android.view.GestureDetector;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 /** A página em tela cheia: pinça aproxima, arrastar move, dois toques voltam, um toque fecha. */
 final class ZoomImage extends ImageView {
@@ -39,7 +44,24 @@ final class ZoomImage extends ImageView {
         Dialog dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         ZoomImage view = new ZoomImage(activity, bitmap, dialog::dismiss);
         view.setContentDescription(description + ". Toque para fechar.");
-        dialog.setContentView(view, new ViewGroup.LayoutParams(-1, -1));
+        FrameLayout whole = new FrameLayout(activity);
+        whole.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        TextView shut = PremiumUi.text(activity, "Fechar", 15, PremiumUi.NAVY_TEXT, true);
+        int side = PremiumUi.dp(activity, 18), edge = PremiumUi.dp(activity, 12);
+        shut.setGravity(Gravity.CENTER);
+        shut.setPadding(side, 0, side, 0);
+        shut.setBackground(PremiumUi.touch(activity, PremiumUi.NAVY, 14));
+        shut.setOnClickListener(pressed -> dialog.dismiss());
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(-2, PremiumUi.dp(activity, 48), Gravity.TOP | Gravity.END);
+        corner.setMargins(edge, edge, edge, edge);
+        whole.addView(shut, corner);
+        if (Build.VERSION.SDK_INT >= 35) whole.setOnApplyWindowInsetsListener((host, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            corner.setMargins(edge + bars.left, edge + bars.top, edge + bars.right, edge);
+            shut.setLayoutParams(corner);
+            return insets;
+        });
+        dialog.setContentView(whole, new ViewGroup.LayoutParams(-1, -1));
         dialog.show();
     }
 

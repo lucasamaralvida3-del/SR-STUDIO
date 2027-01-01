@@ -53,8 +53,9 @@ public final class ListsActivity extends Activity {
     private final Handler clock = new Handler(Looper.getMainLooper());
     private final Runnable again = () -> refresh();
     private SharedPreferences prefs;
+    private Shell shell;
     private LinearLayout page, body;
-    private TextView status, counter;
+    private TextView counter;
     private DecoratedBarcodeView camera;
     private ListBoard board = new ListBoard(new JSONObject());
     private ListBoard.Promo shown;  // a lista que está na tela, do jeito que foi aberta
@@ -65,7 +66,8 @@ public final class ListsActivity extends Activity {
     private static final int CODE = 0, SEEN = 1, PART = 2, PROMO = 3, CLUB = 4, LIMIT = 5, NAME = 6, SIZE = 7;
     private final List<String[]> scans = new ArrayList<>();
     private final List<EditText[]> fields = new ArrayList<>();
-    private boolean busy, visible;
+    private boolean busy, visible, answered;
+    private String drawn = "";  // o que o início já mostra: resposta igual não refaz a tela
     private int photosSent;
     private volatile int round;
 
@@ -121,21 +123,13 @@ public final class ListsActivity extends Activity {
     // ---- Peças da tela --------------------------------------------------------------------
     private int dp(int value) { return PremiumUi.dp(this, value); }
 
-    private void frame(String name, String heading, String words) {
+    private void frame(String name, String heading, String detail, String words) {
         round++;
         screen = name;
         fields.clear();
         if (camera != null) { camera.pause(); camera = null; }
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(PremiumUi.BG);
-        LinearLayout whole = new LinearLayout(this);
-        whole.setOrientation(LinearLayout.VERTICAL);
-        whole.setBackgroundColor(PremiumUi.BG);
-        if (Build.VERSION.SDK_INT >= 35) whole.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
-        });
+        shell = new Shell(this, heading, detail, "orders", "montador");
+        page = shell.page;
         if ("scan".equals(name)) {
             camera = new DecoratedBarcodeView(this);
             camera.getBarcodeView().setDecoderFactory(new DefaultDecoderFactory(Arrays.asList(BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128, BarcodeFormat.ITF)));
@@ -143,48 +137,36 @@ public final class ListsActivity extends Activity {
             camera.decodeContinuous(new BarcodeCallback() {
                 @Override public void barcodeResult(BarcodeResult result) { scanned(result.getText()); }
             });
-            whole.addView(camera, new LinearLayout.LayoutParams(-1, dp(230)));
+            shell.above(camera, Math.min(dp(230), getResources().getDisplayMetrics().heightPixels * 36 / 100));
         }
-        whole.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(14), dp(18), dp(28));
-        scroll.addView(page);
-        setContentView(whole);
-        action(page, "Voltar", false, this::onBackPressed, 0);
-        add(page, PremiumUi.text(this, heading, 24, PremiumUi.TEXT, true), 12);
-        status = PremiumUi.text(this, words, 14, PremiumUi.MUTED, false);
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        add(page, status, 4);
+        shell.tell(words);
         page.setFocusableInTouchMode(true);
         page.requestFocus();
         if (camera != null && visible) camera.resume();
     }
 
-    private void add(LinearLayout place, View view, int top) {
-        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
-        layout.topMargin = dp(top);
-        place.addView(view, layout);
-    }
+    private void add(LinearLayout place, View view, int top) { Shell.add(place, view, top); }
 
-    private Button action(LinearLayout place, String text, boolean primary, Runnable run, int top) {
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        button.setText(text);
-        button.setTextSize(15);
-        button.setTextColor(primary ? PremiumUi.BG : PremiumUi.TEXT);
-        button.setMinHeight(dp(50));
-        button.setBackground(PremiumUi.touch(this, primary ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
+    private Button action(LinearLayout place, String text, String style, Runnable run, int top) {
+        Button button = PremiumUi.button(this, text, style);
         button.setOnClickListener(view -> { if (!busy) run.run(); });
         add(place, button, top);
         return button;
     }
 
+    /** Uma escolha entre várias: o texto do botão é só o nome. */
+    private void option(LinearLayout place, String text, String kind, Runnable run) {
+        Button button = Shell.choice(this, text, kind, PremiumUi.PRIMARY);
+        button.setOnClickListener(view -> { if (!busy) run.run(); });
+        add(place, button, 10);
+    }
+
+    private void row(String title, String detail, String kind, Runnable run, int top) {
+        add(body, PremiumUi.row(this, title, detail, kind, PremiumUi.tone("montador"), view -> { if (!busy) run.run(); }), top);
+    }
+
     private LinearLayout card(LinearLayout place, int top) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(13), dp(16), dp(13));
-        card.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 16));
+        LinearLayout card = Shell.card(this);
         add(place, card, top);
         return card;
     }
@@ -194,19 +176,33 @@ public final class ListsActivity extends Activity {
         input.setText(value);
         input.setHint(hint);
         input.setTextSize(16);
-        input.setTextColor(PremiumUi.TEXT);
-        input.setHintTextColor(PremiumUi.MUTED);
+        PremiumUi.field(input);
         input.setSingleLine(true);
         if (money) PremiumUi.decimal(input);
         else input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(length)});
-        input.setPadding(dp(12), dp(11), dp(12), dp(11));
-        input.setBackground(PremiumUi.card(this, 0xff0d1521, 12));
         input.setContentDescription(hint);
         return input;
     }
 
-    private void heading(String text) { add(page, PremiumUi.text(this, text, 12, PremiumUi.PRIMARY, true), 22); }
+    /** O campo com o nome pequeno dentro, que continua à vista depois de preenchido. Tocar em qualquer ponto escreve. */
+    private View named(EditText input, String name) {
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        input.setHint("");
+        TextView label = PremiumUi.text(this, name, 12, PremiumUi.MUTED, true);
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int high = Math.round(16 * getResources().getDisplayMetrics().scaledDensity);
+        input.setPadding(dp(10), dp(7) + high, dp(6), dp(7));
+        input.setMinHeight(dp(58));
+        input.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        box.addView(input, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        android.widget.FrameLayout.LayoutParams place = new android.widget.FrameLayout.LayoutParams(-2, -2);
+        place.setMargins(dp(10), dp(6), 0, 0);
+        box.addView(label, place);
+        return box;
+    }
+
+    private void heading(String text) { title(page, text); }
 
     private void post(int mine, Runnable run) {
         runOnUiThread(() -> { if (mine == round && !isFinishing() && !isDestroyed()) run.run(); });
@@ -219,10 +215,10 @@ public final class ListsActivity extends Activity {
     // ---- Início ------------------------------------------------------------------------------
     private void showHome() {
         if (scans.isEmpty()) group = campaign = part = dates = "";  // nada pendente: a próxima começa escolhendo a promoção
-        frame("home", "Montar promoção", "Buscando as listas do PC…");
-        body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
+        frame("home", "Montar promoção", "Dos produtos à planilha pronta", "Buscando as listas do PC…");
+        body = Shell.column(this);
         add(page, body, 0);
+        drawn = "";
         drawHome();
         refresh();
     }
@@ -241,16 +237,24 @@ public final class ListsActivity extends Activity {
             final JSONObject answer = found, choices = known;
             final String message = problem;
             post(mine, () -> {
+                boolean late = !answered && !board.ready;
+                answered = true;
                 if (choices != null) {
                     board = new ListBoard(choices);
                     prefs.edit().putString("board", choices.toString()).apply();  // sem sinal, a última lista continua à vista
                     jobs = StudioJob.parse(answer);
                     if ("home".equals(screen)) {
-                        status.setText(StudioJob.pc(answer.optBoolean("online"), answer.isNull("seen_at") ? "" : LogActivity.moment(answer.optString("seen_at"), TimeZone.getDefault())));
-                        drawHome();
+                        String pc = StudioJob.pc(answer.optBoolean("online"), answer.isNull("seen_at") ? "" : LogActivity.moment(answer.optString("seen_at"), TimeZone.getDefault()));
+                        if (answer.optBoolean("online")) shell.good(pc); else shell.warn(pc);
+                        String now = choices + "|" + answer.opt("jobs");
+                        if (!now.equals(drawn)) drawHome();
+                        drawn = now;
                     }
                     NoticeJob.remember(this, board, jobs);
-                } else if ("home".equals(screen)) status.setText(message);
+                } else if ("home".equals(screen)) {
+                    shell.bad(message);
+                    if (late) drawHome();
+                }
                 if (visible && "home".equals(screen)) clock.postDelayed(again, EVERY);
             });
         });
@@ -258,46 +262,68 @@ public final class ListsActivity extends Activity {
 
     private void drawHome() {
         body.removeAllViews();
-        if (!board.ready) {
-            add(body, PremiumUi.text(this, "Para usar esta parte, o PC principal precisa do SR Studio Beta 2.0 ou mais novo, aberto e com o celular conectado.", 14, PremiumUi.MUTED, false), 14);
+        if (!board.ready && !answered) {
+            add(body, Shell.empty(this, "history", "montador", "Buscando as listas do PC…", ""), 2);
             return;
         }
-        action(body, scans.isEmpty() || !LIST.equals(mode) ? "Bipar produtos" : "Continuar bipando (" + scans.size() + ")", true, () -> openScan(LIST), 14);
-        action(body, "Foto do caderno", false, this::showNotebook, 10);
-        action(body, scans.isEmpty() || !SHELF.equals(mode) ? "Conferir preço na gôndola" : "Continuar a gôndola (" + scans.size() + ")", false, () -> openScan(SHELF), 10);
+        if (!board.ready) {
+            LinearLayout card = Shell.empty(this, "monitor", "montador", "Falta ligar com o PC", "Para usar esta parte, o PC principal precisa do SR Studio Beta 2.0 ou mais novo, aberto e com o celular conectado.");
+            action(card, "Tentar de novo", "", () -> { shell.tell("Buscando as listas do PC…"); refresh(); }, 14);
+            add(body, card, 2);
+            return;
+        }
+        boolean list = !scans.isEmpty() && LIST.equals(mode), shelf = !scans.isEmpty() && SHELF.equals(mode);
+        String left = "Produtos lidos que você ainda não mandou";
+        row(list ? "Continuar bipando (" + scans.size() + ")" : "Bipar produtos", list ? left : "Um atrás do outro, sem apertar nada", "scan", () -> openScan(LIST), 2);
+        row("Foto do caderno", "O PC lê a folha e monta a lista", "orders", this::showNotebook, 10);
+        row(shelf ? "Continuar a gôndola (" + scans.size() + ")" : "Conferir preço na gôndola", shelf ? left : "Compara a etiqueta com o sistema", "tag", () -> openScan(SHELF), 10);
 
         title(body, "LISTAS NO PC");
-        if (board.promos.isEmpty()) add(body, PremiumUi.text(this, "Nenhuma lista aberta.", 14, PremiumUi.MUTED, false), 6);
+        if (board.promos.isEmpty()) add(body, Shell.empty(this, "orders", "montador", "Nenhuma lista aberta", "Bipe os produtos ou mande a foto do caderno para começar uma."), 6);
         for (ListBoard.Promo one : board.promos) {
-            LinearLayout card = card(body, 10);
-            card.setBackground(PremiumUi.touch(this, PremiumUi.PANEL, 16));
-            card.addView(PremiumUi.text(this, one.title(), 17, PremiumUi.TEXT, true));
-            String many = one.items.size() + (one.items.size() == 1 ? " produto" : " produtos") + (one.waiting > 0 ? ", " + one.waiting + " para escolher no PC" : "");
-            card.addView(PremiumUi.text(this, one.label() + " · " + many, 13, "preco".equals(one.state) || "aprovar".equals(one.state) ? PremiumUi.PRIMARY : 0xff6ee7b7, false));
-            card.setOnClickListener(view -> { if (!busy) showPromo(one.id); });
+            LinearLayout card = card(body, 10), line = new LinearLayout(this);
+            Shell.tap(card, PremiumUi.PANEL, 16, () -> { if (!busy) showPromo(one.id); });
+            TextView name = PremiumUi.text(this, one.title(), 17, PremiumUi.TEXT, true), go = PremiumUi.text(this, "›", 24, PremiumUi.MUTED, false);
+            go.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            go.setPadding(dp(8), 0, 0, 0);
+            line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            line.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            line.addView(go);
+            card.addView(line);
+            card.addView(PremiumUi.text(this, one.items.size() + (one.items.size() == 1 ? " produto" : " produtos") + (one.waiting > 0 ? ", " + one.waiting + " para escolher no PC" : ""), 13, PremiumUi.MUTED, false));
+            if (!one.label().isEmpty()) card.addView(state(one));
         }
 
         int turn = board.swaps.size() + board.ended.size();
         if (turn > 0) {
             title(body, "NA LOJA");
-            action(body, "Trocar ou tirar (" + turn + ")", false, this::showSwaps, 8);
+            row("Trocar ou tirar (" + turn + ")", "Cartazes com preço antigo ou oferta vencida", "refresh", this::showSwaps, 6);
         }
 
         List<StudioJob> mine = new ArrayList<>();
-        for (StudioJob job : jobs) if (job.mine && job.title.matches("(Lista|Caderno|Gôndola|Preços|Aprovar)\\b.*") && mine.size() < 6) mine.add(job);
+        for (StudioJob job : jobs) if (job.mine && job.title.matches(Shell.LISTS) && mine.size() < 6) mine.add(job);
         if (!mine.isEmpty()) title(body, "O QUE VOCÊ MANDOU");
         for (StudioJob job : mine) {
             LinearLayout card = card(body, 8);
             card.addView(PremiumUi.text(this, job.title, 15, PremiumUi.TEXT, true));
-            card.addView(PremiumUi.text(this, job.label() + " · " + LogActivity.moment(job.createdAt, TimeZone.getDefault()), 13,
-                "failed".equals(job.status) ? 0xffff9c8f : "done".equals(job.status) ? 0xff6ee7b7 : PremiumUi.MUTED, false));
-            if (!job.message.isEmpty()) card.addView(PremiumUi.text(this, job.message, 14, PremiumUi.TEXT, false));
+            card.addView(PremiumUi.text(this, LogActivity.moment(job.createdAt, TimeZone.getDefault()), 13, PremiumUi.MUTED, false));
+            card.addView(Shell.chip(this, job));
+            if (!job.message.isEmpty()) add(card, PremiumUi.text(this, job.message, 14, "failed".equals(job.status) ? PremiumUi.DANGER : PremiumUi.TEXT, false), 8);
         }
-        if (!NoticeJob.on(this)) action(body, "Avisar quando chegar lista ou resposta", false, this::askNotices, 22);
-        else action(body, "Desligar os avisos", false, () -> { NoticeJob.set(this, false); drawHome(); }, 22);
+        if (!NoticeJob.on(this)) action(body, "Avisar quando chegar lista ou resposta", "", this::askNotices, 22);
+        else action(body, "Desligar os avisos", "", () -> { NoticeJob.set(this, false); drawHome(); }, 22);
     }
 
-    private void title(LinearLayout place, String text) { add(place, PremiumUi.text(this, text, 12, PremiumUi.PRIMARY, true), 22); }
+    /** Em que pé está a lista: o que falta fazer chama mais atenção do que o que já terminou. */
+    private TextView state(ListBoard.Promo one) {
+        switch (one.state) {
+            case "preco": return Shell.chip(this, one.label(), PremiumUi.WARN, PremiumUi.WARN_SOFT);
+            case "aprovar": return Shell.chip(this, one.label(), PremiumUi.PRIMARY, PremiumUi.PRIMARY_SOFT);
+            default: return Shell.chip(this, "✓ " + one.label(), PremiumUi.OK, PremiumUi.OK_SOFT);
+        }
+    }
+
+    private void title(LinearLayout place, String text) { add(place, PremiumUi.section(this, text), 20); }
 
     private void askNotices() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -306,7 +332,7 @@ public final class ListsActivity extends Activity {
         }
         NoticeJob.set(this, true);
         drawHome();
-        status.setText("Avisos ligados. O celular olha mais ou menos a cada 15 minutos.");
+        shell.good("Avisos ligados. O celular olha mais ou menos a cada 15 minutos.");
     }
 
     // ---- Bipar ---------------------------------------------------------------------------------
@@ -328,45 +354,50 @@ public final class ListsActivity extends Activity {
 
     private void showScan() {
         boolean shelf = SHELF.equals(mode);
-        frame("scan", shelf ? "Conferir a gôndola" : chosen() == null ? "Bipar produtos" : chosen().name, shelf ? "Bipe e escreva o preço da etiqueta. O PC compara com o CISS." : "Bipe um atrás do outro. Não precisa apertar nada.");
-        counter = PremiumUi.text(this, "", 15, PremiumUi.PRIMARY, true);
+        frame("scan", shelf ? "Conferir a gôndola" : chosen() == null ? "Bipar produtos" : chosen().name, "", shelf ? "Bipe e escreva o preço da etiqueta. O PC compara com o CISS." : "Bipe um atrás do outro. Não precisa apertar nada.");
+        counter = PremiumUi.text(this, "", 19, PremiumUi.TEXT, true);
         if (!shelf) showParts(this::showScan);
         add(page, counter, 12);
         if (!shelf && "cervejas".equals(part) && !board.beers.isEmpty()) {
-            action(page, "Usar as da última (" + board.beers.size() + ")", false, this::useBeers, 10);
+            action(page, "Usar as da última (" + board.beers.size() + ")", "", this::useBeers, 10);
             add(page, PremiumUi.text(this, "De " + board.beersFrom + (MobileSession.can("prices") ? ", já com os preços." : "."), 13, PremiumUi.MUTED, false), 4);
         }
-        action(page, "Escrever um produto", false, this::typeOne, 10);
-        action(page, "Terminei", true, () -> { if (scans.isEmpty()) status.setText("Bipe pelo menos um produto."); else if (shelf || chosen() != null) sendScans(); else showFinish(); }, 10);
-        body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
+        action(page, "Escrever um produto", "", this::typeOne, 10);
+        action(page, "Terminei", "main", () -> { if (scans.isEmpty()) shell.warn("Bipe pelo menos um produto."); else if (shelf || chosen() != null) sendScans(); else showFinish(); }, 10);
+        body = Shell.column(this);
         add(page, body, 6);
         drawScans();
     }
 
     private void drawScans() {
-        counter.setText(scans.size() + (scans.size() == 1 ? " produto lido" : " produtos lidos"));
+        count();
         body.removeAllViews();
-        for (int i = scans.size() - 1; i >= 0; i--) {
-            final String[] row = scans.get(i);
-            LinearLayout line = new LinearLayout(this);
-            line.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            line.setPadding(dp(14), dp(4), dp(4), dp(4));
-            line.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 12));
-            TextView words = PremiumUi.text(this, describe(row), 15, PremiumUi.TEXT, false);
-            line.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-            if (SHELF.equals(mode)) words.setOnClickListener(view -> askPrice(row));
-            else if (parted() || !row[NAME].isEmpty()) words.setOnClickListener(view -> editRow(row));
-            Button remove = new Button(this);
-            remove.setText("×");
-            remove.setTextSize(20);
-            remove.setTextColor(PremiumUi.MUTED);
-            remove.setBackground(null);
-            remove.setContentDescription("Tirar " + row[0]);
-            remove.setOnClickListener(view -> { scans.remove(row); keepDraft(); drawScans(); });
-            line.addView(remove, new LinearLayout.LayoutParams(dp(48), dp(48)));
-            add(body, line, 7);
-        }
+        for (String[] row : scans) put(row);
+    }
+
+    private void count() { counter.setText(scans.size() + (scans.size() == 1 ? " produto lido" : " produtos lidos")); }
+
+    /** O último lido entra em cima, sem refazer as outras linhas. */
+    private void put(String[] row) {
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        line.setPadding(dp(14), dp(4), dp(4), dp(4));
+        line.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 12));
+        TextView words = PremiumUi.text(this, describe(row), 15, PremiumUi.TEXT, false);
+        words.setMinHeight(dp(48));
+        words.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        line.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        if (SHELF.equals(mode)) words.setOnClickListener(view -> askPrice(row));
+        else if (parted() || !row[NAME].isEmpty()) words.setOnClickListener(view -> editRow(row));
+        TextView remove = PremiumUi.text(this, "×", 24, PremiumUi.DANGER, false);
+        remove.setGravity(android.view.Gravity.CENTER);
+        remove.setBackground(PremiumUi.touch(this, PremiumUi.DANGER_SOFT, 10));
+        remove.setContentDescription("Tirar " + (row[NAME].isEmpty() ? row[CODE] : row[NAME]));
+        remove.setOnClickListener(view -> { scans.remove(row); keepDraft(); drawScans(); });
+        line.addView(remove, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
+        layout.topMargin = dp(7);
+        body.addView(line, 0, layout);
     }
 
     private void scanned(String code) {
@@ -378,16 +409,17 @@ public final class ListsActivity extends Activity {
         lastAt = now;
         page.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
         for (String[] row : scans) if (row[CODE].equals(code)) {
-            status.setText("Este já está na lista.");
+            shell.warn("Este já está na lista.");
             if (SHELF.equals(mode)) askPrice(row);
             return;
         }
-        if (scans.size() >= 200) { status.setText("São 200 por vez. Mande estes e comece outra leva."); return; }
+        if (scans.size() >= 200) { shell.bad("São 200 por vez. Mande estes e comece outra leva."); return; }
         String[] row = fresh(code);
         scans.add(row);
         keepDraft();
-        drawScans();
-        status.setText("Li " + code + (parted() && LIST.equals(mode) ? ", em " + chosen().nameOf(part) : "") + ".");
+        count();
+        put(row);
+        shell.good("Li " + code + (parted() && LIST.equals(mode) ? ", em " + chosen().nameOf(part) : "") + ".");
         if (SHELF.equals(mode)) askPrice(row);
     }
 
@@ -417,10 +449,12 @@ public final class ListsActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Escrever um produto").setView(box).setNegativeButton("Cancelar", null).setPositiveButton("Pôr na lista", (dialog, which) -> {
             String value = StudioJob.clean(name.getText().toString(), 100);
             if (value.isEmpty() || !"scan".equals(screen)) return;
-            if (SHELF.equals(mode) && !value.matches("[0-9]{4,14}")) { status.setText("Na gôndola, use o código de barras."); return; }
-            scans.add(fresh(value));
+            if (SHELF.equals(mode) && !value.matches("[0-9]{4,14}")) { shell.bad("Na gôndola, use o código de barras."); return; }
+            String[] row = fresh(value);
+            scans.add(row);
             keepDraft();
-            drawScans();
+            count();
+            put(row);
         }).show();
     }
 
@@ -449,14 +483,21 @@ public final class ListsActivity extends Activity {
 
     /** Antes de bipar ou fotografar: em qual promoção entra, uma nova ou uma lista que já está no PC. */
     private void showChoose(boolean photo) {
-        frame("choose", "Qual promoção?", photo ? "Depois você escolhe a parte e tira a foto. A data o PC lê do caderno." : "Depois é só bipar.");
+        frame("choose", "Qual promoção?", "", photo ? "Depois você escolhe a parte e tira a foto. A data o PC lê do caderno." : "Depois é só bipar.");
         for (ListBoard.Promo one : board.promos) if (!"salva".equals(one.state) && board.campaign(one.campaign) != null)
-            action(page, "Juntar em " + one.title(), false, () -> begin(photo, one.id, one.campaign, ""), 10);
+            option(page, "Juntar em " + one.title(), "orders", () -> begin(photo, one.id, one.campaign, ""));
         heading("LISTA NOVA");
-        EditText when = photo ? null : input("Validade, como 31/12 a 01/01 (opcional)", dates, false, 40);
-        if (when != null) add(page, when, 10);
+        EditText when = photo ? null : validity();
         for (ListBoard.Campaign one : board.campaigns)
-            action(page, one.name, false, () -> begin(photo, fresh(), one.id, when == null ? "" : when.getText().toString()), 10);
+            option(page, one.name, "tag", () -> begin(photo, fresh(), one.id, when == null ? "" : when.getText().toString()));
+    }
+
+    private EditText validity() {
+        add(page, PremiumUi.text(this, "Validade (opcional)", 13, PremiumUi.MUTED, true), 8);
+        EditText when = input("Como 31/12 a 01/01", dates, false, 40);
+        when.setContentDescription("Validade, como 31/12 a 01/01, opcional");
+        add(page, when, 5);
+        return when;
     }
 
     private void begin(boolean photo, String list, String which, String when) {
@@ -475,22 +516,17 @@ public final class ListsActivity extends Activity {
         LinearLayout line = new LinearLayout(this);
         for (ListBoard.Part one : chosen().parts) {
             boolean on = one.id.equals(part);
-            Button button = new Button(this);
-            button.setAllCaps(false);
-            button.setText(one.name);
+            Button button = PremiumUi.button(this, (on ? "✓ " : "") + one.name, on ? "main" : "");
             button.setTextSize(14);
             button.setSelected(on);
-            button.setTextColor(on ? PremiumUi.BG : PremiumUi.TEXT);
-            button.setMinHeight(dp(50));
             button.setPadding(dp(4), 0, dp(4), 0);
             button.setContentDescription(one.name + (on ? ", marcada" : ""));
-            button.setBackground(PremiumUi.touch(this, on ? PremiumUi.PRIMARY : PremiumUi.PANEL, 14));
             button.setOnClickListener(view -> { if (!busy && !one.id.equals(part)) { part = one.id; keepDraft(); redraw.run(); } });
-            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
+            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -1, 1);
             layout.leftMargin = line.getChildCount() == 0 ? 0 : dp(8);
             line.addView(button, layout);
         }
-        add(page, line, 12);
+        add(page, line, 2);
     }
 
     private void useBeers() {
@@ -505,7 +541,8 @@ public final class ListsActivity extends Activity {
         }
         keepDraft();
         drawScans();
-        status.setText(added == 0 ? "Estas cervejas já estão na lista." : added + (added == 1 ? " cerveja entrou." : " cervejas entraram.") + " Toque em uma para mudar o preço.");
+        if (added == 0) shell.warn("Estas cervejas já estão na lista. Toque em uma para mudar o preço.");
+        else shell.good(added + (added == 1 ? " cerveja entrou." : " cervejas entraram.") + " Toque em uma para mudar o preço.");
     }
 
     /** Muda a parte do produto e, nas cervejas da última, o preço. */
@@ -521,6 +558,7 @@ public final class ListsActivity extends Activity {
             one.setId(View.generateViewId());
             one.setText(parts.get(i).name);
             one.setTextSize(16);
+            one.setTextColor(PremiumUi.TEXT);
             one.setMinHeight(dp(48));
             choices.addView(one);
             if (parts.get(i).id.equals(row[PART])) choices.check(one.getId());
@@ -528,7 +566,8 @@ public final class ListsActivity extends Activity {
         box.addView(choices);
         boolean prices = !row[NAME].isEmpty() && MobileSession.can("prices");
         EditText[] fields = {input("Promoção", row[PROMO], true, 10), input("Clube", row[CLUB], true, 10), input("Limite", row[LIMIT], false, 12)};
-        if (prices) for (EditText field : fields) add(box, field, 8);
+        String[] names = {"PROMOÇÃO", "CLUBE", "LIMITE"};
+        for (int i = 0; prices && i < 3; i++) add(box, named(fields[i], names[i]), 8);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(row[NAME].isEmpty() ? row[CODE] : row[NAME]).setView(scroll).setPositiveButton("Pronto", null).setNegativeButton("Cancelar", null).create();
@@ -549,14 +588,13 @@ public final class ListsActivity extends Activity {
 
     /** Com o PC na Beta 2.0, a promoção ainda é escolhida no fim: uma nova ou uma lista que já está no PC. */
     private void showFinish() {
-        frame("finish", "Para qual promoção?", scans.size() + (scans.size() == 1 ? " produto lido." : " produtos lidos."));
+        frame("finish", "Para qual promoção?", "", scans.size() + (scans.size() == 1 ? " produto lido." : " produtos lidos."));
         for (ListBoard.Promo one : board.promos) if (!"salva".equals(one.state))
-            action(page, "Juntar em " + one.title(), false, () -> { group = one.id; campaign = dates = ""; sendScans(); }, 10);
+            option(page, "Juntar em " + one.title(), "orders", () -> { group = one.id; campaign = dates = ""; sendScans(); });
         heading("LISTA NOVA");
-        EditText when = input("Validade, como 31/12 a 01/01 (opcional)", dates, false, 40);
-        add(page, when, 10);
+        EditText when = validity();
         for (ListBoard.Campaign one : board.campaigns) {
-            action(page, one.name, one == board.campaigns.get(0), () -> { campaign = one.id; dates = when.getText().toString(); if (board.promo(group) != null) group = fresh(); sendScans(); }, 10);
+            option(page, one.name, "tag", () -> { campaign = one.id; dates = when.getText().toString(); if (board.promo(group) != null) group = fresh(); sendScans(); });
         }
     }
 
@@ -579,17 +617,18 @@ public final class ListsActivity extends Activity {
             if (board.parts && (scans.isEmpty() || board.campaign(campaign) == null)) { showChoose(true); return; }
             group = scans.isEmpty() ? fresh() : group;
         }
-        frame("photo", "Foto do caderno", "Uma folha por foto, de cima e com boa luz. O PC lê e monta a lista.");
+        frame("photo", "Foto do caderno", "", "Uma folha por foto, de cima e com boa luz. O PC lê e monta a lista.");
         if (parted()) {
             showParts(this::showNotebook);
             add(page, PremiumUi.text(this, "A foto entra em " + chosen().nameOf(part) + ". Uma foto para cada parte.", 14, PremiumUi.MUTED, false), 8);
         }
-        action(page, photosSent == 0 ? "Tirar foto" : "Tirar foto de outra folha", true, this::openCamera, 14);
-        action(page, "Escolher da galeria", false, this::openGallery, 10);
-        if (photosSent > 0) {
-            add(page, PremiumUi.text(this, photosSent + (photosSent == 1 ? " folha mandada." : " folhas mandadas.") + " Todas entram na mesma lista.", 14, 0xff6ee7b7, true), 14);
-            action(page, "Terminei", false, this::showHome, 10);
-        }
+        LinearLayout card = card(page, 12);
+        card.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        card.addView(PremiumUi.badge(this, "orders", PremiumUi.tone("montador"), 56));
+        if (photosSent > 0) add(card, Shell.note(this, "✓ " + photosSent + (photosSent == 1 ? " folha mandada." : " folhas mandadas.") + " Todas entram na mesma lista.", PremiumUi.OK, PremiumUi.OK_SOFT), 14);
+        action(card, photosSent == 0 ? "Tirar foto" : "Tirar foto de outra folha", "main", this::openCamera, 14);
+        action(card, "Escolher da galeria", "", this::openGallery, 10);
+        if (photosSent > 0) action(card, "Terminei", "", this::showHome, 10);
     }
 
     private File shot() {
@@ -609,21 +648,21 @@ public final class ListsActivity extends Activity {
         intent.setClipData(ClipData.newRawUri("", target));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         try { startActivityForResult(intent, CAMERA); }
-        catch (ActivityNotFoundException missing) { status.setText("Este aparelho não tem aplicativo de câmera. Use uma foto da galeria."); }
+        catch (ActivityNotFoundException missing) { shell.bad("Este aparelho não tem aplicativo de câmera. Use uma foto da galeria."); }
     }
 
     private void openGallery() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         try { startActivityForResult(Intent.createChooser(intent, "Fotos do caderno"), GALLERY); }
-        catch (ActivityNotFoundException missing) { status.setText("Não achei um aplicativo de fotos neste aparelho."); }
+        catch (ActivityNotFoundException missing) { shell.bad("Não achei um aplicativo de fotos neste aparelho."); }
     }
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
         boolean yes = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
-        if (request == ALLOW_SCAN) { if (yes) showScan(); else status.setText("Sem permissão para a câmera não dá para bipar. Libere em Configurações do Android."); }
-        else if (request == ALLOW_PHOTO) { if (yes) openCamera(); else status.setText("Sem permissão para a câmera. Você pode usar uma foto da galeria."); }
-        else if (request == ALLOW_NOTICES) { if (yes) askNotices(); else status.setText("Sem permissão para avisos. Libere em Configurações do Android."); }
+        if (request == ALLOW_SCAN) { if (yes) showScan(); else shell.bad("Sem permissão para a câmera não dá para bipar. Libere em Configurações do Android."); }
+        else if (request == ALLOW_PHOTO) { if (yes) openCamera(); else shell.bad("Sem permissão para a câmera. Você pode usar uma foto da galeria."); }
+        else if (request == ALLOW_NOTICES) { if (yes) askNotices(); else shell.bad("Sem permissão para avisos. Libere em Configurações do Android."); }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -644,13 +683,13 @@ public final class ListsActivity extends Activity {
         busy = true;
         final int mine = round, before = photosSent;
         final String list = group, tag = chosen() == null ? "" : chosen().tagOf(part), into = parted() ? " (" + chosen().nameOf(part) + ")" : "";
-        page.setAlpha(.6f);
+        shell.dim(true);
         worker.execute(() -> {
             int sent = 0;
             String problem = "";
             for (Uri one : chosen) {
                 final int number = sent + 1;
-                post(mine, () -> status.setText("Mandando a folha " + number + " de " + chosen.size() + "…"));
+                post(mine, () -> shell.tell("Mandando a folha " + number + " de " + chosen.size() + "…"));
                 byte[] data;
                 try { data = PhotoFile.shrink(this, one, 2400); }
                 catch (Exception | OutOfMemoryError unreadable) { problem = "Não consegui abrir uma das fotos. Tente outra."; break; }
@@ -664,7 +703,7 @@ public final class ListsActivity extends Activity {
                 busy = false;
                 photosSent += done;
                 showNotebook();
-                if (!message.isEmpty()) status.setText(message);
+                if (!message.isEmpty()) shell.bad(message);
             });
         });
     }
@@ -675,35 +714,56 @@ public final class ListsActivity extends Activity {
         if (one == null) { showHome(); return; }
         shown = one;
         boolean prices = MobileSession.can("prices");
-        frame("promo", one.title(), one.label() + (prices ? ". Escreva os preços e mande." : "."));
+        frame("promo", one.name, one.days, prices ? "Escreva os preços e mande." : "");
+        LinearLayout about = card(page, 2);
+        about.addView(PremiumUi.text(this, one.items.size() + (one.items.size() == 1 ? " produto" : " produtos") + (one.waiting > 0 ? ", " + one.waiting + " para escolher no PC" : ""), 17, PremiumUi.TEXT, true));
+        if (!one.label().isEmpty()) about.addView(state(one));
+        TextView filled = PremiumUi.text(this, "", 14, PremiumUi.MUTED, false);
+        if (prices) add(about, filled, 8);
         JSONObject typed = drafts().optJSONObject(id);
         String above = "";
         for (ListBoard.Item item : one.items) {
             if (!item.part.isEmpty() && !item.part.equals(above)) heading((above = item.part).toUpperCase(new java.util.Locale("pt", "BR")));
             LinearLayout card = card(page, 10);
             card.addView(PremiumUi.text(this, item.name, 16, PremiumUi.TEXT, true));
-            card.addView(PremiumUi.text(this, item.about(), 13, PremiumUi.MUTED, false));
-            if (!item.note.isEmpty()) card.addView(PremiumUi.text(this, "Confira: " + item.note, 13, 0xffff9c8f, true));
+            if (!item.about().isEmpty()) card.addView(PremiumUi.text(this, item.about(), 13, PremiumUi.MUTED, false));
+            if (!item.note.isEmpty()) add(card, Shell.note(this, "Confira: " + item.note, PremiumUi.DANGER, PremiumUi.DANGER_SOFT), 8);
             if (!prices) {
                 String shown = (item.promo.isEmpty() ? "" : "Promoção " + item.promo) + (item.club.isEmpty() ? "" : (item.promo.isEmpty() ? "" : " · ") + "Clube " + item.club);
-                card.addView(PremiumUi.text(this, shown.isEmpty() ? "Sem preço ainda" : shown, 15, PremiumUi.PRIMARY, true));
+                add(card, PremiumUi.text(this, shown.isEmpty() ? "Sem preço ainda" : shown, 15, shown.isEmpty() ? PremiumUi.WARN : PremiumUi.PRIMARY, true), 6);
                 continue;
             }
             JSONArray kept = typed == null ? null : typed.optJSONArray(item.id);
             EditText[] row = {input("Promoção", kept == null ? item.promo : kept.optString(0), true, 10), input("Clube", kept == null ? item.club : kept.optString(1), true, 10),
                 input("Limite", kept == null ? item.limit : kept.optString(2), false, 12)};
             LinearLayout line = new LinearLayout(this);
+            String[] names = {"PROMOÇÃO", "CLUBE", "LIMITE"};
             for (int i = 0; i < 3; i++) {
-                LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, i == 2 ? 2 : 3);
-                layout.leftMargin = i == 0 ? 0 : dp(8);
-                line.addView(row[i], layout);
+                LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, i == 2 ? 5 : 6);
+                layout.leftMargin = i == 0 ? 0 : dp(7);
+                line.addView(named(row[i], names[i]), layout);
             }
-            add(card, line, 9);
+            add(card, line, 10);
             fields.add(row);
         }
-        if (prices) action(page, "Mandar os preços", true, () -> sendPrices(one), 18);
-        if (MobileSession.can("approve") && "aprovar".equals(one.state)) action(page, "Aprovar esta promoção", !prices, () -> approve(one), 10);
+        if (prices) {
+            tally(filled);
+            android.text.TextWatcher watch = new android.text.TextWatcher() {  // só troca o texto da contagem; nenhum campo é refeito
+                @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence text, int start, int before, int count) { }
+                @Override public void afterTextChanged(android.text.Editable text) { tally(filled); }
+            };
+            for (EditText[] row : fields) for (int i = 0; i < 2; i++) row[i].addTextChangedListener(watch);
+            action(page, "Mandar os preços", "main", () -> sendPrices(one), 18);
+        }
+        if (MobileSession.can("approve") && "aprovar".equals(one.state)) action(page, "Aprovar esta promoção", prices ? "" : "main", () -> approve(one), 10);
         if (!prices && !MobileSession.can("approve")) add(page, PremiumUi.text(this, "Seu acesso só deixa ver. Quem põe preço ou aprova é definido nas contas da loja.", 13, PremiumUi.MUTED, false), 14);
+    }
+
+    private void tally(TextView place) {
+        int done = 0;
+        for (EditText[] row : fields) if (row[0].length() + row[1].length() > 0) done++;
+        place.setText(done + " de " + fields.size() + " com preço");
     }
 
     private boolean changed(ListBoard.Promo one) {
@@ -723,17 +783,17 @@ public final class ListsActivity extends Activity {
             String[] values = {one.items.get(i).id, "", "", StudioJob.clean(row[2].getText().toString(), 12)};
             for (int k = 0; k < 2; k++) {
                 try { values[k + 1] = ListBoard.price(row[k].getText().toString()); }
-                catch (IllegalArgumentException wrong) { row[k].setError(wrong.getMessage()); row[k].requestFocus(); status.setText(wrong.getMessage()); return; }
+                catch (IllegalArgumentException wrong) { row[k].setError(wrong.getMessage()); row[k].requestFocus(); shell.bad(wrong.getMessage()); return; }
             }
             any |= !values[1].isEmpty() || !values[2].isEmpty();
             rows.add(values);
         }
-        if (!any) { status.setText("Escreva pelo menos um preço."); return; }
+        if (!any) { shell.bad("Escreva pelo menos um preço."); return; }
         send("precos", "Preços de " + one.title(), one.id, "", "", rows, () -> forget(one.id));
     }
 
     private void approve(ListBoard.Promo one) {
-        if (changed(one)) { status.setText("Você mudou preços. Mande os preços primeiro e aprove depois."); page.requestChildFocus(status, status); return; }
+        if (changed(one)) { shell.bad("Você mudou preços. Mande os preços primeiro e aprove depois."); return; }
         int doubts = 0;
         for (ListBoard.Item item : one.items) if (!item.note.isEmpty()) doubts++;
         new AlertDialog.Builder(this).setTitle("Aprovar " + one.name + "?").setMessage(one.items.size() + " produtos" + (one.days.isEmpty() ? "" : ", " + one.days) + "." + (doubts > 0 ? " Atenção: " + doubts + " com aviso em vermelho." : ""))
@@ -746,7 +806,7 @@ public final class ListsActivity extends Activity {
 
     // ---- Trocar e tirar -------------------------------------------------------------------------------
     private void showSwaps() {
-        frame("swap", "Trocar ou tirar", "Marque o que já fez. A marca fica só neste aparelho; o PC tira da lista quando o cartaz novo é impresso.");
+        frame("swap", "Trocar ou tirar", "", "Marque o que já fez. A marca fica só neste aparelho; o PC tira da lista quando o cartaz novo é impresso.");
         if (!board.swaps.isEmpty()) heading("PREÇO MUDOU");
         for (ListBoard.Swap one : board.swaps) check(one.name + "\n" + (one.before.isEmpty() ? "" : "Era R$ " + one.before + ", ") + "agora R$ " + one.price, one.name + "|" + one.price);
         if (!board.ended.isEmpty()) heading("OFERTA QUE JÁ TERMINOU: TIRAR O CARTAZ");
@@ -755,11 +815,8 @@ public final class ListsActivity extends Activity {
 
     private void check(String words, String key) {
         CheckBox box = new CheckBox(this);
+        Shell.check(box);
         box.setText(words);
-        box.setTextColor(PremiumUi.TEXT);
-        box.setTextSize(15);
-        box.setPadding(dp(8), dp(10), dp(12), dp(10));
-        box.setBackground(PremiumUi.card(this, PremiumUi.PANEL, 12));
         String day = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(new java.util.Date());
         SharedPreferences done = getSharedPreferences("sr_lists_done", MODE_PRIVATE);
         box.setChecked(day.equals(done.getString(key, "")));
@@ -773,7 +830,7 @@ public final class ListsActivity extends Activity {
             JSONArray rows = new JSONArray();
             for (String[] row : scans) rows.put(new JSONArray(Arrays.asList(row)));
             prefs.edit().putString("scans", new JSONObject().put("mode", mode).put("group", group).put("campaign", campaign).put("part", part).put("dates", dates).put("rows", rows).toString()).apply();
-        } catch (org.json.JSONException impossible) { status.setText("Não consegui guardar o rascunho."); }
+        } catch (org.json.JSONException impossible) { shell.bad("Não consegui guardar o rascunho."); }
     }
 
     private void restoreDraft() {
@@ -813,7 +870,7 @@ public final class ListsActivity extends Activity {
             JSONObject kept = drafts();
             for (ListBoard.Promo other : board.promos) if (kept.has(other.id)) all.put(other.id, kept.get(other.id));  // lista que saiu do PC leva o rascunho junto
             prefs.edit().putString("prices", all.put(one.id, rows).toString()).apply();
-        } catch (org.json.JSONException impossible) { status.setText("Não consegui guardar os preços digitados."); }
+        } catch (org.json.JSONException impossible) { shell.bad("Não consegui guardar os preços digitados."); }
     }
 
     private void forget(String id) {
@@ -834,8 +891,8 @@ public final class ListsActivity extends Activity {
 
     private void send(String goal, String title, String list, String which, String date, List<String[]> rows, Runnable sent) {
         busy = true;
-        status.setText("Enviando…");
-        page.setAlpha(.6f);
+        shell.tell("Enviando…");
+        shell.dim(true);
         final int mine = round;
         worker.execute(() -> {
             String problem = "";
@@ -846,10 +903,9 @@ public final class ListsActivity extends Activity {
             final String message = problem;
             post(mine, () -> {
                 busy = false;
-                page.setAlpha(1f);
+                shell.dim(false);
                 if (message.isEmpty()) { sent.run(); showHome(); return; }
-                status.setText(message);
-                page.requestChildFocus(status, status);
+                shell.bad(message);
             });
         });
     }
