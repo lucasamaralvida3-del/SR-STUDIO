@@ -120,6 +120,7 @@ class ChooseProducts(tk.Toplevel):
         self._show()
         if not self.options:
             self.note.configure(text="Não achei sozinho. Escreva de outro jeito, ou bipe o código de barras.")
+            self._typed()  # a janela vazia já procura o que está escrito
         entry.focus_set()
 
     def _show(self) -> None:
@@ -971,7 +972,8 @@ class BuilderView(tk.Frame):
 
     def _values(self, line: Line) -> tuple[tuple, str]:
         if not line.ready:
-            return (MARKS["wait"], line.text, *("",) * (len(COLUMNS) - 2)), "wait"
+            why = found.why if (found := self.options.get(line.id)) is not None else ""
+            return (MARKS["wait"], f"{line.text}  ·  {why}" if why else line.text, *("",) * (len(COLUMNS) - 2)), "wait"
         priced = bool(line.promo.strip() or line.club.strip())
         tone = self._worst(self._issues(line)) if priced else ""
 

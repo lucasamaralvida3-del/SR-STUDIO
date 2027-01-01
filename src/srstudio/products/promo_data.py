@@ -48,6 +48,8 @@ class PromoData:
         for line, found in made:
             if found.chosen and all(code in variants for code in found.chosen):
                 line.fill([variants[code] for code in found.chosen])
+            elif found.chosen:
+                found.why = f"{next((hit.name for hit in found.options if hit.code in found.chosen), 'produto')}: inativo ou sem preço no CISS"
         return made
 
     def _remember(self, hits: Iterable[Hit]) -> None:

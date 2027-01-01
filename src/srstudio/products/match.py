@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from srstudio.products.ciss import CissLink, Hit, bare
+from srstudio.products.ciss import BARCODE, CissLink, Hit, bare
 from srstudio.products.greens import fold
 
 _SHORT = {
@@ -91,6 +91,7 @@ class Found:
     chosen: list[str] = field(default_factory=list)  # preenchido quando não há dúvida
     several: list[str] = field(default_factory=list)  # parecem o mesmo produto em vários sabores
     how: str = ""  # "barras", "lembrado", "nome" ou vazio
+    why: str = ""  # por que não entrou sozinho, para a linha dizer
 
 
 class Memory:
@@ -160,10 +161,15 @@ class Matcher:
         found = Found(text)
         code = bare(text)
         if code and code != "0":
-            same = [hit for hit in self.link.search(text) if code in (hit.code, hit.ean)]
+            hits = self.link.search(text)
+            same = [hit for hit in hits if code in (hit.code, hit.ean)]
+            if not same and len(code) >= BARCODE:  # treze números só batem com código de barras: é outro código do mesmo produto
+                same = hits
             found.options = [hit for hit in same if hit.active] or same
             if len(found.options) == 1:
                 found.chosen, found.how = [found.options[0].code], "barras"
+            else:
+                found.why = f"{len(found.options)} produtos com este código: escolha" if found.options else "não achei este código no CISS"
             return found
         if known := self.memory.get(text):
             hits = {hit.code: hit for code in known for hit in self.link.search(code) if hit.code == code}

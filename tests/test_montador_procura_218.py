@@ -1,4 +1,4 @@
-"""Beta 2.18: o que o celular mandou com o PC fora do CISS é procurado sozinho, sem escolher um por um."""
+"""Beta 2.18 e 2.19: o que o celular mandou com o PC fora do CISS é procurado sozinho, sem escolher um por um."""
 from __future__ import annotations
 
 import os
@@ -94,3 +94,50 @@ def test_codigo_repetido_entra_uma_vez_so(root, tmp_path):
     view = _view(root, tmp_path, data(tmp_path))
     _until(root, lambda: not view._looking and view.made.lines[0].ready)
     assert len(view.made.lines) == 1
+
+
+class Shop:
+    """CISS de mentira com os casos que ficavam só com "?"."""
+
+    def __init__(self, *hits, priced=True):
+        self.hits, self.priced = list(hits), priced
+
+    def search(self, _text):
+        return self.hits
+
+    def prices(self, codes):
+        from decimal import Decimal
+
+        from srstudio.products.ciss import Item
+        return {code: Item(code, "PRODUTO", Decimal(2), Decimal(1), self.priced, False) for code in codes}
+
+
+def _found(tmp_path, shop, text="7896085087127"):
+    from srstudio.products.match import Memory
+    return PromoData(shop, None, Memory(tmp_path / "a.json")).find([text])[0]
+
+
+def test_outro_codigo_de_barras_do_mesmo_produto_entra_sozinho(tmp_path):
+    from srstudio.products.ciss import Hit
+    line, found = _found(tmp_path, Shop(Hit("10", "7890000000001", "SABONETE X", True)))
+    assert line.ready and not found.why
+    line, found = _found(tmp_path, Shop(Hit("10", "7890000000001", "SABONETE X", True)), "123")
+    assert not line.ready  # número curto pode ser pedaço de outro: não entra sozinho
+
+
+@pytest.mark.parametrize(("hits", "priced", "said"), [
+    ((), True, "não achei este código no CISS"),
+    ((("10", True), ("11", True)), True, "2 produtos com este código: escolha"),
+    ((("10", True),), False, "SABONETE 10: inativo ou sem preço no CISS")])
+def test_a_linha_diz_por_que_ficou(tmp_path, hits, priced, said):
+    from srstudio.products.ciss import Hit
+    line, found = _found(tmp_path, Shop(*(Hit(code, "7896085087127", f"SABONETE {code}", active) for code, active in hits), priced=priced))
+    assert not line.ready and found.why == said
+
+
+def test_o_motivo_aparece_na_tabela(root, tmp_path):
+    _arrived(tmp_path, "7899999999999")
+    view = _view(root, tmp_path, data(tmp_path))
+    _until(root, lambda: not view._looking and bool(view.options))
+    root.update()
+    assert "não achei este código no CISS" in str(view.tree.item(view.made.lines[0].id, "values"))
