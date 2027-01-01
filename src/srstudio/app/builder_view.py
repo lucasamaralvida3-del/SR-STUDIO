@@ -231,10 +231,11 @@ class BuilderView(tk.Frame):
         self.shelf = ListShelf(self.data_dir / "listas")
         self.key = ReaderKey(self.data_dir / "leitor.json")
         self.options: dict[str, Found] = self.desk.setdefault("options", {})  # o que o CISS sugeriu para cada linha em dúvida
+        self.tried: set[str] = self.desk.setdefault("tried", set())  # linhas já procuradas no CISS nesta sessão
         now: PromoList | None = self.desk.get("list")
         self.made: PromoList = now if now is not None and now.lines else self._last_open() if now is None else self._from_phone() or now
         self.busy = False
-        self.pricing = False
+        self.pricing = self._looking = False
         self._cell: tuple[str, str] | None = None
         self._build()
         self._load()
@@ -516,7 +517,7 @@ class BuilderView(tk.Frame):
         self.add_button.pack(side="right")
         self.refresh_button = ttk.Button(top, text="Atualizar do CISS", style="Toolbar.TButton", command=self.refresh)
         self.refresh_button.pack(side="right", padx=6)
-        Tooltip(self.refresh_button, "Busca de novo o custo, a venda e a última promoção.")
+        Tooltip(self.refresh_button, "Procura os produtos que faltam e busca de novo o custo, a venda e a última promoção.")
         bottom = tk.Frame(panel, bg=COLORS.surface)
         bottom.pack(side="bottom", fill="x", padx=16, pady=(6, 11))
         self.row_buttons = []
@@ -597,6 +598,7 @@ class BuilderView(tk.Frame):
         if self.made.phone:  # já foi vista: a Central para de avisar
             self.made.phone = ""
             self._keep()
+        self._look_again()
 
     def _title_field(self) -> None:
         if self.made.campaign == "outra":
@@ -863,20 +865,85 @@ class BuilderView(tk.Frame):
         run_background(self, lambda tell: self.data.lasts(waiting, made.start, tell), done, lambda error: self._say(explain("Montador", error)),
                        progress=going, name="sr-montador-ultimas")
 
+    def _unknown(self) -> list[Line]:
+        """As linhas que entraram só com o texto ou o código de barras, sem ninguém procurar: o PC não tinha entrado no CISS."""
+        return [line for line in self.made.lines if not line.ready and not line.scan and line.text.strip()]
+
+    def _look_again(self) -> None:
+        """Procura sozinho o que ainda não foi procurado, sem prender a tela. Antes ficava tudo com "?" até a pessoa escolher um por um."""
+        waiting = [line for line in self._unknown() if line.id not in self.tried and line.id not in self.options]
+        if not waiting or self.busy or self._looking:
+            return
+        if not self.data.link.ready():
+            self._say(f"{plural(len(waiting), 'produto ainda não foi procurado', 'produtos ainda não foram procurados')}. Clique em Atualizar do CISS e entre.")
+            return
+        self._looking = True
+        made, texts = self.made, [line.text for line in waiting]
+
+        def done(rows: list[tuple[Line, Found]]) -> None:
+            self._looking = False
+            self._found(made, waiting, rows)
+            self._look_again()  # outra lista aberta no meio
+
+        def failed(error: Exception) -> None:
+            self._looking = False
+            self._say(explain("Montador", error))
+        run_background(self, lambda tell: self.data.find(texts, tell), done, failed, progress=self._say, name="sr-montador-faltam")
+
+    def _found(self, made: PromoList, waiting: list[Line], rows: list[tuple[Line, Found]]) -> None:
+        """Preenche as linhas que esperavam. Preço, limite e parte já escritos ficam; a que a pessoa escolheu ou tirou no meio, também."""
+        here, known, twice = {line.id for line in made.lines}, {code for line in made.lines for code in line.codes}, []
+        for line, (fresh, found) in zip(waiting, rows, strict=True):
+            self.tried.add(line.id)
+            if line.ready or line.id not in here:
+                continue
+            if not fresh.ready:
+                self.options[line.id] = found
+                continue
+            if fresh.codes <= known and not (line.promo or line.club or line.limit):
+                twice.append(fresh.name)
+                made.lines.remove(line)
+                continue
+            known |= fresh.codes
+            line.fill(fresh.variants)
+            self.options.pop(line.id, None)
+        if self.made is not made:
+            try:
+                self.shelf.save(made)
+            except OSError as error:
+                self._say(explain("Montador", error))
+            return
+        self._keep()
+        self._show()
+        left = len(self._unknown())
+        said = f"Falta escolher {plural(left, 'produto', 'produtos')}: dê dois cliques na linha com ?." if left else "Todos os produtos foram achados no CISS."
+        self._say(f"Já estava na lista: {', '.join(twice[:4])}. {said}" if twice else said)
+        self._lasts(made.lines)
+
     def refresh(self) -> None:
         if self.busy or not self.made.lines:
             return
         self._set_busy(True)
+        made, waiting = self.made, self._unknown()
 
-        def done(changed: int) -> None:
+        def work(tell) -> tuple[list[tuple[Line, Found]], int]:
+            return self.data.find([line.text for line in waiting], tell) if waiting else [], self.data.refresh(made)
+
+        def done(answer: tuple[list[tuple[Line, Found]], int]) -> None:
+            rows, changed = answer
             self._set_busy(False)
+            if waiting:
+                for line in made.lines:
+                    line.checked = bool(line.scan)
+                self._found(made, waiting, rows)
+                return
             for line in self.made.lines:
                 line.checked = bool(line.scan)
             self._keep()
             self._show()
             self._say(f"{plural(changed, 'produto mudou', 'produtos mudaram')} de custo ou de venda." if changed else "Custo e venda estão iguais.")
             self._lasts(self.made.lines)
-        self._ask(lambda: self.data.refresh(self.made), done, name="sr-montador-atualizar")
+        self._ask(work, done, progress=self._say, name="sr-montador-atualizar")
 
     def _club(self) -> None:
         def entered() -> None:
@@ -1014,6 +1081,8 @@ class BuilderView(tk.Frame):
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
         self._paint()
+        if not busy:  # o celular pode ter mandado mais produtos enquanto a tela estava ocupada
+            self.after(400, self._look_again)
 
     def _say(self, text: str) -> None:
         self.status.configure(text=text)
