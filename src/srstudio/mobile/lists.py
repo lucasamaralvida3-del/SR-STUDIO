@@ -135,9 +135,9 @@ class PhoneLists:
             part, promo, club, limit = given[text]
             line.block = part if part in ("main", *PART_NAMES) else ""
             line.promo, line.club, line.limit = _price(promo), _price(club), limit[:30]
-        if ready:
-            self.data.lasts(lines)
         found = find_period(period) if period else None
+        if ready:  # antes do início da lista: no segundo dia dela, a "última" era ela mesma
+            self.data.lasts(lines, found.start.isoformat() if found else "")
         self._put(job, list=self._group(job), campaign=campaign if campaign in CAMPAIGNS else "", start=found.start.isoformat() if found else "", end=found.end.isoformat() if found else "",
                   add=[asdict(line) for line in lines])
         waiting = [line.text for line in lines if not line.ready]
